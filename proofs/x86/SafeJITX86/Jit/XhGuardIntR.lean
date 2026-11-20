@@ -19,9 +19,9 @@ variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS] {E : CoPset} {�
 
 set_option maxHeartbeats 8000000 in
 theorem xgi_rf {f : Regs} {sp j pmp : Addr} {k : Nat} {r : Nat} {os : OS} {s : Jit.JS}
-    (hf : xgiR sp j k r f) (hrip : f .RIP = 0x40962d#64) (hk : k < s.stype.length) :
-    ⊢ codeAt 0x409550#64 xgiCode -∗ slots (sp - 336) 37 -∗ xjOs os -∗ xjSt j pmp s -∗
-      xgiQ E Φ sp j pmp k r os (fun r => r = 0x409575#64) (xgiRf k s) -∗
+    (hf : xgiR sp j k r f) (hrip : f .RIP = 0x40cb2d#64) (hk : k < s.stype.length) :
+    ⊢ codeAt 0x40ca50#64 xgiCode -∗ slots (sp - 336) 37 -∗ xjOs os -∗ xjSt j pmp s -∗
+      xgiQ E Φ sp j pmp k r os (fun r => r = 0x40ca75#64) (xgiRf k s) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   obtain ⟨hcfg, h4, h3, h13, h12⟩ := hf
   generalize hG : f .GPR = G0 at *

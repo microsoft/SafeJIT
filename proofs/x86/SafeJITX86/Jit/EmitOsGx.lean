@@ -1,5 +1,5 @@
 /-
-`emit` (`0x4088c0`): the `put8` sites that spill registers across `xrealloc` (grow paths).
+`emit` (`0x40bdc0`): the `put8` sites that spill registers across `xrealloc` (grow paths).
 -/
 import SafeJITX86.Jit.EmitOsBase
 
@@ -37,17 +37,17 @@ def xeoJ (E : CoPset) (Φ : Byte → IP) (os : OS) (Gr : Vector (BitVec 64) 16) 
 set_option maxHeartbeats 8000000 in
 theorem xeo12_gP {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm}
     {s j b : Addr} {nc : Nat} {code : List Byte} {wc a8 a12 : BitVec 32} {u2 : BitVec 32} {u10 : BitVec 32}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x408c51#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40c151#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
     (h2 : (f .GPR)[1]! = BitVec.ofNat 64 nc) (h6 : (f .GPR)[6]! = BitVec.ofNat 64 nc)
     (h7 : (f .GPR)[7]! = b) (hq2 : gpr32 f 2 = u2) (hq10 : gpr32 f 10 = u10)
     (hr : xpK Gr f) (hn : code.length < nc) (hn1 : nc < 2 ^ 31)
     (hnc : nc ≤ max 4096 (2 * (code.length + 1))) :
-    ⊢ codeAt 0x4088c0#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗
+    ⊢ codeAt 0x40bdc0#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗
       ptsN (s + 8#64) (.own 1) rwPerm 4 a8 -∗ ptsN (s + 12#64) (.own 1) rwPerm 4 a12 -∗
       ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 code.length) -∗
       ptsN (j + 20#64) (.own 1) rwPerm 4 wc -∗ gbuf b code.length code -∗
-      xeoJ E Φ os Gr s 0x408b04#64 1 [(2, u2), (10, u10)] j code -∗
+      xeoJ E Φ os Gr s 0x40c004#64 1 [(2, u2), (10, u10)] j code -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   have h3 : (f .GPR)[3]! = j := (hr 3 (by decide)).trans hj
   unfold xpK at hr
@@ -84,7 +84,7 @@ theorem xeo12_gP {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm}
     first | (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h4]) | rw [h4]
   have e1 := hgpr
   generalize hG1 : f .GPR = G1 at *
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x408c62#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40c162#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (rw [hs8])
   all_goals try (subst hra1; mside)
@@ -136,7 +136,7 @@ theorem xeo12_gP {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm}
   ihave H8 := ptsN_of_bytes $$ H8
   ihave H12 := ptsN_of_bytes $$ H12
   subst hc1 hb2
-  have hp : xeoJP Gr s 0x408b04#64 1 [(2, u2), (10, u10)] code.length (G2[0]!) nc f2 := by
+  have hp : xeoJP Gr s 0x40c004#64 1 [(2, u2), (10, u10)] code.length (G2[0]!) nc f2 := by
     refine ⟨⟨hcfg, hrip, ?_, ?_⟩, ?_, ?_, hn, hnc, ?_⟩
     · rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]; exact h42'
     · intro i hi
@@ -156,17 +156,17 @@ theorem xeo12_gP {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm}
 set_option maxHeartbeats 8000000 in
 theorem xeo12_gX {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm}
     {s j b : Addr} {nc : Nat} {code : List Byte} {wc a8 a12 : BitVec 32} {u2 : BitVec 32}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x408b9d#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40c09d#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
     (h2 : (f .GPR)[1]! = BitVec.ofNat 64 nc) (h6 : (f .GPR)[6]! = BitVec.ofNat 64 nc)
     (h7 : (f .GPR)[7]! = b) (hq2 : gpr32 f 2 = u2)
     (hr : xpK Gr f) (hn : code.length < nc) (hn1 : nc < 2 ^ 31)
     (hnc : nc ≤ max 4096 (2 * (code.length + 1))) :
-    ⊢ codeAt 0x4088c0#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗
+    ⊢ codeAt 0x40bdc0#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗
       ptsN (s + 8#64) (.own 1) rwPerm 4 a8 -∗ ptsN (s + 12#64) (.own 1) rwPerm 4 a12 -∗
       ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 code.length) -∗
       ptsN (j + 20#64) (.own 1) rwPerm 4 wc -∗ gbuf b code.length code -∗
-      xeoJ E Φ os Gr s 0x408a79#64 1 [(2, u2)] j code -∗
+      xeoJ E Φ os Gr s 0x40bf79#64 1 [(2, u2)] j code -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   have h3 : (f .GPR)[3]! = j := (hr 3 (by decide)).trans hj
   unfold xpK at hr
@@ -196,7 +196,7 @@ theorem xeo12_gX {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm}
     first | (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h4]) | rw [h4]
   have e1 := hgpr
   generalize hG1 : f .GPR = G1 at *
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x408ba9#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40c0a9#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (rw [hs8])
   all_goals try (subst hra1; mside)
@@ -244,7 +244,7 @@ theorem xeo12_gX {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm}
   ihave H8 := ptsN_of_bytes $$ H8
   ihave H12 := ptsN_of_bytes $$ H12
   subst hc1 hb2
-  have hp : xeoJP Gr s 0x408a79#64 1 [(2, u2)] code.length (G2[0]!) nc f2 := by
+  have hp : xeoJP Gr s 0x40bf79#64 1 [(2, u2)] code.length (G2[0]!) nc f2 := by
     refine ⟨⟨hcfg, hrip, ?_, ?_⟩, ?_, ?_, hn, hnc, ?_⟩
     · rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]; exact h42'
     · intro i hi
@@ -264,17 +264,17 @@ theorem xeo12_gX {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm}
 set_option maxHeartbeats 8000000 in
 theorem xeo12_gH {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm}
     {s j b : Addr} {nc : Nat} {code : List Byte} {wc a8 a12 : BitVec 32} {u1 : BitVec 32}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x408c25#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40c125#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
     (h2 : (f .GPR)[2]! = BitVec.ofNat 64 nc) (h6 : (f .GPR)[6]! = BitVec.ofNat 64 nc)
     (h7 : (f .GPR)[7]! = b) (hq1 : gpr32 f 1 = u1)
     (hr : xpK Gr f) (hn : code.length < nc) (hn1 : nc < 2 ^ 31)
     (hnc : nc ≤ max 4096 (2 * (code.length + 1))) :
-    ⊢ codeAt 0x4088c0#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗
+    ⊢ codeAt 0x40bdc0#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗
       ptsN (s + 8#64) (.own 1) rwPerm 4 a8 -∗ ptsN (s + 12#64) (.own 1) rwPerm 4 a12 -∗
       ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 code.length) -∗
       ptsN (j + 20#64) (.own 1) rwPerm 4 wc -∗ gbuf b code.length code -∗
-      xeoJ E Φ os Gr s 0x408aab#64 2 [(1, u1)] j code -∗
+      xeoJ E Φ os Gr s 0x40bfab#64 2 [(1, u1)] j code -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   have h3 : (f .GPR)[3]! = j := (hr 3 (by decide)).trans hj
   unfold xpK at hr
@@ -304,7 +304,7 @@ theorem xeo12_gH {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm}
     first | (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h4]) | rw [h4]
   have e1 := hgpr
   generalize hG1 : f .GPR = G1 at *
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x408c31#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40c131#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (rw [hs8])
   all_goals try (subst hra1; mside)
@@ -352,7 +352,7 @@ theorem xeo12_gH {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm}
   ihave H8 := ptsN_of_bytes $$ H8
   ihave H12 := ptsN_of_bytes $$ H12
   subst hc1 hb2
-  have hp : xeoJP Gr s 0x408aab#64 2 [(1, u1)] code.length (G2[0]!) nc f2 := by
+  have hp : xeoJP Gr s 0x40bfab#64 2 [(1, u1)] code.length (G2[0]!) nc f2 := by
     refine ⟨⟨hcfg, hrip, ?_, ?_⟩, ?_, ?_, hn, hnc, ?_⟩
     · rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]; exact h42'
     · intro i hi

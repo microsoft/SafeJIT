@@ -1,5 +1,5 @@
 /-
-`__fmt`: the `%s` directive (`0x40f202`), the length scan and the `field` call.
+`__fmt`: the `%s` directive (`0x409862`), the length scan and the `field` call.
 -/
 import SafeJITX86.Sep.PrintfCh
 
@@ -30,17 +30,17 @@ omit G in
 theorem s_haddr (x s : BitVec 64) (h : x = s - 88) : x + 20#64 = s - 72 + 4 := by subst h; bv_decide
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40f320`: the first `n` bytes of `bs` are the body. -/
+/-- `0x409980`: the first `n` bytes of `bs` are the body. -/
 theorem f_s320 {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : VaCur} {s1 ss' : List StrR}
     {b m' : Nat} {os' : OS} {f : Regs}
     (hD : DS P i k js out c c' s1 ss' b m') (hos : SameFds P.os os')
-    (hIH : fIH P i) (hcfg : Cfg f) (hrip : f .RIP = 0x40f320#64) (hF : FR P (f .GPR))
+    (hIH : fIH P i) (hcfg : Cfg f) (hrip : f .RIP = 0x409980#64) (hF : FR P (f .GPR))
     (h13 : (f .GPR)[13]! = P.fmt + BitVec.ofNat 64 (nxt P i))
     (hne : (parseDir (P.fs.drop (i + 1))).conv ≠ 101)
     {a : Addr} {dq : DFrac} {p : Perm} {bs : List Byte} {Q : IP} {n : Nat}
     (h0 : (f .GPR)[0]! = BitVec.ofNat 64 n) (h9 : (f .GPR)[9]! = a) (hn : n ≤ bs.length)
     (hbn : max ((parseDir (P.fs.drop (i + 1))).widthA (P.args.drop k)).toNat n ≤ b) (hp : p.r = true) :
-    ⊢ textCode -∗ codeAt 0x40ee80#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
+    ⊢ textCode -∗ codeAt 0x4094e0#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
       fSt P i k out c' os' a dq p bs Q -∗ WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
   generalize hG : f .GPR = G1 at *
   have haddr := s_haddr _ _ hF.s
@@ -96,17 +96,17 @@ theorem usub_ofNat {j q : Nat} (hj : j < 2 ^ 64) (hq : q < 2 ^ 64) :
   · simp [BitVec.usubOverflow, Nat.mod_eq_of_lt hj, Nat.mod_eq_of_lt hq, h]
 
 set_option maxHeartbeats 8000000 in
-/-- The bounded scan at `0x40f31b`: RAX = `j`, RDX = `q`. -/
+/-- The bounded scan at `0x40997b`: RAX = `j`, RDX = `q`. -/
 theorem f_sbl {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : VaCur} {s1 ss' : List StrR}
     {b m' : Nat} {os' : OS} (hD : DS P i k js out c c' s1 ss' b m') (hos : SameFds P.os os')
     (hIH : fIH P i) (hne : (parseDir (P.fs.drop (i + 1))).conv ≠ 101)
     {a : Addr} {dq : DFrac} {p : Perm} {bs : List Byte} {Q : IP} {q : Nat} (hq : q < 2 ^ 63)
     (h0s : (0 : Byte) ∉ bs) (hbb : max ((parseDir (P.fs.drop (i + 1))).widthA (P.args.drop k)).toNat bs.length ≤ b)
     (hp : p.r = true) :
-    ∀ (d j : Nat) (f : Regs), q - j = d → j ≤ q → j ≤ bs.length → Cfg f → f .RIP = 0x40f31b#64 →
+    ∀ (d j : Nat) (f : Regs), q - j = d → j ≤ q → j ≤ bs.length → Cfg f → f .RIP = 0x40997b#64 →
     FR P (f .GPR) → (f .GPR)[13]! = P.fmt + BitVec.ofNat 64 (nxt P i) →
     (f .GPR)[0]! = BitVec.ofNat 64 j → (f .GPR)[2]! = BitVec.ofNat 64 q → (f .GPR)[9]! = a →
-    ⊢ textCode -∗ codeAt 0x40ee80#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
+    ⊢ textCode -∗ codeAt 0x4094e0#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
       fSt P i k out c' os' a dq p bs Q -∗ WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
   intro d
   induction d with

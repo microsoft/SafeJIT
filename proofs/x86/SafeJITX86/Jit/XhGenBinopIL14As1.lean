@@ -1,6 +1,6 @@
 /-
-`gen_binop`, integer path, `ADD`/`SUB` (`0x40ae61`/`0x40acd1`): the argument set-up of the shared
-`call emit` at `0x40acea`, and `movslq nguards; pop rax; pop rdx` before the inlined `deopt_if(O)`.
+`gen_binop`, integer path, `ADD`/`SUB` (`0x40e361`/`0x40e1d1`): the argument set-up of the shared
+`call emit` at `0x40e1ea`, and `movslq nguards; pop rax; pop rdx` before the inlined `deopt_if(O)`.
 -/
 import SafeJITX86.Jit.XhGenBinopI0
 import SafeJITX86.Jit.XhGenBinopE
@@ -18,13 +18,13 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS] {E : CoPset} {Φ : Byte → IP}
 
 set_option maxHeartbeats 8000000 in
-/-- `push 0; xor r9d, r9d; mov r8d, 1; mov ecx, opc; push 0; [jmp 0x40ace3;] xor edx, edx; xor esi, esi;
-mov rdi, rbx` (to the `call emit` at `0x40acea`). -/
+/-- `push 0; xor r9d, r9d; mov r8d, 1; mov ecx, opc; push 0; [jmp 0x40e1e3;] xor edx, edx; xor esi, esi;
+mov rdi, rbx` (to the `call emit` at `0x40e1ea`). -/
 theorem xgbi14a_a {f : Regs} {sp j : Addr} {a : BitVec 64} {opc : Nat}
-    (ha : (a, opc) = (0x40acd1#64, 0x29) ∨ (a, opc) = (0x40ae61#64, 1))
+    (ha : (a, opc) = (0x40e1d1#64, 0x29) ∨ (a, opc) = (0x40e361#64, 1))
     (hR : xgboR sp j 0 f) (hrip : f .RIP = a) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ xgboPool sp [] -∗
-      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40acea#64 ∧
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ xgboPool sp [] -∗
+      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40e1ea#64 ∧
           (∀ i ∈ calleeSaved, (f' .GPR)[i]! = (f .GPR)[i]!) ∧
           (f' .GPR)[7]! = j ∧ (f' .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 0 ∧
           (f' .GPR)[2]!.setWidth 32 = BitVec.ofNat 32 0 ∧
@@ -59,7 +59,7 @@ theorem xgbi14a_a {f : Regs} {sp j : Addr} {a : BitVec 64} {opc : Nat}
   all_goals try (rw [g4])
   all_goals try mside
   ihave Hp := Kp $$ %(0#64) Hw
-  try (have _ : f .RIP = 0x40ae73#64 := hrip; xstep Hc)
+  try (have _ : f .RIP = 0x40e373#64 := hrip; xstep Hc)
   xstep Hc
   xstep Hc
   xstep Hc
@@ -92,11 +92,11 @@ theorem xgbi14a_a {f : Regs} {sp j : Addr} {a : BitVec 64} {opc : Nat}
   iframe)
 
 set_option maxHeartbeats 8000000 in
-/-- `movslq rbp, [rbx + 0x138]; pop rax; pop rdx` (`0x40acef` to `0x40acf8`). -/
+/-- `movslq rbp, [rbx + 0x138]; pop rax; pop rdx` (`0x40e1ef` to `0x40e1f8`). -/
 theorem xgbi14a_c {f : Regs} {sp j p pmp : Addr} {dq : DFrac} {os : OS} {s : Jit.JS} {va vd : BitVec 64}
-    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40acef#64) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ xgboF sp j p pmp dq os [va, vd] s -∗
-      (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40acf8#64 ∧ (f' .GPR)[5]! = BitVec.ofNat 64 s.guards.length ∧
+    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40e1ef#64) :
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ xgboF sp j p pmp dq os [va, vd] s -∗
+      (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40e1f8#64 ∧ (f' .GPR)[5]! = BitVec.ofNat 64 s.guards.length ∧
           (∀ i ∈ calleeSaved, i ≠ 5 → (f' .GPR)[i]! = (f .GPR)[i]!)⌝ -∗
         xgboF sp j p pmp dq os [] s -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗

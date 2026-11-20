@@ -18,9 +18,9 @@ variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS] {E : CoPset} {�
 
 set_option maxHeartbeats 8000000 in
 theorem xgbd7_s21a {f : Regs} {sp j : Addr} {V : Vector (BitVec 64) 16}
-    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40aef0#64) (hV : xgbd7V V f) (h15 : V[15]! = 0x15#64) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ xgboPool sp [] -∗
-      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40af0f#64 ∧ xgbd7V V f' ∧ xgbd7E f' j 0x66 0 0xf2e 0 false⌝ -∗
+    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40e3f0#64) (hV : xgbd7V V f) (h15 : V[15]! = 0x15#64) :
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ xgboPool sp [] -∗
+      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40e40f#64 ∧ xgbd7V V f' ∧ xgbd7E f' j 0x66 0 0xf2e 0 false⌝ -∗
         xgboPool sp [1#64, 0#64] -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -53,9 +53,9 @@ theorem xgbd7_s21a {f : Regs} {sp j : Addr} {V : Vector (BitVec 64) 16}
 
 set_option maxHeartbeats 8000000 in
 theorem xgbd7_s21b {f : Regs} {sp j : Addr} {V : Vector (BitVec 64) 16} {va vd : BitVec 64}
-    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40af14#64) (hV : xgbd7V V f) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ xgboPool sp [va, vd] -∗
-      (∀ f', ⌜xgboR sp j 4 f' ∧ f' .RIP = 0x40af2a#64 ∧ xgbd7V V f' ∧ xgbd7E f' j 0x0 0 0xf97 0 false⌝ -∗
+    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40e414#64) (hV : xgbd7V V f) :
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ xgboPool sp [va, vd] -∗
+      (∀ f', ⌜xgboR sp j 4 f' ∧ f' .RIP = 0x40e42a#64 ∧ xgbd7V V f' ∧ xgbd7E f' j 0x0 0 0xf97 0 false⌝ -∗
         xgboPool sp [0#64, 0#64, va, vd] -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -87,9 +87,9 @@ theorem xgbd7_s21b {f : Regs} {sp j : Addr} {V : Vector (BitVec 64) 16} {va vd :
 
 set_option maxHeartbeats 8000000 in
 theorem xgbd7_s19a {f : Regs} {sp j : Addr} {V : Vector (BitVec 64) 16}
-    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40b150#64) (hV : xgbd7V V f) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ xgboPool sp [] -∗
-      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40b16c#64 ∧ xgbd7V V f' ∧ xgbd7E f' j 0x66 0 0xf2e 1 false⌝ -∗
+    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40e650#64) (hV : xgbd7V V f) :
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ xgboPool sp [] -∗
+      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40e66c#64 ∧ xgbd7V V f' ∧ xgbd7E f' j 0x66 0 0xf2e 1 false⌝ -∗
         xgboPool sp [0#64, 0#64] -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -121,9 +121,9 @@ theorem xgbd7_s19a {f : Regs} {sp j : Addr} {V : Vector (BitVec 64) 16}
 
 set_option maxHeartbeats 8000000 in
 theorem xgbd7_s19b {f : Regs} {sp j : Addr} {V : Vector (BitVec 64) 16} {va vd : BitVec 64}
-    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40b171#64) (hV : xgbd7V V f) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ xgboPool sp [va, vd] -∗
-      (∀ f', ⌜xgboR sp j 4 f' ∧ f' .RIP = 0x40afdb#64 ∧ xgbd7V V f' ∧ xgbd7E f' j 0x0 0 0xf97 0 false⌝ -∗
+    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40e671#64) (hV : xgbd7V V f) :
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ xgboPool sp [va, vd] -∗
+      (∀ f', ⌜xgboR sp j 4 f' ∧ f' .RIP = 0x40e4db#64 ∧ xgbd7V V f' ∧ xgbd7E f' j 0x0 0 0xf97 0 false⌝ -∗
         xgboPool sp [0#64, 0#64, va, vd] -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -156,9 +156,9 @@ theorem xgbd7_s19b {f : Regs} {sp j : Addr} {V : Vector (BitVec 64) 16} {va vd :
 
 set_option maxHeartbeats 8000000 in
 theorem xgbd7_s20a {f : Regs} {sp j : Addr} {V : Vector (BitVec 64) 16}
-    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40afa4#64) (hV : xgbd7V V f) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ xgboPool sp [] -∗
-      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40afc0#64 ∧ xgbd7V V f' ∧ xgbd7E f' j 0x66 0 0xf2e 1 false⌝ -∗
+    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40e4a4#64) (hV : xgbd7V V f) :
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ xgboPool sp [] -∗
+      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40e4c0#64 ∧ xgbd7V V f' ∧ xgbd7E f' j 0x66 0 0xf2e 1 false⌝ -∗
         xgboPool sp [0#64, 0#64] -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -190,9 +190,9 @@ theorem xgbd7_s20a {f : Regs} {sp j : Addr} {V : Vector (BitVec 64) 16}
 
 set_option maxHeartbeats 8000000 in
 theorem xgbd7_s22a {f : Regs} {sp j : Addr} {V : Vector (BitVec 64) 16}
-    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40b139#64) (hV : xgbd7V V f) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ xgboPool sp [] -∗
-      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40afc0#64 ∧ xgbd7V V f' ∧ xgbd7E f' j 0x66 0 0xf2e 0 false⌝ -∗
+    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40e639#64) (hV : xgbd7V V f) :
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ xgboPool sp [] -∗
+      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40e4c0#64 ∧ xgbd7V V f' ∧ xgbd7E f' j 0x66 0 0xf2e 0 false⌝ -∗
         xgboPool sp [1#64, 0#64] -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -225,9 +225,9 @@ theorem xgbd7_s22a {f : Regs} {sp j : Addr} {V : Vector (BitVec 64) 16}
 
 set_option maxHeartbeats 8000000 in
 theorem xgbd7_s20b {f : Regs} {sp j : Addr} {V : Vector (BitVec 64) 16} {va vd : BitVec 64}
-    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40afc5#64) (hV : xgbd7V V f) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ xgboPool sp [va, vd] -∗
-      (∀ f', ⌜xgboR sp j 4 f' ∧ f' .RIP = 0x40afdb#64 ∧ xgbd7V V f' ∧ xgbd7E f' j 0x0 0 0xf93 0 false⌝ -∗
+    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40e4c5#64) (hV : xgbd7V V f) :
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ xgboPool sp [va, vd] -∗
+      (∀ f', ⌜xgboR sp j 4 f' ∧ f' .RIP = 0x40e4db#64 ∧ xgbd7V V f' ∧ xgbd7E f' j 0x0 0 0xf93 0 false⌝ -∗
         xgboPool sp [0#64, 0#64, va, vd] -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by

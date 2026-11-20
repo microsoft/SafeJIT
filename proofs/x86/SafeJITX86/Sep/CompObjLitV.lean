@@ -66,7 +66,7 @@ theorem ol_val (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   have hG1 : OlG G0 (f .GPR) := by olg
   have c4 : (f .GPR)[4]! = G0[4]! - 96 := by oreg; exact hs96
   have c7 : (f .GPR)[7]! = G0[7]! := by oreg; exact hG.1
-  have c6 : (f .GPR)[6]! = 0x412151#64 := by oreg; try rfl
+  have c6 : (f .GPR)[6]! = 0x418151#64 := by oreg; try rfl
   have c5 : (f .GPR)[5]! = r5 := by oreg; exact hr5
   have M := expect_spec (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
     (fa := fa) (fn := fn) (src := src) (bs := bs) (p := pm) (s := [58]) hcfg hrip rfl hpm
@@ -276,7 +276,7 @@ theorem ol_val (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   have hG1 : OlG G0 (f6 .GPR) := by olg
   have c4 : (f6 .GPR)[4]! = G0[4]! - 96 := by oreg; exact hs96
   have c7 : (f6 .GPR)[7]! = G0[7]! := by oreg; exact hG6.1
-  have c6 : (f6 .GPR)[6]! = 0x412119#64 := by oreg; try rfl
+  have c6 : (f6 .GPR)[6]! = 0x418119#64 := by oreg; try rfl
   have M := accept_spec (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
     (fa := fa) (fn := fn) (src := src) (bs := bs) (p := pm) (s := [44]) hcfg hrip rfl hpm
     (by rw [c4]; bv_omega) (by rw [c4]; bv_omega) hbs

@@ -1,7 +1,7 @@
 import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XJcIterOpW7C1
 
-/-! # `xji_case` for `CALL`, part 2 (`0x40c154` → `0x40b720`)
+/-! # `xji_case` for `CALL`, part 2 (`0x40f654` → `0x40ec20`)
 
 `STORE R_SLOTS (8 * (nlocals + k)) RAX` (an `emit`) and `store_stack`'s type update of slot `k`. -/
 
@@ -22,10 +22,10 @@ variable [HG : HeapGS] [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt]
 set_option maxHeartbeats 4000000 in
 theorem xjo7_call2t {E : CoPset} {Φ : Byte → IP} {g : Regs} {pm : Perm}
     {S pmp : Addr} {k : Nat} {s : Jit.JS}
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40c18b#64) (g4 : (g .GPR)[4]! = S - 32#64)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x40f68b#64) (g4 : (g .GPR)[4]! = S - 32#64)
     (g5 : (g .GPR)[5]! = BitVec.ofNat 64 k) (hk : k < s.stype.length) (hk2 : k ≤ 30001) :
     ⊢ □ rtCtx pm -∗ xjSt (S + 0x60#64) pmp s -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40b720#64 ∧ (f' .GPR)[4]! = S ∧
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40ec20#64 ∧ (f' .GPR)[4]! = S ∧
           gpr32 f' 0 = BitVec.ofNat 32 s.guards.length ∧
           ∀ i ∈ [3, 12, 13, 14], (f' .GPR)[i]! = (g .GPR)[i]!⌝ -∗
         xjSt (S + 0x60#64) pmp { s with stype := s.stype.set k 0, ssrc := s.ssrc.set k (-1) } -∗
@@ -95,12 +95,12 @@ set_option maxHeartbeats 8000000 in
 theorem xjo7_call2 {E : CoPset} {Φ : Byte → IP} {g : Regs} {os : OS} {pm : Perm}
     {S p pmp : Addr} {fi : FnInfo} {k : Nat} {s : Jit.JS}
     (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40c154#64) (h4 : (g .GPR)[4]! = S - 16#64)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x40f654#64) (h4 : (g .GPR)[4]! = S - 16#64)
     (h5 : (g .GPR)[5]! = BitVec.ofNat 64 k) (hk : k < s.stype.length) (hk2 : k ≤ 30001)
     (hnl : fi.fc.nlocals ≤ 65535) (hl : s.buf.length + 16 < 2 ^ 29) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ fnRo p fi -∗ bytesAt (S + 0x60#64) rwPerm (bytesOf 8 p) -∗
       slots (S - 328#64) 41 -∗ xjOs os -∗ xjSt (S + 0x60#64) pmp s -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40b720#64 ∧ (f' .GPR)[4]! = S ∧
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40ec20#64 ∧ (f' .GPR)[4]! = S ∧
           gpr32 f' 0 = BitVec.ofNat 32 s.guards.length ∧
           ∀ i ∈ [3, 12, 13, 14], (f' .GPR)[i]! = (g .GPR)[i]!⌝ -∗
         bytesAt (S + 0x60#64) rwPerm (bytesOf 8 p) -∗ slots (S - 328#64) 41 -∗ xjOs os -∗
@@ -180,7 +180,7 @@ theorem xjo7_call2 {E : CoPset} {Φ : Byte → IP} {g : Regs} {os : OS} {pm : Pe
   xstep Hc with Hb writes (bytesOf 8 (3#64))
   all_goals try (rw [hsp, show S - 16#64 - 8 - 8 = S - 40#64 + 8#64 by bv_omega]; mside)
   xstep Hc
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40c18b#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40f68b#64 := ⟨_, rfl⟩
   xstep Hc with Ha writes (bytesOf 8 ra1)
   all_goals try (rw [hsp, show S - 16#64 - 8 - 8 - 8 = S - 40#64 by bv_omega]; subst hra1; mside)
   have h4c : (f .GPR)[4]! = S - 40#64 := by

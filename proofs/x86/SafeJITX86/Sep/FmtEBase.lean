@@ -15,7 +15,7 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-/-- The bytes of `fmt_e`, `0x40e730`–`0x40ee79`. -/
+/-- The bytes of `fmt_e`, `0x408d90`–`0x4094d9`. -/
 def feCode : List Byte :=
   [0x41, 0x57, 0x49, 0x89, 0xff, 0x41, 0x56, 0x49, 0x89, 0xf6, 0x66, 0x48, 0x0f, 0x7e, 0xc6, 0x41,
    0x55, 0x48, 0x89, 0xf0, 0x49, 0x89, 0xf5, 0x41, 0x54, 0x48, 0xc1, 0xe8, 0x3f, 0x49, 0xc1, 0xed,
@@ -148,7 +148,7 @@ set_option hygiene false in
 /-- `bv_omega` after unfolding `fmt_e`'s address abbreviations. -/
 macro "bvo" : tactic => `(tactic| (simp only [EP.S, EP.sp, EP.o, EP.spc] at *; bv_omega))
 
-theorem fe_code : textCode ⊢ codeAt 0x40e730#64 feCode := textCode_code (by decide +kernel)
+theorem fe_code : textCode ⊢ codeAt 0x408d90#64 feCode := textCode_code (by decide +kernel)
 
 /-- The fixed parameters of a `fmt_e` call. -/
 structure EP where
@@ -208,10 +208,10 @@ abbrev eKeep (P : EP) : IP :=
 abbrev eRest (P : EP) : IP :=
   iprop(word8 P.S ∗ (∃ j : BitVec 32, ptsN (P.S + 24) (.own 1) rwPerm 4 j) ∗ anyBytes (P.S + 96) 776)
 
-/-- Reaching the epilogue `0x40ea7d` with `acc1`, having emitted at most `B` more bytes, including an
+/-- Reaching the epilogue `0x4090dd` with `acc1`, having emitted at most `B` more bytes, including an
 `e` if `W'`. -/
 abbrev eEnd (P : EP) (B : Nat) (W' : Prop) (os1 : OS) (acc1 : List Byte) (r1 : Nat) : IP :=
-  iprop(∀ f os' e zero', ⌜Cfg f ∧ f .RIP = 0x40ea7d#64 ∧ (f .GPR)[4]! = P.S ∧ SameFds os1 os' ∧
+  iprop(∀ f os' e zero', ⌜Cfg f ∧ f .RIP = 0x4090dd#64 ∧ (f .GPR)[4]! = P.S ∧ SameFds os1 os' ∧
       e.length ≤ B ∧ (W' → (101#8 : Byte) ∈ e)⌝ -∗
     slots (P.S - 280) 35 -∗ eRest P -∗ word8 (P.S + 8) -∗ word8 (P.S + 16) -∗
     (∃ pv : BitVec 32, ptsN (P.S + 28) (.own 1) rwPerm 4 pv) -∗ word8 (P.S + 32) -∗ word8 (P.S + 40) -∗
@@ -265,7 +265,7 @@ theorem e_close (P : EP) :
   iexact Hs
 
 set_option maxHeartbeats 4000000 in
-/-- `0x40ea7d`: the epilogue. -/
+/-- `0x4090dd`: the epilogue. -/
 theorem e_exit {P : EP} (hP : EOk P) :
     ⊢ textCode -∗ eKeep P -∗ bnAt eBn -∗ eEnd P (eMax P.width P.prec) P.W P.os P.acc P.r := by
   iintro #Ht ⟨⟨Hp15, Hp14, Hp13, Hp12, Hp5, Hp3⟩, Hpr, Hra, K⟩ Hbn

@@ -14,7 +14,7 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-/-- The bytes of `fprintf`, `0x40ff10`–`0x40ff9f`. -/
+/-- The bytes of `fprintf`, `0x40a570`–`0x40a5ff`. -/
 def fpCode : List Byte :=
   [0x48, 0x81, 0xec, 0xd8, 0x00, 0x00, 0x00, 0x48, 0x89, 0x54, 0x24, 0x30, 0x48, 0x89, 0x4c, 0x24,
    0x38, 0x4c, 0x89, 0x44, 0x24, 0x40, 0x4c, 0x89, 0x4c, 0x24, 0x48, 0x84, 0xc0, 0x74, 0x37, 0x0f,
@@ -28,7 +28,7 @@ def fpCode : List Byte :=
 
 variable [G : EngineGS]
 
-theorem fp_code : textCode ⊢ codeAt 0x40ff10#64 fpCode := textCode_code (by decide +kernel)
+theorem fp_code : textCode ⊢ codeAt 0x40a570#64 fpCode := textCode_code (by decide +kernel)
 
 theorem argsAt_append {dq : DFrac} {p : Perm} : ∀ (L1 L2 : List (BitVec 64)) (a : Addr),
     argsAt a dq p (L1 ++ L2) ⊣⊢ argsAt a dq p L1 ∗ argsAt (a + BitVec.ofNat 64 (8 * L1.length)) dq p L2
@@ -111,7 +111,7 @@ abbrev fpPost (sp : Addr) (Gr : Vector (BitVec 64) 16) (os : OS) (dqf : DFrac) (
     bytesQ Gr[6]! dqf pf (fs ++ [0]) ∗ argsAt (sp + 8) dqo po O ∗ strsAt ss ∗ bnAt eBn ∗ anyBytes eDig 780)
 
 set_option maxHeartbeats 8000000 in
-/-- `fprintf` from `0x40ff66`: build the `va_list`, call `vfprintf` and return. -/
+/-- `fprintf` from `0x40a5c6`: build the `va_list`, call `vfprintf` and return. -/
 theorem fp_tail {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm' : Perm}
     {Gr : Vector (BitVec 64) 16} {os : OS} {fd u af : BitVec 32} {pos m : Nat} {dqf : DFrac} {pf : Perm}
     {fs : List Byte} {dqo : DFrac} {po : Perm} {R O args : List (BitVec 64)} {ss : List StrR} {pm : Perm}
@@ -119,10 +119,10 @@ theorem fp_tail {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
     (hm : m < 2 ^ 64) (hfs : fs.length < 2 ^ 64) (hpm : pm.r = true)
     (hvaR : VaF R O fs ⟨16, 48, 0⟩ args) (hV : ∃ mr, FmtS fs args ss mr ∧ mr ≤ m)
     (hfp : Gr[7]! ≠ 0) (hout : OutFd os fd) (hsl : 1576 ≤ sp.toNat) (hal : sp.toNat % 16 = 8)
-    (hR : R.length = 22) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40ff66#64)
+    (hR : R.length = 22) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40a5c6#64)
     (h4 : (f .GPR)[4]! = sp - 216) (h7 : (f .GPR)[7]! = Gr[7]!) (h6 : (f .GPR)[6]! = Gr[6]!)
     (hcs : ∀ i ∈ calleeSaved, (f .GPR)[i]! = Gr[i]!) :
-    ⊢ textCode -∗ codeAt 0x40ff10#64 fpCode -∗ □ fmtRo pm -∗ slots (sp - 1568) 168 -∗ word8 (sp - 224) -∗
+    ⊢ textCode -∗ codeAt 0x40a570#64 fpCode -∗ □ fmtRo pm -∗ slots (sp - 1568) 168 -∗ word8 (sp - 224) -∗
       word8 (sp - 216) -∗ word8 (sp - 208) -∗ word8 (sp - 200) -∗ word8 (sp - 192) -∗
       argsAt (sp - 184) (.own 1) rwPerm R -∗ word8 (sp - 8) -∗ osIs os -∗ fileAt Gr[7]! fd u af pos -∗
       bytesQ Gr[6]! dqf pf (fs ++ [0]) -∗ argsAt (sp + 8) dqo po O -∗ strsAt ss -∗ bnAt eBn -∗
@@ -171,7 +171,7 @@ theorem fp_tail {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
   all_goals try mside
   ihave ⟨%w224, Hra⟩ := Hra
   rw [ptsN_eq_bytes 8 (sp - 224) w224]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40ff97#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40a5f7#64 := ⟨_, rfl⟩
   xstep Hc with Hra writes (bytesOf 8 ra1)
   all_goals try rw [h4, show sp - 216 - 8 = sp - 224 by bv_omega]
   all_goals try (subst hra1; mside)
@@ -252,7 +252,7 @@ theorem fp_tail {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
 
 set_option maxHeartbeats 16000000 in
 spec_holds fprintf_spec := by
-  replace hrip : f .RIP = 0x40ff10#64 := hrip
+  replace hrip : f .RIP = 0x40a570#64 := hrip
   have hva' : ∀ R : List (BitVec 64), R.length = 22 →
       (∀ i, 2 ≤ i → i < 6 → R.getD i 0 = (f .GPR)[[7, 6, 2, 1, 8, 9].getD i 0]!) →
       ((f .GPR)[0]!.setWidth 8 ≠ 0 → ∀ j, j < 8 → R.getD (6 + 2 * j) 0 = (f .ZMM)[j]!.extractLsb' 0 64) →

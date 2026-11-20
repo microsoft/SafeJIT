@@ -2,7 +2,7 @@ import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XJcIterOpObjSB
 import SafeJITX86.Jit.XJcIterOpObjGP
 
-/-! # `xji_case` for `SET_PROP`: the inlined `put8(j, SHL_IMM)` (`0x40ba7e`, grow path `0x40d637`) -/
+/-! # `xji_case` for `SET_PROP`: the inlined `put8(j, SHL_IMM)` (`0x40ef7e`, grow path `0x410b37`) -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -28,23 +28,23 @@ def xjoSpG0Code : List Byte :=
 def xjoSpG1Code : List Byte :=
   [0x8d, 0x04, 0x12, 0x48, 0x63, 0xf0, 0xe9, 0xef, 0xfe, 0xff, 0xff]
 
-theorem xjo10_spP_code : textCode ⊢ codeAt 0x40ba7e#64 xjoSpPCode := textCode_code (by decide +kernel)
-theorem xjo10_spG0_code : textCode ⊢ codeAt 0x40d637#64 xjoSpG0Code := textCode_code (by decide +kernel)
-theorem xjo10_spG1_code : textCode ⊢ codeAt 0x40d74f#64 xjoSpG1Code := textCode_code (by decide +kernel)
+theorem xjo10_spP_code : textCode ⊢ codeAt 0x40ef7e#64 xjoSpPCode := textCode_code (by decide +kernel)
+theorem xjo10_spG0_code : textCode ⊢ codeAt 0x410b37#64 xjoSpG0Code := textCode_code (by decide +kernel)
+theorem xjo10_spG1_code : textCode ⊢ codeAt 0x410c4f#64 xjoSpG1Code := textCode_code (by decide +kernel)
 
-/-- The state after the inlined `put8`: at `0x40baad` with `rsp = S`, `r8 = 1`, `r9 = 0`. -/
+/-- The state after the inlined `put8`: at `0x40efad` with `rsp = S`, `r8 = 1`, `r9 = 0`. -/
 def xjo10SpPost (Gr : Vector (BitVec 64) 16) (S : Addr) (f : Regs) : Prop :=
-  Cfg f ∧ f .RIP = 0x40baad#64 ∧ (f .GPR)[4]! = S ∧ (f .GPR)[8]! = 1#64 ∧ (f .GPR)[9]! = 0#64 ∧ xpK Gr f
+  Cfg f ∧ f .RIP = 0x40efad#64 ∧ (f .GPR)[4]! = S ∧ (f .GPR)[8]! = 1#64 ∧ (f .GPR)[9]! = 0#64 ∧ xpK Gr f
 
 section
 variable [HG : HeapGS] {E : CoPset} {Φ : Byte → IP}
 
 set_option maxHeartbeats 8000000 in
 theorem xjo10_spT {Gr : Vector (BitVec 64) 16} {f : Regs} {S b : Addr} {cap : Nat} {code : List Byte}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40ba99#64) (h4 : (f .GPR)[4]! = S)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40ef99#64) (h4 : (f .GPR)[4]! = S)
     (h0 : (f .GPR)[0]! = b) (h2 : (f .GPR)[2]! = BitVec.ofNat 64 code.length)
     (hr : xpK Gr f) (hlt : code.length < cap) :
-    ⊢ codeAt 0x40ba7e#64 xjoSpPCode -∗
+    ⊢ codeAt 0x40ef7e#64 xjoSpPCode -∗
       ptsN (S + 0x60#64 + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 code.length) -∗ gbuf b cap code -∗
       (∀ f', ⌜xjo10SpPost Gr S f'⌝ -∗
         ptsN (S + 0x60#64 + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 (code.length + 1)) -∗
@@ -95,14 +95,14 @@ section g
 variable [HG : HeapGS] [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt] {E : CoPset} {Φ : Byte → IP}
 
 set_option maxHeartbeats 8000000 in
-/-- The grow path from `0x40d74f` (`rdx = len = cap ≠ 0`): `cap = 2 len; buf = xrealloc(buf, 2 len)`,
-then the append at `0x40ba99`. -/
+/-- The grow path from `0x410c4f` (`rdx = len = cap ≠ 0`): `cap = 2 len; buf = xrealloc(buf, 2 len)`,
+then the append at `0x40ef99`. -/
 theorem xjo10_spG {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {os : OS}
     {S b : Addr} {code : List Byte} {wc w18 : BitVec 32}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40d74f#64) (h4 : (f .GPR)[4]! = S)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x410c4f#64) (h4 : (f .GPR)[4]! = S)
     (h2 : (f .GPR)[2]! = BitVec.ofNat 64 code.length)
     (hr : xpK Gr f) (hn0 : 0 < code.length) (hn1 : code.length < 2 ^ 29) :
-    ⊢ codeAt 0x40ba7e#64 xjoSpPCode -∗ codeAt 0x40d637#64 xjoSpG0Code -∗ codeAt 0x40d74f#64 xjoSpG1Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗
+    ⊢ codeAt 0x40ef7e#64 xjoSpPCode -∗ codeAt 0x410b37#64 xjoSpG0Code -∗ codeAt 0x410c4f#64 xjoSpG1Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗
       slots (S - 152#64) 19 -∗ xjOs os -∗ bytesAt (S + 0x18#64) rwPerm (bytesOf 4 w18) -∗
       ptsN (S + 0x60#64 + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (S + 0x60#64 + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 code.length) -∗
@@ -161,7 +161,7 @@ theorem xjo10_spG {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {os : OS}
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, hsp]; rfl
   have e2 := hgpr
   generalize hG2 : f .GPR = G2 at *
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40d65b#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x410b5b#64 := ⟨_, rfl⟩
   xstep Hg with H0 writes (bytesOf 8 ra1)
   all_goals try (rw [hs8])
   all_goals try (subst hra1; mside)
@@ -217,11 +217,11 @@ theorem xjo10_spG {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {os : OS}
   iapply K $$ %f' %(G3[0]!) %hp Hs HW H20 Hpb Hlen Hcap Bc
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40ba7e` → `0x40baad`: `put8(j, 3)` (the `SHL` immediate), including the grow path. -/
+/-- `0x40ef7e` → `0x40efad`: `put8(j, 3)` (the `SHL` immediate), including the grow path. -/
 theorem xjo10_spP {f : Regs} {pm : Perm} {os : OS} {S pmp : Addr} {s : Jit.JS} {w18 : BitVec 32}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40ba7e#64) (h4 : (f .GPR)[4]! = S - 16#64)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40ef7e#64) (h4 : (f .GPR)[4]! = S - 16#64)
     (hn0 : 0 < s.buf.length) (hl : s.buf.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x40ba7e#64 xjoSpPCode -∗ codeAt 0x40d637#64 xjoSpG0Code -∗ codeAt 0x40d74f#64 xjoSpG1Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗
+    ⊢ codeAt 0x40ef7e#64 xjoSpPCode -∗ codeAt 0x410b37#64 xjoSpG0Code -∗ codeAt 0x410c4f#64 xjoSpG1Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗
       slots (S - 152#64) 19 -∗ xjOs os -∗ bytesAt (S + 0x18#64) rwPerm (bytesOf 4 w18) -∗
       xjSt (S + 0x60#64) pmp s -∗
       (∀ f', ⌜xjo10SpPost (f .GPR) S f'⌝ -∗ slots (S - 152#64) 19 -∗ xjOs os -∗

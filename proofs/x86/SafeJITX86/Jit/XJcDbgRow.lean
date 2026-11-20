@@ -2,7 +2,7 @@ import SafeJITX86.Jit.XJcDbgLib
 
 set_option linter.unusedSectionVars false
 
-/-! # `dump_jit`: the bytes of the machine code, 16 per line (`0x40cb70` … `0x40cc20`) -/
+/-! # `dump_jit`: the bytes of the machine code, 16 per line (`0x410070` … `0x410120`) -/
 
 namespace SafeJIT.X86.Sep
 open SafeJIT.Sep
@@ -74,18 +74,18 @@ variable [SafeJIT.Holds fprintf_spec.Stmt] [SafeJIT.Holds fputc_spec.Stmt]
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 8000000 in
-/-- `0x40cba9` → `0x40cbc2`: the bytes `k … min(e - 1, i + 15)` of the code `C` at `v`
+/-- `0x4100a9` → `0x4100c2`: the bytes `k … min(e - 1, i + 15)` of the code `C` at `v`
 (`r15 = k`, `r12 = e - 1`, `ebx = i + 15`). -/
 theorem xjd_byte {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm pc : Perm} {S pe v : Addr} {C : List Byte}
     {K i e k : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40cba9#64) (h4 : (f .GPR)[4]! = S) (h13 : (f .GPR)[13]! = pe)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x4100a9#64) (h4 : (f .GPR)[4]! = S) (h13 : (f .GPR)[13]! = pe)
     (h14 : (f .GPR)[14]! = v) (h15 : (f .GPR)[15]! = BitVec.ofNat 64 k)
     (h12 : (f .GPR)[12]! = BitVec.ofNat 64 (e - 1)) (h3 : (f .GPR)[3]! = BitVec.ofNat 64 (i + 15))
     (hik : i ≤ k) (hk : k ≤ i + 15) (hke : k < e) (heC : e ≤ C.length) (hC : C.length < 2 ^ 29)
     (hal : S.toNat % 16 = 0) (hK : 8 * K ≤ S.toNat) (hK1 : 197 ≤ K) (hpc : pc.r = true) :
     ⊢ □ rtCtx pm -∗ □ ptsN &stderr#64 .discard rwPerm 8 pe -∗ □ bytesQ v .discard pc C -∗
       slots (S - BitVec.ofNat 64 (8 * K)) K -∗ rtWorld -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40cbc2#64 ∧ (f' .GPR)[4]! = S ∧ (f' .GPR)[3]! = (f .GPR)[3]! ∧
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x4100c2#64 ∧ (f' .GPR)[4]! = S ∧ (f' .GPR)[3]! = (f .GPR)[3]! ∧
           (f' .GPR)[5]! = (f .GPR)[5]! ∧ (f' .GPR)[13]! = pe ∧ (f' .GPR)[14]! = v⌝ -∗
         slots (S - BitVec.ofNat 64 (8 * K)) K -∗ rtWorld -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -108,14 +108,14 @@ theorem xjd_byte {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm pc : Perm} {S pe
   xstep Hc
   ihave ⟨Hs, Hr⟩ := (xjd_stk_ra (S := S) (K := K) (by omega) hK).1 $$ Hs
   ihave ⟨%w, Hr⟩ := xjd_unslot $$ Hr
-  obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x40cbbd#64 := ⟨_, rfl⟩
+  obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x4100bd#64 := ⟨_, rfl⟩
   xstep Hc with Hr writes (bytesOf 8 ra)
   all_goals try (rw [h4])
   all_goals try (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; rw [h4])
   all_goals try (subst hra; mside)
   have q4 : (f .GPR)[4]! = S - 8#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]; rw [h4]; rfl
-  have q6 : (f .GPR)[6]! = 0x412516#64 := by
+  have q6 : (f .GPR)[6]! = 0x41989a#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
   have q7 : (f .GPR)[7]! = pe := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]; exact h13
@@ -192,11 +192,11 @@ theorem xjd_byte {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm pc : Perm} {S pe
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 16000000 in
-/-- `0x40cb70` → `0x40cc20`: the rows `i, i + 16, …` (below `e`) of the code `C` at `v`
+/-- `0x410070` → `0x410120`: the rows `i, i + 16, …` (below `e`) of the code `C` at `v`
 (`ebx = i + 15`, `rbp = i`; `(%rsp) = e`, `0x8(%rsp) = e + 14`). -/
 theorem xjd_row {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm pc : Perm} {S pe v : Addr} {C : List Byte}
     {K i e : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40cb70#64) (h4 : (f .GPR)[4]! = S) (h13 : (f .GPR)[13]! = pe)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x410070#64) (h4 : (f .GPR)[4]! = S) (h13 : (f .GPR)[13]! = pe)
     (h14 : (f .GPR)[14]! = v) (h3 : (f .GPR)[3]! = BitVec.ofNat 64 (i + 15))
     (h5 : (f .GPR)[5]! = BitVec.ofNat 64 i)
     (hie : i < e) (heC : e ≤ C.length) (hC : C.length < 2 ^ 29)
@@ -205,7 +205,7 @@ theorem xjd_row {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm pc : Perm} {S pe 
       bytesAt S rwPerm (bytesOf 4 (BitVec.ofNat 32 e)) -∗
       bytesAt (S + 8#64) rwPerm (bytesOf 4 (BitVec.ofNat 32 (e + 14))) -∗
       slots (S - BitVec.ofNat 64 (8 * K)) K -∗ rtWorld -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40cc20#64 ∧ (f' .GPR)[4]! = S ∧ (f' .GPR)[13]! = pe ∧ (f' .GPR)[14]! = v⌝ -∗
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x410120#64 ∧ (f' .GPR)[4]! = S ∧ (f' .GPR)[13]! = pe ∧ (f' .GPR)[14]! = v⌝ -∗
         bytesAt S rwPerm (bytesOf 4 (BitVec.ofNat 32 e)) -∗
         bytesAt (S + 8#64) rwPerm (bytesOf 4 (BitVec.ofNat 32 (e + 14))) -∗
         slots (S - BitVec.ofNat 64 (8 * K)) K -∗ rtWorld -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -230,14 +230,14 @@ theorem xjd_row {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm pc : Perm} {S pe 
   xstep Hc
   ihave ⟨Hs, Hr⟩ := (xjd_stk_ra (S := S) (K := K) (by omega) hK).1 $$ Hs
   ihave ⟨%w, Hr⟩ := xjd_unslot $$ Hr
-  obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x40cb86#64 := ⟨_, rfl⟩
+  obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x410086#64 := ⟨_, rfl⟩
   xstep Hc with Hr writes (bytesOf 8 ra)
   all_goals try (rw [h4])
   all_goals try (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; rw [h4])
   all_goals try (subst hra; mside)
   have q4 : (f .GPR)[4]! = S - 8#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]; rw [h4]; rfl
-  have q6 : (f .GPR)[6]! = 0x41250c#64 := by
+  have q6 : (f .GPR)[6]! = 0x419890#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
   have q7 : (f .GPR)[7]! = pe := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]; exact h13
@@ -317,7 +317,7 @@ theorem xjd_row {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm pc : Perm} {S pe 
   clear hzf hsf hpf hcf hof
   ihave ⟨Hs, Hr⟩ := (xjd_stk_ra (S := S) (K := K) (by omega) hK).1 $$ Hs
   ihave ⟨%w, Hr⟩ := xjd_unslot $$ Hr
-  obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x40cbd3#64 := ⟨_, rfl⟩
+  obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x4100d3#64 := ⟨_, rfl⟩
   xstep Hc with Hr writes (bytesOf 8 ra)
   all_goals try (rw [h42])
   all_goals try (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; rw [h42])
@@ -400,11 +400,11 @@ variable [SafeJIT.Holds fprintf_spec.Stmt] [SafeJIT.Holds fputc_spec.Stmt]
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 16000000 in
-/-- `0x40cb40` → `0x40cc2f`: the code bytes `st … e - 1` of the instruction `pc`
+/-- `0x410040` → `0x41012f`: the code bytes `st … e - 1` of the instruction `pc`
 (`r10d = st`, `r11 = r12 = pc`, `r15 = p`; `(%rsp) = e`). -/
 theorem xjd_rows {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm pc : Perm} {S pe v p : Addr} {C : List Byte}
     {K st e q : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40cb40#64) (h4 : (f .GPR)[4]! = S) (h13 : (f .GPR)[13]! = pe)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x410040#64) (h4 : (f .GPR)[4]! = S) (h13 : (f .GPR)[13]! = pe)
     (h14 : (f .GPR)[14]! = v) (h15 : (f .GPR)[15]! = p)
     (h10 : (f .GPR)[10]!.setWidth 32 = BitVec.ofNat 32 st) (h11 : (f .GPR)[11]! = BitVec.ofNat 64 q)
     (h12 : (f .GPR)[12]! = BitVec.ofNat 64 q)
@@ -414,7 +414,7 @@ theorem xjd_rows {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm pc : Perm} {S pe
       bytesAt S rwPerm (bytesOf 4 (BitVec.ofNat 32 e)) -∗ slots (S + 8#64) 1 -∗
       slots (S + 0x18#64) 1 -∗ slots (S + 0x20#64) 1 -∗ slots (S + 0x28#64) 1 -∗
       slots (S - BitVec.ofNat 64 (8 * K)) K -∗ rtWorld -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40cc2f#64 ∧ (f' .GPR)[4]! = S ∧ (f' .GPR)[11]! = BitVec.ofNat 64 q ∧
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x41012f#64 ∧ (f' .GPR)[4]! = S ∧ (f' .GPR)[11]! = BitVec.ofNat 64 q ∧
           (f' .GPR)[12]! = BitVec.ofNat 64 q ∧ (f' .GPR)[13]! = pe ∧ (f' .GPR)[14]! = v ∧
           (f' .GPR)[15]! = p⌝ -∗
         bytesAt S rwPerm (bytesOf 4 (BitVec.ofNat 32 e)) -∗ slots (S + 8#64) 1 -∗

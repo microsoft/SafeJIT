@@ -30,7 +30,7 @@ abbrev reallocK (E : CoPset) (Φ : Byte → IP) (sp ra p : Addr) (n : Nat) (bs :
     osIs os -∗ errno -∗ bytesQ sp dq' pm' (qword ra) -∗
     WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }})
 
-/-- **`realloc(p, n)`** (`0x40fa30`) for a block `p` holding `bs` (or `p = 0`): returns `0` or
+/-- **`realloc(p, n)`** (`0x40a090`) for a block `p` holding `bs` (or `p = 0`): returns `0` or
 `p` itself if `n` fits (keeping the old block), or a fresh block holding `bs` padded with zeros
 (freeing the old one). -/
 spec_theorem realloc_spec (hpr' : pm'.r = true) {f : Regs} {os : OS} {bs : List Byte} (hcfg : Cfg f)

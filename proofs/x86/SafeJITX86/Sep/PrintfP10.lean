@@ -1,5 +1,5 @@
 /-
-`__fmt`: the directive entry and the flags (`0x40ef00`–`0x40ef58`).
+`__fmt`: the directive entry and the flags (`0x409560`–`0x4095b8`).
 -/
 import SafeJITX86.Sep.PrintfP9
 
@@ -21,15 +21,15 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.fmt_e_spec.Stmt]
 
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40ef54`: store the `-` flag. -/
+/-- `0x4095b4`: store the `-` flag. -/
 theorem f_fl {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {out : List Byte} {c c' : VaCur}
     {s1 ss' : List StrR} {b m' : Nat} {os' : OS} {f : Regs} (hD : DS P i k js out c c' s1 ss' b m')
-    (hos : SameFds P.os os') (hcfg : Cfg f) (hrip : f .RIP = 0x40ef54#64) (hF : FR P (f .GPR))
+    (hos : SameFds P.os os') (hcfg : Cfg f) (hrip : f .RIP = 0x4095b4#64) (hF : FR P (f .GPR))
     (h7 : (f .GPR)[7]! = P.fmt + BitVec.ofNat 64 i) {p : Nat} (hp : p ≤ P.fs.length)
     (h6 : (f .GPR)[6]! = P.fmt + BitVec.ofNat 64 p) (h0 : (f .GPR)[0]! = BitVec.setWidth 64 ((P.fs ++ [0]).getD p 0))
     (hf : (pflags (P.fs.drop (i + 1)) false false).2.2 = P.fs.drop p) {W0 : BitVec 64} {Pv : BitVec 32}
     (hPv : Pv = 0xffffffff#32) :
-    ⊢ textCode -∗ codeAt 0x40ee80#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
+    ⊢ textCode -∗ codeAt 0x4094e0#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
       fFr P.sp W0 Pv -∗ fRes P out c os' -∗ WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
   generalize hG : f .GPR = G1 at *
   have h4 := hF.s
@@ -63,15 +63,15 @@ theorem f_fl {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {out :
     iexact Hfr
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40ef48`: store the `0` flag. -/
+/-- `0x4095a8`: store the `0` flag. -/
 theorem f_fend {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {out : List Byte} {c c' : VaCur}
     {s1 ss' : List StrR} {b m' : Nat} {os' : OS} {f : Regs} (hD : DS P i k js out c c' s1 ss' b m')
-    (hos : SameFds P.os os') (hcfg : Cfg f) (hrip : f .RIP = 0x40ef48#64) (hF : FR P (f .GPR))
+    (hos : SameFds P.os os') (hcfg : Cfg f) (hrip : f .RIP = 0x4095a8#64) (hF : FR P (f .GPR))
     (h7 : (f .GPR)[7]! = P.fmt + BitVec.ofNat 64 i) {p : Nat} (hp : p ≤ P.fs.length)
     (h6 : (f .GPR)[6]! = P.fmt + BitVec.ofNat 64 p) (h0 : (f .GPR)[0]! = BitVec.setWidth 64 ((P.fs ++ [0]).getD p 0))
     (hf : (pflags (P.fs.drop (i + 1)) false false).2.2 = P.fs.drop p) {W0 : BitVec 64} {Pv : BitVec 32}
     (hPv : Pv = 0xffffffff#32) :
-    ⊢ textCode -∗ codeAt 0x40ee80#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
+    ⊢ textCode -∗ codeAt 0x4094e0#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
       fFr P.sp W0 Pv -∗ fRes P out c os' -∗ WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
   generalize hG : f .GPR = G1 at *
   have h4 := hF.s
@@ -105,12 +105,12 @@ theorem f_fend {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {out
     isplitl [Hpv]; · iexact Hpv
     iexact Hfr
 
-/-- The flags loop head `0x40ef35`: `rsi` at `q`. -/
+/-- The flags loop head `0x409595`: `rsi` at `q`. -/
 def fFK (P : FP) (i _k : Nat) (out : List Byte) (c : VaCur) (os' : OS) (W0 : BitVec 64) (Pv : BitVec 32)
     (q : Nat) : Prop :=
-  ∀ f : Regs, Cfg f → f .RIP = 0x40ef35#64 → FR P (f .GPR) → (f .GPR)[7]! = P.fmt + BitVec.ofNat 64 i →
+  ∀ f : Regs, Cfg f → f .RIP = 0x409595#64 → FR P (f .GPR) → (f .GPR)[7]! = P.fmt + BitVec.ofNat 64 i →
     (f .GPR)[6]! = P.fmt + BitVec.ofNat 64 q →
-    ⊢ textCode -∗ codeAt 0x40ee80#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
+    ⊢ textCode -∗ codeAt 0x4094e0#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
       fFr P.sp W0 Pv -∗ fRes P out c os' -∗ WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }}
 
 set_option maxHeartbeats 8000000 in
@@ -177,7 +177,7 @@ theorem ptsN_gen {n : Nat} {a : Addr} {v : BitVec (8 * n)} :
   iexact H
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40ef00`: the directive entry. -/
+/-- `0x409560`: the directive entry. -/
 theorem f_dir {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) : fDirAt P i := by
   intro k js out c os' f hI hos hcfg hrip hF h7 hi h37
   obtain ⟨c', s1, ss', b, m', hD⟩ := DS.of hI hi h37

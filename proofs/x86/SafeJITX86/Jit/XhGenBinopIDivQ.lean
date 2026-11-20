@@ -1,5 +1,5 @@
 /-
-`gen_binop`, integer path, DIV: the two inlined `put8`s (`0x48` at `0x40ab19`, `0x99` at `0x40ab53`)
+`gen_binop`, integer path, DIV: the two inlined `put8`s (`0x48` at `0x40e019`, `0x99` at `0x40e053`)
 with their grow paths.
 -/
 import SafeJITX86.SpecParam
@@ -23,15 +23,15 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt]
 def xgbi10Nc (n : Nat) : Nat := if n = 0 then 4096 else 2 * n
 
 set_option maxHeartbeats 8000000 in
-/-- The grow path of the first `put8` (`0x40ab26` → `0x40ab49`). -/
+/-- The grow path of the first `put8` (`0x40e026` → `0x40e049`). -/
 theorem xgbi10_Dg {f : Regs} {pm : Perm} {sp j b : Addr} {os : OS} {bs : List Byte} {wc : BitVec 32}
-    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40ab26#64)
+    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40e026#64)
     (h0 : (f .GPR)[0]! = BitVec.ofNat 64 bs.length) (h7 : (f .GPR)[7]! = b) (hl : bs.length < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboPool sp [] -∗ xjOs os -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboPool sp [] -∗ xjOs os -∗
       ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 bs.length) -∗
       ptsN (j + 20#64) (.own 1) rwPerm 4 wc -∗ gbuf b bs.length bs -∗
-      (∀ f' (b' : Addr), ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40ab49#64 ∧ (f' .GPR)[0]! = BitVec.ofNat 64 bs.length ∧
+      (∀ f' (b' : Addr), ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40e049#64 ∧ (f' .GPR)[0]! = BitVec.ofNat 64 bs.length ∧
           (f' .GPR)[7]! = b' ∧ ∀ k ∈ calleeSaved, (f' .GPR)[k]! = (f .GPR)[k]!⌝ -∗
         xgboPool sp [] -∗ xjOs os -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b' -∗
         ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 bs.length) -∗
@@ -82,7 +82,7 @@ theorem xgbi10_Dg {f : Regs} {pm : Perm} {sp j b : Addr} {os : OS} {bs : List By
   have hkc : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]! := fun i hi => by
     have : i ≠ 6 := by simp [calleeSaved] at hi; omega
     rw [hgpr]; simp (disch := omega) only [vector_set!_getElem!_ne]; exact hk1 i hi
-  iapply xgbi10_xr (j := j) (sp := sp) (a := 0x40ab39#64) (Or.inl rfl)
+  iapply xgbi10_xr (j := j) (sp := sp) (a := 0x40e039#64) (Or.inl rfl)
     ⟨hcfg, by simp (disch := decide) only [hgpr, eS, vector_set!_getElem!_ne, hf4, h4],
       by simp (disch := decide) only [hgpr, eS, vector_set!_getElem!_ne, hf3]⟩ hrip
     (by simp (disch := decide) only [hgpr, eS, vector_set!_getElem!_ne, hf7])
@@ -116,15 +116,15 @@ theorem xgbi10_Dg {f : Regs} {pm : Perm} {sp j b : Addr} {os : OS} {bs : List By
 
 
 set_option maxHeartbeats 8000000 in
-/-- The grow path of the second `put8` (`0x40b1e5` → `0x40ab64`). -/
+/-- The grow path of the second `put8` (`0x40e6e5` → `0x40e064`). -/
 theorem xgbi10_Eg {f : Regs} {pm : Perm} {sp j b : Addr} {os : OS} {bs : List Byte} {wc : BitVec 32}
-    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40b1e5#64)
+    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40e6e5#64)
     (h0 : (f .GPR)[0]! = BitVec.ofNat 64 bs.length) (hl : bs.length < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboPool sp [] -∗ xjOs os -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboPool sp [] -∗ xjOs os -∗
       ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 bs.length) -∗
       ptsN (j + 20#64) (.own 1) rwPerm 4 wc -∗ gbuf b bs.length bs -∗
-      (∀ f' (b' : Addr), ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40ab64#64 ∧ (f' .GPR)[0]! = BitVec.ofNat 64 bs.length ∧
+      (∀ f' (b' : Addr), ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40e064#64 ∧ (f' .GPR)[0]! = BitVec.ofNat 64 bs.length ∧
           (f' .GPR)[2]! = b' ∧ ∀ k ∈ calleeSaved, (f' .GPR)[k]! = (f .GPR)[k]!⌝ -∗
         xgboPool sp [] -∗ xjOs os -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b' -∗
         ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 bs.length) -∗
@@ -180,7 +180,7 @@ theorem xgbi10_Eg {f : Regs} {pm : Perm} {sp j b : Addr} {os : OS} {bs : List By
   have hkc : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]! := fun i hi => by
     have : i ≠ 6 := by simp [calleeSaved] at hi; omega
     rw [hgpr]; simp (disch := omega) only [vector_set!_getElem!_ne]; exact hk1 i hi
-  iapply xgbi10_xr (j := j) (sp := sp) (a := 0x40b1fc#64) (Or.inr rfl)
+  iapply xgbi10_xr (j := j) (sp := sp) (a := 0x40e6fc#64) (Or.inr rfl)
     ⟨hcfg, by simp (disch := decide) only [hgpr, eS, vector_set!_getElem!_ne, hf4, h4],
       by simp (disch := decide) only [hgpr, eS, vector_set!_getElem!_ne, hf3]⟩ hrip
     (by simp (disch := decide) only [hgpr, eS, vector_set!_getElem!_ne, hf7])

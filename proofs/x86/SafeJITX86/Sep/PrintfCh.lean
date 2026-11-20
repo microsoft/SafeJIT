@@ -1,5 +1,5 @@
 /-
-`__fmt`: the `%c` directive (`0x40f1b0`).
+`__fmt`: the `%c` directive (`0x409810`).
 -/
 import SafeJITX86.Sep.PrintfC
 
@@ -35,15 +35,15 @@ omit G in
 theorem ch_haddr4 (x s : BitVec 64) (h : x = s - 88) : x - 8#64 - 8 = s - 104 := by subst h; bv_decide
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40f1cb`: `%c` with the argument at RDX. -/
+/-- `0x40982b`: `%c` with the argument at RDX. -/
 theorem f_cld {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : VaCur} {s1 ss' : List StrR}
     {b m' : Nat} {os' : OS} {f : Regs}
     (hD : DS P i k js out c c' s1 ss' b m') (hos : SameFds P.os os')
-    (hIH : fIH P i) (hcfg : Cfg f) (hrip : f .RIP = 0x40f1cb#64) (hF : FR P (f .GPR))
+    (hIH : fIH P i) (hcfg : Cfg f) (hrip : f .RIP = 0x40982b#64) (hF : FR P (f .GPR))
     (h13 : (f .GPR)[13]! = P.fmt + BitVec.ofNat 64 (nxt P i))
     (hcv : (parseDir (P.fs.drop (i + 1))).conv = 99)
     {a : Addr} {dq : DFrac} {p : Perm} {v : BitVec 64} (h2 : (f .GPR)[2]! = a) (hp : p.r = true) :
-    ⊢ textCode -∗ codeAt 0x40ee80#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
+    ⊢ textCode -∗ codeAt 0x4094e0#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
       fCell P i k out c' os' a dq p v -∗ WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
   have hbc : max ((parseDir (P.fs.drop (i + 1))).widthA (P.args.drop k)).toNat 1 ≤ b := hD.dirS.2.2.1 hcv
   have hne : (parseDir (P.fs.drop (i + 1))).conv ≠ 101 := by rw [hcv]; decide
@@ -109,15 +109,15 @@ theorem f_cld {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : VaC
   iexact Hkp
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40f1b4`: fetch a `%c` argument; EAX is `gp_offset`. -/
+/-- `0x409814`: fetch a `%c` argument; EAX is `gp_offset`. -/
 theorem f_cf {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : VaCur} {s1 ss' : List StrR}
     {b m' : Nat} {os' : OS} {f : Regs}
     (hD : DS P i k js out c c' s1 ss' b m') (hos : SameFds P.os os')
-    (hIH : fIH P i) (hcfg : Cfg f) (hrip : f .RIP = 0x40f1b4#64) (hF : FR P (f .GPR))
+    (hIH : fIH P i) (hcfg : Cfg f) (hrip : f .RIP = 0x409814#64) (hF : FR P (f .GPR))
     (h13 : (f .GPR)[13]! = P.fmt + BitVec.ofNat 64 (nxt P i))
     (hcv : (parseDir (P.fs.drop (i + 1))).conv = 99)
     (h2 : (f .GPR)[0]!.setWidth 32 = BitVec.ofNat 32 (cStar P i c).gp) :
-    ⊢ textCode -∗ codeAt 0x40ee80#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
+    ⊢ textCode -∗ codeAt 0x4094e0#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
       fDirRes P i k out c os' -∗ WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
   obtain ⟨hval, hc'⟩ := hD.va.val (c_hasArg hcv)
   have hkm := hD.va.kmid.2 (c_hasArg hcv)
@@ -196,7 +196,7 @@ theorem f_cf {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : VaCu
     isplitl [Hw]; · iexact Hw
     iexact Hkp
 
-theorem f_chr {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) : fHd P i 0x40f1b0#64 (· = 99) := by
+theorem f_chr {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) : fHd P i 0x409810#64 (· = 99) := by
   intro k js out c c' s1 ss' b m' os' f hD hos hcfg hrip hF h7 h13 h0 hcv
   generalize hG : f .GPR = G1 at *
   iintro #Ht #Hc #HR HB ⟨Hfr, Hs, Hos, HK, Hva, Hkp⟩

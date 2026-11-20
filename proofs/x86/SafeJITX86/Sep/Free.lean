@@ -19,19 +19,19 @@ def freeCode : List Byte :=
 
 variable [G : EngineGS]
 
-theorem free_code : textCode ⊢ codeAt 0x40f9d0#64 freeCode := textCode_code (by decide +kernel)
+theorem free_code : textCode ⊢ codeAt 0x40a030#64 freeCode := textCode_code (by decide +kernel)
 
 section
 variable {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm}
 
 set_option maxHeartbeats 4000000 in
-/-- `free`'s tail (`0x40fa04`): push the block `p` = RDI of class RDX onto its free list. -/
+/-- `free`'s tail (`0x40a064`): push the block `p` = RDI of class RDX onto its free list. -/
 theorem free_tail (hpr' : pm'.r = true) {Gr : Vector (BitVec 64) 16} {f : Regs} {n : Nat}
-    {p : Addr} (w : BitVec (8 * 8)) (hn : n ≤ 2 ^ 40) (hcfg : Cfg f) (hrip : f .RIP = 0x40fa04#64)
+    {p : Addr} (w : BitVec (8 * 8)) (hn : n ≤ 2 ^ 40) (hcfg : Cfg f) (hrip : f .RIP = 0x40a064#64)
     (h2 : (f .GPR)[2]! = BitVec.ofNat 64 (mclass n)) (h7 : Gr[7]! = p)
     (hr : ∀ i, i ≠ 0 → i ≠ 1 → i ≠ 2 → (f .GPR)[i]! = Gr[i]!)
     (hp : p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat + mcap n < 2 ^ 64) :
-    ⊢ codeAt 0x40f9d0#64 freeCode -∗ binsFrom 0 95 -∗ ptsN (p - 16) (.own 1) rwPerm 8 w -∗
+    ⊢ codeAt 0x40a030#64 freeCode -∗ binsFrom 0 95 -∗ ptsN (p - 16) (.own 1) rwPerm 8 w -∗
       anyBytes (p - 8) 8 -∗ anyBytes p (mcap n) -∗ bytesQ Gr[4]! dq' pm' (qword ra) -∗
       (∀ f', ⌜FRet Gr ra f'⌝ -∗ binsFrom 0 95 -∗ bytesQ Gr[4]! dq' pm' (qword ra) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -77,14 +77,14 @@ theorem free_tail (hpr' : pm'.r = true) {Gr : Vector (BitVec 64) 16} {f : Regs} 
     iexists h
     iframe Hh H8 Hb Hfl
 
-/-- `free`'s class loop (`0x40f9f8`): RAX = `ccap k` the capacity of class RDX = `k`,
+/-- `free`'s class loop (`0x40a058`): RAX = `ccap k` the capacity of class RDX = `k`,
 RCX = `n` the size. -/
 def FL (E : CoPset) (Φ : Byte → IP) (Gr : Vector (BitVec 64) 16) (n k : Nat) : Prop :=
-  ∀ f : Regs, Cfg f → f .RIP = 0x40f9f8#64 → (f .GPR)[0]! = BitVec.ofNat 64 (ccap k) →
+  ∀ f : Regs, Cfg f → f .RIP = 0x40a058#64 → (f .GPR)[0]! = BitVec.ofNat 64 (ccap k) →
     (f .GPR)[2]! = BitVec.ofNat 64 k → (f .GPR)[1]! = BitVec.ofNat 64 n →
     (∀ i, i ≠ 0 → i ≠ 1 → i ≠ 2 → (f .GPR)[i]! = Gr[i]!) →
-    ⊢ codeAt 0x40f9d0#64 freeCode -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40fa04#64 ∧ (f' .GPR)[2]! = BitVec.ofNat 64 (bigCls n (ccap k) k) ∧
+    ⊢ codeAt 0x40a030#64 freeCode -∗
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40a064#64 ∧ (f' .GPR)[2]! = BitVec.ofNat 64 (bigCls n (ccap k) k) ∧
           ∀ i, i ≠ 0 → i ≠ 1 → i ≠ 2 → (f' .GPR)[i]! = Gr[i]!⌝ -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
@@ -142,7 +142,7 @@ theorem fl_loop {Gr : Vector (BitVec 64) 16} {n : Nat} (hn : n ≤ 2 ^ 40) :
 
 set_option maxHeartbeats 8000000 in
 spec_holds free_spec := by
-  replace hrip : f .RIP = 0x40f9d0#64 := hrip
+  replace hrip : f .RIP = 0x40a030#64 := hrip
   generalize hG : f .GPR = Gr at *
   iintro #Ht HA Hb Hr K
   ihave #Hc := free_code $$ Ht
@@ -175,9 +175,9 @@ spec_holds free_spec := by
       BitVec.ofBool (x - 1024#64 == 0) = 1#1) ↔ x ≤ 1024#64 := by intro x; bv_decide
   have hbe2 : ∀ x : BitVec 64, (BitVec.ofBool (x.usubOverflow 2048#64) = 1#1 ∨
       BitVec.ofBool (x - 2048#64 == 0) = 1#1) ↔ x ≤ 2048#64 := by intro x; bv_decide
-  have hK : ∀ g : Regs, Cfg g → g .RIP = 0x40fa04#64 → (g .GPR)[2]! = BitVec.ofNat 64 (mclass n) →
+  have hK : ∀ g : Regs, Cfg g → g .RIP = 0x40a064#64 → (g .GPR)[2]! = BitVec.ofNat 64 (mclass n) →
       (∀ i, i ≠ 0 → i ≠ 1 → i ≠ 2 → (g .GPR)[i]! = Gr[i]!) →
-      ⊢ codeAt 0x40f9d0#64 freeCode -∗ binsFrom 0 95 -∗ ptsN (Gr[7]! - 16) (.own 1) rwPerm 8 (BitVec.ofNat 64 n) -∗
+      ⊢ codeAt 0x40a030#64 freeCode -∗ binsFrom 0 95 -∗ ptsN (Gr[7]! - 16) (.own 1) rwPerm 8 (BitVec.ofNat 64 n) -∗
         anyBytes (Gr[7]! - 8) 8 -∗ anyBytes Gr[7]! (mcap n) -∗ bytesQ Gr[4]! dq' pm' (qword ra) -∗
         arenaInv -∗
         (∀ f', ⌜FRet Gr ra f'⌝ -∗ arenaInv ∗ binsFrom 0 95 -∗ bytesQ Gr[4]! dq' pm' (qword ra) -∗

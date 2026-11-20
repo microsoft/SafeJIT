@@ -19,12 +19,12 @@ section
 variable {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm' : Perm}
 
 set_option maxHeartbeats 8000000 in
-/-- Huge blocks (`0x40f8d9`): a dedicated page-rounded mmap. -/
+/-- Huge blocks (`0x409f39`): a dedicated page-rounded mmap. -/
 theorem m_huge (hpr' : pm'.r = true) {Gr : Vector (BitVec 64) 16} {f : Regs} {n : Nat} {os : OS}
-    (hn : n ≤ 2 ^ 40) (hcfg : Cfg f) (hrip : f .RIP = 0x40f8d9#64)
+    (hn : n ≤ 2 ^ 40) (hcfg : Cfg f) (hrip : f .RIP = 0x409f39#64)
     (hfr : MFr Gr sp (f .GPR)) (h6 : (f .GPR)[6]! = BitVec.ofNat 64 (mcap n))
     (h5 : (f .GPR)[5]! = BitVec.ofNat 64 (mcap n + 16)) (h3 : (f .GPR)[3]! = BitVec.ofNat 64 n) :
-    ⊢ codeAt 0x40f7f0#64 mallocCode -∗ textCode -∗ allocInv -∗
+    ⊢ codeAt 0x409e50#64 mallocCode -∗ textCode -∗ allocInv -∗
       osIs os -∗ errno -∗
       slots (sp - 32) 2 -∗ ptsN (sp - 16) (.own 1) rwPerm 8 Gr[3]! -∗
       ptsN (sp - 8) (.own 1) rwPerm 8 Gr[5]! -∗ bytesQ sp dq' pm' (qword ra) -∗
@@ -47,7 +47,7 @@ theorem m_huge (hpr' : pm'.r = true) {Gr : Vector (BitVec 64) 16} {f : Regs} {n 
   icases Hs with ⟨⟨%w0, H0⟩, Hs1⟩
   rw [ptsN_eq_bytes 8 (sp - 32) w0]
   have hsp : G[4]! - 8 = sp - 32 := by rw [h4]; bv_omega
-  obtain ⟨ra', hra'⟩ : ∃ v : BitVec 64, v = 0x40f901#64 := ⟨_, rfl⟩
+  obtain ⟨ra', hra'⟩ : ∃ v : BitVec 64, v = 0x409f61#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra')
   all_goals try (rw [hsp])
   all_goals try (subst hra'; mside)
@@ -147,7 +147,7 @@ theorem big_shift_x86 {k : Nat} (h1 : 64 < k) (h2 : k ≤ 94) :
 
 set_option maxHeartbeats 8000000 in
 spec_holds malloc_spec := by
-  replace hrip : f .RIP = 0x40f7f0#64 := hrip
+  replace hrip : f .RIP = 0x409e50#64 := hrip
   generalize hG : f .GPR = Gr at *
   generalize hsp : Gr[4]! = sp
   generalize hN : Gr[7]!.toNat = n
@@ -203,7 +203,7 @@ spec_holds malloc_spec := by
   all_goals try mside
   xstep Hc; xstep Hc
   have hs32 : G0[4]! - 8 - 8#64 - 8 = sp - 32 := by rw [hs16]; bv_omega
-  obtain ⟨ra', hra'⟩ : ∃ v : BitVec 64, v = 0x40f811#64 := ⟨_, rfl⟩
+  obtain ⟨ra', hra'⟩ : ∃ v : BitVec 64, v = 0x409e71#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra')
   all_goals try (rw [hs32])
   all_goals try (subst hra'; mside)

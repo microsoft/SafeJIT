@@ -33,7 +33,7 @@ variable [G : EngineGS]
 
 theorem dl_code : textCode ⊢ codeAt 0x401930#64 dlCode := textCode_code (by decide +kernel)
 
-theorem xdl_msg : RoHas 0x412048#64 (cMsg "too many locals" ++ [0]) := by decide +kernel
+theorem xdl_msg : RoHas 0x418048#64 (cMsg "too many locals" ++ [0]) := by decide +kernel
 
 theorem xdl_je {x k : Nat} (hx : x < 2 ^ 31) (hk : k < 2 ^ 31) :
     BitVec.ofBool (BitVec.ofNat 32 x - BitVec.ofNat 32 k == 0) = 1#1 ↔ x = k := by
@@ -90,7 +90,7 @@ theorem xdl_err {f : Regs} {pm : Perm} {fa : Addr} {fn : List Byte} {sp : Addr}
   all_goals try (subst hra1; mside)
   have h4c : (f .GPR)[4]! = sp - 48 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, hs48]
-  have h7c : (f .GPR)[7]! = 0x412048#64 := by
+  have h7c : (f .GPR)[7]! = 0x418048#64 := by
     rw [hgpr, e1]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
   have M := syntax_error_lit (E := E) (Φ := Φ) (pm := pm) (fa := fa) (fn := fn) hcfg hrip
     (by rw [h4c]; bv_omega) (by rw [h4c]; bv_omega) (by rw [h7c]; exact xdl_msg) (by decide) (by decide)

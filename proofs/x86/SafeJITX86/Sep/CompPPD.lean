@@ -15,16 +15,16 @@ open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 open Em
 
-theorem pp_true_ro : RoHas 0x4120ea#64 ([116, 114, 117, 101] ++ [0]) := by decide +kernel
-theorem pp_false_ro : RoHas 0x4120ef#64 ([102, 97, 108, 115, 101] ++ [0]) := by decide +kernel
-theorem pp_null_ro : RoHas 0x4120f5#64 ([110, 117, 108, 108] ++ [0]) := by decide +kernel
-theorem pp_undef_ro : RoHas 0x4120fa#64
+theorem pp_true_ro : RoHas 0x4180ea#64 ([116, 114, 117, 101] ++ [0]) := by decide +kernel
+theorem pp_false_ro : RoHas 0x4180ef#64 ([102, 97, 108, 115, 101] ++ [0]) := by decide +kernel
+theorem pp_null_ro : RoHas 0x4180f5#64 ([110, 117, 108, 108] ++ [0]) := by decide +kernel
+theorem pp_undef_ro : RoHas 0x4180fa#64
     ([117, 110, 100, 101, 102, 105, 110, 101, 100] ++ [0]) := by decide +kernel
-theorem pp_lparen_ro : RoHas 0x412104#64 ([40] ++ [0]) := by decide +kernel
-theorem pp_lbrack_ro : RoHas 0x412117#64 ([91] ++ [0]) := by decide +kernel
-theorem pp_lbrace_ro : RoHas 0x41211b#64 ([123] ++ [0]) := by decide +kernel
-theorem pp_rparen_ro : RoHas 0x412598#64 ([41] ++ [0]) := by decide +kernel
-theorem pp_rbrack_ro : RoHas 0x41241f#64 ([93] ++ [0]) := by decide +kernel
+theorem pp_lparen_ro : RoHas 0x418104#64 ([40] ++ [0]) := by decide +kernel
+theorem pp_lbrack_ro : RoHas 0x418117#64 ([91] ++ [0]) := by decide +kernel
+theorem pp_lbrace_ro : RoHas 0x41811b#64 ([123] ++ [0]) := by decide +kernel
+theorem pp_rparen_ro : RoHas 0x418529#64 ([41] ++ [0]) := by decide +kernel
+theorem pp_rbrack_ro : RoHas 0x418421#64 ([93] ++ [0]) := by decide +kernel
 
 variable [G : EngineGS]
 
@@ -131,7 +131,7 @@ theorem pp_st_undef (hal : G0[4]!.toNat % 16 = 8) (hn : n ≤ 1000)
   generalize hG : f .GPR = Gr at *
   xstep Hc
   xstep Hc
-  have c6 : (f .GPR)[6]! = 0x4120fa#64 := by oreg; try rfl
+  have c6 : (f .GPR)[6]! = 0x4180fa#64 := by oreg; try rfl
   have c7 : (f .GPR)[7]! = G0[7]! := by oreg; first | exact h3 | exact h7
   have M := pp_accept (E := E) (Φ := Φ) (pm := pm) (fa := fa) (fn := fn) (src := src) (p := pm)
     (w := [117, 110, 100, 101, 102, 105, 110, 101, 100]) hpm hal hn hsl hbs (a := 0x402b92#64) (by decide) hcfg hrip (by ppk h4) c7
@@ -180,7 +180,7 @@ theorem pp_st_null (hal : G0[4]!.toNat % 16 = 8) (hn : n ≤ 1000)
   generalize hG : f .GPR = Gr at *
   xstep Hc
   xstep Hc
-  have c6 : (f .GPR)[6]! = 0x4120f5#64 := by oreg; try rfl
+  have c6 : (f .GPR)[6]! = 0x4180f5#64 := by oreg; try rfl
   have c7 : (f .GPR)[7]! = G0[7]! := by oreg; first | exact h3 | exact h7
   have M := pp_accept (E := E) (Φ := Φ) (pm := pm) (fa := fa) (fn := fn) (src := src) (p := pm)
     (w := [110, 117, 108, 108]) hpm hal hn hsl hbs (a := 0x4026c5#64) (by decide) hcfg hrip (by ppk h4) c7
@@ -231,7 +231,7 @@ theorem pp_st_false (hal : G0[4]!.toNat % 16 = 8) (hn : n ≤ 1000)
   generalize hG : f .GPR = Gr at *
   xstep Hc
   xstep Hc
-  have c6 : (f .GPR)[6]! = 0x4120ef#64 := by oreg; try rfl
+  have c6 : (f .GPR)[6]! = 0x4180ef#64 := by oreg; try rfl
   have c7 : (f .GPR)[7]! = G0[7]! := by oreg; first | exact h3 | exact h7
   have M := pp_accept (E := E) (Φ := Φ) (pm := pm) (fa := fa) (fn := fn) (src := src) (p := pm)
     (w := [102, 97, 108, 115, 101]) hpm hal hn hsl hbs (a := 0x4026b0#64) (by decide) hcfg hrip (by ppk h4) c7
@@ -281,7 +281,7 @@ theorem pp_st_true (hal : G0[4]!.toNat % 16 = 8) (hn : n ≤ 1000)
   icases HPs with ⟨HT, Hfs, HE, Hcs, Hlc⟩
   generalize hG : f .GPR = Gr at *
   xstep Hc
-  have c6 : (f .GPR)[6]! = 0x4120ea#64 := by oreg; try rfl
+  have c6 : (f .GPR)[6]! = 0x4180ea#64 := by oreg; try rfl
   have c7 : (f .GPR)[7]! = G0[7]! := by oreg; first | exact h3 | exact h7
   have M := pp_accept (E := E) (Φ := Φ) (pm := pm) (fa := fa) (fn := fn) (src := src) (p := pm)
     (w := [116, 114, 117, 101]) hpm hal hn hsl hbs (a := 0x402660#64) (by decide) hcfg hrip (by ppk h4) c7

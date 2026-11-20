@@ -1,5 +1,5 @@
 /-
-`gen_binop.constprop.0` (`0x40a3d0`, `src/x86_64/jit.c` `gen_binop`): the code bytes.
+`gen_binop.constprop.0` (`0x40d8d0`, `src/x86_64/jit.c` `gen_binop`): the code bytes.
 -/
 import SafeJITX86.SpecParam
 import SafeJITX86.Jit.PutBase
@@ -15,7 +15,7 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-/-- The bytes of `gen_binop.constprop.0`, `0x40a3d0`–`0x40b269`. -/
+/-- The bytes of `gen_binop.constprop.0`, `0x40d8d0`–`0x40e769`. -/
 def xgboCode : List Byte :=
   [0x41, 0x57, 0x44, 0x8d, 0x79, 0xff, 0x41, 0x56, 0x45, 0x89, 0xce, 0x41, 0x55, 0x45, 0x89, 0xc5,
    0x41, 0x54, 0x44, 0x8d, 0x61, 0xfe, 0x55, 0x89, 0xd5, 0x89, 0xf2, 0x53, 0x48, 0x89, 0xfb, 0x48,
@@ -504,57 +504,57 @@ def xgboC7 : List Byte :=
 
 variable [G : EngineGS]
 
-theorem xgbo_c0 : textCode ⊢ codeAt 0x40a3d0#64 xgboC0 := textCode_code (by decide +kernel)
+theorem xgbo_c0 : textCode ⊢ codeAt 0x40d8d0#64 xgboC0 := textCode_code (by decide +kernel)
 
-theorem xgbo_c1 : textCode ⊢ codeAt 0x40a5d0#64 xgboC1 := textCode_code (by decide +kernel)
+theorem xgbo_c1 : textCode ⊢ codeAt 0x40dad0#64 xgboC1 := textCode_code (by decide +kernel)
 
-theorem xgbo_c2 : textCode ⊢ codeAt 0x40a7d0#64 xgboC2 := textCode_code (by decide +kernel)
+theorem xgbo_c2 : textCode ⊢ codeAt 0x40dcd0#64 xgboC2 := textCode_code (by decide +kernel)
 
-theorem xgbo_c3 : textCode ⊢ codeAt 0x40a9d0#64 xgboC3 := textCode_code (by decide +kernel)
+theorem xgbo_c3 : textCode ⊢ codeAt 0x40ded0#64 xgboC3 := textCode_code (by decide +kernel)
 
-theorem xgbo_c4 : textCode ⊢ codeAt 0x40abd0#64 xgboC4 := textCode_code (by decide +kernel)
+theorem xgbo_c4 : textCode ⊢ codeAt 0x40e0d0#64 xgboC4 := textCode_code (by decide +kernel)
 
-theorem xgbo_c5 : textCode ⊢ codeAt 0x40add0#64 xgboC5 := textCode_code (by decide +kernel)
+theorem xgbo_c5 : textCode ⊢ codeAt 0x40e2d0#64 xgboC5 := textCode_code (by decide +kernel)
 
-theorem xgbo_c6 : textCode ⊢ codeAt 0x40afd0#64 xgboC6 := textCode_code (by decide +kernel)
+theorem xgbo_c6 : textCode ⊢ codeAt 0x40e4d0#64 xgboC6 := textCode_code (by decide +kernel)
 
-theorem xgbo_c7 : textCode ⊢ codeAt 0x40b1d0#64 xgboC7 := textCode_code (by decide +kernel)
+theorem xgbo_c7 : textCode ⊢ codeAt 0x40e6d0#64 xgboC7 := textCode_code (by decide +kernel)
 
 set_option maxRecDepth 100000 in
 theorem xgbo_code_eq : xgboCode = xgboC0 ++ (xgboC1 ++ (xgboC2 ++ (xgboC3 ++ (xgboC4 ++ (xgboC5 ++ (xgboC6 ++ xgboC7)))))) := rfl
 
 set_option maxRecDepth 100000 in
-theorem xgbo_code : textCode ⊢ codeAt 0x40a3d0#64 xgboCode := by
+theorem xgbo_code : textCode ⊢ codeAt 0x40d8d0#64 xgboCode := by
   rw [xgbo_code_eq]
   iintro #Ht
   iapply (bytesQ_append xgboC0 _ _).2
   isplitr
   · iapply xgbo_c0 $$ Ht
-  rw [show (xgboC0).length = 512 from rfl, show 0x40a3d0#64 + BitVec.ofNat 64 512 = 0x40a5d0#64 from rfl]
+  rw [show (xgboC0).length = 512 from rfl, show 0x40d8d0#64 + BitVec.ofNat 64 512 = 0x40dad0#64 from rfl]
   iapply (bytesQ_append xgboC1 _ _).2
   isplitr
   · iapply xgbo_c1 $$ Ht
-  rw [show (xgboC1).length = 512 from rfl, show 0x40a5d0#64 + BitVec.ofNat 64 512 = 0x40a7d0#64 from rfl]
+  rw [show (xgboC1).length = 512 from rfl, show 0x40dad0#64 + BitVec.ofNat 64 512 = 0x40dcd0#64 from rfl]
   iapply (bytesQ_append xgboC2 _ _).2
   isplitr
   · iapply xgbo_c2 $$ Ht
-  rw [show (xgboC2).length = 512 from rfl, show 0x40a7d0#64 + BitVec.ofNat 64 512 = 0x40a9d0#64 from rfl]
+  rw [show (xgboC2).length = 512 from rfl, show 0x40dcd0#64 + BitVec.ofNat 64 512 = 0x40ded0#64 from rfl]
   iapply (bytesQ_append xgboC3 _ _).2
   isplitr
   · iapply xgbo_c3 $$ Ht
-  rw [show (xgboC3).length = 512 from rfl, show 0x40a9d0#64 + BitVec.ofNat 64 512 = 0x40abd0#64 from rfl]
+  rw [show (xgboC3).length = 512 from rfl, show 0x40ded0#64 + BitVec.ofNat 64 512 = 0x40e0d0#64 from rfl]
   iapply (bytesQ_append xgboC4 _ _).2
   isplitr
   · iapply xgbo_c4 $$ Ht
-  rw [show (xgboC4).length = 512 from rfl, show 0x40abd0#64 + BitVec.ofNat 64 512 = 0x40add0#64 from rfl]
+  rw [show (xgboC4).length = 512 from rfl, show 0x40e0d0#64 + BitVec.ofNat 64 512 = 0x40e2d0#64 from rfl]
   iapply (bytesQ_append xgboC5 _ _).2
   isplitr
   · iapply xgbo_c5 $$ Ht
-  rw [show (xgboC5).length = 512 from rfl, show 0x40add0#64 + BitVec.ofNat 64 512 = 0x40afd0#64 from rfl]
+  rw [show (xgboC5).length = 512 from rfl, show 0x40e2d0#64 + BitVec.ofNat 64 512 = 0x40e4d0#64 from rfl]
   iapply (bytesQ_append xgboC6 _ _).2
   isplitr
   · iapply xgbo_c6 $$ Ht
-  rw [show (xgboC6).length = 512 from rfl, show 0x40afd0#64 + BitVec.ofNat 64 512 = 0x40b1d0#64 from rfl]
+  rw [show (xgboC6).length = 512 from rfl, show 0x40e4d0#64 + BitVec.ofNat 64 512 = 0x40e6d0#64 from rfl]
   iapply xgbo_c7 $$ Ht
 
 end SafeJIT.X86.Sep

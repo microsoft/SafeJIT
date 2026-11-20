@@ -1,5 +1,5 @@
 /-
-`fmt_e`: the fraction digits loop (`0x40ec10`).
+`fmt_e`: the fraction digits loop (`0x409270`).
 -/
 import SafeJITX86.Sep.FmtEOut
 
@@ -24,7 +24,7 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.bn_divsmall_spec.Stmt]
 
 /-- A call of `__stdio_write` from `fmt_e`'s body (RSP `S - 8` after the call). -/
 theorem e_write {P : EP} {os : OS} {fd u af : BitVec 32} {pos : Nat} {dq : DFrac} {p : Perm}
-    {bs : List Byte} {ra1 fp : Addr} {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40fdf0#64)
+    {bs : List Byte} {ra1 fp : Addr} {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40a450#64)
     (h4 : (f .GPR)[4]! = P.S - 8) (h7 : (f .GPR)[7]! = fp) (hout : OutFd os fd)
     (hlen : bs.length = (f .GPR)[2]!.toNat) (hpr : p.r = true) :
     ⊢ textCode -∗ slots (P.S - 280) 34 -∗ bytesQ (P.S - 8) (.own 1) rwPerm (qword ra1) -∗
@@ -53,19 +53,19 @@ def eDLat (P : EP) (Pn neg nt fl k : Nat) (w : List Byte) (zero : BitVec 32) (pc
     (f .GPR)[3]! = BitVec.ofNat 64 i → (f .GPR)[13]! = BitVec.ofNat 64 k →
     (f .GPR)[12]! = BitVec.ofNat 64 Pn → (P.left ≠ 0 → (f .GPR)[5]! = BitVec.ofNat 64 fl) →
     (k - i) + (Pn - k) + nt + fl ≤ B → B ≤ r → r < 2 ^ 64 →
-    ⊢ codeAt 0x40e730#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ eOR P Pn neg nt w -∗ osIs os -∗
+    ⊢ codeAt 0x408d90#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ eOR P Pn neg nt w -∗ osIs os -∗
       sinkAt os P.o acc r -∗ specAt P.spc P.left zero P.width -∗ eEnd P B P.W os acc r -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }}
 
-/-- The digit loop's head `0x40ec50`. -/
+/-- The digit loop's head `0x4092b0`. -/
 abbrev eDL (P : EP) (Pn neg nt fl k : Nat) (w : List Byte) (zero : BitVec 32) (i : Nat) : Prop :=
-  eDLat P Pn neg nt fl k w zero 0x40ec50#64 i
+  eDLat P Pn neg nt fl k w zero 0x4092b0#64 i
 
 set_option maxHeartbeats 8000000 in
-/-- The digit loop's exit tests `0x40ec4b` and `0x40ec8b`. -/
+/-- The digit loop's exit tests `0x4092ab` and `0x4092eb`. -/
 theorem eDL_tail {P : EP} (hP : EOk P) {Pn neg nt fl k : Nat} {w : List Byte} {zero : BitVec 32}
     (hw : EW P nt w) (hk : k ≤ 779) (hkP : k ≤ Pn) (hPn : Pn < 2 ^ 64) {pc : Addr}
-    (hpc : pc = 0x40ec4b#64 ∨ pc = 0x40ec8b#64) (i : Nat) (hi : i ≤ k)
+    (hpc : pc = 0x4092ab#64 ∨ pc = 0x4092eb#64) (i : Nat) (hi : i ≤ k)
     (hnext : i < k → eDL P Pn neg nt fl k w zero i) : eDLat P Pn neg nt fl k w zero pc i := by
   intro os acc r B f hcfg hrip h4 h15 h14 h3 h13 h12 h5 hB hBr hr
   generalize hG : f .GPR = G0 at *
@@ -100,7 +100,7 @@ theorem eDL_iter {P : EP} (hP : EOk P) {Pn neg nt fl k : Nat} {w : List Byte} {z
   iintro #Hc #Ht #Hro ⟨Hs, HR, H8, H16, H28, H32, H40, H48, H64, HD⟩ Hos Hk HS K
   ihave ⟨%ds, %hds, HD⟩ := fd_anyBytes_open _ _ $$ HD
   have ea : G0[3]! + 4441313#64 = eDig + BitVec.ofNat 64 (i + 1) := by
-    rw [h3, show eDig = 0x43c4e0#64 from rfl, BitVec.ofNat_add]; generalize BitVec.ofNat 64 i = x; bv_omega
+    rw [h3, show eDig = 0x4474e0#64 from rfl, BitVec.ofNat_add]; generalize BitVec.ofNat 64 i = x; bv_omega
   xstep Hc with HD (v := ds.getD (i + 1) 0)
   all_goals try rw [ea]
   · exact (huser _ (by omega)).canonical
@@ -225,7 +225,7 @@ theorem eDL_iter {P : EP} (hP : EOk P) {Pn neg nt fl k : Nat} {w : List Byte} {z
     ihave ⟨Hs, Hs2⟩ := (slots_split (b := P.S - 8) 34 1 (by bvo)).1 $$ Hs
     ihave ⟨%w0, Hra⟩ := slots1_word _ $$ Hs2
     rw [ptsN_eq_bytes 8 (P.S - 8) w0]
-    obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40ec3f#64 := ⟨_, rfl⟩
+    obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40929f#64 := ⟨_, rfl⟩
     xstep Hc with Hra writes (bytesOf 8 ra1)
     all_goals try rw [h4]
     all_goals try (subst hra1; mside)
@@ -312,14 +312,14 @@ theorem eDL_all {P : EP} (hP : EOk P) {Pn neg nt fl k : Nat} {w : List Byte} {ze
   | succ m ih => intro i hi; exact eDL_iter hP hw hk hkP hPn i (by omega) fun _ => ih (i + 1) (by omega)
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40ec10`: the fraction digits `1 .. min (nd - 1) Pn` of the `nd` digits, then the zeros. -/
+/-- `0x409270`: the fraction digits `1 .. min (nd - 1) Pn` of the `nd` digits, then the zeros. -/
 theorem e_digs {P : EP} (hP : EOk P) {Pn neg nt fl nd : Nat} {w : List Byte} (hw : EW P nt w) {f : Regs}
-    {os : OS} {acc : List Byte} {r B : Nat} {zero : BitVec 32} (hcfg : Cfg f) (hrip : f .RIP = 0x40ec10#64)
+    {os : OS} {acc : List Byte} {r B : Nat} {zero : BitVec 32} (hcfg : Cfg f) (hrip : f .RIP = 0x409270#64)
     (h4 : (f .GPR)[4]! = P.S) (h15 : (f .GPR)[15]! = P.o) (h14 : (f .GPR)[14]! = P.spc)
     (h12 : (f .GPR)[12]! = BitVec.ofNat 64 Pn) (h13 : (f .GPR)[13]!.setWidth 32 = BitVec.ofNat 32 nd)
     (h5 : P.left ≠ 0 → (f .GPR)[5]! = BitVec.ofNat 64 fl) (hnd : nd ≤ 780) (hP1 : 1 ≤ Pn)
     (hB : Pn + nt + fl ≤ B) (hBr : B ≤ r) (hr : r < 2 ^ 64) :
-    ⊢ codeAt 0x40e730#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ eOR P Pn neg nt w -∗ osIs os -∗
+    ⊢ codeAt 0x408d90#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ eOR P Pn neg nt w -∗ osIs os -∗
       sinkAt os P.o acc r -∗ specAt P.spc P.left zero P.width -∗ eEnd P B P.W os acc r -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
   iintro #Hc #Ht #Hro HO Hos Hk HS K

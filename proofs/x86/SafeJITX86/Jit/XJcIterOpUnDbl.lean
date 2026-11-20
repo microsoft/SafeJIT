@@ -2,7 +2,7 @@ import SafeJITX86.Jit.XJcIterOpUnDblU6
 import SafeJITX86.Jit.XJcIterOpUnDblL
 import SafeJITX86.Jit.XJcIterOpUn
 
-/-! # `xji_case`, unary operators `NEG` … `DEC` with double feedback (`0x40d110`): `xjo14UnDbl` -/
+/-! # `xji_case`, unary operators `NEG` … `DEC` with double feedback (`0x410610`): `xjo14UnDbl` -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -36,7 +36,7 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.canon_nan_spec.Stmt] [SafeJIT.Holds Safe
 variable [SafeJIT.Holds SafeJIT.X86.Sep.xh_load_double_spec.Stmt]
 
 set_option maxHeartbeats 8000000 in
-/-- **`NEG` … `DEC` with double feedback** (`0x40d110`). -/
+/-- **`NEG` … `DEC` with double feedback** (`0x410610`). -/
 theorem xjo14_un_dbl : xjo14UnDbl := by
   unfold xjo14UnDbl xjo14UnBr
   intro E Φ fr g os pm S p pmp fi fb n pc op d hS hsl hfb hn hop hb hd hfk hbuf hP hcfg hrip h4 h14 h13 h3

@@ -30,7 +30,7 @@ theorem xjo5_pop {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : P
   have hgd := (Jit.xjPreInsn_facts pc (xjcIn fi fb) (Jit.xjTraj (xjcIn fi fb) n).2).2.2.2.1
   rw [xjo5_genInsn_pop]
   obtain ⟨hcfg, hrip, h4, h14, h13, h3, h12, -⟩ := hg
-  replace hrip : g .RIP = 0x40b728#64 := hrip
+  replace hrip : g .RIP = 0x40ec28#64 := hrip
   unfold xjoGoal
   iintro #HR #HΦ #Hfn Hpc Hfr Hos Hfb Hst K
   iapply K $$ %g %⟨hcfg, h4, h14, h13, h3, by simpa using h12, .inr (.inr (.inl ⟨hrip, hgd⟩))⟩

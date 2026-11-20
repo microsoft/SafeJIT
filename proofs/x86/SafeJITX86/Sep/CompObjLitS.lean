@@ -300,7 +300,7 @@ theorem ol_str (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
     have h4c : (f4 .GPR)[4]! = G0[4]! - 96 := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, n4]
       bv_omega
-    have h7c : (f4 .GPR)[7]! = 0x4127a8#64 := by
+    have h7c : (f4 .GPR)[7]! = 0x418738#64 := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
     have M := syntax_error_lit (E := E) (Φ := Φ) (pm := pm) (fa := fa) (fn := fn) hcfg hrip
       (by rw [h4c]; bv_omega) (by rw [h4c]; bv_omega) (by rw [h7c]; exact ol_msg) (by decide)

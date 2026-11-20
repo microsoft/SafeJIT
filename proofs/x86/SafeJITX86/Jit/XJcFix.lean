@@ -7,7 +7,7 @@ import SafeJIT.Sep.Model.CompOps
 import SafeJIT.Sep.Model.CompStmtE
 import SafeJIT.Sep.Model.ToStrArr
 
-/-! # `jit_compile`'s jump fixups (`0x40b799` → `0x40c9ce` / `0x40b826`) -/
+/-! # `jit_compile`'s jump fixups (`0x40ec99` → `0x40fece` / `0x40ed26`) -/
 
 namespace SafeJIT.X86.Sep
 open SafeJIT.Sep
@@ -16,12 +16,12 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-/-- `0x40b799` … `0x40b826`. -/
+/-- `0x40ec99` … `0x40ed26`. -/
 def xjcFixCode : List Byte := [0x48, 0x8b, 0x44, 0x24, 0x68, 0x48, 0x89, 0xcd, 0x48, 0x89, 0x44, 0x24, 0x10, 0x48, 0x63, 0x84, 0x24, 0x88, 0x00, 0x00, 0x00, 0x4c, 0x8b, 0xbc, 0x24, 0x80, 0x00, 0x00, 0x00, 0x85, 0xc0, 0x0f, 0x8e, 0x10, 0x12, 0x00, 0x00, 0x4c, 0x8b, 0x54, 0x24, 0x10, 0x4c, 0x89, 0xff, 0x4d, 0x8d, 0x04, 0xc7, 0x45, 0x31, 0xc9, 0xeb, 0x10, 0x90, 0x48, 0x83, 0xc7, 0x08, 0x41, 0xb9, 0x01, 0x00, 0x00, 0x00, 0x49, 0x39, 0xf8, 0x74, 0x36, 0x48, 0x63, 0x47, 0x04, 0x8b, 0x54, 0x85, 0x00, 0x85, 0xd2, 0x78, 0xe5, 0x48, 0x63, 0x07, 0x8d, 0x48, 0x04, 0x4c, 0x01, 0xd0, 0x29, 0xca, 0x31, 0xc9, 0x89, 0xd6, 0x48, 0x83, 0xc0, 0x01, 0xd3, 0xee, 0x83, 0xc1, 0x08, 0x40, 0x88, 0x70, 0xff, 0x83, 0xf9, 0x20, 0x75, 0xec, 0x48, 0x83, 0xc7, 0x08, 0x49, 0x39, 0xf8, 0x75, 0xca, 0x45, 0x84, 0xc9, 0x0f, 0x84, 0xb0, 0x11, 0x00, 0x00, 0xc6, 0x84, 0x24, 0xb8, 0x01, 0x00, 0x00, 0x01]
 
 variable [G : EngineGS]
 
-theorem xjc_fix_code : textCode ⊢ codeAt 0x40b799#64 xjcFixCode := textCode_code (by decide +kernel)
+theorem xjc_fix_code : textCode ⊢ codeAt 0x40ec99#64 xjcFixCode := textCode_code (by decide +kernel)
 
 /-- `patch_to`'s four byte stores. -/
 def xjSet4 (bs : List Byte) (a : Nat) (w : BitVec 32) : List Byte :=
@@ -81,14 +81,14 @@ theorem xjf_cmp_eq (x e : BitVec 64) : (BitVec.ofBool (e - x == 0) = 1#1) ↔ x 
 variable [HG : HeapGS]
 
 omit HG in
-/-- One byte store of the `rel32` (`0x40b7f8`): `buf[a + k] = D >> 8k`. -/
+/-- One byte store of the `rel32` (`0x40ecf8`): `buf[a + k] = D >> 8k`. -/
 theorem xjf_byte {E : CoPset} {Φ : Byte → IP} {g : Regs} {a k : Nat} {D : BitVec 32} {bs : List Byte}
     {cap : Nat} {b : Addr}
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40b7f8#64) (h0 : (g .GPR)[0]! = b + BitVec.ofNat 64 (a + k))
+    (hcfg : Cfg g) (hrip : g .RIP = 0x40ecf8#64) (h0 : (g .GPR)[0]! = b + BitVec.ofNat 64 (a + k))
     (h1 : (g .GPR)[1]! = BitVec.ofNat 64 (8 * k)) (h2 : gpr32 g 2 = D) (hk : k < 4) (hak : a + k < bs.length)
     (hc : bs.length ≤ cap) :
-    ⊢ codeAt 0x40b799#64 xjcFixCode -∗ gbuf b cap bs -∗
-      (∀ g', ⌜Cfg g' ∧ g' .RIP = (if k = 3 then 0x40b80c#64 else 0x40b7f8#64) ∧
+    ⊢ codeAt 0x40ec99#64 xjcFixCode -∗ gbuf b cap bs -∗
+      (∀ g', ⌜Cfg g' ∧ g' .RIP = (if k = 3 then 0x40ed0c#64 else 0x40ecf8#64) ∧
           (g' .GPR)[0]! = b + BitVec.ofNat 64 (a + (k + 1)) ∧ (g' .GPR)[1]! = BitVec.ofNat 64 (8 * (k + 1)) ∧
           gpr32 g' 2 = D ∧ ∀ i, i ≠ 0 → i ≠ 1 → i ≠ 6 → (g' .GPR)[i]! = (g .GPR)[i]!⌝ -∗
         gbuf b cap (bs.set (a + k) (D.extractLsb' (8 * k) 8)) -∗
@@ -119,7 +119,7 @@ theorem xjf_byte {E : CoPset} {Φ : Byte → IP} {g : Regs} {a k : Nat} {D : Bit
   xstep Hc
   xstep Hc
   rw [t1] at hrip
-  have hr' : f .RIP = if k = 3 then 0x40b80c#64 else 0x40b7f8#64 := by
+  have hr' : f .RIP = if k = 3 then 0x40ed0c#64 else 0x40ecf8#64 := by
     rw [hrip]; by_cases h3 : k = 3
     · rw [if_pos h3, if_neg (by rw [xjf_cmp32 hk]; simpa using h3)]
     · rw [if_neg h3, if_pos ((xjf_cmp32 hk).2 h3)]
@@ -138,18 +138,18 @@ theorem xjf_byte {E : CoPset} {Φ : Byte → IP} {g : Regs} {a k : Nat} {D : Bit
   rw [xjf_byteval D hk]
   iapply K $$ %f %⟨hcfg, hr', r0, r1', r2, rk⟩ Hb
 
-/-- One fixup `(a, t)` (`0x40b7df` → the loop's test): `pc_map[t] = v`; if `v < 0`, set `r9`,
+/-- One fixup `(a, t)` (`0x40ecdf` → the loop's test): `pc_map[t] = v`; if `v < 0`, set `r9`,
 else patch the `rel32` at `a`. -/
 theorem xjf_step {E : CoPset} {Φ : Byte → IP} {g : Regs} {a t r : Nat} {v : Int} {bs : List Byte}
     {cap : Nat} {P : List Int} {b pmp e x : Addr}
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40b7df#64) (h7 : (g .GPR)[7]! = x) (h8 : (g .GPR)[8]! = e)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x40ecdf#64) (h7 : (g .GPR)[7]! = x) (h8 : (g .GPR)[8]! = e)
     (h10 : (g .GPR)[10]! = b) (h5 : (g .GPR)[5]! = pmp) (h9 : (g .GPR)[9]! = BitVec.ofNat 64 r) (hr : r ≤ 1)
     (ha : a + 4 ≤ bs.length) (hbl : bs.length < 2 ^ 31) (htv : P[t]? = some v) (hv : -1 ≤ v ∧ v < 2 ^ 31)
     (ht : t < 2 ^ 31) (hcap : bs.length ≤ cap) :
-    ⊢ codeAt 0x40b799#64 xjcFixCode -∗ ptsN x (.own 1) rwPerm 4 (BitVec.ofNat 32 a) -∗
+    ⊢ codeAt 0x40ec99#64 xjcFixCode -∗ ptsN x (.own 1) rwPerm 4 (BitVec.ofNat 32 a) -∗
       ptsN (x + 4#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 t) -∗
       bytesAt pmp rwPerm (xjI32 (P.map (BitVec.ofInt 32))) -∗ gbuf b cap bs -∗
-      (∀ g', ⌜Cfg g' ∧ g' .RIP = (if x + 8#64 = e then 0x40b815#64 else 0x40b7df#64) ∧
+      (∀ g', ⌜Cfg g' ∧ g' .RIP = (if x + 8#64 = e then 0x40ed15#64 else 0x40ecdf#64) ∧
           (g' .GPR)[7]! = x + 8#64 ∧ (g' .GPR)[9]! = BitVec.ofNat 64 (if v < 0 then 1 else r) ∧
           ∀ i, i ≠ 0 → i ≠ 1 → i ≠ 2 → i ≠ 6 → i ≠ 7 → i ≠ 9 → (g' .GPR)[i]! = (g .GPR)[i]!⌝ -∗
         ptsN x (.own 1) rwPerm 4 (BitVec.ofNat 32 a) -∗ ptsN (x + 4#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 t) -∗
@@ -260,7 +260,7 @@ theorem xjf_step {E : CoPset} {Φ : Byte → IP} {g : Regs} {a t r : Nat} {v : I
     xstep Hc
     xstep Hc
     xstep Hc
-    have hr' : f .RIP = if x + 8#64 = e then 0x40b815#64 else 0x40b7df#64 := by
+    have hr' : f .RIP = if x + 8#64 = e then 0x40ed15#64 else 0x40ecdf#64 := by
       rw [hrip, s7, s8]; by_cases h : x + 8#64 = e
       · subst h; simp
       · have h' : (e - (x + 8#64) == 0) = false := by simp; intro h''; exact h (by bv_omega)
@@ -341,18 +341,18 @@ theorem xjf_addr_eq {fx : Addr} {m n : Nat} (hm : m < 2 ^ 27) (hn : n < 2 ^ 27) 
     simp at h'; rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at h'; omega
   · rintro rfl; rfl
 
-/-- The fixup loop from `0x40b7df` with the entries `(a, t) :: R` left, after `A`. -/
+/-- The fixup loop from `0x40ecdf` with the entries `(a, t) :: R` left, after `A`. -/
 theorem xjf_loop {E : CoPset} {Φ : Byte → IP} (i : Jit.JIn) {F : List (Nat × Nat)} {fx b pmp : Addr}
     {cap : Nat} {s0f : Bool} (hF : ∀ f ∈ F, f.1 < 2 ^ 31 ∧ f.2 < 2 ^ 31) (hFl : F.length < 2 ^ 27) :
     ∀ (R A : List (Nat × Nat)) (a t r : Nat) (s : Jit.JS) (g : Regs), F = A ++ (a, t) :: R →
-    Cfg g → g .RIP = 0x40b7df#64 → (g .GPR)[7]! = fx + BitVec.ofNat 64 (8 * A.length) →
+    Cfg g → g .RIP = 0x40ecdf#64 → (g .GPR)[7]! = fx + BitVec.ofNat 64 (8 * A.length) →
     (g .GPR)[8]! = fx + BitVec.ofNat 64 (8 * F.length) → (g .GPR)[10]! = b → (g .GPR)[5]! = pmp →
     (g .GPR)[9]! = BitVec.ofNat 64 r → r ≤ 1 → s.failed = (s0f || r == 1) →
     (∀ f ∈ (a, t) :: R, f.1 + 4 ≤ s.buf.length ∧ f.2 < s.pcMap.length) →
     (∀ v ∈ s.pcMap, -1 ≤ v ∧ v < 2 ^ 31) → s.buf.length < 2 ^ 31 → s.buf.length ≤ cap →
-    ⊢ codeAt 0x40b799#64 xjcFixCode -∗ bytesAt fx rwPerm (xjI32 (xjFixW F)) -∗
+    ⊢ codeAt 0x40ec99#64 xjcFixCode -∗ bytesAt fx rwPerm (xjI32 (xjFixW F)) -∗
       bytesAt pmp rwPerm (xjI32 (s.pcMap.map (BitVec.ofInt 32))) -∗ gbuf b cap s.buf -∗
-      (∀ g' r', ⌜Cfg g' ∧ g' .RIP = 0x40b815#64 ∧ (g' .GPR)[9]! = BitVec.ofNat 64 r' ∧ r' ≤ 1 ∧
+      (∀ g' r', ⌜Cfg g' ∧ g' .RIP = 0x40ed15#64 ∧ (g' .GPR)[9]! = BitVec.ofNat 64 r' ∧ r' ≤ 1 ∧
           (Jit.jexec (Jit.genFixups ((a, t) :: R)) i s).2.failed = (s0f || r' == 1) ∧
           ∀ i, i ≠ 0 → i ≠ 1 → i ≠ 2 → i ≠ 6 → i ≠ 7 → i ≠ 9 → (g' .GPR)[i]! = (g .GPR)[i]!⌝ -∗
         bytesAt fx rwPerm (xjI32 (xjFixW F)) -∗
@@ -467,12 +467,12 @@ theorem xjf_pcMap_bound (i : Jit.JIn) (hl : (Jit.compile i).buf.length < 2 ^ 31)
   · omega
 
 set_option maxRecDepth 10000 in
-/-- After the loop (`0x40b815`): `if (bad) j.failed = 1`. -/
+/-- After the loop (`0x40ed15`): `if (bad) j.failed = 1`. -/
 theorem xjf_tail {E : CoPset} {Φ : Byte → IP} {g : Regs} {S : Addr} {r : Nat} {fl : Bool}
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40b815#64) (h4 : (g .GPR)[4]! = S) (h9 : (g .GPR)[9]! = BitVec.ofNat 64 r)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x40ed15#64) (h4 : (g .GPR)[4]! = S) (h9 : (g .GPR)[9]! = BitVec.ofNat 64 r)
     (hr : r ≤ 1) :
-    ⊢ codeAt 0x40b799#64 xjcFixCode -∗ xjFailed (S + 0x60#64) fl -∗
-      (∀ g', ⌜Cfg g' ∧ (g' .RIP = 0x40c9ce#64 ∨ (g' .RIP = 0x40b826#64 ∧ (fl || r == 1) = true)) ∧
+    ⊢ codeAt 0x40ec99#64 xjcFixCode -∗ xjFailed (S + 0x60#64) fl -∗
+      (∀ g', ⌜Cfg g' ∧ (g' .RIP = 0x40fece#64 ∨ (g' .RIP = 0x40ed26#64 ∧ (fl || r == 1) = true)) ∧
           g' .GPR = g .GPR⌝ -∗ xjFailed (S + 0x60#64) (fl || r == 1) -∗
         WP (AExpr.run g') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }} := by

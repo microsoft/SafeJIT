@@ -190,11 +190,11 @@ theorem uo_tn {E : CoPset} {Φ : Byte → IP} {sp : Addr} {nj : Nat}
     · unfold uoFr; iframe A B C
 
 theorem uo_one {pm : Perm} :
-    rtCtx pm ⊢ bytesQ 0x413618#64 .discard pm (qword 0x3ff0000000000000#64) :=
+    rtCtx pm ⊢ bytesQ 0x419518#64 .discard pm (qword 0x3ff0000000000000#64) :=
   rtCtx_ro.trans (roImg_bytes (by decide +kernel))
 
 theorem uo_sign {pm : Perm} :
-    rtCtx pm ⊢ bytesQ 0x413260#64 .discard pm (bytesOf 16 0x8000000000000000#128) :=
+    rtCtx pm ⊢ bytesQ 0x419160#64 .discard pm (bytesOf 16 0x8000000000000000#128) :=
   rtCtx_ro.trans (roImg_bytes (by decide +kernel))
 
 set_option maxHeartbeats 16000000 in
@@ -421,7 +421,7 @@ theorem uo_bnot {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
 /-- `"internal error: bad unop %d"`. -/
 def badUnFs : List Byte := sb "internal error: bad unop " ++ [37, 100]
 
-theorem uo_badMsg {pm : Perm} : rtCtx pm ⊢ bytesQ 0x41247c#64 .discard pm (badUnFs ++ [0]) :=
+theorem uo_badMsg {pm : Perm} : rtCtx pm ⊢ bytesQ 0x41847e#64 .discard pm (badUnFs ++ [0]) :=
   rtCtx_ro.trans (roImg_bytes (by decide +kernel))
 
 theorem uo_vaF_lits {R O : List (BitVec 64)} {t : List Byte} {c : VaCur} {args : List (BitVec 64)} :
@@ -453,27 +453,27 @@ theorem uo_split_err {sp : Addr} {nj : Nat} (hsl : 8 * uoWx nj ≤ sp.toNat) :
   exact slots_split _ 196 (by unfold uoWx t32Wx tnWx tsWx at hsl ⊢; bv_omega)
 
 theorem uo_tab0 {pm : Perm} :
-    rtCtx pm ⊢ bytesQ 0x413538#64 .discard pm (qword 0x407a20#64) :=
+    rtCtx pm ⊢ bytesQ 0x419438#64 .discard pm (qword 0x407a20#64) :=
   rtCtx_ro.trans (roImg_bytes (by decide +kernel))
 
 theorem uo_tab1 {pm : Perm} :
-    rtCtx pm ⊢ bytesQ 0x413540#64 .discard pm (qword 0x407a40#64) :=
+    rtCtx pm ⊢ bytesQ 0x419440#64 .discard pm (qword 0x407a40#64) :=
   rtCtx_ro.trans (roImg_bytes (by decide +kernel))
 
 theorem uo_tab2 {pm : Perm} :
-    rtCtx pm ⊢ bytesQ 0x413548#64 .discard pm (qword 0x407a60#64) :=
+    rtCtx pm ⊢ bytesQ 0x419448#64 .discard pm (qword 0x407a60#64) :=
   rtCtx_ro.trans (roImg_bytes (by decide +kernel))
 
 theorem uo_tab3 {pm : Perm} :
-    rtCtx pm ⊢ bytesQ 0x413550#64 .discard pm (qword 0x407a90#64) :=
+    rtCtx pm ⊢ bytesQ 0x419450#64 .discard pm (qword 0x407a90#64) :=
   rtCtx_ro.trans (roImg_bytes (by decide +kernel))
 
 theorem uo_tab4 {pm : Perm} :
-    rtCtx pm ⊢ bytesQ 0x413558#64 .discard pm (qword 0x4079e0#64) :=
+    rtCtx pm ⊢ bytesQ 0x419458#64 .discard pm (qword 0x4079e0#64) :=
   rtCtx_ro.trans (roImg_bytes (by decide +kernel))
 
 theorem uo_tab5 {pm : Perm} :
-    rtCtx pm ⊢ bytesQ 0x413560#64 .discard pm (qword 0x407a00#64) :=
+    rtCtx pm ⊢ bytesQ 0x419460#64 .discard pm (qword 0x407a00#64) :=
   rtCtx_ro.trans (roImg_bytes (by decide +kernel))
 
 theorem uo_case (t : BitVec 32)
@@ -522,7 +522,7 @@ spec_holds rt_unop_spec := by
     rw [bytesOf_qword ra1]
     have h4c : (f .GPR)[4]! = sp - 16 := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, hs16]
-    have h7c : (f .GPR)[7]! = 0x41247c#64 := by
+    have h7c : (f .GPR)[7]! = 0x41847e#64 := by
       rw [hgpr, e1]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
     ihave #Hm := uo_badMsg $$ HC
     unfold rtWorld

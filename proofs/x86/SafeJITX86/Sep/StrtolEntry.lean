@@ -1,5 +1,5 @@
 /-
-The entry of `parse_int` (`0x410850`): the prologue and the first whitespace test, then
+The entry of `parse_int` (`0x40aeb0`): the prologue and the first whitespace test, then
 the block lemmas of `SafeJITX86.Sep.StrtolParse`.
 -/
 import SafeJITX86.SpecParam
@@ -18,7 +18,7 @@ variable [G : EngineGS]
 
 set_option maxHeartbeats 8000000 in
 spec_holds parse_int_spec := by
-  replace hrip : f .RIP = 0x410850#64 := hrip
+  replace hrip : f .RIP = 0x40aeb0#64 := hrip
   generalize hG : f .GPR = G0 at *
   iintro #Ht Hs Herr HE Hn Ho HS Hr K
   ihave #Hc := parse_int_code $$ Ht

@@ -20,7 +20,7 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt] [SafeJIT.Holds SafeJI
 set_option maxHeartbeats 8000000 in
 theorem xgi_it {G0 : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp j : Addr} {os : OS} {bs : List Byte}
     {n : Nat} (hf : xgiLN sp j G0 n f) (hn : n < 4) (hsl : 344 ≤ sp.toNat) (hl : bs.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x409550#64 xgiCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 336) 37 -∗ xjOs os -∗ xjBuf j bs -∗
+    ⊢ codeAt 0x40ca50#64 xgiCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 336) 37 -∗ xjOs os -∗ xjBuf j bs -∗
       (∀ f', ⌜xgiLN sp j G0 (n + 1) f'⌝ -∗ slots (sp - 336) 37 -∗ xjOs os -∗ xjBuf j (bs ++ [xgiLB n]) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -89,13 +89,13 @@ theorem xgi_it {G0 : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp j : Addr}
     xstep Hc
     rw [hx] at hzf
     xstep Hc
-    have hgo : ∀ (f' : Regs) (nc : Nat), Cfg f' → f' .RIP = 0x409669#64 → (f' .GPR)[4]! = sp - 40 →
+    have hgo : ∀ (f' : Regs) (nc : Nat), Cfg f' → f' .RIP = 0x40cb69#64 → (f' .GPR)[4]! = sp - 40 →
         (f' .GPR)[3]! = j → (f' .GPR)[7]! = b → (f' .GPR)[2]!.setWidth 32 = BitVec.ofNat 32 nc →
         (f' .GPR)[6]! = BitVec.ofNat 64 nc →
         (f' .GPR)[5]! = BitVec.ofNat 64 (8 * n) → (f' .GPR)[15]! = 0xfff9#64 → (f' .GPR)[12]! = G0[12]! →
         (f' .GPR)[13]! = G0[13]! → (f' .GPR)[14]!.setWidth 8 = xgiLB n →
         bs.length < nc → nc ≤ max 4096 (2 * (bs.length + 1)) → nc < 2 ^ 31 →
-        ⊢ □ codeAt (0x409550#64) xgiCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗
+        ⊢ □ codeAt (0x40ca50#64) xgiCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗
           slots (sp - 336) 37 -∗ xjOs os -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗
           ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 bs.length) -∗
           ptsN (j + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 bs.length) -∗ gbuf b bs.length bs -∗

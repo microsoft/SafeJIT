@@ -96,7 +96,7 @@ theorem pkg_d (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8) (hn : n ≤ 10
   have s1 := hgpr
   xstep Hc
   have q12 : Gr[12]! <<< (4#8 &&& 63#8) + 4271616#64 + 8#64 =
-      0x412e00#64 + BitVec.ofNat 64 (16 * j) + 8#64 := by
+      0x418d00#64 + BitVec.ofNat 64 (16 * j) + 8#64 := by
     rw [h12, pkg_shl j (by omega)]; ac_rfl
   xstep Hc with Hw (v := BitVec.ofNat 32 (pkBP j))
   all_goals try exact canonical_at (user_canonical0 (by simp) huser) q12
@@ -110,7 +110,7 @@ theorem pkg_d (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8) (hn : n ≤ 10
   split at hrip
   · iapply (pk_exit hpr' hn hsl hok hcfg hrip (by pkgr h4)) $$ Hc HF Lo HW HGl HV HPs HN
   have b3 : (f .GPR)[3]! = (BitVec.ofNat 32 (pkBP j)).setWidth 64 := by pkgr b3
-  have b12 : (f .GPR)[12]! = 0x412e00#64 + BitVec.ofNat 64 (16 * j) := by
+  have b12 : (f .GPR)[12]! = 0x418d00#64 + BitVec.ofNat 64 (16 * j) := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, s3]
     rw [h12, pkg_shl j (by omega)]; ac_rfl
   have b4 : (f .GPR)[4]! = G0[4]! - 120 := by pkgr h4
@@ -289,7 +289,7 @@ theorem pkg_d (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8) (hn : n ≤ 10
     pkgr (show G4[3]!.setWidth 32 = _ by rw [g3, b3]; exact pk_sw3264 _)
   have k4 : (f4 .GPR)[4]! = G0[4]! - 120 := by pkgr h44
   have k5 : (f4 .GPR)[5]! = G0[7]! := by pkgr g5
-  have k12 : (f4 .GPR)[12]! = 0x412e00#64 + BitVec.ofNat 64 (16 * j) := by
+  have k12 : (f4 .GPR)[12]! = 0x418d00#64 + BitVec.ofNat 64 (16 * j) := by
     pkgr (show G4[12]! = _ by rw [g12, b12])
   clear hgpr s1
   generalize hG5 : f4 .GPR = G5 at *

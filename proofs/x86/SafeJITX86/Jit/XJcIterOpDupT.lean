@@ -1,6 +1,6 @@
 import SafeJITX86.Jit.XJcIterOpGG
 
-/-! # `xji_case`: the tail of `DUP` (`0x40c8da`)
+/-! # `xji_case`: the tail of `DUP` (`0x40fdda`)
 
 `j->stype[d] = j->stype[d - 1]; j->ssrc[d] = j->ssrc[d - 1];` then the loop's tail with
 `eax = nguards`. -/
@@ -23,7 +23,7 @@ def xjoDupTCode : List Byte :=
    0x89, 0x0c, 0x82, 0x8b, 0x84, 0x24, 0xb8, 0x01, 0x00, 0x00, 0x48, 0x83, 0xc4, 0x20, 0xe9, 0x13,
    0xee, 0xff, 0xff]
 
-theorem xjo5_dupt_code : textCode ⊢ codeAt 0x40c8da#64 xjoDupTCode := textCode_code (by decide +kernel)
+theorem xjo5_dupt_code : textCode ⊢ codeAt 0x40fdda#64 xjoDupTCode := textCode_code (by decide +kernel)
 
 theorem xjo5_set_self {α} [Inhabited α] (L : List α) (i : Nat) (h : i < L.length) : L.set i L[i]! = L := by
   rw [getElem!_pos L i h]; exact List.set_getElem_self h
@@ -65,11 +65,11 @@ variable [HG : HeapGS]
 
 set_option maxHeartbeats 8000000 in
 theorem xjo5_dupt {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {S pmp : Addr} {s : Jit.JS} {d : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40c8da#64) (h4 : (f .GPR)[4]! = S - 32#64)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40fdda#64) (h4 : (f .GPR)[4]! = S - 32#64)
     (h0 : (f .GPR)[0]! = BitVec.setWidth 64 (BitVec.ofNat 32 d)) (hd1 : 1 ≤ d) (hd2 : d < 2 ^ 15)
     (hk : d < s.stype.length) :
     ⊢ □ rtCtx pm -∗ xjSt (S + 0x60#64) pmp s -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40b720#64 ∧ (f' .GPR)[4]! = S ∧
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40ec20#64 ∧ (f' .GPR)[4]! = S ∧
           gpr32 f' 0 = BitVec.ofNat 32 s.guards.length ∧
           ∀ i, i ≠ 0 → i ≠ 1 → i ≠ 2 → i ≠ 4 → (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
         xjSt (S + 0x60#64) pmp { s with stype := s.stype.set d (s.stype.getD (d - 1) 0), ssrc := s.ssrc.set d (s.ssrc.getD (d - 1) (-1)) } -∗

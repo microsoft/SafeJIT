@@ -1,5 +1,5 @@
 /-
-`__fmt`: the length modifiers (`0x40efbc`).
+`__fmt`: the length modifiers (`0x40961c`).
 -/
 import SafeJITX86.Sep.PrintfDisp
 
@@ -94,11 +94,11 @@ theorem adr_2 (a : Addr) (q : Nat) : a + BitVec.ofNat 64 q + 2#64 = a + BitVec.o
 /-- Reaching the dispatch with `r13` at the conversion byte `q`. -/
 theorem f_dispq {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {out : List Byte} {c c' : VaCur}
     {s1 ss' : List StrR} {b m' : Nat} {os' : OS} {f : Regs} (hD : DS P i k js out c c' s1 ss' b m')
-    (hos : SameFds P.os os') (hcfg : Cfg f) (hrip : f .RIP = 0x40eff0#64) (hF : FR P (f .GPR))
+    (hos : SameFds P.os os') (hcfg : Cfg f) (hrip : f .RIP = 0x409650#64) (hF : FR P (f .GPR))
     (h7 : (f .GPR)[7]! = P.fmt + BitVec.ofNat 64 i) {q : Nat} (hq : q ≤ P.fs.length)
     (h13 : (f .GPR)[13]! = P.fmt + BitVec.ofNat 64 q) (h0 : (f .GPR)[0]! = BitVec.setWidth 64 ((P.fs ++ [0]).getD q 0))
     (hpl : (plen (pprec (pw (P.fs.drop (i + 1))).2.2).2).2 = P.fs.drop q) :
-    ⊢ textCode -∗ codeAt 0x40ee80#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
+    ⊢ textCode -∗ codeAt 0x4094e0#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
       fDirRes P i k out c os' -∗ WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
   obtain ⟨e1, e2, e3⟩ := pd_at hP.h0 hq hpl
   exact f_disp hP hIH hD hos hcfg hrip hF h7 (fun h => by rw [h13, show nxt P i = q + 1 from e2 h]; apply BitVec.eq_of_toNat_eq; simp; omega)
@@ -122,18 +122,18 @@ def fLenAt (P : FP) (i : Nat) (pc : BitVec 64) : Prop :=
     (f .GPR)[7]! = P.fmt + BitVec.ofNat 64 i → (f .GPR)[13]! = P.fmt + BitVec.ofNat 64 q →
     (f .GPR)[0]! = BitVec.setWidth 64 ((P.fs ++ [0]).getD q 0) → q ≤ P.fs.length →
     (pprec (pw (P.fs.drop (i + 1))).2.2).2 = P.fs.drop q →
-    ⊢ textCode -∗ codeAt 0x40ee80#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
+    ⊢ textCode -∗ codeAt 0x4094e0#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
       fDirRes P i k out c os' -∗ WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }}
 
 set_option maxHeartbeats 8000000 in
-/-- `H` at `0x40f250`. -/
+/-- `H` at `0x4098b0`. -/
 theorem f_lenH {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {out : List Byte} {c c' : VaCur}
     {s1 ss' : List StrR} {b m' : Nat} {os' : OS} {f : Regs} (hD : DS P i k js out c c' s1 ss' b m')
-    (hos : SameFds P.os os') (hcfg : Cfg f) (hrip : f .RIP = 0x40f250#64) (hF : FR P (f .GPR))
+    (hos : SameFds P.os os') (hcfg : Cfg f) (hrip : f .RIP = 0x4098b0#64) (hF : FR P (f .GPR))
     (h7 : (f .GPR)[7]! = P.fmt + BitVec.ofNat 64 i) {q : Nat} (hq : q ≤ P.fs.length)
     (h13 : (f .GPR)[13]! = P.fmt + BitVec.ofNat 64 q) (hx : (P.fs ++ [0]).getD q 0 = 104#8)
     (hpp : (pprec (pw (P.fs.drop (i + 1))).2.2).2 = P.fs.drop q) :
-    ⊢ textCode -∗ codeAt 0x40ee80#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
+    ⊢ textCode -∗ codeAt 0x4094e0#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
       fDirRes P i k out c os' -∗ WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
   have hql : q < P.fs.length := fz_lt hq (by rw [hx]; decide)
   generalize hG : f .GPR = G1 at *
@@ -167,14 +167,14 @@ theorem f_lenH {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {out
       (by pfxreg; rw [h13, adr_1]) (by pfxreg) (by rw [hpp]; exact plen_q_one hq (by decide) hx (Or.inr hxy))) $$ Ht Hc HR HB Hres
 
 set_option maxHeartbeats 8000000 in
-/-- `L` at `0x40f2b0`. -/
+/-- `L` at `0x409910`. -/
 theorem f_lenL {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {out : List Byte} {c c' : VaCur}
     {s1 ss' : List StrR} {b m' : Nat} {os' : OS} {f : Regs} (hD : DS P i k js out c c' s1 ss' b m')
-    (hos : SameFds P.os os') (hcfg : Cfg f) (hrip : f .RIP = 0x40f2b0#64) (hF : FR P (f .GPR))
+    (hos : SameFds P.os os') (hcfg : Cfg f) (hrip : f .RIP = 0x409910#64) (hF : FR P (f .GPR))
     (h7 : (f .GPR)[7]! = P.fmt + BitVec.ofNat 64 i) {q : Nat} (hq : q ≤ P.fs.length)
     (h13 : (f .GPR)[13]! = P.fmt + BitVec.ofNat 64 q) (hx : (P.fs ++ [0]).getD q 0 = 108#8)
     (hpp : (pprec (pw (P.fs.drop (i + 1))).2.2).2 = P.fs.drop q) :
-    ⊢ textCode -∗ codeAt 0x40ee80#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
+    ⊢ textCode -∗ codeAt 0x4094e0#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
       fDirRes P i k out c os' -∗ WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
   have hql : q < P.fs.length := fz_lt hq (by rw [hx]; decide)
   generalize hG : f .GPR = G1 at *
@@ -208,7 +208,7 @@ theorem f_lenL {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {out
       (by pfxreg; rw [h13, adr_1]) (by pfxreg) (by rw [hpp]; exact plen_q_one hq (by decide) hx (Or.inr hxy))) $$ Ht Hc HR HB Hres
 
 set_option maxHeartbeats 8000000 in
-theorem f_len5 {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) : fLenAt P i 0x40efc5#64 := by
+theorem f_len5 {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) : fLenAt P i 0x409625#64 := by
   intro k js out c c' s1 ss' b m' os' f q hD hos hcfg hrip hF h7 h13 h0 hq hpp
   generalize hG : f .GPR = G1 at *
   iintro #Ht #Hc #HR HB Hres
@@ -252,8 +252,8 @@ theorem f_len5 {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) : fLenAt P i 0x40
     (by pfxreg; exact h13) (by pfxreg; exact h0) (by rw [hpp]; exact plen_q_other hq hh hl hz)) $$ Ht Hc HR HB Hres
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40efbc`: the `-` flag clears the `0` flag. -/
-theorem f_len {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) : fLenAt P i 0x40efbc#64 := by
+/-- `0x40961c`: the `-` flag clears the `0` flag. -/
+theorem f_len {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) : fLenAt P i 0x40961c#64 := by
   intro k js out c c' s1 ss' b m' os' f q hD hos hcfg hrip hF h7 h13 h0 hq hpp
   generalize hG : f .GPR = G1 at *
   iintro #Ht #Hc #HR HB Hres

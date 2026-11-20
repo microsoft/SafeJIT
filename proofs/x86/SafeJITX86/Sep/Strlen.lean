@@ -1,5 +1,5 @@
 /-
-`strlen` (at `0x410760`, from musl) in the separation logic: it reads the string
+`strlen` (at `0x40adc0`, from musl) in the separation logic: it reads the string
 and the return address it is given, and returns the length.
 
     410760: xor    %eax,%eax
@@ -38,16 +38,16 @@ def strlenCode : List Byte :=
 
 variable [G : EngineGS]
 
-theorem strlen_code : textCode ⊢ codeAt 0x410760#64 strlenCode := textCode_code (by decide +kernel)
+theorem strlen_code : textCode ⊢ codeAt 0x40adc0#64 strlenCode := textCode_code (by decide +kernel)
 
 section
 variable {E : CoPset} {Φ : Byte → IP} {p sp ra : Addr} {s : List Byte} {dq dq' : DFrac}
   {pm pm' : Perm} {Gr : Vector (BitVec 64) 16}
 
 theorem strlen_exit (hsp : Gr[4]! = sp) (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (pc : Addr)
-    (hpc : pc = 0x41077a#64 ∨ pc = 0x410780#64) (hrip : f .RIP = pc)
+    (hpc : pc = 0x40adda#64 ∨ pc = 0x40ade0#64) (hrip : f .RIP = pc)
     (hgpr : f .GPR = Gr.set! 0 (BitVec.ofNat 64 s.length)) :
-    ⊢ codeAt 0x410760#64 strlenCode -∗ bytesQ p dq pm (s ++ [0]) -∗ bytesQ sp dq' pm' (qword ra) -∗
+    ⊢ codeAt 0x40adc0#64 strlenCode -∗ bytesQ p dq pm (s ++ [0]) -∗ bytesQ sp dq' pm' (qword ra) -∗
       strlenK E Φ p sp ra s dq dq' pm pm' Gr -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   subst hsp
   iintro #Hc Hs Hr HK
@@ -57,11 +57,11 @@ theorem strlen_exit (hsp : Gr[4]! = sp) (hpr' : pm'.r = true) {f : Regs} (hcfg :
     · simpa using hdat.readable hfit hpr' (n := 8) (off := 0) (by simp [qword])
     iapply HK $$ %f %⟨hcfg, hrip, hgpr⟩ Hs Hr
 
-/-- The loop at `0x410770`, from RAX = `i`. -/
+/-- The loop at `0x40add0`, from RAX = `i`. -/
 abbrev strlenLoop (E : CoPset) (Φ : Byte → IP) (p sp ra : Addr) (s : List Byte) (dq dq' : DFrac)
     (pm pm' : Perm) (Gr : Vector (BitVec 64) 16) (i : Nat) : Prop :=
-  ∀ f : Regs, Cfg f → f .RIP = 0x410770#64 → f .GPR = Gr.set! 0 (BitVec.ofNat 64 i) →
-    ⊢ codeAt 0x410760#64 strlenCode -∗ bytesQ p dq pm (s ++ [0]) -∗ bytesQ sp dq' pm' (qword ra) -∗
+  ∀ f : Regs, Cfg f → f .RIP = 0x40add0#64 → f .GPR = Gr.set! 0 (BitVec.ofNat 64 i) →
+    ⊢ codeAt 0x40adc0#64 strlenCode -∗ bytesQ p dq pm (s ++ [0]) -∗ bytesQ sp dq' pm' (qword ra) -∗
       strlenK E Φ p sp ra s dq dq' pm pm' Gr -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
 theorem strlen_iter (hp : Gr[7]! = p) (hsp : Gr[4]! = sp) (h0 : (0 : Byte) ∉ s) (hpr : pm.r = true)
@@ -103,7 +103,7 @@ theorem strlen_loop (hp : Gr[7]! = p) (hsp : Gr[4]! = sp) (h0 : (0 : Byte) ∉ s
 end
 
 spec_holds strlen_spec := by
-  replace hrip : f .RIP = 0x410760#64 := hrip
+  replace hrip : f .RIP = 0x40adc0#64 := hrip
   generalize hG : f .GPR = Gr at *
   have hloop := strlen_loop (E := E) (Φ := Φ) (ra := ra) (dq := dq) (dq' := dq')
     (rfl : Gr[7]! = _) (rfl : Gr[4]! = _) h0 hpr hpr'

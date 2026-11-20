@@ -66,12 +66,12 @@ def xfdCode : List Byte :=
    0x11, 0x6b, 0x70, 0xe9, 0x70, 0xfe, 0xff, 0xff, 0xbf, 0x06, 0x21, 0x41, 0x00, 0x31, 0xc0, 0xe8,
    0xdc, 0xd2, 0xff, 0xff, 0x66, 0x66, 0x2e, 0x0f, 0x1f, 0x84, 0x00, 0x00, 0x00, 0x00, 0x00, 0x90]
 
-theorem xfd_top_ro : RoHas 0x412808#64
+theorem xfd_top_ro : RoHas 0x418798#64
     (cMsg "functions may only be declared at the top level" ++ [0]) := by
   decide +kernel
-theorem xfd_lpar_ro : RoHas 0x412104#64 ([40] ++ [0]) := by decide +kernel
-theorem xfd_rpar_ro : RoHas 0x412598#64 ([41] ++ [0]) := by decide +kernel
-theorem xfd_lbr_ro : RoHas 0x41211b#64 ([123] ++ [0]) := by decide +kernel
+theorem xfd_lpar_ro : RoHas 0x418104#64 ([40] ++ [0]) := by decide +kernel
+theorem xfd_rpar_ro : RoHas 0x418529#64 ([41] ++ [0]) := by decide +kernel
+theorem xfd_lbr_ro : RoHas 0x41811b#64 ([123] ++ [0]) := by decide +kernel
 
 /-! ## Registers -/
 
@@ -238,7 +238,7 @@ theorem xfd_err (hal : G0[4]!.toNat % 16 = 8) (hsl : 8 * stS n tb + 8 ≤ G0[4]!
     have c4 : (f .GPR)[4]! = G0[4]! - 24816 := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, s6]
       rw [h4]; bv_omega
-    have c7 : (f .GPR)[7]! = 0x412808#64 := by
+    have c7 : (f .GPR)[7]! = 0x418798#64 := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, s6]
     have M := syntax_error_lit (E := E) (Φ := Φ) (pm := pm) (fa := fa) (fn := fn) hcfg hrip
       (by rw [c4]; bv_omega) (by rw [c4]; bv_omega) (by rw [c7]; exact xfd_top_ro) (by decide)
@@ -258,7 +258,7 @@ theorem xfd_err (hal : G0[4]!.toNat % 16 = 8) (hsl : 8 * stS n tb + 8 ≤ G0[4]!
     have c4 : (f .GPR)[4]! = G0[4]! - 24816 := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, s6]
       rw [h4]; bv_omega
-    have c7 : (f .GPR)[7]! = 0x412106#64 := by
+    have c7 : (f .GPR)[7]! = 0x418106#64 := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, s6]
     have M := syntax_error_lit (E := E) (Φ := Φ) (pm := pm) (fa := fa) (fn := fn) hcfg hrip
       (by rw [c4]; bv_omega) (by rw [c4]; bv_omega) (by rw [c7]; exact nest_msg) (by decide)

@@ -106,7 +106,7 @@ theorem xfd_init (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   have r0 : (f .GPR)[0]! = 0 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
     rfl
-  have r6 : (f .GPR)[6]! = 0x412104#64 := by
+  have r6 : (f .GPR)[6]! = 0x418104#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
   have hG1 : FdG G0 (f .GPR) ig nm := by xfdg
   have r4 : (f .GPR)[4]! = G0[4]! - 24808 := by xfdreg; exact h4
@@ -128,7 +128,7 @@ theorem xfd_init (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
     rw [hg3]; repeat (first | assumption | refine FdG.set ?_ (by decide) _)
   have s4 : (f3 .GPR)[4]! = G0[4]! - 24808 := by
     rw [hg3]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact r4
-  have s6 : (f3 .GPR)[6]! = 0x412104#64 := by
+  have s6 : (f3 .GPR)[6]! = 0x418104#64 := by
     rw [hg3]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact r6
   replace hrip3 : f3 .RIP = 0x403ead#64 := by rw [hrip3]; rfl
   clear hg3 hG1 r0 r1 r4 r6 r7 hrip hcfg hG h4 h0
@@ -174,7 +174,7 @@ theorem xfd_init (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   ihave ZM := ptsN_of_bytes $$ ZM
   have k4 : (f3 .GPR)[4]! = G0[4]! - 24808 := by xfdreg; exact s4
   have k7 : (f3 .GPR)[7]! = G0[7]! := by xfdreg; exact g3
-  have k6 : (f3 .GPR)[6]! = 0x412104#64 := by xfdreg; exact s6
+  have k6 : (f3 .GPR)[6]! = 0x418104#64 := by xfdreg; exact s6
   have kG : FdG G0 (f3 .GPR) ig nm := by xfdg
   iapply (xfd_lpar (p := p) (sn := sn) hpr' hal hsl hbs hsrc hI htb hn hig hnm ⟨hp.1, hp.2.1⟩
     hcfg hrip k4 kG k7 k6) $$ Hc HS HC HΦ Hsrc Hnm HF Lo S6 HS0 HW HGl HV HT HE Hcs Hlc HN HTl

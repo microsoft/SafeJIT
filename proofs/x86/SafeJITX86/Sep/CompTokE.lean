@@ -90,7 +90,7 @@ theorem exp_err {E : CoPset} {Φ : Byte → IP} {pm : Perm} {fa : Addr} {fn : Li
   all_goals try (subst hra1; pside hs)
   have c4 : (f .GPR)[4]! = G0[4]! - 80 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, h4]; bv_omega
-  have c7 : (f .GPR)[7]! = 0x4120b3#64 := by
+  have c7 : (f .GPR)[7]! = 0x4180b3#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
   have c6 : (f .GPR)[6]! = G0[6]! := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, h5]

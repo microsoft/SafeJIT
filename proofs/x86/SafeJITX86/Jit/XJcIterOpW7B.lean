@@ -32,7 +32,7 @@ def xjo7RetCode : List Byte :=
    0xea, 0x48, 0x83, 0xc0, 0x01, 0xd3, 0xea, 0x83, 0xc1, 0x08, 0x88, 0x50, 0xff, 0x83, 0xf9, 0x20,
    0x75, 0xed, 0x8b, 0x84, 0x24, 0x98, 0x01, 0x00, 0x00, 0xe9, 0x35, 0xf6, 0xff, 0xff]
 
-theorem xjo7_ret_code : textCode ⊢ codeAt 0x40c02d#64 xjo7RetCode := textCode_code (by decide +kernel)
+theorem xjo7_ret_code : textCode ⊢ codeAt 0x40f52d#64 xjo7RetCode := textCode_code (by decide +kernel)
 
 def xjo7CallCode : List Byte :=
   [0x41, 0x0f, 0xb6, 0x03, 0x6a, 0x00, 0x45, 0x31, 0xc9, 0x41, 0xb8, 0x05, 0x00, 0x00, 0x00, 0x6a,
@@ -49,20 +49,20 @@ def xjo7CallCode : List Byte :=
    0xc8, 0x01, 0x00, 0x00, 0xc7, 0x04, 0xa8, 0xff, 0xff, 0xff, 0xff, 0x8b, 0x84, 0x24, 0xb8, 0x01,
    0x00, 0x00, 0x48, 0x83, 0xc4, 0x20, 0xe9, 0x6a, 0xf5, 0xff, 0xff]
 
-theorem xjo7_call_code : textCode ⊢ codeAt 0x40c0eb#64 xjo7CallCode := textCode_code (by decide +kernel)
+theorem xjo7_call_code : textCode ⊢ codeAt 0x40f5eb#64 xjo7CallCode := textCode_code (by decide +kernel)
 
 variable [HG : HeapGS]
 
 omit HG in
 set_option maxHeartbeats 4000000 in
-/-- One byte store of the loop at `0x40c0cc`: `buf[a + k] = D >> 8k`. -/
+/-- One byte store of the loop at `0x40f5cc`: `buf[a + k] = D >> 8k`. -/
 theorem xjo7_byte {E : CoPset} {Φ : Byte → IP} {g : Regs} {a k : Nat} {D : BitVec 32} {bs : List Byte}
     {cap : Nat} {b : Addr}
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40c0cc#64) (h0 : (g .GPR)[0]! = b + BitVec.ofNat 64 (a + k))
+    (hcfg : Cfg g) (hrip : g .RIP = 0x40f5cc#64) (h0 : (g .GPR)[0]! = b + BitVec.ofNat 64 (a + k))
     (h1 : (g .GPR)[1]! = BitVec.ofNat 64 (8 * k)) (h2 : gpr32 g 5 = D) (hk : k < 4) (hak : a + k < bs.length)
     (hc : bs.length ≤ cap) :
-    ⊢ codeAt 0x40c02d#64 xjo7RetCode -∗ gbuf b cap bs -∗
-      (∀ g', ⌜Cfg g' ∧ g' .RIP = (if k = 3 then 0x40c0df#64 else 0x40c0cc#64) ∧
+    ⊢ codeAt 0x40f52d#64 xjo7RetCode -∗ gbuf b cap bs -∗
+      (∀ g', ⌜Cfg g' ∧ g' .RIP = (if k = 3 then 0x40f5df#64 else 0x40f5cc#64) ∧
           (g' .GPR)[0]! = b + BitVec.ofNat 64 (a + (k + 1)) ∧ (g' .GPR)[1]! = BitVec.ofNat 64 (8 * (k + 1)) ∧
           gpr32 g' 5 = D ∧ ∀ i, i ≠ 0 → i ≠ 1 → i ≠ 2 → (g' .GPR)[i]! = (g .GPR)[i]!⌝ -∗
         gbuf b cap (bs.set (a + k) (D.extractLsb' (8 * k) 8)) -∗
@@ -93,7 +93,7 @@ theorem xjo7_byte {E : CoPset} {Φ : Byte → IP} {g : Regs} {a k : Nat} {D : Bi
   xstep Hc
   xstep Hc
   rw [t1] at hrip
-  have hr' : f .RIP = if k = 3 then 0x40c0df#64 else 0x40c0cc#64 := by
+  have hr' : f .RIP = if k = 3 then 0x40f5df#64 else 0x40f5cc#64 := by
     rw [hrip]; by_cases h3 : k = 3
     · rw [if_pos h3, if_neg (by rw [xjf_cmp32 hk]; simpa using h3)]
     · rw [if_neg h3, if_pos ((xjf_cmp32 hk).2 h3)]
@@ -113,13 +113,13 @@ theorem xjo7_byte {E : CoPset} {Φ : Byte → IP} {g : Regs} {a k : Nat} {D : Bi
   iapply K $$ %f %⟨hcfg, hr', r0, r1', r2, rk⟩ Hb
 
 omit HG in
-/-- The whole loop at `0x40c0cc`: `buf[a .. a + 3] = D`. -/
+/-- The whole loop at `0x40f5cc`: `buf[a .. a + 3] = D`. -/
 theorem xjo7_p4 {E : CoPset} {Φ : Byte → IP} {g : Regs} {a : Nat} {D : BitVec 32} {bs : List Byte}
     {cap : Nat} {b : Addr}
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40c0cc#64) (h0 : (g .GPR)[0]! = b + BitVec.ofNat 64 a)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x40f5cc#64) (h0 : (g .GPR)[0]! = b + BitVec.ofNat 64 a)
     (h1 : (g .GPR)[1]! = 0#64) (h2 : gpr32 g 5 = D) (hak : a + 4 ≤ bs.length) (hc : bs.length ≤ cap) :
-    ⊢ codeAt 0x40c02d#64 xjo7RetCode -∗ gbuf b cap bs -∗
-      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40c0df#64 ∧ (g' .GPR)[0]! = b + BitVec.ofNat 64 (a + 4) ∧
+    ⊢ codeAt 0x40f52d#64 xjo7RetCode -∗ gbuf b cap bs -∗
+      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40f5df#64 ∧ (g' .GPR)[0]! = b + BitVec.ofNat 64 (a + 4) ∧
           ∀ i, i ≠ 0 → i ≠ 1 → i ≠ 2 → (g' .GPR)[i]! = (g .GPR)[i]!⌝ -∗
         gbuf b cap (xjSet4 bs a D) -∗
         WP (AExpr.run g') @ Stuckness.NotStuck; E {{ Φ }}) -∗

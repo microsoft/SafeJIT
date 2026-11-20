@@ -2,10 +2,10 @@ import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XJcIterOpEm
 import SafeJIT.Sep.Model.Object
 
-/-! # `xji_case` for `CONST`: loading the constant and its type (`0x40c90d`)
+/-! # `xji_case` for `CONST`: loading the constant and its type (`0x40fe0d`)
 
 `v = fn->consts[u16]`; `r15d` is the type of `v` and `rdx` the value `LI` loads (`constVal v`),
-at `0x40c954` (both paths of `if (tag == 0xfff9)` join there). -/
+at `0x40fe54` (both paths of `if (tag == 0xfff9)` join there). -/
 
 set_option linter.unusedSectionVars false
 
@@ -34,13 +34,13 @@ def xjoCstHCode : List Byte :=
    0xb9, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x06, 0x00, 0x48, 0x01, 0xd1, 0x48, 0x83, 0xf9, 0x02,
    0x45, 0x19, 0xff, 0x41, 0x83, 0xe7, 0x03]
 
-theorem xjo5_csth_code : textCode ⊢ codeAt 0x40c90d#64 xjoCstHCode := textCode_code (by decide +kernel)
+theorem xjo5_csth_code : textCode ⊢ codeAt 0x40fe0d#64 xjoCstHCode := textCode_code (by decide +kernel)
 
 def xjoCstICode : List Byte :=
   [0x89, 0xd2, 0x41, 0xbf, 0x01, 0x00, 0x00, 0x00, 0x48, 0xb9, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
    0xf9, 0xff, 0x48, 0x09, 0xca, 0xe9, 0xfa, 0xf6, 0xff, 0xff]
 
-theorem xjo5_csti_code : textCode ⊢ codeAt 0x40d240#64 xjoCstICode := textCode_code (by decide +kernel)
+theorem xjo5_csti_code : textCode ⊢ codeAt 0x410740#64 xjoCstICode := textCode_code (by decide +kernel)
 
 theorem xjo5_constsP {p : Addr} {fi : FnInfo} :
     fnRo p fi ⊢ bytesQ (p + 48#64) .discard rwPerm (bytesOf 8 fi.constsP) := by
@@ -84,10 +84,10 @@ theorem xjo5_const_w {p : Addr} {fi : FnInfo} {i : Nat} (h : i < fi.consts.lengt
 
 set_option maxHeartbeats 8000000 in
 theorem xjo5_csth {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {p : Addr} {fi : FnInfo} {pc : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40c90d#64) (h11 : (f .GPR)[11]! = fi.codeP + BitVec.ofNat 64 (pc + 1))
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40fe0d#64) (h11 : (f .GPR)[11]! = fi.codeP + BitVec.ofNat 64 (pc + 1))
     (h14 : (f .GPR)[14]! = p) (hpc : pc + 2 < fi.fc.len) (hu : fi.fc.u16 (pc + 1) < fi.consts.length) :
     ⊢ □ rtCtx pm -∗ □ fnRo p fi -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40c954#64 ∧
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40fe54#64 ∧
           (f' .GPR)[2]! = Jit.constVal (fi.consts.getD (fi.fc.u16 (pc + 1)) 0) ∧
           (f' .GPR)[15]!.setWidth 8 = BitVec.ofNat 8 (Jit.xjoCT (fi.consts.getD (fi.fc.u16 (pc + 1)) 0)) ∧
           ∀ i, i ≠ 1 → i ≠ 2 → i ≠ 15 → (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗

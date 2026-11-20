@@ -6,15 +6,15 @@ import SafeJITX86.Jit.Traj
 import SafeJITX86.Sep.Intf.VmCall
 import SafeJITX86.Sep.Intf.LibcSys
 
-/-! # `jit_compile` (`0x40b280`): its two halves
+/-! # `jit_compile` (`0x40e780`): its two halves
 
 `jit_compile(fn)` is proved in two segments, as on RV64 (`SafeJIT.Jit.Intf.JcEntry`,
 `JcExit`, `JcFin`):
 
-* `xjc_main`: from the entry to `0x40b799` (the main loop is done): the frame is set up, the
+* `xjc_main`: from the entry to `0x40ec99` (the main loop is done): the frame is set up, the
   `struct J` is initialized, the prologue emitted and every bytecode instruction compiled; the
   compiler state is `xjLoopEnd i`.
-* `xjc_end`: from `0x40b799` to the return: the jump fixups (giving `compile i`), and then either
+* `xjc_end`: from `0x40ec99` to the return: the jump fixups (giving `compile i`), and then either
   `NULL` (if the compilation failed) or the `mmap`ed code and its `JitCode`.
 
 Unlike RV64 the x86 code stores `fn` in the `struct J` and caches `pc_map` in a register.
@@ -71,7 +71,7 @@ def xjcFr (S : Addr) (f : Regs) (p : Addr) : IP := iprop(slots S 1 ∗ xjcFr0 S 
 def xjcPc (S : Addr) (pc : Nat) : IP :=
   iprop(ptsN S (.own 1) rwPerm 4 (BitVec.ofNat 32 pc) ∗ anyBytes (S + 4#64) 4)
 
-/-- The registers at the main loop's head (`0x40b650`) and test (`0x40b78c`): `rsp = S`,
+/-- The registers at the main loop's head (`0x40eb50`) and test (`0x40ec8c`): `rsp = S`,
 `r14 = fn`, `rcx = pc_map`. -/
 def XJcL (g : Regs) (S p pmp : Addr) : Prop :=
   Cfg g ∧ (g .GPR)[4]! = S ∧ (g .GPR)[14]! = p ∧ (g .GPR)[1]! = pmp
@@ -105,8 +105,8 @@ theorem xjc_objAt_fnRo {p : Addr} {fi : FnInfo} : objAt p (.fn fi) ⊢ fnRo p fi
   iintro ⟨-, -, -, -, H, -⟩
   iexact H
 
-/-- **`jit_compile`, the first half** (entry → `0x40b799`): set up the frame and the
-`struct J`, emit the prologue and compile every instruction. At `0x40b799`, `rsp = S`,
+/-- **`jit_compile`, the first half** (entry → `0x40ec99`): set up the frame and the
+`struct J`, emit the prologue and compile every instruction. At `0x40ec99`, `rsp = S`,
 `r14 = fn` and `rcx` is the `pc_map`. -/
 spec_theorem xjc_main {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {pm : Perm} {p : Addr}
     {fi : FnInfo} {fb : List Byte}
@@ -115,14 +115,14 @@ spec_theorem xjc_main {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {pm :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ fnRo p fi -∗
       slots ((f .GPR)[4]! - BitVec.ofNat 64 (8 * xjcN)) xjcN -∗ xjOs os -∗
       bytesQ fi.fbP (.own 1) rwPerm fb -∗
-      (∀ g pmp, ⌜Cfg g ∧ g .RIP = 0x40b799#64 ∧ (g .GPR)[4]! = xjcS (f .GPR)[4]! ∧ (g .GPR)[14]! = p ∧
+      (∀ g pmp, ⌜Cfg g ∧ g .RIP = 0x40ec99#64 ∧ (g .GPR)[4]! = xjcS (f .GPR)[4]! ∧ (g .GPR)[14]! = p ∧
           (g .GPR)[1]! = pmp⌝ -∗
         xjcFr (xjcS (f .GPR)[4]!) f p -∗ xjOs os -∗ bytesQ fi.fbP (.own 1) rwPerm fb -∗
         xjSt (xjcS (f .GPR)[4]! + 0x60#64) pmp (Jit.xjLoopEnd (xjcIn fi fb)) -∗
         WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
-/-- `jit_compile`'s entry (→ `0x40b650`, the main loop's head at `pc = 0`): the frame, the
+/-- `jit_compile`'s entry (→ `0x40eb50`, the main loop's head at `pc = 0`): the frame, the
 `struct J` (zeroed, `pc_map`, `stype`, `ssrc`, `ltype` allocated, the types forgotten) and the
 prologue. -/
 spec_theorem xjc_entry {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {pm : Perm} {p : Addr}
@@ -131,52 +131,52 @@ spec_theorem xjc_entry {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {pm 
     (hsl : 8 * xjcN ≤ (f .GPR)[4]!.toNat) (hp : (f .GPR)[7]! = p) (hfb : fb.length = fi.fc.len) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ fnRo p fi -∗
       slots ((f .GPR)[4]! - BitVec.ofNat 64 (8 * xjcN)) xjcN -∗ xjOs os -∗
-      (∀ g pmp, ⌜XJcL g (xjcS (f .GPR)[4]!) p pmp ∧ g .RIP = 0x40b650#64⌝ -∗
+      (∀ g pmp, ⌜XJcL g (xjcS (f .GPR)[4]!) p pmp ∧ g .RIP = 0x40eb50#64⌝ -∗
         xjcPc (xjcS (f .GPR)[4]!) 0 -∗ xjcFr0 (xjcS (f .GPR)[4]!) f p -∗ xjOs os -∗
         xjSt (xjcS (f .GPR)[4]! + 0x60#64) pmp (Jit.xjStart (xjcIn fi fb)) -∗
         WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
-/-- One iteration of the main loop (`0x40b650` → `0x40b78c`): compile the instruction at the
+/-- One iteration of the main loop (`0x40eb50` → `0x40ec8c`): compile the instruction at the
 `pc` of the `n`-th step (`genStep`). -/
 spec_theorem xjc_iter {E : CoPset} {Φ : Byte → IP} {f g : Regs} {os : OS} {pm : Perm} {S p pmp : Addr}
     {fi : FnInfo} {fb : List Byte} {n : Nat}
-    (hg : XJcL g S p pmp) (hrip : g .RIP = 0x40b650#64) (hS : S.toNat % 16 = 0)
+    (hg : XJcL g S p pmp) (hrip : g .RIP = 0x40eb50#64) (hS : S.toNat % 16 = 0)
     (hsl : 2056 ≤ S.toNat) (hfb : fb.length = fi.fc.len)
     (hn : (Jit.xjTraj (xjcIn fi fb) n).1 < fi.fc.len) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ fnRo p fi -∗
       xjcPc S (Jit.xjTraj (xjcIn fi fb) n).1 -∗ xjcFr0 S f p -∗ xjOs os -∗
       bytesQ fi.fbP (.own 1) rwPerm fb -∗ xjSt (S + 0x60#64) pmp (Jit.xjTraj (xjcIn fi fb) n).2 -∗
-      (∀ g', ⌜XJcL g' S p pmp ∧ g' .RIP = 0x40b78c#64⌝ -∗
+      (∀ g', ⌜XJcL g' S p pmp ∧ g' .RIP = 0x40ec8c#64⌝ -∗
         xjcPc S (Jit.xjTraj (xjcIn fi fb) (n + 1)).1 -∗ xjcFr0 S f p -∗ xjOs os -∗
         bytesQ fi.fbP (.own 1) rwPerm fb -∗ xjSt (S + 0x60#64) pmp (Jit.xjTraj (xjcIn fi fb) (n + 1)).2 -∗
         WP (AExpr.run g') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }}
 
-/-- The main loop's test (`0x40b78c`): `pc < fn->len`. -/
+/-- The main loop's test (`0x40ec8c`): `pc < fn->len`. -/
 spec_theorem xjc_test {E : CoPset} {Φ : Byte → IP} {g : Regs} {pm : Perm} {S p pmp : Addr} {fi : FnInfo}
-    {pc : Nat} (hg : XJcL g S p pmp) (hrip : g .RIP = 0x40b78c#64) (hpc : pc < 2 ^ 31) :
+    {pc : Nat} (hg : XJcL g S p pmp) (hrip : g .RIP = 0x40ec8c#64) (hpc : pc < 2 ^ 31) :
     ⊢ □ rtCtx pm -∗ □ fnRo p fi -∗ xjcPc S pc -∗
-      (∀ g', ⌜XJcL g' S p pmp ∧ g' .RIP = (if pc < fi.fc.len then 0x40b650#64 else 0x40b799#64)⌝ -∗
+      (∀ g', ⌜XJcL g' S p pmp ∧ g' .RIP = (if pc < fi.fc.len then 0x40eb50#64 else 0x40ec99#64)⌝ -∗
         xjcPc S pc -∗ WP (AExpr.run g') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }}
 
-/-- The jump fixups (`0x40b799` → `0x40c9ce`, or `0x40b826` if one failed): patch the `rel32` of
+/-- The jump fixups (`0x40ec99` → `0x40fece`, or `0x40ed26` if one failed): patch the `rel32` of
 every `(at, target_pc)` in `j.fix` with `pc_map[target_pc]`, giving `compile i`. -/
 spec_theorem xjc_fix {E : CoPset} {Φ : Byte → IP} {f g : Regs} {pm : Perm} {p pmp : Addr} {fi : FnInfo}
-    {fb : List Byte} (hcfg : Cfg g) (hrip : g .RIP = 0x40b799#64) (hS : (g .GPR)[4]! = xjcS (f .GPR)[4]!)
+    {fb : List Byte} (hcfg : Cfg g) (hrip : g .RIP = 0x40ec99#64) (hS : (g .GPR)[4]! = xjcS (f .GPR)[4]!)
     (h14 : (g .GPR)[14]! = p) (h1 : (g .GPR)[1]! = pmp) :
     ⊢ □ rtCtx pm -∗ □ fnRo p fi -∗ xjcFr (xjcS (f .GPR)[4]!) f p -∗
       xjSt (xjcS (f .GPR)[4]! + 0x60#64) pmp (Jit.xjLoopEnd (xjcIn fi fb)) -∗
       (∀ g' b fx, ⌜Cfg g' ∧ (g' .GPR)[4]! = xjcS (f .GPR)[4]! ∧ (g' .GPR)[14]! = p ∧ (g' .GPR)[5]! = pmp ∧
           (g' .GPR)[15]! = fx ∧
-          (g' .RIP = 0x40c9ce#64 ∨ (g' .RIP = 0x40b826#64 ∧ (Jit.compile (xjcIn fi fb)).failed = true))⌝ -∗
+          (g' .RIP = 0x40fece#64 ∨ (g' .RIP = 0x40ed26#64 ∧ (Jit.compile (xjcIn fi fb)).failed = true))⌝ -∗
         xjcFrE (xjcS (f .GPR)[4]!) f p b -∗
         xjStP (xjcS (f .GPR)[4]! + 0x60#64) pmp b fx (Jit.compile (xjcIn fi fb)) -∗
         WP (AExpr.run g') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }}
 
-/-- The end of `jit_compile` (`0x40c9ce`, or the failure path `0x40b826`): `NULL` if the
+/-- The end of `jit_compile` (`0x40fece`, or the failure path `0x40ed26`): `NULL` if the
 compilation failed, else `mmap` the code and build its `JitCode`; the debugging output
 (`opt.trace_jit`, `opt.dump_jit`); free the compiler state. The native stack below the frame
 (`jcW - xjcN` words) is for the debugging output. -/
@@ -185,7 +185,7 @@ spec_theorem xjc_fin {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {
     (hcfg : Cfg g) (hal : (f .GPR)[4]!.toNat % 16 = 8)
     (hsl : 8 * jcW ≤ (f .GPR)[4]!.toNat) (hS : (g .GPR)[4]! = xjcS (f .GPR)[4]!)
     (h14 : (g .GPR)[14]! = p) (h5 : (g .GPR)[5]! = pmp) (h15 : (g .GPR)[15]! = fx)
-    (hrip : g .RIP = 0x40c9ce#64 ∨ (g .RIP = 0x40b826#64 ∧ (Jit.compile (xjcIn fi fb)).failed = true))
+    (hrip : g .RIP = 0x40fece#64 ∨ (g .RIP = 0x40ed26#64 ∧ (Jit.compile (xjcIn fi fb)).failed = true))
     (hpr' : pm'.r = true) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ objAt p (.fn fi) -∗ □ vmRo Ee ob -∗
       xjcFrE (xjcS (f .GPR)[4]!) f p b -∗
@@ -197,11 +197,11 @@ spec_theorem xjc_fin {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {
         slots ((f .GPR)[4]! - BitVec.ofNat 64 (8 * jcW)) (jcW - xjcN) ∗ rtWorld ∗ globalsInv ∗ joinSt nj)) -∗
       WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }}
 
-/-- **`jit_compile`, the second half** (`0x40b799` → return): the fixups, then `NULL` or the
+/-- **`jit_compile`, the second half** (`0x40ec99` → return): the fixups, then `NULL` or the
 JIT code, and the debugging output. -/
 spec_theorem xjc_end {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f g : Regs}
     {nj : Nat} {pm : Perm} {Ee : Addr} {ob : List Byte} {p pmp : Addr} {fi : FnInfo} {fb : List Byte}
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40b799#64) (hal : (f .GPR)[4]!.toNat % 16 = 8)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x40ec99#64) (hal : (f .GPR)[4]!.toNat % 16 = 8)
     (hsl : 8 * jcW ≤ (f .GPR)[4]!.toNat) (hS : (g .GPR)[4]! = xjcS (f .GPR)[4]!)
     (h14 : (g .GPR)[14]! = p) (h1 : (g .GPR)[1]! = pmp) (hpr' : pm'.r = true) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ objAt p (.fn fi) -∗ □ vmRo Ee ob -∗

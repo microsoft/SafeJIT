@@ -1,7 +1,7 @@
 import SafeJITX86.Jit.XJcIterOpUnDblP
 
 /-! # `xji_case`, unary operators with double feedback, `TONUM`: the inlined `put32(j, 0xfff9)` loop
-(`0x40d1b9`, grow path `0x40d9c9`) -/
+(`0x4106b9`, grow path `0x410ec9`) -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -19,9 +19,9 @@ variable [G : EngineGS]
 def xjo15Kl (Gr : Vector (BitVec 64) 16) (f : Regs) : Prop :=
   ∀ i, (i = 5 ∨ i = 13 ∨ i = 14) → (f .GPR)[i]! = Gr[i]!
 
-/-- The loop state at the head `0x40d1b9` (`i < 4`) or the exit `0x40d1ef` (`i = 4`). -/
+/-- The loop state at the head `0x4106b9` (`i < 4`) or the exit `0x4106ef` (`i = 4`). -/
 def xjo15LPost (Gr : Vector (BitVec 64) 16) (S b : Addr) (n i : Nat) (f : Regs) : Prop :=
-  Cfg f ∧ f .RIP = (if i = 4 then 0x40d1ef#64 else 0x40d1b9#64) ∧ (f .GPR)[4]! = S ∧ (f .GPR)[7]! = b ∧
+  Cfg f ∧ f .RIP = (if i = 4 then 0x4106ef#64 else 0x4106b9#64) ∧ (f .GPR)[4]! = S ∧ (f .GPR)[7]! = b ∧
     (f .GPR)[15]! = BitVec.ofNat 64 n ∧ (f .GPR)[12]! = BitVec.ofNat 64 n ∧
     (f .GPR)[3]! = BitVec.ofNat 64 (8 * i) ∧ xjo15Kl Gr f
 
@@ -32,14 +32,14 @@ section
 variable [HG : HeapGS] {E : CoPset} {Φ : Byte → IP}
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40d1d1`: `buf[len++] = (uint8_t)spill; i += 8`, then the loop test. -/
+/-- `0x4106d1`: `buf[len++] = (uint8_t)spill; i += 8`, then the loop test. -/
 theorem xjo15_tA {Gr : Vector (BitVec 64) 16} {f : Regs} {S b : Addr} {cap i : Nat} {code : List Byte}
     {w : BitVec 32}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40d1d1#64) (h4 : (f .GPR)[4]! = S) (h7 : (f .GPR)[7]! = b)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x4106d1#64) (h4 : (f .GPR)[4]! = S) (h7 : (f .GPR)[7]! = b)
     (h15 : (f .GPR)[15]! = BitVec.ofNat 64 code.length) (h12 : (f .GPR)[12]! = BitVec.ofNat 64 code.length)
     (h3 : (f .GPR)[3]! = BitVec.ofNat 64 (8 * i))
     (hr : xjo15Kl Gr f) (hi : i < 4) (hlt : code.length < cap) (hl : code.length < 2 ^ 29) :
-    ⊢ codeAt 0x40d110#64 xjo15TnCode -∗ bytesAt (S + 8#64) rwPerm (bytesOf 4 w) -∗
+    ⊢ codeAt 0x410610#64 xjo15TnCode -∗ bytesAt (S + 8#64) rwPerm (bytesOf 4 w) -∗
       ptsN (S + 0x60#64 + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 code.length) -∗ gbuf b cap code -∗
       (∀ f', ⌜xjo15LPost Gr S b (code.length + 1) (i + 1) f'⌝ -∗ bytesAt (S + 8#64) rwPerm (bytesOf 4 w) -∗
         ptsN (S + 0x60#64 + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 (code.length + 1)) -∗
@@ -139,15 +139,15 @@ section g
 variable [HG : HeapGS] [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt] {E : CoPset} {Φ : Byte → IP}
 
 set_option maxHeartbeats 8000000 in
-/-- The grow path `0x40d9c9` (`r15 = len = cap ≠ 0`): `cap = 2 len; buf = xrealloc(buf, 2 len)`, then
-the append at `0x40d1d1`. -/
+/-- The grow path `0x410ec9` (`r15 = len = cap ≠ 0`): `cap = 2 len; buf = xrealloc(buf, 2 len)`, then
+the append at `0x4106d1`. -/
 theorem xjo15_tG {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {os : OS}
     {S b : Addr} {code : List Byte} {wc w : BitVec 32} {i : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40d9c9#64) (h4 : (f .GPR)[4]! = S) (h7 : (f .GPR)[7]! = b)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x410ec9#64) (h4 : (f .GPR)[4]! = S) (h7 : (f .GPR)[7]! = b)
     (h15 : (f .GPR)[15]! = BitVec.ofNat 64 code.length) (h12 : (f .GPR)[12]! = BitVec.ofNat 64 code.length)
     (h3 : (f .GPR)[3]! = BitVec.ofNat 64 (8 * i))
     (hr : xjo15Kl Gr f) (hi : i < 4) (hn0 : 0 < code.length) (hn1 : code.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x40d110#64 xjo15TnCode -∗ codeAt 0x40d9c9#64 xjo15DbCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗
+    ⊢ codeAt 0x410610#64 xjo15TnCode -∗ codeAt 0x410ec9#64 xjo15DbCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗
       slots (S - 152#64) 19 -∗ xjOs os -∗ bytesAt (S + 8#64) rwPerm (bytesOf 4 w) -∗
       ptsN (S + 0x60#64 + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (S + 0x60#64 + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 code.length) -∗
@@ -202,7 +202,7 @@ theorem xjo15_tG {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {os : OS}
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, hsp2]; rfl
   have e4 := hgpr
   generalize hG3 : f .GPR = G3 at *
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40d9e2#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x410ee2#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (rw [hs8])
   all_goals try (subst hra1; mside)

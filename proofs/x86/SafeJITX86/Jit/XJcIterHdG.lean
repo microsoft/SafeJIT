@@ -4,7 +4,7 @@ import SafeJITX86.Jit.XJcIterClr
 
 /-! # One iteration of `jit_compile`'s main loop: an instruction without type feedback
 
-`0x40b6ef` → `0x40b718`: `deopt_if(j, CC_ALWAYS)` inline (`guards[nguards++] = jump_fwd(j)`,
+`0x40ebef` → `0x40ec18`: `deopt_if(j, CC_ALWAYS)` inline (`guards[nguards++] = jump_fwd(j)`,
 `nguards_total++`). -/
 
 set_option linter.unusedSectionVars false
@@ -32,10 +32,10 @@ variable [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.branch_fwd_spec.Stmt]
 
 set_option maxHeartbeats 8000000 in
-/-- An instruction without type feedback (`0x40b6ef` → `0x40b718`): an unconditional guard. -/
+/-- An instruction without type feedback (`0x40ebef` → `0x40ec18`): an unconditional guard. -/
 theorem xji_hdg {E : CoPset} {Φ : Byte → IP} {g : Regs} {os : OS} {pm : Perm} {S p pmp : Addr}
     {s : Jit.JS} {pc nx : Nat}
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40b6ef#64) (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x40ebef#64) (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p)
     (h13 : (g .GPR)[13]! = BitVec.ofNat 64 pc) (h3 : (g .GPR)[3]! = BitVec.ofNat 64 (pc + 1))
     (h12 : (g .GPR)[12]! = BitVec.ofNat 64 nx) (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
     (hg : s.guards = []) (hl : s.buf.length + 16 < 2 ^ 29) :
@@ -71,7 +71,7 @@ theorem xji_hdg {E : CoPset} {Φ : Byte → IP} {g : Regs} {os : OS} {pm : Perm}
   xstep Hc with Hn writes (bytesOf 4 (1#32))
   all_goals try rw [hs4]
   all_goals try pside
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40b709#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40ec09#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (rw [hs8])
   all_goals try (subst hra1; mside)

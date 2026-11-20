@@ -1,6 +1,6 @@
 /-
 `gen_binop`, integer path, arithmetic ops (L): the per-group lemmas
-(BAND/BOR/BXOR/SHL/SHR and ADD/SUB), from the jump-table target to the tail `0x40a791`.
+(BAND/BOR/BXOR/SHL/SHR and ADD/SUB), from the jump-table target to the tail `0x40dc91`.
 -/
 import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XhGenBinopIL7B
@@ -23,8 +23,8 @@ theorem xgbi7_lg [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt] {f : Regs} {p
     (hop : 13 ≤ op ∧ op ≤ 17)
     (hR : xgboR sp j 0 f) (hrip : f .RIP = xgbiTgt op)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hl : s.buf.length + 1024 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [] s -∗
-      (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40a791#64 ∧ (f' .GPR)[12]! = (f .GPR)[12]!⌝ -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [] s -∗
+      (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40dc91#64 ∧ (f' .GPR)[12]! = (f .GPR)[12]!⌝ -∗
         xgboF sp j p pmp dq os [] (Jit.jexec (Jit.genIntArith op) i s).2 -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -82,8 +82,8 @@ theorem xgbi7_as [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt]
     (hop : op = 8 ∨ op = 9)
     (hR : xgboR sp j 0 f) (hrip : f .RIP = xgbiTgt op)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hl : s.buf.length + 1024 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [] s -∗
-      (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40a791#64 ∧ (f' .GPR)[12]! = (f .GPR)[12]!⌝ -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [] s -∗
+      (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40dc91#64 ∧ (f' .GPR)[12]! = (f .GPR)[12]!⌝ -∗
         xgboF sp j p pmp dq os [] (Jit.jexec (Jit.genIntArith op) i s).2 -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by

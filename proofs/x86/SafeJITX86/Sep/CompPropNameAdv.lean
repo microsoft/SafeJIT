@@ -33,7 +33,7 @@ def pnAx : List Byte := cMsg "expected property name but got '"
 
 def pnFx : List Byte := pnAx ++ 37 :: 46 :: 42 :: 115 :: [39]
 
-theorem pnFx_ro : RoHas 0x4126f8#64 (pnFx ++ [0]) := by decide +kernel
+theorem pnFx_ro : RoHas 0x418688#64 (pnFx ++ [0]) := by decide +kernel
 
 theorem pnFx_fmt (n b : BitVec 64) (args : List (BitVec 64)) (t : List Byte) (hb : b ≠ 0)
     (h0' : 0 ∉ t) (ht : t.length < 2 ^ 32) :
@@ -121,7 +121,7 @@ theorem pn_err (hal : G0[4]!.toNat % 16 = 8) (hsl : 1976 ≤ G0[4]!.toNat) (hbs 
   all_goals try (subst hra1; pside hs)
   have c4 : (f .GPR)[4]! = G0[4]! - 80 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, h4]; bv_omega
-  have c7 : (f .GPR)[7]! = 0x4126f8#64 := by
+  have c7 : (f .GPR)[7]! = 0x418688#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
   have c2 : (f .GPR)[2]! = src + BitVec.ofNat 64 t.off := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]

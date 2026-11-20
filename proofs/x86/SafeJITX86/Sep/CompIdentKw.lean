@@ -1,6 +1,6 @@
 /-
 `expect_ident` (`0x401e20`): `cur` must be an identifier that is not a keyword (the table
-`keywords` at `0x412f80`, searched with `strlen` / `strncmp`), else `syntax_error`; then copy its
+`keywords` at `0x418e80`, searched with `strlen` / `strncmp`), else `syntax_error`; then copy its
 name to a fresh `xmalloc` block and advance (inlined, as in `accept`).
 -/
 import SafeJITX86.Sep.CompTok
@@ -34,14 +34,14 @@ def eiCode : List Byte :=
    0x6c, 0x24, 0x20, 0x0f, 0x11, 0x6d, 0x70, 0x48, 0x83, 0xc4, 0x30, 0x5b, 0x5d, 0x41, 0x5c, 0x41,
    0x5d, 0x41, 0x5e, 0xc3]
 
-/-- The keyword table's words (`keywords`, `0x412f80`). -/
+/-- The keyword table's words (`keywords`, `0x418e80`). -/
 def kwL : List (BitVec 64) :=
-  [0x412082, 0x41217c, 0x412180, 0x41211d, 0x412186, 0x41218d, 0x412190, 0x412195, 0x4121a8,
-   0x4121ac, 0x4121c5, 0x4120ea, 0x4120ef, 0x4120f5, 0x4120fa, 0]
+  [0x418082, 0x41817e, 0x418182, 0x41811d, 0x418188, 0x41818f, 0x418192, 0x418197, 0x4181aa,
+   0x4181ae, 0x4181c7, 0x4180ea, 0x4180ef, 0x4180f5, 0x4180fa, 0]
 
 def kwW (i : Nat) : BitVec 64 := kwL.getD i 0
 
-theorem kw_words : ∀ i < 16, RoHas (0x412f80#64 + BitVec.ofNat 64 (8 * i)) (bytesOf 8 (kwW i)) := by
+theorem kw_words : ∀ i < 16, RoHas (0x418e80#64 + BitVec.ofNat 64 (8 * i)) (bytesOf 8 (kwW i)) := by
   decide +kernel
 
 theorem kw_strs : ∀ i < 15, kwW i ≠ 0 ∧ RoHas (kwW i) (kw i ++ [0]) ∧ 0 ∉ kw i := by
@@ -52,10 +52,10 @@ theorem kw_end : kwW 15 = 0 := by decide
 theorem kw_len : ∀ i < 15, (kw i).length < 16 := by decide
 
 def eiAx : List Byte := cMsg "expected identifier but got '"
-/-- The format at `0x412720`: `"expected identifier but got '%.*s'"`. -/
+/-- The format at `0x4186b0`: `"expected identifier but got '%.*s'"`. -/
 def eiFx : List Byte := eiAx ++ 37 :: 46 :: 42 :: 115 :: [39]
 
-theorem eiFx_ro : RoHas 0x412720#64 (eiFx ++ [0]) := by decide +kernel
+theorem eiFx_ro : RoHas 0x4186b0#64 (eiFx ++ [0]) := by decide +kernel
 
 theorem eiFx_fmt (n b : BitVec 64) (args : List (BitVec 64)) (t : List Byte) (hb : b ≠ 0)
     (h0' : 0 ∉ t) (ht : t.length < 2 ^ 32) :
@@ -211,7 +211,7 @@ theorem ei_err (hal : G0[4]!.toNat % 16 = 8) (hsl : 1992 ≤ G0[4]!.toNat) (hbs 
   all_goals try (subst hra1; pside hs)
   have c4 : (f .GPR)[4]! = G0[4]! - 96 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, h4]; bv_omega
-  have c7 : (f .GPR)[7]! = 0x412720#64 := by
+  have c7 : (f .GPR)[7]! = 0x4186b0#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
   have c2 : (f .GPR)[2]! = src + BitVec.ofNat 64 t.off := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
@@ -239,7 +239,7 @@ def eiNxAt (E : CoPset) (Φ : Byte → IP) (ra : Addr) (dq' : DFrac) (pm' : Perm
     (fa : Addr) (fn : List Byte) (src : Addr) (bs : List Byte) (G0 : Vector (BitVec 64) 16)
     (t : Tok) (j : Nat) : Prop :=
   ∀ f : Regs, Cfg f → f .RIP = 0x401e50#64 → EI G0 t.len (f .GPR) →
-    (f .GPR)[14]! = 0x412f80#64 + BitVec.ofNat 64 (8 * j) →
+    (f .GPR)[14]! = 0x418e80#64 + BitVec.ofNat 64 (8 * j) →
     ⊢ eiBody E Φ ra dq' pm' pm fa fn src bs G0 f t
 
 set_option maxRecDepth 200000 in
@@ -252,7 +252,7 @@ theorem ei_hd (hal : G0[4]!.toNat % 16 = 8) (hsl : 1992 ≤ G0[4]!.toNat) (hbs :
     (hnext : eiNxAt E Φ ra dq' pm' pm fa fn src bs G0 t (i + 1)) {f : Regs} (hcfg : Cfg f)
     (hrip : f .RIP = 0x401e64#64) (hP : EI G0 t.len (f .GPR)) (h3 : (f .GPR)[3]! = pw)
     (h0 : (f .GPR)[0]! = BitVec.ofNat 64 ps.length)
-    (h14 : (f .GPR)[14]! = 0x412f80#64 + BitVec.ofNat 64 (8 * (i + 1))) :
+    (h14 : (f .GPR)[14]! = 0x418e80#64 + BitVec.ofNat 64 (8 * (i + 1))) :
     ⊢ eiBody E Φ ra dq' pm' pm fa fn src bs G0 f t := by
   iintro #Hc #HC #HΦ #Hsrc HF HW HV HR T
   ihave #Hps := lx_ro (pm := pm) (fa := fa) (fn := fn) hro $$ HC
@@ -317,7 +317,7 @@ theorem ei_hd (hal : G0[4]!.toNat % 16 = 8) (hsl : 1992 ≤ G0[4]!.toNat) (hbs :
   have hP2 : EI G0 t.len (f2 .GPR) := by
     refine ⟨g4, ?_, ?_, ?_, ?_⟩ <;>
       rw [hk _ (by decide) (by decide) (by decide) (by decide) (by decide)] <;> kept (by assumption)
-  have g14 : (f2 .GPR)[14]! = 0x412f80#64 + BitVec.ofNat 64 (8 * (i + 1)) := by
+  have g14 : (f2 .GPR)[14]! = 0x418e80#64 + BitVec.ofNat 64 (8 * (i + 1)) := by
     rw [hk _ (by decide) (by decide) (by decide) (by decide) (by decide)]; kept h14
   clear hk hg2
   generalize hG2 : f2 .GPR = G2 at *
@@ -342,12 +342,12 @@ def eiOkAt (E : CoPset) (Φ : Byte → IP) (ra : Addr) (dq' : DFrac) (pm' : Perm
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 8000000 in
 theorem ei_nx' {t : Tok} {j : Nat} {pw : Addr} {ps : List Byte}
-    (hw : RoHas (0x412f80#64 + BitVec.ofNat 64 (8 * j)) (bytesOf 8 pw))
+    (hw : RoHas (0x418e80#64 + BitVec.ofNat 64 (8 * j)) (bytesOf 8 pw))
     (hok : pw = 0 → eiOkAt E Φ ra dq' pm' pm fa fn src bs G0 t)
     (hcase : pw ≠ 0 → RoHas pw (ps ++ [0]) ∧ 0 ∉ ps ∧
       ∀ f : Regs, Cfg f → f .RIP = 0x401e64#64 → EI G0 t.len (f .GPR) → (f .GPR)[3]! = pw →
         (f .GPR)[0]! = BitVec.ofNat 64 ps.length →
-        (f .GPR)[14]! = 0x412f80#64 + BitVec.ofNat 64 (8 * (j + 1)) →
+        (f .GPR)[14]! = 0x418e80#64 + BitVec.ofNat 64 (8 * (j + 1)) →
         ⊢ eiBody E Φ ra dq' pm' pm fa fn src bs G0 f t) :
     eiNxAt E Φ ra dq' pm' pm fa fn src bs G0 t j := by
   intro f hcfg hrip hP h14
@@ -396,7 +396,7 @@ theorem ei_nx' {t : Tok} {j : Nat} {pw : Addr} {ps : List Byte}
   have c15 : (f .GPR)[15]! = G0[15]! := by kept hP.h15
   have c3 : (f .GPR)[3]! = pw := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
-  have c14 : (f .GPR)[14]! = 0x412f80#64 + BitVec.ofNat 64 (8 * (j + 1)) := by
+  have c14 : (f .GPR)[14]! = 0x418e80#64 + BitVec.ofNat 64 (8 * (j + 1)) := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
     rw [h14, BitVec.add_assoc, ← BitVec.ofNat_add]; congr 2
   have M := strlen_spec (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm)

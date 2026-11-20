@@ -47,7 +47,7 @@ theorem mn_rd {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra : Addr} {dq' : DF
     (h13 : (f .GPR)[13]! = a) (h3 : (f .GPR)[3]! = fp) (h5 : (f .GPR)[5]! = n)
     (hn : n.toNat ≤ 2 ^ 30)
     (hal : S.toNat % 16 = 8) (hsl : 8 * (mW + 6) ≤ S.toNat)
-    (hBE : Ee - 0x800000#64 = B) (hB : B.toNat % 8 = 0) (hE : B.toNat + 0x800000 = Ee.toNat)
+    (hBE : Ee - 0x80b000#64 = B) (hB : B.toNat % 8 = 0) (hE : B.toNat + 0x80b000 = Ee.toNat)
     (hfp : pf.r = true) (hfn : fname.length < 2 ^ 47) (ha : a ≠ 0)
     (hfd : FileFd os fd) :
     ⊢ codeAt 0x401030#64 mnCode -∗ □ VC -∗ □ CP -∗ □ rtCtx pm -∗ □ (∀ b, Φ b) -∗ □ vmRo Ee ob -∗

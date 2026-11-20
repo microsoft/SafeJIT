@@ -2,7 +2,7 @@ import SafeJITX86.Jit.XJcIterPatch
 
 /-! # One iteration of `jit_compile`'s main loop: the deopt stub's guard patching
 
-The loop at `0x40bd18` of the stub: point the `rel32` of every guard of the instruction at the
+The loop at `0x40f218` of the stub: point the `rel32` of every guard of the instruction at the
 end of the stub's `jmp over` (`patchAll`). -/
 
 namespace SafeJIT.X86.Sep
@@ -26,15 +26,15 @@ theorem xji_relTo (a M : Nat) : BitVec.ofNat 32 M - BitVec.ofNat 32 (a + 4) = Ji
   rw [Int.bmod_sub_bmod, Int.sub_bmod_bmod]
 
 set_option maxHeartbeats 4000000 in
-/-- One guard: `patch_to(j, guards[k], len)` (`0x40bd18` → `0x40bd47` or back). -/
+/-- One guard: `patch_to(j, guards[k], len)` (`0x40f218` → `0x40f247` or back). -/
 theorem xji_gstep {E : CoPset} {Φ : Byte → IP} {g : Regs} {a M : Nat} {bs : List Byte}
     {cap : Nat} {b x e : Addr}
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40bd18#64) (h9 : (g .GPR)[9]! = x) (h6 : (g .GPR)[6]! = e)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x40f218#64) (h9 : (g .GPR)[9]! = x) (h6 : (g .GPR)[6]! = e)
     (h7 : (g .GPR)[7]! = b) (h8 : gpr32 g 8 = BitVec.ofNat 32 M)
     (ha : a + 4 ≤ bs.length) (hbl : bs.length < 2 ^ 31) (hcap : bs.length ≤ cap) :
-    ⊢ codeAt 0x40bce0#64 xjiStCode -∗ ptsN (x + 56#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 a) -∗
+    ⊢ codeAt 0x40f1e0#64 xjiStCode -∗ ptsN (x + 56#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 a) -∗
       gbuf b cap bs -∗
-      (∀ g', ⌜Cfg g' ∧ g' .RIP = (if x + 4#64 = e then 0x40bd47#64 else 0x40bd18#64) ∧
+      (∀ g', ⌜Cfg g' ∧ g' .RIP = (if x + 4#64 = e then 0x40f247#64 else 0x40f218#64) ∧
           (g' .GPR)[9]! = x + 4#64 ∧
           ∀ i, i ≠ 0 → i ≠ 1 → i ≠ 2 → i ≠ 9 → i ≠ 10 → (g' .GPR)[i]! = (g .GPR)[i]!⌝ -∗
         ptsN (x + 56#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 a) -∗
@@ -87,7 +87,7 @@ theorem xji_gstep {E : CoPset} {Φ : Byte → IP} {g : Regs} {a M : Nat} {bs : L
   xstep Hc
   xstep Hc
   xstep Hc
-  have hr' : f .RIP = if x + 4#64 = e then 0x40bd47#64 else 0x40bd18#64 := by
+  have hr' : f .RIP = if x + 4#64 = e then 0x40f247#64 else 0x40f218#64 := by
     rw [hrip, s9, s6]; by_cases h : x + 4#64 = e
     · subst h; simp
     · have h' : (e - (x + 4#64) == 0) = false := by simp; intro h''; exact h (by bv_omega)
@@ -111,17 +111,17 @@ theorem xji_addr4 {j : Addr} {k n : Nat} (hk : k + 1 ≤ n) (hn : n ≤ 64) :
     have := congrArg BitVec.toNat h'; simp at this; omega
   · intro h; subst h; apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]; omega
 
-/-- The guard loop (`0x40bd18` → `0x40bd47`) from the `k`-th guard on. -/
+/-- The guard loop (`0x40f218` → `0x40f247`) from the `k`-th guard on. -/
 theorem xji_gloop {E : CoPset} {Φ : Byte → IP} {vs : List (BitVec 32)} {gs : List Nat} {M cap : Nat}
     {b j : Addr} (hvl : vs.length = 64) (hgl : gs.length ≤ 64)
     (hvs : vs.take gs.length = gs.map (BitVec.ofNat 32)) :
     ∀ (m k : Nat) (g : Regs) (bs : List Byte), k + m = gs.length → k < gs.length →
-      Cfg g → g .RIP = 0x40bd18#64 → (g .GPR)[9]! = j + BitVec.ofNat 64 (4 * k) →
+      Cfg g → g .RIP = 0x40f218#64 → (g .GPR)[9]! = j + BitVec.ofNat 64 (4 * k) →
       (g .GPR)[6]! = j + BitVec.ofNat 64 (4 * gs.length) → (g .GPR)[7]! = b →
       gpr32 g 8 = BitVec.ofNat 32 M → (∀ x ∈ gs, x + 4 ≤ bs.length) → bs.length < 2 ^ 31 →
       bs.length ≤ cap →
-      ⊢ codeAt 0x40bce0#64 xjiStCode -∗ bytesAt (j + 56#64) rwPerm (xjI32 vs) -∗ gbuf b cap bs -∗
-        (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40bd47#64 ∧
+      ⊢ codeAt 0x40f1e0#64 xjiStCode -∗ bytesAt (j + 56#64) rwPerm (xjI32 vs) -∗ gbuf b cap bs -∗
+        (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40f247#64 ∧
             ∀ i, i ≠ 0 → i ≠ 1 → i ≠ 2 → i ≠ 9 → i ≠ 10 → (g' .GPR)[i]! = (g .GPR)[i]!⌝ -∗
           bytesAt (j + 56#64) rwPerm (xjI32 vs) -∗ gbuf b cap (Jit.xjPatchAllB bs M (gs.drop k)) -∗
           WP (AExpr.run g') @ Stuckness.NotStuck; E {{ Φ }}) -∗

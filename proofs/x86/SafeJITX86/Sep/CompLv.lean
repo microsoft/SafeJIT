@@ -59,9 +59,9 @@ theorem ll_code : textCode ⊢ codeAt 0x4023e0#64 llCode := textCode_code (by de
 
 theorem sl_code : textCode ⊢ codeAt 0x402230#64 slCode := textCode_code (by decide +kernel)
 
-theorem xsl_msg1 : RoHas 0x412099#64 (cMsg "invalid assignment target" ++ [0]) := by decide +kernel
+theorem xsl_msg1 : RoHas 0x418099#64 (cMsg "invalid assignment target" ++ [0]) := by decide +kernel
 
-theorem xsl_msg2 : RoHas 0x412748#64 (cMsg "assigning to .length is not supported" ++ [0]) := by
+theorem xsl_msg2 : RoHas 0x4186d8#64 (cMsg "assigning to .length is not supported" ++ [0]) := by
   decide +kernel
 
 omit G in
@@ -959,7 +959,7 @@ spec_holds store_lv_spec := by
         all_goals try (subst hra1; mside)
         have h4c : (f .GPR)[4]! = sp - 32 := by
           rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, hs32]
-        have h7c : (f .GPR)[7]! = 0x412748#64 := by
+        have h7c : (f .GPR)[7]! = 0x4186d8#64 := by
           rw [hgpr, e1]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
         have M := syntax_error_lit (E := E) (Φ := Φ) (pm := pm) (fa := fa) (fn := fn) hcfg hrip
           (by rw [h4c]; bv_omega) (by rw [h4c]; bv_omega) (by rw [h7c]; exact xsl_msg2) (by decide) (by decide)
@@ -1042,7 +1042,7 @@ spec_holds store_lv_spec := by
     all_goals try (subst hra1; mside)
     have h4c : (f .GPR)[4]! = sp - 32 := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, hs32]
-    have h7c : (f .GPR)[7]! = 0x412099#64 := by
+    have h7c : (f .GPR)[7]! = 0x418099#64 := by
       rw [hgpr, e1]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
     have M := syntax_error_lit (E := E) (Φ := Φ) (pm := pm) (fa := fa) (fn := fn) hcfg hrip
       (by rw [h4c]; bv_omega) (by rw [h4c]; bv_omega) (by rw [h7c]; exact xsl_msg1) (by decide) (by decide)
@@ -1228,7 +1228,7 @@ spec_holds store_lv_spec := by
   all_goals try (subst hra1; mside)
   have h4c : (f .GPR)[4]! = sp - 32 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, hs32]
-  have h7c : (f .GPR)[7]! = 0x412099#64 := by
+  have h7c : (f .GPR)[7]! = 0x418099#64 := by
     rw [hgpr, e1]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
   have M := syntax_error_lit (E := E) (Φ := Φ) (pm := pm) (fa := fa) (fn := fn) hcfg hrip
     (by rw [h4c]; bv_omega) (by rw [h4c]; bv_omega) (by rw [h7c]; exact xsl_msg1) (by decide) (by decide)

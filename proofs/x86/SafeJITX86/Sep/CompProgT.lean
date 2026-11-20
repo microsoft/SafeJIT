@@ -68,7 +68,7 @@ theorem xcp_tail (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8) (hsl : 8 * 
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, s6]
     rw [h4]; bv_omega
   have M := finish_function_spec (E := E) (Φ := Φ) (ra := ra2) (dq' := .own 1) (pm' := rwPerm)
-    (pm := pm) (fa := fa) (fn := fn) (s := xcpS G0) (p := p) (nm := 0x4121e4#64) (e := e')
+    (pm := pm) (fa := fa) (fn := fn) (s := xcpS G0) (p := p) (nm := 0x4181e6#64) (e := e')
     (cs := cs) (ls := ls') (np := 0) hcfg hrip rfl (by rw [c4]; bv_omega) (by rw [c4]; bv_omega)
     hI' hn (Nat.zero_le _)
   rw [c4, c7] at M

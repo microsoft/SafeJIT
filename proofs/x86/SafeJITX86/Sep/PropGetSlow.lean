@@ -145,7 +145,7 @@ theorem gp_slow {E : CoPset} {Φ : Byte → IP} {f : Regs} {Gr : Vector (BitVec 
   · iframe; ipureintro; exact hmb
 
 omit G J HG in
-theorem pg_pna : (propNamesA : Addr) = 0x432340#64 := rfl
+theorem pg_pna : (propNamesA : Addr) = 0x43d340#64 := rfl
 
 omit G J HG in
 theorem pg_shl3 (n : Nat) (h : n < 2 ^ 32) : BitVec.ofNat 64 n <<< 3#2 = BitVec.ofNat 64 (8 * n) := by
@@ -246,7 +246,7 @@ theorem gp_err {E : CoPset} {Φ : Byte → IP} {f : Regs} {sp : Addr} {pm : Perm
   rw [bytesOf_qword ra2]
   have h4c : (f .GPR)[4]! = sp - 16 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, hs16]
-  have h7c : (f .GPR)[7]! = 0x412b18#64 := by
+  have h7c : (f .GPR)[7]! = 0x418aa8#64 := by
     simp (disch := decide) only [hgpr, e4, vector_set!_getElem!_ne, vector_set!_getElem!_self]
     try rfl
   have h6c : (f .GPR)[6]! = tynN G0[7]! := by

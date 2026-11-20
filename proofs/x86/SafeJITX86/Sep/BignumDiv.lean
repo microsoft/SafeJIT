@@ -14,7 +14,7 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
 
-/-- The bytes of `__bn_divsmall`, `0x40e100`–`0x40e18b`. -/
+/-- The bytes of `__bn_divsmall`, `0x408760`–`0x4087eb`. -/
 def bnDivsmallCode : List Byte :=
   [0x4c, 0x63, 0x97, 0x00, 0x02, 0x00, 0x00, 0x44, 0x89, 0xd1, 0x83, 0xe9, 0x01, 0x78, 0x79, 0x4a,
    0x8d, 0x04, 0x95, 0x00, 0x00, 0x00, 0x00, 0x41, 0x89, 0xc9, 0x41, 0x89, 0xf0, 0x4c, 0x8d, 0x5c,
@@ -30,17 +30,17 @@ variable [G : EngineGS]
 
 theorem ds_js : ∀ k : BitVec 32, k ≤ 128#32 → k ≠ 0#32 → (k - 1#32).msb = false := by bv_decide
 
-theorem bn_divsmall_code : textCode ⊢ codeAt 0x40e100#64 bnDivsmallCode := textCode_code (by decide +kernel)
+theorem bn_divsmall_code : textCode ⊢ codeAt 0x408760#64 bnDivsmallCode := textCode_code (by decide +kernel)
 
 section divsmall
 variable {E : CoPset} {Φ : Byte → IP} {sp ra a : Addr} {dq' : DFrac} {pm' : Perm}
   {Gr : Vector (BitVec 64) 16}
 
 set_option maxHeartbeats 4000000 in
-/-- `__bn_divsmall`'s trim loop (`0x40e177`), at limb `m`. -/
+/-- `__bn_divsmall`'s trim loop (`0x4087d7`), at limb `m`. -/
 theorem ds_trim (hpr' : pm'.r = true) (ha : a.toNat % 4 = 0 ∧ a.toNat + 516 < 2 ^ 64) :
-    ⊢ codeAt 0x40e100#64 bnDivsmallCode -∗
-      ∀ f m, ⌜Cfg f ∧ f .RIP = 0x40e177#64 ∧ (f .GPR)[4]! = sp ∧ Keep Gr (f .GPR) ∧ (f .GPR)[7]! = a ∧
+    ⊢ codeAt 0x408760#64 bnDivsmallCode -∗
+      ∀ f m, ⌜Cfg f ∧ f .RIP = 0x4087d7#64 ∧ (f .GPR)[4]! = sp ∧ Keep Gr (f .GPR) ∧ (f .GPR)[7]! = a ∧
           (f .GPR)[0]! = BitVec.ofNat 64 m ∧ (f .GPR)[1]! = BitVec.allOnes 64 ∧ m < 128⌝ -∗
       limbs a -∗ cnt a -∗ bytesQ sp dq' pm' (qword ra) -∗
       retK E Φ sp ra dq' pm' Gr (fun _ => bnAt a) -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -87,11 +87,11 @@ theorem ds_trim (hpr' : pm'.r = true) (ha : a.toNat % 4 = 0 ∧ a.toNat + 516 < 
     iapply (bn_pack' ha) $$ HL HN
 
 set_option maxHeartbeats 4000000 in
-/-- `__bn_divsmall`'s division loop (`0x40e138`), above limb `j - 1`. -/
+/-- `__bn_divsmall`'s division loop (`0x408798`), above limb `j - 1`. -/
 theorem ds_loop (hpr' : pm'.r = true) (ha : a.toNat % 4 = 0 ∧ a.toNat + 516 < 2 ^ 64) {n : Nat}
     (hn : 1 ≤ n) (hn' : n ≤ 128) :
-    ⊢ codeAt 0x40e100#64 bnDivsmallCode -∗
-      ∀ f j, ⌜Cfg f ∧ f .RIP = 0x40e138#64 ∧ (f .GPR)[4]! = sp ∧ Keep Gr (f .GPR) ∧ (f .GPR)[7]! = a ∧
+    ⊢ codeAt 0x408760#64 bnDivsmallCode -∗
+      ∀ f j, ⌜Cfg f ∧ f .RIP = 0x408798#64 ∧ (f .GPR)[4]! = sp ∧ Keep Gr (f .GPR) ∧ (f .GPR)[7]! = a ∧
           (f .GPR)[6]! = a + BitVec.ofNat 64 (4 * j) ∧ (f .GPR)[11]! = a ∧ (f .GPR)[8]! ≠ 0 ∧
           (f .GPR)[1]! = BitVec.ofNat 64 (n - 1) ∧ (f .GPR)[9]! = BitVec.ofNat 64 (n - 1) ∧
           (f .GPR)[10]! = BitVec.ofNat 64 n ∧ 1 ≤ j ∧ j ≤ n⌝ -∗
@@ -150,7 +150,7 @@ end divsmall
 
 set_option maxHeartbeats 4000000 in
 spec_holds bn_divsmall_spec := by
-  replace hrip : f .RIP = 0x40e100#64 := hrip
+  replace hrip : f .RIP = 0x408760#64 := hrip
   generalize hG : f .GPR = Gr at *
   iintro #Ht ⟨%ha, HL, ⟨%k, %hk, HN⟩⟩ Hr K
   ihave #Hc := bn_divsmall_code $$ Ht

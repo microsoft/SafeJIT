@@ -17,7 +17,7 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
 
-theorem gcLimitA_x86 : (gcLimitA : Addr) = 0x417168#64 := rfl
+theorem gcLimitA_x86 : (gcLimitA : Addr) = 0x422168#64 := rfl
 
 section
 variable {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm' : Perm}

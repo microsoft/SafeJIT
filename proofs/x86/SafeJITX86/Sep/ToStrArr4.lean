@@ -34,7 +34,7 @@ variable [SafeJIT.Holds str_new_spec.Stmt] [SafeJIT.Holds free_spec.Stmt]
   [SafeJIT.Holds memcpy_spec.Stmt] [SafeJIT.Holds realloc_spec.Stmt] [SafeJIT.Holds oom_part.Stmt]
   [SafeJIT.Holds js_error_lit.Stmt]
 
-private theorem tsm_lenMsg {pm : Perm} : rtCtx pm ⊢ bytesQ 0x412aa8#64 .discard pm (strLenMsg ++ [0]) :=
+private theorem tsm_lenMsg {pm : Perm} : rtCtx pm ⊢ bytesQ 0x418a38#64 .discard pm (strLenMsg ++ [0]) :=
   rtCtx_ro.trans (roImg_bytes (by decide +kernel))
 
 set_option maxHeartbeats 8000000 in
@@ -113,7 +113,7 @@ theorem tsa_mid {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
     generalize hG3 : f .GPR = G3 at *
     xstep Hc; xstep Hc
     have hs8 : (f .GPR)[4]! - 8 = sp - 224 := by tsrfact [g4]
-    have h7c : (f .GPR)[7]! = 0x412aa8#64 := by tsrfact []
+    have h7c : (f .GPR)[7]! = 0x418a38#64 := by tsrfact []
     clear hgpr
     generalize hG4 : f .GPR = G4 at *
     ihave ⟨⟨%w0, Hr⟩, -⟩ := slots_succ.1 $$ Hr
@@ -124,7 +124,7 @@ theorem tsa_mid {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
     all_goals try (subst hra1; mside)
     rw [bytesOf_qword ra1]
     have h4c : (f .GPR)[4]! = sp - 224 := by tsrfact [hs8]
-    have h7' : (f .GPR)[7]! = 0x412aa8#64 := by tsrfact [h7c]
+    have h7' : (f .GPR)[7]! = 0x418a38#64 := by tsrfact [h7c]
     ihave ⟨-, Hs⟩ := (slots_split (a := sp - 1808) (b := sp - 1792) 2 196 (by bv_omega)).1 $$ Hs
     ihave #Hmsg := tsm_lenMsg $$ HC
     unfold rtWorldL

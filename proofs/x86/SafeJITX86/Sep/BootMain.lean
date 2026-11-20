@@ -85,7 +85,7 @@ theorem bt_argv {a : Addr} : ∀ {args : List (Addr × List Byte)}, (∀ e ∈ a
 /-- `mov %eax,%edi; call exit`, at `main`'s return address. -/
 def btRetCode : List Byte := [0x89, 0xc7, 0xe8, 0xae, 0xff, 0xff, 0xff]
 
-theorem bt_ret_code : textCode ⊢ codeAt 0x41121b#64 btRetCode := textCode_code (by decide +kernel)
+theorem bt_ret_code : textCode ⊢ codeAt 0x40b87b#64 btRetCode := textCode_code (by decide +kernel)
 
 section btMain
 variable [J : SafeJIT.Sep.JitModel]
@@ -95,9 +95,9 @@ set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
 /-- **`main`'s return**: its exit status goes to `exit`. -/
 theorem bt_exit {E : CoPset} {Φ : Byte → IP} {Gr : Vector (BitVec 64) 16} {f : Regs} (HG' : HeapGS)
-    (hx : XRet Gr btS 0x41121b#64 f) :
+    (hx : XRet Gr btS 0x40b87b#64 f) :
     ⊢ textCode -∗ □ (∀ b, Φ b) -∗ slots (btS - 80) 10 -∗ rtWorld (HG := HG') -∗
-      bytesQ btS (.own 1) rwPerm (qword 0x41121b#64) -∗
+      bytesQ btS (.own 1) rwPerm (qword 0x40b87b#64) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   obtain ⟨hcfg, hrip, hsp, -⟩ := hx
   iintro #Ht #HΦ Hs HW H0
@@ -106,9 +106,9 @@ theorem bt_exit {E : CoPset} {Φ : Byte → IP} {Gr : Vector (BitVec 64) 16} {f 
   icases HW with ⟨%os, Hos, HSt, -, -, -, -, -, -⟩
   generalize hG : f .GPR = Gr at *
   generalize hS : btS = S at *
-  rw [← bytesOf_qword 0x41121b#64]
+  rw [← bytesOf_qword 0x40b87b#64]
   xstep Hc
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x411222#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40b882#64 := ⟨_, rfl⟩
   have a8 : Gr[4]! - 8 = S := by rw [hsp]; bv_omega
   iapply (wp_step_w _ (bytesOf 8 ra2) ?hlen ?hS) $$ Hc H0
   case hlen => rw [bytesOf_length, bytesOf_length]
@@ -179,7 +179,7 @@ theorem bt_main [HG : HeapGS] {L : List Byte} (hL : BtL L) {f : Regs} {args : Li
     isplitl [Hbn]; · iexact Hbn
     isplitl [Hed]; · iexact Hed
     iexact Hsd
-  have M := main_spec (E := ⊤) (Φ := fun _ => iprop(True)) (ra := 0x41121b#64) (dq' := .own 1)
+  have M := main_spec (E := ⊤) (Φ := fun _ => iprop(True)) (ra := 0x40b87b#64) (dq' := .own 1)
     (pm' := rwPerm) (pm := Image.seg2.perm) (pa := stackPerm) (args := args) (fd0 := 0) (af0 := 0)
     (pos0 := 0) hcfg (by rw [hrip]) rfl rfl (by rw [hsp]; decide) (by rw [hsp, bt_mW]; decide)
     (by rw [h7]; apply BitVec.eq_of_toNat_eq; simp) hab hlen
@@ -218,7 +218,7 @@ theorem bt_wp {b0 b3 : List Byte} (hL : BtL b3) {μ₀ : Mem} {sp lo hi : Addr}
   ihave #H1 : textCode $$ [H1]
   · unfold textCode; iexact H1
   ihave #H2 : roImg Image.seg2.perm $$ [H2]
-  · unfold roImg; rw [show Image.seg2.vaddr = 0x412000#64 from rfl]; iexact H2
+  · unfold roImg; rw [show Image.seg2.vaddr = 0x418000#64 from rfl]; iexact H2
   rw [show Image.seg3.vaddr = s3Base from rfl, show Image.seg3.perm = rwPerm from rfl]
   iapply (bt_main (HG := HG) (args := args) (fs := fs) hL (@hCP HG) hcfg hrip hsp (by rw [h7, hlen])
     ?_ (by omega) ?_) $$ H1 H2 H3 HA Hh Hos HSh HLn

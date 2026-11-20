@@ -1,5 +1,5 @@
 /-
-`fmt_e`: rounding half-way cases (`0x40eb4c`–`0x40eb90`, `0x40ee59`).
+`fmt_e`: rounding half-way cases (`0x4091ac`–`0x4091f0`, `0x4094b9`).
 -/
 import SafeJITX86.Sep.FmtERound
 
@@ -47,14 +47,14 @@ theorem fe_jle32 {x y : Nat} (hx : x < 1000) (hy : y < 1000) :
   rw [key _ _ (by rw [BitVec.lt_def]; simp; omega) (by rw [BitVec.lt_def]; simp; omega), BitVec.le_def]
   simp; omega
 
-/-- The sticky-bit loop at `0x40eb73`, at digit `c`. -/
+/-- The sticky-bit loop at `0x4091d3`, at digit `c`. -/
 def eHS (P : EP) (Pn neg nd : Nat) (up ex : BitVec 32) (c : Nat) : Prop :=
   ∀ {ds : List Byte} (_ : ds.length = 780)
     {f : Regs} {os : OS} {acc : List Byte} {r B : Nat} {zero : BitVec 32} (_ : eRK P Pn neg up f os acc r B zero)
-    (_ : f .RIP = 0x40eb73#64) (_ : (f .GPR)[13]!.setWidth 32 = BitVec.ofNat 32 (Pn + 1))
+    (_ : f .RIP = 0x4091d3#64) (_ : (f .GPR)[13]!.setWidth 32 = BitVec.ofNat 32 (Pn + 1))
     (_ : (f .GPR)[2]! = BitVec.ofNat 64 Pn) (_ : (f .GPR)[1]! = BitVec.ofNat 64 c)
     (_ : gpr32 f 7 = BitVec.ofNat 32 nd),
-    ⊢ codeAt 0x40e730#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"."#64 .discard P.pm [46] -∗
+    ⊢ codeAt 0x408d90#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"."#64 .discard P.pm [46] -∗
       □ bytesQ &"--"+0x1#64 .discard P.pm [45] -∗ eMD P Pn neg up ex ds -∗ osIs os -∗
       sinkAt os P.o acc r -∗ specAt P.spc P.left zero P.width -∗ eEnd P B P.W os acc r -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }}
@@ -71,7 +71,7 @@ theorem e_hstep {P : EP} (hP : EOk P) {Pn neg nd : Nat} {up ex : BitVec 32} (hnd
   generalize hG : f .GPR = G0 at *
   xstep Hc
   have ea : G0[1]! + 4441312#64 = eDig + BitVec.ofNat 64 c := by
-    rw [h1, show eDig = 0x43c4e0#64 from rfl, BitVec.add_comm]
+    rw [h1, show eDig = 0x4474e0#64 from rfl, BitVec.add_comm]
   xstep Hc with HD (v := ds.getD c 0)
   all_goals try rw [ea]
   all_goals try exact (huser c (by omega)).canonical
@@ -119,12 +119,12 @@ theorem e_hloop {P : EP} (hP : EOk P) {Pn neg nd : Nat} {up ex : BitVec 32} (hnd
     exact e_hstep hP hnd c h2 h3 (fun h => ih (c + 1) (by omega) (by omega) h)
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40eb4c`: the rounding digit is 5: look at the parity and the later digits. -/
+/-- `0x4091ac`: the rounding digit is 5: look at the parity and the later digits. -/
 theorem e_half {P : EP} (hP : EOk P) {Pn neg nd : Nat} {up ex : BitVec 32} {ds : List Byte} (hds : ds.length = 780)
     {f : Regs} {os : OS} {acc : List Byte} {r B : Nat} {zero : BitVec 32} (hK : eRK P Pn neg up f os acc r B zero)
-    (hrip : f .RIP = 0x40eb4c#64) (h13 : (f .GPR)[13]!.setWidth 32 = BitVec.ofNat 32 (Pn + 1))
+    (hrip : f .RIP = 0x4091ac#64) (h13 : (f .GPR)[13]!.setWidth 32 = BitVec.ofNat 32 (Pn + 1))
     (h7 : gpr32 f 7 = BitVec.ofNat 32 nd) (hnd : nd ≤ 780) (hPn1 : Pn + 1 < nd) :
-    ⊢ codeAt 0x40e730#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"."#64 .discard P.pm [46] -∗
+    ⊢ codeAt 0x408d90#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"."#64 .discard P.pm [46] -∗
       □ bytesQ &"--"+0x1#64 .discard P.pm [45] -∗ eMD P Pn neg up ex ds -∗ osIs os -∗
       sinkAt os P.o acc r -∗ specAt P.spc P.left zero P.width -∗ eEnd P B P.W os acc r -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
@@ -140,7 +140,7 @@ theorem e_half {P : EP} (hP : EOk P) {Pn neg nd : Nat} {up ex : BitVec 32} {ds :
   all_goals try (simpa using hdat.readable hfit rfl (n := 4) (off := 0) (by simp [bytesOf]))
   ihave H28 := ptsN_of_bytes $$ H28
   have ea : BitVec.signExtend 64 (BitVec.ofNat 32 Pn) + 4441312#64 = eDig + BitVec.ofNat 64 Pn := by
-    rw [fe_sext hPn, show eDig = 0x43c4e0#64 from rfl, BitVec.add_comm]
+    rw [fe_sext hPn, show eDig = 0x4474e0#64 from rfl, BitVec.add_comm]
   xstep Hc with HD (v := ds.getD Pn 0)
   all_goals try rw [ea]
   all_goals try exact (huser Pn (by omega)).canonical

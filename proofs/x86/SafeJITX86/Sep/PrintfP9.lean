@@ -1,5 +1,5 @@
 /-
-`__fmt`: the numeric width (`0x40ef60`–`0x40efa7`, `0x40f43c`).
+`__fmt`: the numeric width (`0x4095c0`–`0x409607`, `0x409a9c`).
 -/
 import SafeJITX86.Sep.PrintfP8
 
@@ -31,24 +31,24 @@ omit G in
 theorem wA_num {d : Dir} {A : List (BitVec 64)} (hws : d.wstar = false) : d.widthA A = BitVec.ofNat 64 d.wlit := by
   unfold Dir.widthA; rw [hws]; rfl
 
-/-- The continuation at `0x40ef94`: `rsi` at the digit `q`, `edx = w`. -/
+/-- The continuation at `0x4095f4`: `rsi` at the digit `q`, `edx = w`. -/
 def fWK (P : FP) (i _k : Nat) (out : List Byte) (c : VaCur) (os' : OS) (W0 : BitVec 64) (Pv : BitVec 32)
     (q w : Nat) : Prop :=
-  ∀ f : Regs, Cfg f → f .RIP = 0x40ef94#64 → FR P (f .GPR) → (f .GPR)[7]! = P.fmt + BitVec.ofNat 64 i →
+  ∀ f : Regs, Cfg f → f .RIP = 0x4095f4#64 → FR P (f .GPR) → (f .GPR)[7]! = P.fmt + BitVec.ofNat 64 i →
     (f .GPR)[6]! = P.fmt + BitVec.ofNat 64 q → (f .GPR)[2]!.setWidth 32 = BitVec.ofNat 32 w →
-    ⊢ textCode -∗ codeAt 0x40ee80#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
+    ⊢ textCode -∗ codeAt 0x4094e0#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
       fFr P.sp W0 Pv -∗ fRes P out c os' -∗ WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }}
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40ef80`: one width digit. -/
+/-- `0x4095e0`: one width digit. -/
 theorem f_wbody {P : FP} {i k : Nat} {out : List Byte} {c : VaCur} {os' : OS} {W0 : BitVec 64} {Pv : BitVec 32}
     {q v : Nat} (hK : fWK P i k out c os' W0 Pv q
       (if v < 214748354 then v * 10 + (((P.fs ++ [0]).getD q 0).toNat - 48) else v))
-    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40ef80#64) (hF : FR P (f .GPR))
+    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x4095e0#64) (hF : FR P (f .GPR))
     (h7 : (f .GPR)[7]! = P.fmt + BitVec.ofNat 64 i) (h6 : (f .GPR)[6]! = P.fmt + BitVec.ofNat 64 q)
     (h0 : (f .GPR)[0]! = BitVec.setWidth 64 ((P.fs ++ [0]).getD q 0)) (hdg : IsDig ((P.fs ++ [0]).getD q 0))
     (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofNat 32 v) (hv : v < 2 ^ 31) :
-    ⊢ textCode -∗ codeAt 0x40ee80#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
+    ⊢ textCode -∗ codeAt 0x4094e0#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
       fFr P.sp W0 Pv -∗ fRes P out c os' -∗ WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
   generalize hG : f .GPR = G1 at *
   have g2 : gpr32 f 2 = BitVec.ofNat 32 v := by unfold gpr32; rw [hG]; exact h2
@@ -77,7 +77,7 @@ theorem f_wbody {P : FP} {i k : Nat} {out : List Byte} {c : VaCur} {os' : OS} {W
       (by rw [hgpr, if_neg hs]; exact h2)) $$ Ht Hc HR HB Hfr Hres
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40ef94`: the width digit loop. -/
+/-- `0x4095f4`: the width digit loop. -/
 theorem f_wloop {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {out : List Byte} {c c' : VaCur}
     {s1 ss' : List StrR} {b m' : Nat} {os' : OS} (hD : DS P i k js out c c' s1 ss' b m')
     (hos : SameFds P.os os') {W0 : BitVec 64} {Pv : BitVec 32} (hPv : Pv = 0xffffffff#32) :
@@ -127,15 +127,15 @@ theorem f_wloop {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {ou
     iapply T $$ Ht Hc HR HB Hfr Hres
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40ef60`: the width after the flags, at `p`. -/
+/-- `0x4095c0`: the width after the flags, at `p`. -/
 theorem f_wsel {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {out : List Byte} {c c' : VaCur}
     {s1 ss' : List StrR} {b m' : Nat} {os' : OS} {f : Regs} (hD : DS P i k js out c c' s1 ss' b m')
-    (hos : SameFds P.os os') (hcfg : Cfg f) (hrip : f .RIP = 0x40ef60#64) (hF : FR P (f .GPR))
+    (hos : SameFds P.os os') (hcfg : Cfg f) (hrip : f .RIP = 0x4095c0#64) (hF : FR P (f .GPR))
     (h7 : (f .GPR)[7]! = P.fmt + BitVec.ofNat 64 i) {p : Nat} (hp : p ≤ P.fs.length)
     (h6 : (f .GPR)[6]! = P.fmt + BitVec.ofNat 64 p) (h0 : (f .GPR)[0]! = BitVec.setWidth 64 ((P.fs ++ [0]).getD p 0))
     (hf : (pflags (P.fs.drop (i + 1)) false false).2.2 = P.fs.drop p) {W0 : BitVec 64} {Pv : BitVec 32}
     (hPv : Pv = 0xffffffff#32) :
-    ⊢ textCode -∗ codeAt 0x40ee80#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
+    ⊢ textCode -∗ codeAt 0x4094e0#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
       fFr P.sp W0 Pv -∗ fRes P out c os' -∗ WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
   generalize hG : f .GPR = G1 at *
   iintro #Ht #Hc #HR HB Hfr Hres

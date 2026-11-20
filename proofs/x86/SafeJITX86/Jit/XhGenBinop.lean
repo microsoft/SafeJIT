@@ -1,6 +1,6 @@
 /-
-`gen_binop.constprop.0` (`0x40a3d0`): `xh_gen_binop_spec`, by dispatch on the strategy. The
-generic path is `xgbo_gp`; the `S_INT` (`0x40a610`) and `S_DOUBLE` (`0x40a520`) paths are the
+`gen_binop.constprop.0` (`0x40d8d0`): `xh_gen_binop_spec`, by dispatch on the strategy. The
+generic path is `xgbo_gp`; the `S_INT` (`0x40db10`) and `S_DOUBLE` (`0x40da20`) paths are the
 branch specifications `xgbo_int_spec` / `xgbo_dbl_spec`, assumed via `Holds`.
 -/
 import SafeJITX86.SpecParam
@@ -19,11 +19,11 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 section main
 variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
 
-/-- The integer path of `gen_binop` (`0x40a610`, `strategy = S_INT`), after the prologue and the
+/-- The integer path of `gen_binop` (`0x40db10`, `strategy = S_INT`), after the prologue and the
 `strategy` call, to the epilogue or the tail call of `jump_to_pc_if`. -/
 spec_theorem xgbo_int_spec {E : CoPset} {Φ : Byte → IP} {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp ra j p pmp : Addr}
     {dq dq' : DFrac} {pm' : Perm} {os : OS} {i : Jit.JIn} {s : Jit.JS} {pc op d : Nat} {br : Option (Nat × Nat)}
-    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40a610#64) (h8 : (f .GPR)[8]! = p)
+    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40db10#64) (h8 : (f .GPR)[8]! = p)
     (h5 : (f .GPR)[5]!.setWidth 32 = BitVec.ofNat 32 op)
     (h12 : (f .GPR)[12]!.setWidth 32 = BitVec.ofNat 32 (d - 2))
     (h15 : (f .GPR)[15]!.setWidth 32 = BitVec.ofNat 32 (d - 1))
@@ -36,16 +36,16 @@ spec_theorem xgbo_int_spec {E : CoPset} {Φ : Byte → IP} {Gr : Vector (BitVec 
     (hbr : ∀ o t, br = some (o, t) → Jit.isCompare op = true ∧ (o = 34 ∨ o = 35) ∧ t < s.pcMap.length ∧ t < 2 ^ 31)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hpr' : pm'.r = true)
     (hF : s.fix.length + 1 < 2 ^ 27) (hl : s.buf.length + 2048 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗
       □ ptsN (p + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 i.fc.nlocals) -∗ xgboF sp j p pmp dq os [] s -∗
       xgboFr sp Gr ra dq' pm' -∗
       xgboK E Φ sp ra dq' pm' Gr j p dq os pmp (Jit.jexec (Jit.genBinop pc op (d : Int) br) i s).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
-/-- The double path of `gen_binop` (`0x40a520`, `strategy = S_DOUBLE`). -/
+/-- The double path of `gen_binop` (`0x40da20`, `strategy = S_DOUBLE`). -/
 spec_theorem xgbo_dbl_spec {E : CoPset} {Φ : Byte → IP} {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp ra j p pmp : Addr}
     {dq dq' : DFrac} {pm' : Perm} {os : OS} {i : Jit.JIn} {s : Jit.JS} {pc op d : Nat} {br : Option (Nat × Nat)} {fi : FnInfo}
-    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40a520#64) (h8 : (f .GPR)[8]! = p)
+    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40da20#64) (h8 : (f .GPR)[8]! = p)
     (h5 : (f .GPR)[5]!.setWidth 32 = BitVec.ofNat 32 op)
     (h12 : (f .GPR)[12]!.setWidth 32 = BitVec.ofNat 32 (d - 2))
     (h15 : (f .GPR)[15]!.setWidth 32 = BitVec.ofNat 32 (d - 1))
@@ -58,7 +58,7 @@ spec_theorem xgbo_dbl_spec {E : CoPset} {Φ : Byte → IP} {Gr : Vector (BitVec 
     (hbr : ∀ o t, br = some (o, t) → Jit.isCompare op = true ∧ (o = 34 ∨ o = 35) ∧ t < s.pcMap.length ∧ t < 2 ^ 31)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hpr' : pm'.r = true)
     (hF : s.fix.length + 1 < 2 ^ 27) (hl : s.buf.length + 2048 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗
       □ fnRo p fi -∗ xgboF sp j p pmp dq os [] s -∗
       xgboFr sp Gr ra dq' pm' -∗
       xgboK E Φ sp ra dq' pm' Gr j p dq os pmp (Jit.jexec (Jit.genBinop pc op (d : Int) br) i s).2 -∗
@@ -107,7 +107,7 @@ variable [SafeJIT.Holds xgbo_int_spec.Stmt] [SafeJIT.Holds xgbo_dbl_spec.Stmt]
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 8000000 in
 spec_holds xh_gen_binop_spec := by
-  replace hrip : f .RIP = 0x40a3d0#64 := hrip
+  replace hrip : f .RIP = 0x40d8d0#64 := hrip
   have hop' : op < 2 ^ 31 := by simp [Jit.isBinop, Sep.Op.SNE] at hop; omega
   generalize hG : f .GPR = Gr at *
   generalize hsp : Gr[4]! = sp at *
@@ -132,14 +132,14 @@ spec_holds xh_gen_binop_spec := by
   ihave K' := xgbo_mkK $$ Hfb K
   have hst := xgbo_st_lt i pc
   by_cases h1 : Jit.strategy i pc = 1
-  · rw [show xgboDisp (Jit.strategy i pc) = 0x40a610#64 by simp [xgboDisp, h1]] at hrip1
+  · rw [show xgboDisp (Jit.strategy i pc) = 0x40db10#64 by simp [xgboDisp, h1]] at hrip1
     iapply xgbo_int_spec hR1 hrip1 q8 q5 q12 q15 h13 h1 hop hd hds hnl' hbr'
       hal hsl hpr' hF (by omega) $$ Hc HR HΦ Pnl HF Fr K'
   by_cases h2 : Jit.strategy i pc = 2
-  · rw [show xgboDisp (Jit.strategy i pc) = 0x40a520#64 by simp [xgboDisp, h2]] at hrip1
+  · rw [show xgboDisp (Jit.strategy i pc) = 0x40da20#64 by simp [xgboDisp, h2]] at hrip1
     iapply xgbo_dbl_spec hR1 hrip1 q8 q5 q12 q15 h13 hfc h2 hop hd hds hnl' hbr'
       hal hsl hpr' hF (by omega) $$ Hc HR HΦ Hfn HF Fr K'
-  rw [show xgboDisp (Jit.strategy i pc) = 0x40a415#64 by simp [xgboDisp, h1, h2]] at hrip1
+  rw [show xgboDisp (Jit.strategy i pc) = 0x40d915#64 by simp [xgboDisp, h1, h2]] at hrip1
   iapply xgbo_gp (i := i) (s := s) (br := br) hR1 hrip1 q5 q12 q15 h13 ⟨h1, h2⟩ hop' hd hds hnl'
     (fun o t h => (hbr' o t h).2) hal hsl hpr' hF (by omega) $$ Hc HR HΦ Pnl HF Fr K'
 

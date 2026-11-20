@@ -25,9 +25,9 @@ variable {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {sa sb : List Byte} {dqa
   {pa pb pm' : Perm} {Gr : Vector (BitVec 64) 16} {n : Nat}
 
 theorem strncmpz_exit (hsp : Gr[4]! = sp) (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f)
-    (hrip : f .RIP = 0x410801#64 ∨ f .RIP = 0x41080a#64) (r0 r1 r8 : BitVec 64)
+    (hrip : f .RIP = 0x40ae61#64 ∨ f .RIP = 0x40ae6a#64) (r0 r1 r8 : BitVec 64)
     (hgpr : f .GPR = ((Gr.set! 0 r0).set! 1 r1).set! 8 r8) (hr : r0.setWidth 32 = 0 → sa.take n = sb.take n) :
-    ⊢ codeAt 0x4107d0#64 strncmpCode -∗ bytesQ Gr[7]! dqa pa (sa ++ [0]) -∗
+    ⊢ codeAt 0x40ae30#64 strncmpCode -∗ bytesQ Gr[7]! dqa pa (sa ++ [0]) -∗
       bytesQ Gr[6]! dqb pb (sb ++ [0]) -∗ bytesQ sp dq' pm' (qword ra) -∗
       strncmpZK E Φ sp ra n sa sb dqa dqb dq' pa pb pm' Gr -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -39,13 +39,13 @@ theorem strncmpz_exit (hsp : Gr[4]! = sp) (hpr' : pm'.r = true) {f : Regs} (hcfg
     · simpa using hdat.readable hfit hpr' (n := 8) (off := 0) (by simp [qword])
     iapply HK $$ %f %⟨hcfg, hrip, r0, r1, r8, hgpr, hr⟩ Ha Hb Hr
 
-/-- The loop at `0x4107ed`, at byte `i`. -/
+/-- The loop at `0x40ae4d`, at byte `i`. -/
 abbrev strncmpZLoop (E : CoPset) (Φ : Byte → IP) (sp ra : Addr) (n : Nat) (sa sb : List Byte)
     (dqa dqb dq' : DFrac) (pa pb pm' : Perm) (Gr : Vector (BitVec 64) 16) (i : Nat) : Prop :=
-  ∀ f : Regs, Cfg f → f .RIP = 0x4107ed#64 → ∀ r1 r8 : BitVec 64,
+  ∀ f : Regs, Cfg f → f .RIP = 0x40ae4d#64 → ∀ r1 r8 : BitVec 64,
     f .GPR = ((Gr.set! 0 (BitVec.ofNat 64 i)).set! 1 r1).set! 8 r8 → i ≤ sa.length →
     sa.take i = sb.take i →
-    ⊢ codeAt 0x4107d0#64 strncmpCode -∗ bytesQ Gr[7]! dqa pa (sa ++ [0]) -∗
+    ⊢ codeAt 0x40ae30#64 strncmpCode -∗ bytesQ Gr[7]! dqa pa (sa ++ [0]) -∗
       bytesQ Gr[6]! dqb pb (sb ++ [0]) -∗ bytesQ sp dq' pm' (qword ra) -∗
       strncmpZK E Φ sp ra n sa sb dqa dqb dq' pa pb pm' Gr -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
@@ -142,7 +142,7 @@ theorem strncmpz_loop (h0a : (0 : Byte) ∉ sa) (h0b : (0 : Byte) ∉ sb) (hn : 
 end
 
 spec_holds strncmpz_spec := by
-  replace hrip : f .RIP = 0x4107d0#64 := hrip
+  replace hrip : f .RIP = 0x40ae30#64 := hrip
   generalize hG : f .GPR = Gr at *
   have hloop := strncmpz_loop (E := E) (Φ := Φ) (ra := ra) (dqa := dqa) (dqb := dqb) (dq' := dq')
     h0a h0b hn (rfl : Gr[4]! = _) hra hrb hpr'

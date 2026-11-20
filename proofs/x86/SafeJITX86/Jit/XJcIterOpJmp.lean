@@ -1,6 +1,6 @@
 import SafeJITX86.Jit.XJcIterOpBase
 
-/-! # `xji_case` for `JMP` (`0x40c4ef`): `jump_to_pc_if(j, CC_ALWAYS, u16)`. -/
+/-! # `xji_case` for `JMP` (`0x40f9ef`): `jump_to_pc_if(j, CC_ALWAYS, u16)`. -/
 
 set_option linter.unusedSectionVars false
 
@@ -29,7 +29,7 @@ def xjoJmpCode : List Byte :=
   [0x41, 0x0f, 0xb7, 0x13, 0xbe, 0xff, 0xff, 0xff, 0xff, 0x48, 0x8d, 0x7c, 0x24, 0x60, 0xe8, 0xce,
    0xc1, 0xff, 0xff, 0x8b, 0x84, 0x24, 0x98, 0x01, 0x00, 0x00, 0xe9, 0x12, 0xf2, 0xff, 0xff]
 
-theorem xjo5_jmp_code : textCode ⊢ codeAt 0x40c4ef#64 xjoJmpCode := textCode_code (by decide +kernel)
+theorem xjo5_jmp_code : textCode ⊢ codeAt 0x40f9ef#64 xjoJmpCode := textCode_code (by decide +kernel)
 
 section
 variable [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
@@ -55,7 +55,7 @@ theorem xjo5_jmp {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : P
   rw [Jit.xjo5_genInsn_jmp] at hbl
   obtain ⟨hcfg, hrip, h4, h14, h13, h3, h12, h5, h0, h1, h6, h10, h15, hlo⟩ := hg
   obtain ⟨h11, h2, h7⟩ := hlo (by decide)
-  replace hrip : g .RIP = 0x40c4ef#64 := hrip
+  replace hrip : g .RIP = 0x40f9ef#64 := hrip
   unfold xjoGoal
   iintro #HR #HΦ #Hfn Hpc Hfr Hos Hfb Hst K
   ihave %⟨hwf, -⟩ := xjo5_fnro $$ Hfn
@@ -84,7 +84,7 @@ theorem xjo5_jmp {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : P
   have hs8 : (f .GPR)[4]! - 8 = S - 8#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h4]; rfl
   generalize hG1 : f .GPR = G1 at *
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40c502#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40fa02#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (rw [hs8])
   all_goals try (subst hra1; mside)

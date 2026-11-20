@@ -48,15 +48,15 @@ theorem seErr_fmt (a : Addr) (args : List (BitVec 64)) (s : List Byte) {dq : DFr
   · simp only [hp, Dir.hasArg, Dir.isInt, Dir.nargs]
     exact FmtS.nil _
 
-theorem seErr_msg {pm : Perm} : rtCtx pm ⊢ bytesQ 0x412b50#64 .discard pm ((seErrPre ++ [37, 115]) ++ [0]) :=
+theorem seErr_msg {pm : Perm} : rtCtx pm ⊢ bytesQ 0x418ae0#64 .discard pm ((seErrPre ++ [37, 115]) ++ [0]) :=
   rtCtx_ro.trans (roImg_bytes (by decide +kernel))
 
 theorem seIdx_msg {pm : Perm} :
-    rtCtx pm ⊢ bytesQ 0x412b78#64 .discard pm (sb "RangeError: unsupported array index" ++ [0]) :=
+    rtCtx pm ⊢ bytesQ 0x418b08#64 .discard pm (sb "RangeError: unsupported array index" ++ [0]) :=
   rtCtx_ro.trans (roImg_bytes (by decide +kernel))
 
 theorem seBig_msg {pm : Perm} :
-    rtCtx pm ⊢ bytesQ 0x412ba0#64 .discard pm (sb "RangeError: array index too large" ++ [0]) :=
+    rtCtx pm ⊢ bytesQ 0x418b30#64 .discard pm (sb "RangeError: array index too large" ++ [0]) :=
   rtCtx_ro.trans (roImg_bytes (by decide +kernel))
 
 section heap
@@ -68,7 +68,7 @@ set_option maxHeartbeats 16000000 in
 /-- `0x407cf7`/`0x407e09`: a `RangeError` with the literal message at `msg`. Never returns. -/
 theorem se_cst {E : CoPset} {Φ : Byte → IP} {sp : Addr} {nj : Nat} {pm : Perm} {f : Regs}
     {pc msg : Addr} {fs : List Byte}
-    (hpc : (pc = 0x407cf7#64 ∧ msg = 0x412b78#64) ∨ (pc = 0x407e09#64 ∧ msg = 0x412ba0#64))
+    (hpc : (pc = 0x407cf7#64 ∧ msg = 0x418b08#64) ∨ (pc = 0x407e09#64 ∧ msg = 0x418b30#64))
     (hm : rtCtx pm ⊢ bytesQ msg .discard pm (fs ++ [0])) (h0 : 0 ∉ fs) (hp : 37 ∉ fs)
     (hfs : fs.length < 2 ^ 64)
     (hcfg : Cfg f) (hsl : 8 * seWx nj ≤ sp.toNat) (hal : sp.toNat % 16 = 8)
@@ -168,7 +168,7 @@ theorem se_tyErr {E : CoPset} {Φ : Byte → IP} {sp : Addr} {nj : Nat} {pm : Pe
   rw [bytesOf_qword ra3]
   have h4c : (f .GPR)[4]! = sp - 48 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, hs16]
-  have h7c : (f .GPR)[7]! = 0x412b50#64 := by
+  have h7c : (f .GPR)[7]! = 0x418ae0#64 := by
     simp (disch := decide) only [hgpr, e3, vector_set!_getElem!_ne, vector_set!_getElem!_self]
   have h6c : (f .GPR)[6]! = tynN a := by
     simp (disch := decide) only [hgpr, e3, vector_set!_getElem!_ne, vector_set!_getElem!_self, h02]

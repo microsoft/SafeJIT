@@ -6,7 +6,7 @@ import SafeJITX86.BridgeMemAlu3
 import SafeJITX86.Sep.Intf.Memset
 import SafeJITX86.Jit.Traj
 
-/-! `forget_all` (`0x408440`, `src/x86_64/jit.c`): proof of `xh_forget_all_spec`. -/
+/-! `forget_all` (`0x40b940`, `src/x86_64/jit.c`): proof of `xh_forget_all_spec`. -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -29,7 +29,7 @@ def xhFaCode : List Byte :=
 
 variable [G : EngineGS]
 
-theorem xh_fa_code : textCode ⊢ codeAt 0x408440#64 xhFaCode := textCode_code (by decide +kernel)
+theorem xh_fa_code : textCode ⊢ codeAt 0x40b940#64 xhFaCode := textCode_code (by decide +kernel)
 
 theorem xh_fa_i32_rep (n : Nat) (w : BitVec 32) :
     xjI32 (List.replicate (n + 1) w) = bytesOf 4 w ++ xjI32 (List.replicate n w) := by
@@ -59,14 +59,14 @@ macro "xhfa_side" : tactic => `(tactic| first
   | exact hdat.store (by simp) (by decide) _)
 
 set_option maxHeartbeats 4000000 in
-/-- The `ssrc` loop (`0x408490`): store `-1` into the remaining `n` words at `pq + 4 k`. -/
+/-- The `ssrc` loop (`0x40b990`): store `-1` into the remaining `n` words at `pq + 4 k`. -/
 theorem xh_fa_loop {p pq : Addr} {M : Nat} (hM : M < 2 ^ 28) :
     ∀ (n k : Nat) (f : Regs) (bs : List Byte), k + n = M → 0 < n → bs.length = 4 * n →
-    Cfg f → f .RIP = 0x408490#64 → (f .GPR)[0]! = BitVec.ofNat 64 k → (f .GPR)[1]! = pq →
+    Cfg f → f .RIP = 0x40b990#64 → (f .GPR)[0]! = BitVec.ofNat 64 k → (f .GPR)[1]! = pq →
     (f .GPR)[2]! = p →
-    ⊢ codeAt 0x408440#64 xhFaCode -∗ bytesQ (p + 24#64) .discard rwPerm (bytesOf 4 (BitVec.ofNat 32 M)) -∗
+    ⊢ codeAt 0x40b940#64 xhFaCode -∗ bytesQ (p + 24#64) .discard rwPerm (bytesOf 4 (BitVec.ofNat 32 M)) -∗
       bytesAt (pq + BitVec.ofNat 64 (4 * k)) rwPerm bs -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x4084a0#64 ∧ ∃ a, f' .GPR = (f .GPR).set! 0 a⌝ -∗
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40b9a0#64 ∧ ∃ a, f' .GPR = (f .GPR).set! 0 a⌝ -∗
         bytesAt (pq + BitVec.ofNat 64 (4 * k)) rwPerm (xjI32 (List.replicate n (0xffffffff#32))) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
@@ -136,7 +136,7 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.memset_spec.Stmt]
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 8000000 in
 spec_holds xh_forget_all_spec := by
-  replace hrip : f .RIP = 0x408440#64 := hrip
+  replace hrip : f .RIP = 0x40b940#64 := hrip
   generalize hG : f .GPR = Gr at *
   generalize hsp : Gr[4]! = sp at *
   iintro #HR #HΦ #Hfn Hs Hj HS Hra K
@@ -179,7 +179,7 @@ spec_holds xh_forget_all_spec := by
     · rw [BitVec.msb_eq_decide]; simp; omega
   have e1 := hgpr
   generalize hG1 : f .GPR = G1 at *
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x408459#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40b959#64 := ⟨_, rfl⟩
   have hs16 : G1[4]! - 8 = sp - 16 := by
     rw [e1]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, hsp]; bv_omega
   xstep Hc with H0 writes (bytesOf 8 ra1)
@@ -240,7 +240,7 @@ spec_holds xh_forget_all_spec := by
   xstep Hc
   have e3 := hgpr
   generalize hG3 : f2 .GPR = G3 at *
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x408479#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40b979#64 := ⟨_, rfl⟩
   have hs16 : G3[4]! - 8 = sp - 16 := by
     rw [e3]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, n4]; bv_omega
   xstep Hc with H0 writes (bytesOf 8 ra2)

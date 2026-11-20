@@ -1,5 +1,5 @@
 /-
-`memmove` (at `0x410690`, `src/libc/string.c`) in the separation logic, for the forward copy
+`memmove` (at `0x40acf0`, `src/libc/string.c`) in the separation logic, for the forward copy
 `emit_pop` makes: the destination `d` lies `k > 0` bytes below the source, inside one owned
 region `R` from `d`, and the `n` bytes are copied front to back, so each source byte is read
 before it is overwritten.  The region ends up as `R.drop k ++ R.drop n`.
@@ -31,7 +31,7 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-/-- The bytes of `memmove`, `0x410690`–`0x4106ce`. -/
+/-- The bytes of `memmove`, `0x40acf0`–`0x40ad2e`. -/
 def mmoveCode : List Byte :=
   [0x48, 0x89, 0xf9, 0x48, 0x89, 0xf8, 0x48, 0x29, 0xf1, 0x48, 0x39, 0xd1, 0x72, 0x22, 0x48, 0x85,
    0xd2, 0x74, 0x2a, 0x31, 0xc9, 0x0f, 0x1f, 0x00, 0x0f, 0xb6, 0x3c, 0x0e, 0x40, 0x88, 0x3c, 0x08,
@@ -40,7 +40,7 @@ def mmoveCode : List Byte :=
 
 variable [G : EngineGS]
 
-theorem mmove_code : textCode ⊢ codeAt 0x410690#64 mmoveCode := textCode_code (by decide +kernel)
+theorem mmove_code : textCode ⊢ codeAt 0x40acf0#64 mmoveCode := textCode_code (by decide +kernel)
 
 theorem xmm_step {R : List Byte} {k i : Nat} (h : k + i < R.length) :
     (((R.drop k).take i ++ R.drop i).set i (R.getD (k + i) 0)) = (R.drop k).take (i + 1) ++ R.drop (i + 1) := by
@@ -72,9 +72,9 @@ section
 variable {E : CoPset} {Φ : Byte → IP} {sp ra d : Addr} {dq' : DFrac} {pm' : Perm}
   {Gr : Vector (BitVec 64) 16} {R : List Byte} {k n : Nat}
 
-theorem xmm_exit (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x4106b9#64)
+theorem xmm_exit (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40ad19#64)
     (h4 : (f .GPR)[4]! = sp) (hcs : ∀ j ∈ calleeSaved, (f .GPR)[j]! = Gr[j]!) (Q : IP) :
-    ⊢ codeAt 0x410690#64 mmoveCode -∗ Q -∗ bytesQ sp dq' pm' (qword ra) -∗
+    ⊢ codeAt 0x40acf0#64 mmoveCode -∗ Q -∗ bytesQ sp dq' pm' (qword ra) -∗
       (∀ f', ⌜XRet Gr sp ra f'⌝ -∗ Q -∗ bytesQ sp dq' pm' (qword ra) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -87,13 +87,13 @@ theorem xmm_exit (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP 
   have : j ≠ 4 := by simp [calleeSaved] at hj; omega
   rw [hgpr, vector_set!_getElem!_ne _ _ _ _ (Ne.symm this), hcs j hj]
 
-/-- The loop at `0x4106a8`, from RCX = `i`. -/
+/-- The loop at `0x40ad08`, from RCX = `i`. -/
 abbrev xmmLoop (E : CoPset) (Φ : Byte → IP) (sp ra d : Addr) (dq' : DFrac) (pm' : Perm)
     (Gr : Vector (BitVec 64) 16) (R : List Byte) (k n i : Nat) : Prop :=
-  ∀ f : Regs, Cfg f → f .RIP = 0x4106a8#64 → (f .GPR)[0]! = d → (f .GPR)[1]! = BitVec.ofNat 64 i →
+  ∀ f : Regs, Cfg f → f .RIP = 0x40ad08#64 → (f .GPR)[0]! = d → (f .GPR)[1]! = BitVec.ofNat 64 i →
     (f .GPR)[6]! = d + BitVec.ofNat 64 k → (f .GPR)[2]! = BitVec.ofNat 64 n → (f .GPR)[4]! = sp →
     (∀ j ∈ calleeSaved, (f .GPR)[j]! = Gr[j]!) →
-    ⊢ codeAt 0x410690#64 mmoveCode -∗ bytesAt d rwPerm ((R.drop k).take i ++ R.drop i) -∗
+    ⊢ codeAt 0x40acf0#64 mmoveCode -∗ bytesAt d rwPerm ((R.drop k).take i ++ R.drop i) -∗
       bytesQ sp dq' pm' (qword ra) -∗
       (∀ f', ⌜XRet Gr sp ra f'⌝ -∗ bytesAt d rwPerm (R.drop k ++ R.drop n) -∗ bytesQ sp dq' pm' (qword ra) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -158,10 +158,10 @@ theorem xmm_loop (hR : R.length = k + n) (hov : d.toNat + k + n < 2 ^ 64) (hpr' 
     exact xmm_iter hR hov hpr' i (by omega) fun _ => ih (i + 1) (by omega)
 
 theorem xmm_spec (hR : R.length = k + n) (hk : 0 < k) (hn : 0 < n) (hov : d.toNat + k + n < 2 ^ 64)
-    (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x410690#64)
+    (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40acf0#64)
     (h7 : (f .GPR)[7]! = d) (h6 : (f .GPR)[6]! = d + BitVec.ofNat 64 k) (h2 : (f .GPR)[2]! = BitVec.ofNat 64 n)
     (h4 : (f .GPR)[4]! = sp) :
-    ⊢ codeAt 0x410690#64 mmoveCode -∗ bytesAt d rwPerm R -∗ bytesQ sp dq' pm' (qword ra) -∗
+    ⊢ codeAt 0x40acf0#64 mmoveCode -∗ bytesAt d rwPerm R -∗ bytesQ sp dq' pm' (qword ra) -∗
       (∀ f', ⌜XRet (f .GPR) sp ra f'⌝ -∗ bytesAt d rwPerm (R.drop k ++ R.drop n) -∗
         bytesQ sp dq' pm' (qword ra) -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by

@@ -51,7 +51,7 @@ theorem xgbd7_ec {f : Regs} {pm : Perm} {sp j p pmp : Addr} {dq : DFrac} {os : O
     (hva : va.setWidth 32 = BitVec.ofNat 32 rm) (hvd : vd.setWidth 32 = 0#32)
     (hpfx : pfx < 256) (hw : w < 2) (hopc : opc < 65536) (hreg : reg < 16) (hrm : rm < 16)
     (hl : s.buf.length + 16 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os (va :: vd :: l) s -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os (va :: vd :: l) s -∗
       (∀ f', ⌜xgboR sp j (l.length + 2) f' ∧ f' .RIP = a + 5#64 ∧ xgbd7V V f'⌝ -∗
         xgboF sp j p pmp dq os (va :: vd :: l) { s with buf := s.buf ++ Jit.emitB pfx w opc reg mem rm 0 } -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -67,12 +67,12 @@ theorem xgbd7_ec {f : Regs} {pm : Perm} {sp j p pmp : Addr} {dq : DFrac} {os : O
 end ec
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40af33`: `push 0; xor edx; xor r9d; xor r8d; push 0; mov ecx, 0xfb6; xor esi; mov rdi, rbx`
+/-- `0x40e433`: `push 0; xor edx; xor r9d; xor r8d; push 0; mov ecx, 0xfb6; xor esi; mov rdi, rbx`
 up to `call emit` (`MOVZX8 RAX RAX`). -/
 theorem xgbd7_mz {f : Regs} {sp j : Addr} {V : Vector (BitVec 64) 16}
-    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40af33#64) (hV : xgbd7V V f) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ xgboPool sp [] -∗
-      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40af49#64 ∧ xgbd7V V f' ∧ xgbd7E f' j 0 0 0xfb6 0 false⌝ -∗
+    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40e433#64) (hV : xgbd7V V f) :
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ xgboPool sp [] -∗
+      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40e449#64 ∧ xgbd7V V f' ∧ xgbd7E f' j 0 0 0xfb6 0 false⌝ -∗
         xgboPool sp [0#64, 0#64] -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -104,8 +104,8 @@ theorem xgbd7_mz {f : Regs} {sp j : Addr} {V : Vector (BitVec 64) 16}
 
 /-- The class entries of the compare dispatch. -/
 def xgbd7D (op : Nat) : BitVec 64 :=
-  if op = 21 then 0x40aef0#64 else if op = 19 then 0x40b150#64 else if op = 20 then 0x40afa4#64
-  else if op = 22 then 0x40b139#64 else 0x40aff0#64
+  if op = 21 then 0x40e3f0#64 else if op = 19 then 0x40e650#64 else if op = 20 then 0x40e4a4#64
+  else if op = 22 then 0x40e639#64 else 0x40e4f0#64
 
 set_option hygiene false in
 /-- `gpr32 f 5 = x` for the current state. -/
@@ -120,11 +120,11 @@ set_option hygiene false in
 macro "xgdk" : tactic => `(tactic| (iapply K $$ %f %⟨⟨hcfg, by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact h4, by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact h3⟩, by rw [hrip]; (repeat' split) <;> (first | rfl | (exfalso; bv_decide)), fun i hi => by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne _ _ _ _ (Ne.symm hi)], by rw [hgpr, ← hx]; simp (disch := decide) only [vector_set!_getElem!_self]⟩))
 
 set_option maxHeartbeats 8000000 in
-/-- The dispatch `0x40a53d` to the class entries; `r15d = op & ~2`. -/
+/-- The dispatch `0x40da3d` to the class entries; `r15d = op & ~2`. -/
 theorem xgbd7_dp {f : Regs} {sp j : Addr} {op : Nat}
-    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40a53d#64) (h5 : (f .GPR)[5]!.setWidth 32 = BitVec.ofNat 32 op)
+    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40da3d#64) (h5 : (f .GPR)[5]!.setWidth 32 = BitVec.ofNat 32 op)
     (ho1 : 12 ≤ op) (ho2 : op ≤ 26) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗
       (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = xgbd7D op ∧ (∀ i, i ≠ 15 → (f' .GPR)[i]! = (f .GPR)[i]!) ∧
           (f' .GPR)[15]! = (BitVec.ofNat 32 op &&& 0xfffffffd#32).setWidth 64⌝ -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -136,8 +136,8 @@ theorem xgbd7_dp {f : Regs} {sp j : Addr} {op : Nat}
     intro c hc; subst hx; apply propext; constructor
     · rintro rfl; rfl
     · intro h; have := congrArg BitVec.toNat h; simp at this; omega
-  have hD : xgbd7D op = (if x = 21#32 then 0x40aef0#64 else if x = 19#32 then 0x40b150#64
-      else if x = 20#32 then 0x40afa4#64 else if x = 22#32 then 0x40b139#64 else 0x40aff0#64) := by
+  have hD : xgbd7D op = (if x = 21#32 then 0x40e3f0#64 else if x = 19#32 then 0x40e650#64
+      else if x = 20#32 then 0x40e4a4#64 else if x = 22#32 then 0x40e639#64 else 0x40e4f0#64) := by
     simp only [xgbd7D, e 21 (by omega), e 19 (by omega), e 20 (by omega), e 22 (by omega)]
   rw [hD]
   clear hD e

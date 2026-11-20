@@ -56,7 +56,7 @@ theorem xfor_snap {qS qT : XLs} {e4 : Em} {f : Regs} (hx : XsE pm' G0 src bs n t
       xlsB G0[7]! qT -∗ emAt s e4 -∗
       (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x4048f0#64 ∧ (∀ j, j ≠ 0 → j ≠ 6 → j ≠ 7 → j ≠ 14 →
           (f' .GPR)[j]! = (f .GPR)[j]!) ∧ (f' .GPR)[7]! = G0[7]! + 32#64 ∧
-          (f' .GPR)[6]! = 0x412598#64 ∧ (f' .GPR)[14]!.setWidth 32 = qT.t1.k⌝ -∗
+          (f' .GPR)[6]! = 0x418529#64 ∧ (f' .GPR)[14]!.setWidth 32 = qT.t1.k⌝ -∗
         snS (G0[4]! - 360) qS -∗ snT (G0[4]! - 360) qT -∗ xlsB G0[7]! qS -∗ emAt s e4.label -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -268,7 +268,7 @@ theorem xfor_snap {qS qT : XLs} {e4 : Em} {f : Regs} (hx : XsE pm' G0 src bs n t
   clear e0
   all_goals try (rw [h13]; pside)
   have hP : Cfg f ∧ f .RIP = 0x4048f0#64 ∧ (∀ j, j ≠ 0 → j ≠ 6 → j ≠ 7 → j ≠ 14 →
-      (f .GPR)[j]! = Gr[j]!) ∧ (f .GPR)[7]! = G0[7]! + 32#64 ∧ (f .GPR)[6]! = 0x412598#64 ∧
+      (f .GPR)[j]! = Gr[j]!) ∧ (f .GPR)[7]! = G0[7]! + 32#64 ∧ (f .GPR)[6]! = 0x418529#64 ∧
       (f .GPR)[14]!.setWidth 32 = qT.t1.k := by
     refine ⟨hcfg, hrip, fun j h0 h6 h7 h14 => ?_, ?_, ?_, ?_⟩
     · rw [hgpr]; simp only [vector_set!_getElem!_ne _ _ _ _ (Ne.symm h0),

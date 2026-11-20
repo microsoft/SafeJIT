@@ -2,8 +2,8 @@ import SafeJITX86.Jit.XJcIterOpUnDblA1
 import SafeJITX86.Jit.XJcIterOpUnDblU2
 import SafeJITX86.Jit.Xh14LdG3
 
-/-! # `xji_case`, unary operators with double feedback, `TONUM`: `deopt_if(j, CC_A)` (`0x40d205`) and the
-jump to the loop's tail (`0x40c0df`) -/
+/-! # `xji_case`, unary operators with double feedback, `TONUM`: `deopt_if(j, CC_A)` (`0x410705`) and the
+jump to the loop's tail (`0x40f5df`) -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -33,11 +33,11 @@ section
 variable [HG : HeapGS] [SafeJIT.Holds SafeJIT.X86.Sep.branch_fwd_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
-/-- `0x40d205`: a free guard slot; `deopt_if(j, CC_A)` and on to the loop's tail (`0x40c0df`). -/
+/-- `0x410705`: a free guard slot; `deopt_if(j, CC_A)` and on to the loop's tail (`0x40f5df`). -/
 theorem xjo15_tD {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : Perm}
     {S p pmp : Addr} {fi : FnInfo} {fb : List Byte} {pc op : Nat} {v : BitVec 32} {s : Jit.JS}
     (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40d205#64) (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x410705#64) (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p)
     (h13 : (g .GPR)[13]! = BitVec.ofNat 64 pc) (h3 : (g .GPR)[3]! = BitVec.ofNat 64 (pc + 1))
     (h12 : (g .GPR)[12]! = BitVec.ofNat 64 (pc + opSize op))
     (h5 : (g .GPR)[5]! = BitVec.ofNat 64 s.guards.length)
@@ -79,7 +79,7 @@ theorem xjo15_tD {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : P
   all_goals try pside
   have e1 := hgpr
   generalize hG1 : f .GPR = G1 at *
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40d227#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x410727#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (rw [e1]; simp (disch := decide) only [vector_set!_getElem!_ne, h4])
   all_goals try (subst hra1; mside)

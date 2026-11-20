@@ -1,6 +1,6 @@
 /-
 `gen_binop`, `S_DOUBLE` compare branch: the tails after the `MOVZX8` emit (from the `r13`
-branches at `0x40af4e` / `0x40b085`), fused and unfused.
+branches at `0x40e44e` / `0x40e585`), fused and unfused.
 -/
 import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XhGenBinopD7E
@@ -19,17 +19,17 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS] {E : CoPset} {Φ : Byte → IP}
 
 set_option maxHeartbeats 8000000 in
-/-- The fused tail from `0x40af5a`: `TEST` emit, the condition, the tail call of `jump_to_pc_if`. -/
+/-- The fused tail from `0x40e45a`: `TEST` emit, the condition, the tail call of `jump_to_pc_if`. -/
 theorem xgbd7_ft [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt] [SafeJIT.Holds xh_jump_to_pc_if_spec.Stmt]
     {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp ra j p pmp : Addr} {dq dq' : DFrac} {pm' : Perm}
     {os : OS} {i : Jit.JIn} {s : Jit.JS} {V : Vector (BitVec 64) 16} {o t : Nat} {ng : Prop} [Decidable ng]
-    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40af5a#64) (hV : xgbd7V V f)
+    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40e45a#64) (hV : xgbd7V V f)
     (h13 : V[13]!.setWidth 32 = BitVec.ofNat 32 o) (ho : o = 34 ∨ o = 35)
     (h14 : V[14]!.setWidth 32 = BitVec.ofNat 32 t) (hng : V[15]!.setWidth 32 = 0x18#32 ↔ ng)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hpr' : pm'.r = true)
     (ht : t < s.pcMap.length) (ht' : t < 2 ^ 31)
     (hF : s.fix.length + 1 < 2 ^ 27) (hl : s.buf.length + 1034 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [] s -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [] s -∗
       xgboFr sp Gr ra dq' pm' -∗
       xgboK E Φ sp ra dq' pm' Gr j p dq os pmp
         (Jit.jexec (Jit.jumpToPcIf (some (if (o = 35) ≠ ng then 5 else 4)) t) i
@@ -56,18 +56,18 @@ theorem xgbd7_ft [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt] [SafeJIT.Hold
   unfold xgboF; iframe
 
 set_option maxHeartbeats 8000000 in
-/-- The fused tail from the `r13` branches (`0x40af4e` or `0x40b085`) with `r13 = o`. -/
+/-- The fused tail from the `r13` branches (`0x40e44e` or `0x40e585`) with `r13 = o`. -/
 theorem xgbd7_tfu [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt] [SafeJIT.Holds xh_jump_to_pc_if_spec.Stmt]
     {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp ra j p pmp : Addr} {dq dq' : DFrac} {pm' : Perm}
     {os : OS} {i : Jit.JIn} {s : Jit.JS} {V : Vector (BitVec 64) 16} {va vd : BitVec 64} {o t : Nat}
     {ng : Prop} [Decidable ng]
-    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40af4e#64 ∨ f .RIP = 0x40b085#64) (hV : xgbd7V V f)
+    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40e44e#64 ∨ f .RIP = 0x40e585#64) (hV : xgbd7V V f)
     (h13 : V[13]!.setWidth 32 = BitVec.ofNat 32 o) (ho : o = 34 ∨ o = 35)
     (h14 : V[14]!.setWidth 32 = BitVec.ofNat 32 t) (hng : V[15]!.setWidth 32 = 0x18#32 ↔ ng)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hpr' : pm'.r = true)
     (ht : t < s.pcMap.length) (ht' : t < 2 ^ 31)
     (hF : s.fix.length + 1 < 2 ^ 27) (hl : s.buf.length + 1034 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [va, vd] s -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [va, vd] s -∗
       xgboFr sp Gr ra dq' pm' -∗
       xgboK E Φ sp ra dq' pm' Gr j p dq os pmp
         (Jit.jexec (Jit.jumpToPcIf (some (if (o = 35) ≠ ng then 5 else 4)) t) i
@@ -91,16 +91,16 @@ theorem xgbd7_tfu [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt] [SafeJIT.Hol
     unfold xgboF; iframe
 
 set_option maxHeartbeats 8000000 in
-/-- The unfused tail from the `r13` branches (`0x40af4e` only if not negated, or `0x40b085`). -/
+/-- The unfused tail from the `r13` branches (`0x40e44e` only if not negated, or `0x40e585`). -/
 theorem xgbd7_tun [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt] [SafeJIT.Holds SafeJIT.X86.Sep.aluI8_os_spec.Stmt]
     {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp ra j p pmp : Addr} {dq dq' : DFrac} {pm' : Perm}
     {os : OS} {s : Jit.JS} {V : Vector (BitVec 64) 16} {va vd : BitVec 64} {nl k : Nat}
     {ng : Prop} [Decidable ng]
-    (hR : xgboR sp j 2 f) (hrip : (f .RIP = 0x40af4e#64 ∧ ¬ ng) ∨ f .RIP = 0x40b085#64) (hV : xgbd7V V f)
+    (hR : xgboR sp j 2 f) (hrip : (f .RIP = 0x40e44e#64 ∧ ¬ ng) ∨ f .RIP = 0x40e585#64) (hV : xgbd7V V f)
     (h13 : V[13]!.setWidth 32 = 0xffffffff#32) (hng : V[15]!.setWidth 32 = 0x18#32 ↔ ng)
     (h12 : V[12]!.setWidth 32 = BitVec.ofNat 32 k) (hnl : nl + k < 2 ^ 20) (hk : k < s.stype.length)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hpr' : pm'.r = true) (hl : s.buf.length + 64 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗
       □ ptsN (p + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 nl) -∗ xgboF sp j p pmp dq os [va, vd] s -∗
       xgboFr sp Gr ra dq' pm' -∗
       xgboK E Φ sp ra dq' pm' Gr j p dq os pmp

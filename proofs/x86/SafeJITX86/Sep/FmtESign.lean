@@ -1,5 +1,5 @@
 /-
-`fmt_e`: the leading zeros (`0x40edbd`), the sign (`0x40ea02`) and the leading spaces (`0x40ecea`).
+`fmt_e`: the leading zeros (`0x40941d`), the sign (`0x409062`) and the leading spaces (`0x40934a`).
 -/
 import SafeJITX86.Sep.FmtEFirst
 
@@ -26,14 +26,14 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.bn_divsmall_spec.Stmt]
 abbrev eLen (Pn nt : Nat) : Nat := 1 + (if Pn = 0 then 0 else Pn + 1) + nt
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40edbd`: the leading zeros (`z` of them), then the first digit. -/
+/-- `0x40941d`: the leading zeros (`z` of them), then the first digit. -/
 theorem e_zp1 {P : EP} (hP : EOk P) {Pn neg nt nd z : Nat} {w : List Byte} (hw : EW P nt w) {f : Regs}
-    {os : OS} {acc : List Byte} {r B : Nat} {zero : BitVec 32} (hcfg : Cfg f) (hrip : f .RIP = 0x40edbd#64)
+    {os : OS} {acc : List Byte} {r B : Nat} {zero : BitVec 32} (hcfg : Cfg f) (hrip : f .RIP = 0x40941d#64)
     (h4 : (f .GPR)[4]! = P.S) (h15 : (f .GPR)[15]! = P.o) (h14 : (f .GPR)[14]! = P.spc)
     (h12 : (f .GPR)[12]! = BitVec.ofNat 64 Pn) (h13 : (f .GPR)[13]!.setWidth 32 = BitVec.ofNat 32 nd)
     (h5 : (f .GPR)[5]! = BitVec.ofNat 64 z) (hl : P.left = 0) (hnd : nd ≤ 780) (hPn : Pn < 2 ^ 31)
     (hB : z + eLen Pn nt ≤ B) (hBr : B ≤ r) (hr : r < 2 ^ 64) :
-    ⊢ codeAt 0x40e730#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"."#64 .discard P.pm [46] -∗
+    ⊢ codeAt 0x408d90#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"."#64 .discard P.pm [46] -∗
       eOR P Pn neg nt w -∗ osIs os -∗
       sinkAt os P.o acc r -∗ specAt P.spc P.left zero P.width -∗ eEnd P B P.W os acc r -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
@@ -50,7 +50,7 @@ theorem e_zp1 {P : EP} (hP : EOk P) {Pn neg nt nd z : Nat} {w : List Byte} (hw :
   xstep Hc
   have hx : ((f .ZMM)[0]!).extractLsb' 0 128 = zer16 := by rw [hzmm]; exact xmm0_lo _ (by decide) _
   clear hzmm
-  iapply (e_fill hP zer16_bytes (pc := 0x40edcd#64) (.inr (.inr (.inr rfl))) hcfg hrip (by pfxreg; exact h4) hx)
+  iapply (e_fill hP zer16_bytes (pc := 0x40942d#64) (.inr (.inr (.inr rfl))) hcfg hrip (by pfxreg; exact h4) hx)
     $$ Hc H64
   iintro %f2 %⟨hcfg2, hrip2, hgpr2⟩ Hbuf
   rw [hgpr] at hgpr2
@@ -89,15 +89,15 @@ theorem e_zp1 {P : EP} (hP : EOk P) {Pn neg nt nd z : Nat} {w : List Byte} (hw :
     · unfold eOR; iframe
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40ea02`: the sign, then the leading zeros (if zero-padded) and the first digit. RBP holds the
+/-- `0x409062`: the sign, then the leading zeros (if zero-padded) and the first digit. RBP holds the
 padding `fl`, which is emitted later unless neither left-justified nor zero-padded. -/
 theorem e_sign {P : EP} (hP : EOk P) {Pn neg nt fl nd : Nat} {w : List Byte} (hw : EW P nt w) {f : Regs}
-    {os : OS} {acc : List Byte} {r B : Nat} {zero : BitVec 32} (hcfg : Cfg f) (hrip : f .RIP = 0x40ea02#64)
+    {os : OS} {acc : List Byte} {r B : Nat} {zero : BitVec 32} (hcfg : Cfg f) (hrip : f .RIP = 0x409062#64)
     (h4 : (f .GPR)[4]! = P.S) (h15 : (f .GPR)[15]! = P.o) (h14 : (f .GPR)[14]! = P.spc)
     (h12 : (f .GPR)[12]! = BitVec.ofNat 64 Pn) (h13 : (f .GPR)[13]!.setWidth 32 = BitVec.ofNat 32 nd)
     (h5 : (f .GPR)[5]! = BitVec.ofNat 64 fl) (hneg : neg ≤ 1) (hnd : nd ≤ 780) (hPn : Pn < 2 ^ 31)
     (hB : neg + eLen Pn nt + (if P.left = 0 ∧ zero = 0 then 0 else fl) ≤ B) (hBr : B ≤ r) (hr : r < 2 ^ 64) :
-    ⊢ codeAt 0x40e730#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"."#64 .discard P.pm [46] -∗
+    ⊢ codeAt 0x408d90#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"."#64 .discard P.pm [46] -∗
       □ bytesQ &"--"+0x1#64 .discard P.pm [45] -∗ eOR P Pn neg nt w -∗ osIs os -∗
       sinkAt os P.o acc r -∗ specAt P.spc P.left zero P.width -∗ eEnd P B P.W os acc r -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
@@ -111,7 +111,7 @@ theorem e_sign {P : EP} (hP : EOk P) {Pn neg nt fl nd : Nat} {w : List Byte} (hw
   all_goals try mside
   xstep Hc
   xstep Hc
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40ea14#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x409074#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try rw [h4]
   all_goals try (subst hra1; mside)
@@ -132,7 +132,7 @@ theorem e_sign {P : EP} (hP : EOk P) {Pn neg nt fl nd : Nat} {w : List Byte} (hw
   have gC : ∀ j ∈ calleeSaved, (f' .GPR)[j]! = (f .GPR)[j]! := hcs'
   rw [hgpr] at gC
   clear hcfg hrip hzmm hgpr hcs'
-  have hrip : f' .RIP = 0x40ea14#64 := by rw [hrip', hra1]
+  have hrip : f' .RIP = 0x409074#64 := by rw [hrip', hra1]
   have hcfg := hcfg'
   have e14 : (f' .GPR)[14]! = P.spc := by
     rw [gC 14 (by decide)]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact h14

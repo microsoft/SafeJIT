@@ -2,7 +2,7 @@
 The size-class allocator of `src/libc/malloc.c` in the x86 separation logic,
 over the shared model `SafeJIT.Sep.Model.Malloc`.
 
-`size_class_out` (at `0x40f7a0`):
+`size_class_out` (at `0x409e00`):
 
     40f7a0: cmp    $0x400,%rdi
     40f7a7: jbe    40f7d0
@@ -62,17 +62,17 @@ def sizeClassCode : List Byte :=
 
 variable [G : EngineGS]
 
-theorem size_class_code : textCode ⊢ codeAt 0x40f7a0#64 sizeClassCode := textCode_code (by decide +kernel)
+theorem size_class_code : textCode ⊢ codeAt 0x409e00#64 sizeClassCode := textCode_code (by decide +kernel)
 
 section
 variable {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm' : Perm}
   {Gr : Vector (BitVec 64) 16}
 
 theorem sc_ret (hsp : Gr[4]! = sp) (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f)
-    (pc : Addr) (hpc : pc = 0x40f7cc#64 ∨ pc = 0x40f7d8#64 ∨ pc = 0x40f7e0#64) (hrip : f .RIP = pc)
+    (pc : Addr) (hpc : pc = 0x409e2c#64 ∨ pc = 0x409e38#64 ∨ pc = 0x409e40#64) (hrip : f .RIP = pc)
     {n : Nat} {rdx : BitVec 64}
     (hgpr : f .GPR = (Gr.set! 0 (BitVec.ofNat 64 (mclass n))).set! 2 rdx) :
-    ⊢ codeAt 0x40f7a0#64 sizeClassCode -∗ bytesQ sp dq' pm' (qword ra) -∗
+    ⊢ codeAt 0x409e00#64 sizeClassCode -∗ bytesQ sp dq' pm' (qword ra) -∗
       sizeClassK E Φ sp ra n dq' pm' Gr -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   subst hsp
   iintro #Hc Hr HK
@@ -82,13 +82,13 @@ theorem sc_ret (hsp : Gr[4]! = sp) (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg 
     · simpa using hdat.readable hfit hpr' (n := 8) (off := 0) (by simp [qword])
     iapply HK $$ %f %rdx %⟨hcfg, hrip, hgpr⟩ Hr
 
-/-- The loop at `0x40f7c0`, from class `k` (RAX) of capacity `ccap k` (RDX). -/
+/-- The loop at `0x409e20`, from class `k` (RAX) of capacity `ccap k` (RDX). -/
 theorem sc_loop (hsp : Gr[4]! = sp) (hpr' : pm'.r = true) {n : Nat} (hn : n ≤ 2 ^ 40)
     (hdi : Gr[7]! = BitVec.ofNat 64 n) :
     ∀ (d k : Nat) (f : Regs), d = 94 - k → 64 < k → k ≤ 94 → ccap k < n →
-      bigCls n (ccap k) k = mclass n → Cfg f → f .RIP = 0x40f7c0#64 →
+      bigCls n (ccap k) k = mclass n → Cfg f → f .RIP = 0x409e20#64 →
       f .GPR = (Gr.set! 0 (BitVec.ofNat 64 k)).set! 2 (BitVec.ofNat 64 (ccap k)) →
-    ⊢ codeAt 0x40f7a0#64 sizeClassCode -∗ bytesQ sp dq' pm' (qword ra) -∗
+    ⊢ codeAt 0x409e00#64 sizeClassCode -∗ bytesQ sp dq' pm' (qword ra) -∗
       sizeClassK E Φ sp ra n dq' pm' Gr -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
   | d, k, f, hd, hk, hk', hc, hb, hcfg, hrip, hgpr => by
     have hk94 : k < 94 := by
@@ -123,7 +123,7 @@ decreasing_by omega
 end
 
 spec_holds size_class_spec := by
-  replace hrip : f .RIP = 0x40f7a0#64 := hrip
+  replace hrip : f .RIP = 0x409e00#64 := hrip
   generalize hG : f .GPR = Gr at *
   generalize hN : Gr[7]!.toNat = n at hn ⊢
   have hdi : Gr[7]! = BitVec.ofNat 64 n := by rw [← hN]; simp

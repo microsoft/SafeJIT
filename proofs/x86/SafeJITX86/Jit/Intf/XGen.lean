@@ -31,7 +31,7 @@ variable [G : EngineGS]
 section heap
 variable [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
 
-/-- `forget_all(j)` (`0x408440`): forget the abstract types of the stack slots and locals
+/-- `forget_all(j)` (`0x40b940`): forget the abstract types of the stack slots and locals
 (`Jit.forgetAll`). -/
 spec_theorem xh_forget_all_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
     {pm : Perm} {j p pmp : Addr} {dq : DFrac} {fi : FnInfo} {i : Jit.JIn} {s : Jit.JS}
@@ -45,7 +45,7 @@ spec_theorem xh_forget_all_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq'
         slots ((f .GPR)[4]! - 48) 6 ∗ ptsN j dq rwPerm 8 p ∗ xjSt j pmp (Jit.jexec Jit.forgetAll i s).2)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
-/-- `strategy.isra.0(code, feedback, pc)` (`0x4084b0`), `strategy(fn, pc)` with `fn->code` and
+/-- `strategy.isra.0(code, feedback, pc)` (`0x40b9b0`), `strategy(fn, pc)` with `fn->code` and
 `fn->feedback` passed directly: the code-generation strategy of the instruction at `pc`
 (`Jit.strategy`). A leaf; it writes only `rax`, `rcx`, `rdx` and `rdi`. -/
 spec_theorem xh_strategy_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
@@ -62,7 +62,7 @@ spec_theorem xh_strategy_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' :
         bytesQ (f .GPR)[7]! dqc rwPerm i.fc.code ∗ bytesQ (f .GPR)[6]! dqf rwPerm i.fb)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
-/-- `jump_to_pc_if(j, cc, target_pc)` (`0x4086d0`): a jump (`cc = none`, `CC_ALWAYS = -1`) or
+/-- `jump_to_pc_if(j, cc, target_pc)` (`0x40bbd0`): a jump (`cc = none`, `CC_ALWAYS = -1`) or
 conditional jump to the code of `target_pc`, recorded in `fix` (`Jit.jumpToPcIf`). -/
 spec_theorem xh_jump_to_pc_if_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
     {os : OS} {pm : Perm} {j pmp : Addr} {i : Jit.JIn} {s : Jit.JS} {cc : Option Nat} {t : Nat}
@@ -79,7 +79,7 @@ spec_theorem xh_jump_to_pc_if_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {
         slots ((f .GPR)[4]! - 256) 32 ∗ xjOs os ∗ xjSt j pmp (Jit.jexec (Jit.jumpToPcIf cc t) i s).2)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
-/-- `guard_int(j, r, k)` (`0x409550`): `r` (from stack slot `k`) must be an int32; unbox it
+/-- `guard_int(j, r, k)` (`0x40ca50`): `r` (from stack slot `k`) must be an int32; unbox it
 (`Jit.guardInt`). -/
 spec_theorem xh_guard_int_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
     {os : OS} {pm : Perm} {j pmp : Addr} {i : Jit.JIn} {s : Jit.JS} {r k : Nat}
@@ -94,7 +94,7 @@ spec_theorem xh_guard_int_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' 
         slots ((f .GPR)[4]! - 352) 44 ∗ xjOs os ∗ xjSt j pmp (Jit.jexec (Jit.guardInt r (k : Int)) i s).2)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
-/-- `guard_bool.part.0(j, r, k)` (`0x409820`), `guard_bool(j, r, k)` once `stype[k] ≠ AT_BOOL`
+/-- `guard_bool.part.0(j, r, k)` (`0x40cd20`), `guard_bool(j, r, k)` once `stype[k] ≠ AT_BOOL`
 (the caller checks that): `r` must be a boolean (`Jit.guardBool`). -/
 spec_theorem xh_guard_bool_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
     {os : OS} {pm : Perm} {j pmp : Addr} {i : Jit.JIn} {s : Jit.JS} {r k : Nat}
@@ -110,7 +110,7 @@ spec_theorem xh_guard_bool_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq'
         slots ((f .GPR)[4]! - 320) 40 ∗ xjOs os ∗ xjSt j pmp (Jit.jexec (Jit.guardBool r (k : Int)) i s).2)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
-/-- `guard_array.constprop.0(j, k)` (`0x409c60`), `guard_array(j, RDI, k)`: `rdi` must be an
+/-- `guard_array.constprop.0(j, k)` (`0x40d160`), `guard_array(j, RDI, k)`: `rdi` must be an
 Array; replace it by the Array pointer (`Jit.guardArray`). -/
 spec_theorem xh_guard_array_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
     {os : OS} {pm : Perm} {j pmp : Addr} {i : Jit.JIn} {s : Jit.JS} {k : Nat}
@@ -125,7 +125,7 @@ spec_theorem xh_guard_array_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq
         xjSt j pmp (Jit.jexec (Jit.guardArray Jit.RDI (k : Int)) i s).2)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
-/-- `elem_addr(j)` (`0x4096b0`): bounds-check the index in `rsi` against the Array in `rdi`, and
+/-- `elem_addr(j)` (`0x40cbb0`): bounds-check the index in `rsi` against the Array in `rdi`, and
 the element's address into `T0` (`Jit.elemAddr`). -/
 spec_theorem xh_elem_addr_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
     {os : OS} {pm : Perm} {j pmp : Addr} {i : Jit.JIn} {s : Jit.JS}
@@ -138,7 +138,7 @@ spec_theorem xh_elem_addr_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' 
         slots ((f .GPR)[4]! - 320) 40 ∗ xjOs os ∗ xjSt j pmp (Jit.jexec Jit.elemAddr i s).2)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
-/-- `load_double(j, x, k)` (`0x409f90`): load stack slot `k` as a double into `xmm x`
+/-- `load_double(j, x, k)` (`0x40d490`): load stack slot `k` as a double into `xmm x`
 (`Jit.loadDouble`). -/
 spec_theorem xh_load_double_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
     {os : OS} {pm : Perm} {j p pmp : Addr} {dq : DFrac} {fi : FnInfo} {i : Jit.JIn} {s : Jit.JS} {x k : Nat}
@@ -155,7 +155,7 @@ spec_theorem xh_load_double_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq
         xjSt j pmp (Jit.jexec (Jit.loadDouble x (k : Int)) i s).2)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
-/-- `gen_ic_check.constprop.0(j, miss)` (`0x409950`), `gen_ic_check(j, RDI, RSI, miss)`: the
+/-- `gen_ic_check.constprop.0(j, miss)` (`0x40ce50`), `gen_ic_check(j, RDI, RSI, miss)`: the
 receiver check of the inline caches (`Jit.genIcCheck`). Stores its three branches to the miss
 path (the model's result) in `miss[0..3)` and returns `3`. -/
 spec_theorem xh_gen_ic_check_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
@@ -177,7 +177,7 @@ spec_theorem xh_gen_ic_check_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {d
           (BitVec.ofNat 32 ((Jit.jexec (Jit.genIcCheck Jit.RDI Jit.RSI) i s).1.getD 2 0)))) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
-/-- `gen_binop.constprop.0(j, pc, op, d, branch_op, branch_target)` (`0x40a3d0`): the binary
+/-- `gen_binop.constprop.0(j, pc, op, d, branch_op, branch_target)` (`0x40d8d0`): the binary
 operator `op` at `pc` on the stack slots `d - 2`, `d - 1`, fused with the conditional jump
 `branch = some (branch_op, branch_target)` (`branch_op = -1` if none) (`Jit.genBinop`). -/
 spec_theorem xh_gen_binop_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}

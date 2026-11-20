@@ -1,5 +1,5 @@
 /-
-`fmt_e`: NaN and infinity (`0x40eaab`–`0x40eaea`, `0x40eb95`), via `field`.
+`fmt_e`: NaN and infinity (`0x40910b`–`0x40914a`, `0x4091f5`), via `field`.
 -/
 import SafeJITX86.Sep.FmtEOut
 
@@ -24,16 +24,16 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.bn_mulpow_spec.Stmt]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.bn_divsmall_spec.Stmt]
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40eac9`: `field(o, spec, "-", neg, 0, T, 3)`, then to the epilogue. -/
+/-- `0x409129`: `field(o, spec, "-", neg, 0, T, 3)`, then to the epilogue. -/
 theorem e_nan_call {P : EP} (hP : EOk P) {f : Regs} {T : Addr} {bs : List Byte} {neg : Nat}
-    {zero : BitVec 32} (hcfg : Cfg f) (hrip : f .RIP = 0x40eac9#64) (h4 : (f .GPR)[4]! = P.S)
+    {zero : BitVec 32} (hcfg : Cfg f) (hrip : f .RIP = 0x409129#64) (h4 : (f .GPR)[4]! = P.S)
     (h15 : (f .GPR)[15]! = P.o) (h14 : (f .GPR)[14]! = P.spc) (h9 : (f .GPR)[9]! = T) (hneg : neg ≤ 1)
     (hbs : bs.length = 3) :
-    ⊢ codeAt 0x40e730#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"--"+0x1#64 .discard P.pm [45] -∗
+    ⊢ codeAt 0x408d90#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"--"+0x1#64 .discard P.pm [45] -∗
       □ bytesQ T .discard P.pm bs -∗ slots (P.S - 280) 35 -∗
       ptsN (P.S + 32) (.own 1) rwPerm 8 (BitVec.ofNat 64 neg) -∗
       osIs P.os -∗ sinkAt P.os P.o P.acc P.r -∗ specAt P.spc P.left zero P.width -∗
-      (∀ f' os', ⌜Cfg f' ∧ f' .RIP = 0x40ea7d#64 ∧ (f' .GPR)[4]! = P.S ∧ SameFds P.os os'⌝ -∗
+      (∀ f' os', ⌜Cfg f' ∧ f' .RIP = 0x4090dd#64 ∧ (f' .GPR)[4]! = P.S ∧ SameFds P.os os'⌝ -∗
         slots (P.S - 280) 35 -∗ ptsN (P.S + 32) (.own 1) rwPerm 8 (BitVec.ofNat 64 neg) -∗ osIs os' -∗
         sinkAt os' P.o (P.acc ++ fieldOut P.left zero P.width (List.replicate neg 45) 0 bs)
           (P.r - (fieldOut P.left zero P.width (List.replicate neg 45) 0 bs).length) -∗
@@ -62,7 +62,7 @@ theorem e_nan_call {P : EP} (hP : EOk P) {f : Regs} {T : Addr} {bs : List Byte} 
   xstep Hc
   xstep Hc
   rw [ptsN_eq_bytes 8 (P.S - 24) w24]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40eae7#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x409147#64 := ⟨_, rfl⟩
   xstep Hc with H24 writes (bytesOf 8 ra1)
   all_goals try rw [h4, show P.S - 8#64 - 8 - 8 = P.S - 24 by bvo]
   all_goals try (subst hra1; mside)
@@ -70,7 +70,7 @@ theorem e_nan_call {P : EP} (hP : EOk P) {f : Regs} {T : Addr} {bs : List Byte} 
   have q4 : (f .GPR)[4]! = P.S - 24 := by pfxreg; rw [h4]; bvo
   have q7 : (f .GPR)[7]! = P.o := by pfxreg; exact h15
   have q6 : (f .GPR)[6]! = P.spc := by pfxreg; exact h14
-  have q2 : (f .GPR)[2]! = 0x41222b#64 := by pfxreg
+  have q2 : (f .GPR)[2]! = 0x41822d#64 := by pfxreg
   have q9 : (f .GPR)[9]! = T := by pfxreg; exact h9
   have q1 : (f .GPR)[1]! = BitVec.ofNat 64 (List.replicate neg (45 : Byte)).length := by
     pfxreg; rw [List.length_replicate]
@@ -83,7 +83,7 @@ theorem e_nan_call {P : EP} (hP : EOk P) {f : Regs} {T : Addr} {bs : List Byte} 
   have hmr := hP.rmax
   ihave H16 : ptsN (P.S - 24 + 8) (.own 1) rwPerm 8 (BitVec.ofNat 64 bs.length) $$ [H16]
   · rw [hbs, show P.S - 24 + 8 = P.S - 16 by bvo, ptsN_eq_bytes, hv3]; iexact H16
-  ihave Hpre : bytesQ (0x41222b#64) .discard P.pm (List.replicate neg 45) $$ []
+  ihave Hpre : bytesQ (0x41822d#64) .discard P.pm (List.replicate neg 45) $$ []
   · rcases (show neg = 0 ∨ neg = 1 by omega) with rfl | rfl
     · rw [List.replicate_zero, bytesQ_nil]; iempintro
     · rw [List.replicate_one]; iexact Hm
@@ -151,12 +151,12 @@ theorem e_nan_frame (P : EP) (up : BitVec 32) :
   isplitl [H28]; · iexists _; iexact H28
   iexact H48
 
-/-- `0x40eac9` with the whole frame: `field`, then the epilogue. -/
+/-- `0x409129` with the whole frame: `field`, then the epilogue. -/
 theorem e_nan_go {P : EP} (hP : EOk P) (hW : ¬ P.W) {f : Regs} {T : Addr} {bs : List Byte} {up : BitVec 32}
-    {neg : Nat} {zero : BitVec 32} (hcfg : Cfg f) (hrip : f .RIP = 0x40eac9#64) (h4 : (f .GPR)[4]! = P.S)
+    {neg : Nat} {zero : BitVec 32} (hcfg : Cfg f) (hrip : f .RIP = 0x409129#64) (h4 : (f .GPR)[4]! = P.S)
     (h15 : (f .GPR)[15]! = P.o) (h14 : (f .GPR)[14]! = P.spc) (h9 : (f .GPR)[9]! = T) (hneg : neg ≤ 1)
     (hbs : bs.length = 3) :
-    ⊢ codeAt 0x40e730#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"--"+0x1#64 .discard P.pm [45] -∗
+    ⊢ codeAt 0x408d90#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"--"+0x1#64 .discard P.pm [45] -∗
       □ bytesQ T .discard P.pm bs -∗ slots (P.S - 280) 35 -∗ word8 P.S -∗ ptsN (P.S + 8) (.own 1) rwPerm 4 up -∗
       (∃ j : BitVec 32, ptsN (P.S + 12) (.own 1) rwPerm 4 j) -∗ word8 (P.S + 16) -∗ word8 (P.S + 24) -∗
       ptsN (P.S + 32) (.own 1) rwPerm 8 (BitVec.ofNat 64 neg) -∗ word8 (P.S + 40) -∗
@@ -178,12 +178,12 @@ theorem e_nan_go {P : EP} (hP : EOk P) (hW : ¬ P.W) {f : Regs} {T : Addr} {bs :
   · iexists _; iexact H32
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40eaab`: NaN (`0x40eb95`) or infinity, then `field`. -/
+/-- `0x40910b`: NaN (`0x4091f5`) or infinity, then `field`. -/
 theorem e_nan {P : EP} (hP : EOk P) (hW : ¬ P.W) {f : Regs} {up : BitVec 32} {neg : Nat} {zero : BitVec 32}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40eaab#64) (h4 : (f .GPR)[4]! = P.S)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40910b#64) (h4 : (f .GPR)[4]! = P.S)
     (h15 : (f .GPR)[15]! = P.o) (h14 : (f .GPR)[14]! = P.spc) (h2 : (f .GPR)[2]!.setWidth 32 = up)
     (hneg : neg ≤ 1) :
-    ⊢ codeAt 0x40e730#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"--"+0x1#64 .discard P.pm [45] -∗
+    ⊢ codeAt 0x408d90#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"--"+0x1#64 .discard P.pm [45] -∗
       □ eStrs P.pm -∗ slots (P.S - 280) 35 -∗ word8 P.S -∗ ptsN (P.S + 8) (.own 1) rwPerm 4 up -∗
       (∃ j : BitVec 32, ptsN (P.S + 12) (.own 1) rwPerm 4 j) -∗ word8 (P.S + 16) -∗ word8 (P.S + 24) -∗
       ptsN (P.S + 32) (.own 1) rwPerm 8 (BitVec.ofNat 64 neg) -∗ word8 (P.S + 40) -∗
@@ -204,10 +204,10 @@ theorem e_nan {P : EP} (hP : EOk P) (hW : ¬ P.W) {f : Regs} {up : BitVec 32} {n
     xstep Hc
     rw [e2] at hgpr
     by_cases hu : up = 0
-    · have q9 : (f .GPR)[9]! = 0x412583#64 := by rw [hgpr]; simp [hu]
+    · have q9 : (f .GPR)[9]! = 0x418514#64 := by rw [hgpr]; simp [hu]
       iapply (e_nan_go hP hW (bs := [110, 97, 110]) hcfg hrip (by pfxreg; exact h4) (by pfxreg; exact h15)
         (by pfxreg; exact h14) q9 hneg rfl) $$ Hc Ht Hro Hm Hnan Hs H0 H8 H12 H16 H24 H32 H40 H48 H64 HD Hos Hk HS K
-    · have q9 : (f .GPR)[9]! = 0x41258f#64 := by
+    · have q9 : (f .GPR)[9]! = 0x418520#64 := by
         have hb : (up == 0#32) = false := beq_eq_false_iff_ne.mpr hu
         rw [hgpr]; simp [hb]
       iapply (e_nan_go hP hW (bs := [78, 65, 78]) hcfg hrip (by pfxreg; exact h4) (by pfxreg; exact h15)
@@ -226,10 +226,10 @@ theorem e_nan {P : EP} (hP : EOk P) (hW : ¬ P.W) {f : Regs} {up : BitVec 32} {n
     xstep Hc
     rw [e5] at hgpr
     by_cases hu : up = 0
-    · have q9 : (f .GPR)[9]! = 0x412587#64 := by rw [hgpr]; simp [hu]
+    · have q9 : (f .GPR)[9]! = 0x418518#64 := by rw [hgpr]; simp [hu]
       iapply (e_nan_go hP hW (bs := [105, 110, 102]) hcfg hrip (by pfxreg; exact h4) (by pfxreg; exact h15)
         (by pfxreg; exact h14) q9 hneg rfl) $$ Hc Ht Hro Hm Hinf Hs H0 H8 H12 H16 H24 H32 H40 H48 H64 HD Hos Hk HS K
-    · have q9 : (f .GPR)[9]! = 0x41258b#64 := by
+    · have q9 : (f .GPR)[9]! = 0x41851c#64 := by
         have hb : (up == 0#32) = false := beq_eq_false_iff_ne.mpr hu
         rw [hgpr]; simp [hb]
       iapply (e_nan_go hP hW (bs := [73, 78, 70]) hcfg hrip (by pfxreg; exact h4) (by pfxreg; exact h15)

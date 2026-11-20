@@ -2,7 +2,7 @@ import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XJcIterOpW7B
 import SafeJITX86.Jit.XJcIterStub1
 
-/-! # `xji_case` for `RETURN`, part 2 (`0x40c0a5` → `0x40b720`)
+/-! # `xji_case` for `RETURN`, part 2 (`0x40f5a5` → `0x40ec20`)
 
 `patch_to(j, branch_fwd(j, CC_ALWAYS), j.epilogue)`. -/
 
@@ -48,10 +48,10 @@ set_option maxHeartbeats 8000000 in
 theorem xjo7_ret2 {E : CoPset} {Φ : Byte → IP} {g : Regs} {os : OS} {pm : Perm}
     {S pmp : Addr} {R : Jit.JS}
     (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40c0a5#64) (h4 : (g .GPR)[4]! = S - 16#64)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x40f5a5#64) (h4 : (g .GPR)[4]! = S - 16#64)
     (hl : R.buf.length + 5 < 2 ^ 27) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots (S - 264#64) 33 -∗ xjOs os -∗ xjSt (S + 0x60#64) pmp R -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40b720#64 ∧ (f' .GPR)[4]! = S ∧
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40ec20#64 ∧ (f' .GPR)[4]! = S ∧
           gpr32 f' 0 = BitVec.ofNat 32 R.guards.length ∧
           ∀ i ∈ [3, 12, 13, 14], (f' .GPR)[i]! = (g .GPR)[i]!⌝ -∗
         slots (S - 264#64) 33 -∗ xjOs os -∗
@@ -73,7 +73,7 @@ theorem xjo7_ret2 {E : CoPset} {Φ : Byte → IP} {g : Regs} {os : OS} {pm : Per
   all_goals try pside
   ihave Hst := Kep $$ He
   ihave ⟨HB, Kst⟩ := xjo5_st_buf $$ Hst
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40c0bb#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40f5bb#64 := ⟨_, rfl⟩
   xstep Hc with Ha writes (bytesOf 8 ra1)
   all_goals try (rw [h4, show S - 16#64 - 8 = S - 24#64 by bv_omega]; subst hra1; mside)
   rw [bytesOf_qword ra1]

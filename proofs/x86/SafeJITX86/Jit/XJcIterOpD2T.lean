@@ -1,6 +1,6 @@
 import SafeJITX86.Jit.XJcIterOpDupT
 
-/-! # `xji_case`: the copy step of the `DUP2` loop (`0x40c829`)
+/-! # `xji_case`: the copy step of the `DUP2` loop (`0x40fd29`)
 
 `j->stype[k] = j->stype[k - 2]; j->ssrc[k] = j->ssrc[k - 2]; k++`. -/
 
@@ -21,7 +21,7 @@ def xjoD2TCode : List Byte :=
    0x48, 0x8b, 0x84, 0x24, 0xc8, 0x01, 0x00, 0x00, 0x48, 0x83, 0xc4, 0x20, 0x8b, 0x54, 0xa8, 0xf8,
    0x89, 0x14, 0xa8, 0x48, 0x83, 0xc5, 0x01]
 
-theorem xjo5_d2t_code : textCode ⊢ codeAt 0x40c829#64 xjoD2TCode := textCode_code (by decide +kernel)
+theorem xjo5_d2t_code : textCode ⊢ codeAt 0x40fd29#64 xjoD2TCode := textCode_code (by decide +kernel)
 
 theorem xjo5_am2 (p : Addr) (d : Nat) (h1 : 2 ≤ d) (h2 : d < 2 ^ 15) :
     p + BitVec.ofNat 64 d + 18446744073709551614#64 = p + BitVec.ofNat 64 (d - 2) := by
@@ -39,11 +39,11 @@ variable [HG : HeapGS]
 
 set_option maxHeartbeats 8000000 in
 theorem xjo5_d2t {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {S pmp : Addr} {s : Jit.JS} {d : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40c829#64) (h4 : (f .GPR)[4]! = S - 32#64)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40fd29#64) (h4 : (f .GPR)[4]! = S - 32#64)
     (h5 : (f .GPR)[5]! = BitVec.ofNat 64 d) (hd1 : 2 ≤ d) (hd2 : d < 2 ^ 15)
     (hk : d < s.stype.length) :
     ⊢ □ rtCtx pm -∗ xjSt (S + 0x60#64) pmp s -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40c850#64 ∧ (f' .GPR)[4]! = S ∧ (f' .GPR)[5]! = BitVec.ofNat 64 (d + 1) ∧
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40fd50#64 ∧ (f' .GPR)[4]! = S ∧ (f' .GPR)[5]! = BitVec.ofNat 64 (d + 1) ∧
           ∀ i, i ≠ 0 → i ≠ 2 → i ≠ 4 → i ≠ 5 → (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
         xjSt (S + 0x60#64) pmp { s with stype := s.stype.set d (s.stype.getD (d - 2) 0), ssrc := s.ssrc.set d (s.ssrc.getD (d - 2) (-1)) } -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗

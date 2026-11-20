@@ -1,6 +1,6 @@
 import SafeJITX86.Jit.Xh14LdBase
 
-/-! `load_double` (`0x409f90`): the inlined `put32` loop appending the type tag `0xfff9`. -/
+/-! `load_double` (`0x40d490`): the inlined `put32` loop appending the type tag `0xfff9`. -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -35,19 +35,19 @@ def xldJ (E : CoPset) (Φ : Byte → IP) (os : OS) (Gr : Vector (BitVec 64) 16) 
 def xldV (k : Nat) : BitVec 64 := BitVec.ofNat 64 (0xfff9 >>> (8 * k))
 
 set_option maxHeartbeats 8000000 in
-/-- The grow path of the `put32` loop, from `0x40a15e` (`mov [rbx+0x14], edx`). -/
+/-- The grow path of the `put32` loop, from `0x40d65e` (`mov [rbx+0x14], edx`). -/
 theorem xld_lg1 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm}
     {s j b : Addr} {nc : Nat} {code : List Byte} {wc : BitVec 32}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40a15e#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40d65e#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
     (h2 : (f .GPR)[2]! = BitVec.ofNat 64 nc) (h6 : (f .GPR)[6]! = BitVec.ofNat 64 nc)
     (h7 : (f .GPR)[7]! = b)
     (hr : xpK Gr f) (hn : code.length < nc) (hn1 : nc < 2 ^ 31)
     (hnc : nc ≤ max 4096 (2 * (code.length + 1))) :
-    ⊢ codeAt 0x409f90#64 xldCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗
+    ⊢ codeAt 0x40d490#64 xldCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗
       ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 code.length) -∗
       ptsN (j + 20#64) (.own 1) rwPerm 4 wc -∗ gbuf b code.length code -∗
-      xldJ E Φ os Gr s 0x40a043#64 7 j code -∗
+      xldJ E Φ os Gr s 0x40d543#64 7 j code -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   have h3 : (f .GPR)[3]! = j := (hr 3 (by decide)).trans hj
   unfold xpK at hr
@@ -68,7 +68,7 @@ theorem xld_lg1 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm}
     first | (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h4]) | rw [hgpr, h4]
   have e1 := hgpr
   generalize hG1 : f .GPR = G1 at *
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40a166#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40d666#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (rw [hs8])
   all_goals try (subst hra1; mside)
@@ -108,7 +108,7 @@ theorem xld_lg1 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm}
   ihave Hcap := ptsN_of_bytes $$ Hcap
   ihave Hlen := ptsN_of_bytes $$ Hlen
   subst hc1 hb2
-  have hp : xldJP Gr s 0x40a043#64 7 code.length (G2[0]!) nc f2 := by
+  have hp : xldJP Gr s 0x40d543#64 7 code.length (G2[0]!) nc f2 := by
     refine ⟨⟨hcfg, hrip, ?_, ?_⟩, ?_, ?_, hn, hnc⟩
     · rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]; rw [h42]; bv_omega
     · intro i hi
@@ -123,17 +123,17 @@ theorem xld_lg1 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm}
   iapply K $$ %f2 %(G2[0]!) %nc %hp Hs HW Hpb Hlen Hcap Bc
 
 set_option maxHeartbeats 8000000 in
-/-- The join point `0x40a043` of the `put32` loop: append the byte of `r13`, step `r12d`. -/
+/-- The join point `0x40d543` of the `put32` loop: append the byte of `r13`, step `r12d`. -/
 theorem xld_lj {Gr : Vector (BitVec 64) 16} {f : Regs} {s j b : Addr} {cap k : Nat} {bs : List Byte}
     {v13 : BitVec 64}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40a043#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40d543#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
     (hr : xpK Gr f) (h5 : Gr[12]! = BitVec.ofNat 64 (8 * k)) (h13 : Gr[13]! = v13) (hk : k < 4)
     (h7 : (f .GPR)[7]! = b) (h2 : (f .GPR)[2]! = BitVec.ofNat 64 bs.length) (hlt : bs.length < cap)
     (hc : cap ≤ max 4096 (2 * (bs.length + 1))) (hl : bs.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x409f90#64 xldCode -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗
+    ⊢ codeAt 0x40d490#64 xldCode -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 bs.length) -∗
       ptsN (j + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf b cap bs -∗
-      (∀ f', ⌜xpPost (Gr.set! 12 (BitVec.ofNat 64 (8 * (k + 1)))) s (fun r => r = 0x40a051#64) f'⌝ -∗
+      (∀ f', ⌜xpPost (Gr.set! 12 (BitVec.ofNat 64 (8 * (k + 1)))) s (fun r => r = 0x40d551#64) f'⌝ -∗
         xjBuf j (bs ++ [v13.setWidth 8]) -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   have h3 : (f .GPR)[3]! = j := (hr 3 (by decide)).trans hj
@@ -162,7 +162,7 @@ theorem xld_lj {Gr : Vector (BitVec 64) 16} {f : Regs} {s j b : Addr} {cap k : N
   xstep Hc with Hb writes (bytesOf 1 (v13.setWidth 8))
   all_goals try (simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, h7, h2, h13f])
   all_goals try pside
-  have hpost : xpPost (Gr.set! 12 (BitVec.ofNat 64 (8 * (k + 1)))) s (fun r => r = 0x40a051#64) f := by
+  have hpost : xpPost (Gr.set! 12 (BitVec.ofNat 64 (8 * (k + 1)))) s (fun r => r = 0x40d551#64) f := by
     refine ⟨hcfg, hrip, ?_, ?_⟩
     · simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, h4]
     · intro i hi
@@ -188,14 +188,14 @@ theorem xld_lj {Gr : Vector (BitVec 64) 16} {f : Regs} {s j b : Addr} {cap k : N
 
 
 set_option maxHeartbeats 8000000 in
-/-- One iteration of the `put32` loop (`0x40a029`–`0x40a051`) appending byte `k` of `0xfff9`. -/
+/-- One iteration of the `put32` loop (`0x40d529`–`0x40d551`) appending byte `k` of `0xfff9`. -/
 theorem xld_l {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Addr} {k : Nat} {bs : List Byte}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40a029#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40d529#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
     (hr : xpK Gr f) (h5 : Gr[12]! = BitVec.ofNat 64 (8 * k)) (h14 : Gr[14]! = 0xfff9#64) (hk : k < 4)
     (hl : bs.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x409f90#64 xldCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
+    ⊢ codeAt 0x40d490#64 xldCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
       (∀ f', ⌜xpPost ((Gr.set! 13 (xldV k)).set! 12 (BitVec.ofNat 64 (8 * (k + 1)))) s
-          (fun r => r = 0x40a051#64) f'⌝ -∗
+          (fun r => r = 0x40d551#64) f'⌝ -∗
         slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j (bs ++ [(xldV k).setWidth 8]) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -340,12 +340,12 @@ theorem xld_l {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Addr} {
 set_option maxHeartbeats 8000000 in
 /-- One iteration of the `put32` loop including the loop test `cmp r12d, 0x20; jne`. -/
 theorem xld_it {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Addr} {k : Nat} {bs : List Byte}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40a029#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40d529#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
     (hr : xpK Gr f) (h5 : Gr[12]! = BitVec.ofNat 64 (8 * k)) (h14 : Gr[14]! = 0xfff9#64) (hk : k < 4)
     (hl : bs.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x409f90#64 xldCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
+    ⊢ codeAt 0x40d490#64 xldCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
       (∀ f', ⌜xpPost ((Gr.set! 13 (xldV k)).set! 12 (BitVec.ofNat 64 (8 * (k + 1)))) s
-          (fun r => r = if k = 3 then 0x40a057#64 else 0x40a029#64) f'⌝ -∗
+          (fun r => r = if k = 3 then 0x40d557#64 else 0x40d529#64) f'⌝ -∗
         slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j (bs ++ [(xldV k).setWidth 8]) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -363,7 +363,7 @@ theorem xld_it {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Addr} 
   rw [hx5] at hzf
   xstep Hc
   have hp : xpPost ((Gr.set! 13 (xldV k)).set! 12 (BitVec.ofNat 64 (8 * (k + 1)))) s
-      (fun r => r = if k = 3 then 0x40a057#64 else 0x40a029#64) f :=
+      (fun r => r = if k = 3 then 0x40d557#64 else 0x40d529#64) f :=
     ⟨hcfg, by rw [hrip]; rcases (show k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 by omega) with rfl | rfl | rfl | rfl <;> decide,
       by rw [hgpr]; exact h41, fun i hi => by rw [hgpr]; exact hk1 i hi⟩
   iapply K $$ %f %hp Hs HW HB

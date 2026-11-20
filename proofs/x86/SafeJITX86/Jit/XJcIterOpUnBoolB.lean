@@ -3,7 +3,7 @@ import SafeJITX86.Jit.XJcIterOpUnBoolA
 import SafeJITX86.Jit.XJcEntD2
 
 /-! # `xji_case`, unary operators with bool feedback: the register invariant, the final
-continuation, and the inline `put8(1)` + `storeStack` (`0x40d951` → `0x40b720`) -/
+continuation, and the inline `put8(1)` + `storeStack` (`0x410e51` → `0x40ec20`) -/
 
 namespace SafeJIT.X86.Sep
 open SafeJIT.Sep
@@ -34,10 +34,10 @@ theorem xjo7u_ret {Gr V : Vector (BitVec 64) 16} {sp sp' ra : Addr} {f' : Regs} 
 
 variable [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
 
-/-- The final continuation: back at the loop tail `0x40b720` with `eax = nguards`. -/
+/-- The final continuation: back at the loop tail `0x40ec20` with `eax = nguards`. -/
 def xjo7uK (E : CoPset) (Φ : Byte → IP) (V : Vector (BitVec 64) 16) (S p pmp : Addr) (k : Nat) (os : OS)
     (sf : Jit.JS) : IP :=
-  iprop(∀ f', ⌜xjo7uI V 0x40b720#64 S f' ∧ gpr32 f' 0 = BitVec.ofNat 32 sf.guards.length⌝ -∗
+  iprop(∀ f', ⌜xjo7uI V 0x40ec20#64 S f' ∧ gpr32 f' 0 = BitVec.ofNat 32 sf.guards.length⌝ -∗
     slots (S - 2056#64) 257 -∗ bytesAt (S + 0x60#64) rwPerm (bytesOf 8 p) -∗
     bytesAt (S + 8#64) rwPerm (bytesOf 4 (BitVec.ofNat 32 k)) -∗ xjOs os -∗ xjSt (S + 0x60#64) pmp sf -∗
     WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }})
@@ -46,10 +46,10 @@ variable {E : CoPset} {Φ : Byte → IP}
 variable [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt]
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40d951`: `buf[len] = 1; len++`, then `storeStack(RAX, k, AT_BOOL)`. -/
+/-- `0x410e51`: `buf[len] = 1; len++`, then `storeStack(RAX, k, AT_BOOL)`. -/
 theorem xjo7u_E {f : Regs} {V : Vector (BitVec 64) 16} {pm : Perm} {S p pmp b : Addr} {os : OS}
     {nl k cap : Nat} {i : Jit.JIn} {sc : Jit.JS}
-    (hI : xjo7uI V 0x40d951#64 S f) (h0 : (f .GPR)[0]! = b)
+    (hI : xjo7uI V 0x410e51#64 S f) (h0 : (f .GPR)[0]! = b)
     (h15 : (f .GPR)[15]! = BitVec.ofNat 64 sc.buf.length) (h5 : V[5]! = BitVec.ofNat 64 k)
     (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat) (hk : k < sc.stype.length) (hkn : nl + k < 2 ^ 20)
     (hlt : sc.buf.length < cap) (hcap : cap ≤ max 4096 (2 * (sc.buf.length + 1)))
@@ -131,7 +131,7 @@ theorem xjo7u_E {f : Regs} {V : Vector (BitVec 64) 16} {pm : Perm} {S p pmp b : 
   all_goals try (rw [h4])
   all_goals try (subst hz3; xd7m)
   xstep Hc
-  obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x40d991#64 := ⟨_, rfl⟩
+  obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x410e91#64 := ⟨_, rfl⟩
   xstep Hc with P3 writes (bytesOf 8 ra)
   all_goals try (rw [h4])
   all_goals try (subst hra; xd7m)

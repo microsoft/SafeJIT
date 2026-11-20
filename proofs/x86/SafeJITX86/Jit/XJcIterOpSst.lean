@@ -2,7 +2,7 @@ import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XJcIterOpBase
 import SafeJITX86.Jit.XhGuardIntBase
 
-/-! # `xji_case`: the shared `store_stack(j, T0, d, AT_UNKNOWN)` tail (`0x40c002`)
+/-! # `xji_case`: the shared `store_stack(j, T0, d, AT_UNKNOWN)` tail (`0x40f502`)
 
 `j->stype[d] = AT_UNKNOWN; j->ssrc[d] = -1;` then the loop's tail with `eax = nguards`. -/
 
@@ -23,7 +23,7 @@ def xjoSstCode : List Byte :=
    0xc8, 0x01, 0x00, 0x00, 0xc7, 0x04, 0x82, 0xff, 0xff, 0xff, 0xff, 0x8b, 0x84, 0x24, 0xb8, 0x01,
    0x00, 0x00, 0x48, 0x83, 0xc4, 0x20, 0xe9, 0xf3, 0xf6, 0xff, 0xff]
 
-theorem xjo5_sst_code : textCode ⊢ codeAt 0x40c002#64 xjoSstCode := textCode_code (by decide +kernel)
+theorem xjo5_sst_code : textCode ⊢ codeAt 0x40f502#64 xjoSstCode := textCode_code (by decide +kernel)
 
 variable [HG : HeapGS]
 
@@ -38,10 +38,10 @@ macro "xjo5_wside" : tactic => `(tactic| first
 
 set_option maxHeartbeats 8000000 in
 theorem xjo5_sst {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {S pmp : Addr} {s : Jit.JS} {d : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40c002#64) (h4 : (f .GPR)[4]! = S - 32#64)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40f502#64) (h4 : (f .GPR)[4]! = S - 32#64)
     (h0 : (f .GPR)[0]! = BitVec.ofNat 64 d) (hk : d < s.stype.length) :
     ⊢ □ rtCtx pm -∗ xjSt (S + 0x60#64) pmp s -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40b720#64 ∧ (f' .GPR)[4]! = S ∧
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40ec20#64 ∧ (f' .GPR)[4]! = S ∧
           gpr32 f' 0 = BitVec.ofNat 32 s.guards.length ∧
           ∀ i, i ≠ 0 → i ≠ 2 → i ≠ 4 → (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
         xjSt (S + 0x60#64) pmp { s with stype := s.stype.set d 0, ssrc := s.ssrc.set d (-1) } -∗

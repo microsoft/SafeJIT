@@ -98,7 +98,7 @@ theorem xfor_tc (hx : XsE pm' G0 src bs n tb) {e4 : Em} {l : Lp} {L' : List Lp} 
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]; exact hs8
   have c7 : (f1 .GPR)[7]! = G0[7]! + 32#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact h71
-  have c6 : (f1 .GPR)[6]! = 0x412598#64 := by
+  have c6 : (f1 .GPR)[6]! = 0x418529#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact h61
   have r13 : (f1 .GPR)[13]! = G0[7]! := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact g13

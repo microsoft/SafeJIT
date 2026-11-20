@@ -3,7 +3,7 @@ import SafeJITX86.Jit.XJcIterOpObjGE
 import SafeJITX86.Jit.XJcIterOpObjNT
 
 /-! # `xji_case` for `GET_PROP`: `storeStack RAX (d - 1)` and the jump to the loop's tail
-(`0x40d528` → `0x40b720`) -/
+(`0x410a28` → `0x40ec20`) -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -21,19 +21,19 @@ section
 variable [HG : HeapGS] [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
-/-- `0x40d528` → `0x40b720`: `STORE R_SLOTS ((nlocals + k) * 8) RAX`, record the type and source of
+/-- `0x410a28` → `0x40ec20`: `STORE R_SLOTS ((nlocals + k) * 8) RAX`, record the type and source of
 slot `k`, reload the number of guards and jump to the loop's tail. -/
 theorem xjo10_geT {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {pm : Perm}
     {S p pmp : Addr} {i : Jit.JIn} {s : Jit.JS} {k nl : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40d528#64) (h4 : (f .GPR)[4]! = S)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x410a28#64) (h4 : (f .GPR)[4]! = S)
     (h15 : (f .GPR)[15]! = BitVec.ofNat 64 k) (hnl : i.fc.nlocals = nl) (hnl2 : nl ≤ 65535)
     (hk : k < 2 ^ 15) (hks : k < s.stype.length)
     (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat) (hl : s.buf.length + 2048 < 2 ^ 29) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ codeAt 0x40d4d3#64 xjoGeCode -∗
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ codeAt 0x4109d3#64 xjoGeCode -∗
       □ bytesQ (p + 20#64) .discard rwPerm (bytesOf 4 (BitVec.ofNat 32 nl)) -∗
       bytesAt (S + 0x60#64) rwPerm (bytesOf 8 p) -∗ bytesAt (S + 0x10#64) rwPerm (bytesOf 8 (BitVec.ofNat 64 k)) -∗
       slots (S - 360#64) 45 -∗ xjOs os -∗ xjSt (S + 0x60#64) pmp s -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40b720#64 ∧ (f' .GPR)[4]! = S ∧
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40ec20#64 ∧ (f' .GPR)[4]! = S ∧
           (∀ i ∈ [3, 12, 13, 14], (f' .GPR)[i]! = (f .GPR)[i]!) ∧
           gpr32 f' 0 = BitVec.ofNat 32 s.guards.length⌝ -∗
         bytesAt (S + 0x60#64) rwPerm (bytesOf 8 p) -∗
@@ -86,7 +86,7 @@ theorem xjo10_geT {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {pm : Per
   xstep Hc with Hb writes (bytesOf 8 (3#64))
   all_goals try (rw [hsp, show S - 8 - 8 = S - 24#64 + 8#64 by bv_omega]; mside)
   xstep Hc
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40d559#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x410a59#64 := ⟨_, rfl⟩
   xstep Hc with Ha writes (bytesOf 8 ra2)
   all_goals try (rw [hsp, show S - 8 - 8 - 8 = S - 24#64 by bv_omega]; subst hra2; mside)
   have h4c : (f .GPR)[4]! = S - 24#64 := by

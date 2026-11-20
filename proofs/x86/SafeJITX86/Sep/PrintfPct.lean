@@ -1,5 +1,5 @@
 /-
-`__fmt`: the `%%` directive (`0x40f4ba`).
+`__fmt`: the `%%` directive (`0x409b1a`).
 -/
 import SafeJITX86.Sep.PrintfDef
 
@@ -41,13 +41,13 @@ theorem sinkBuf_push {acc ws : List Byte} {r cap : Nat} (b : Byte) (hr : 1 ≤ r
   · rw [hpre j (by omega) h2, getD_append_l (by omega)]
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40f4ba`: `%%` appends a `%` to the sink. -/
+/-- `0x409b1a`: `%%` appends a `%` to the sink. -/
 theorem f_pct {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : VaCur} {s1 ss' : List StrR}
     {b m' : Nat} {os' : OS} {f : Regs} (hD : DS P i k js out c c' s1 ss' b m') (hos : SameFds P.os os')
-    (hIH : fIH P i) (hcfg : Cfg f) (hrip : f .RIP = 0x40f4ba#64) (hF : FR P (f .GPR))
+    (hIH : fIH P i) (hcfg : Cfg f) (hrip : f .RIP = 0x409b1a#64) (hF : FR P (f .GPR))
     (h13 : (f .GPR)[13]! = P.fmt + BitVec.ofNat 64 (nxt P i))
     (h37 : (parseDir (P.fs.drop (i + 1))).conv = 37) :
-    ⊢ textCode -∗ codeAt 0x40ee80#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
+    ⊢ textCode -∗ codeAt 0x4094e0#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
       fDirRes P i k out c os' -∗ WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
   have hna : (parseDir (P.fs.drop (i + 1))).hasArg = false := by simp [Dir.hasArg, Dir.isInt, h37]
   have hv : cStar P i c = c' := hD.va.noval hna
@@ -169,7 +169,7 @@ theorem f_pct {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : VaC
     ihave ⟨Hs, Hs1⟩ := (slots_split (b := P.sp - 176) 140 10 (by bv_omega)).1 $$ Hs
     ihave ⟨%w, Hra⟩ := slots1_word _ $$ Hs2
     rw [ptsN_eq_bytes 8 (P.sp - 96) w]
-    obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40f4d1#64 := ⟨_, rfl⟩
+    obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x409b31#64 := ⟨_, rfl⟩
     xstep Hc with Hra writes (bytesOf 8 ra1)
     all_goals try rw [hF.s, show P.sp - 88 - 8 = P.sp - 96 by bv_omega]
     all_goals try (subst hra1; mside)

@@ -1,5 +1,5 @@
 /-
-`_Exit` (at `0x4111b0`, `src/libc/syscall.c`) in the separation logic:
+`_Exit` (at `0x40b810`, `src/libc/syscall.c`) in the separation logic:
 `exit_group(status)` in a loop; the kernel never returns, so `_Exit` exits with the
 low byte of its argument, needing only its code.
 
@@ -32,10 +32,10 @@ def exitCode : List Byte :=
 
 variable [G : EngineGS]
 
-theorem exit_code : textCode ⊢ codeAt 0x4111b0#64 exitCode := textCode_code (by decide +kernel)
+theorem exit_code : textCode ⊢ codeAt 0x40b810#64 exitCode := textCode_code (by decide +kernel)
 
 spec_holds exit_spec := by
-  replace hrip : f .RIP = 0x4111b0#64 := hrip
+  replace hrip : f .RIP = 0x40b810#64 := hrip
   generalize hG : f .GPR = Gr at *
   iintro #Ht HΦ
   ihave #Hc := exit_code $$ Ht
@@ -48,7 +48,7 @@ spec_holds exit_spec := by
   iapply (wp_exit (c := Gr[7]!.setWidth 8) ?hcall hcfg.TF ?hsys) $$ Hc HΦ
   case hcall =>
     intro μ os hcode
-    have := code_fetch hcode (by decide) (x := 0x4111ca#64) (n := 2) (v := syscallInsn)
+    have := code_fetch hcode (by decide) (x := 0x40b82a#64) (n := 2) (v := syscallInsn)
       (by decide) (by decide +kernel)
     simp only [atSyscall, hrip]
     exact ⟨this.2, this.1⟩

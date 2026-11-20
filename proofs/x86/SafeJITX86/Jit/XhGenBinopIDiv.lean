@@ -1,6 +1,6 @@
 /-
-`gen_binop`, integer path, DIV (`op = 11`): `spec_holds xgbi11_div_spec`, from `0x40aa18` to the
-shared tail `0x40a791`.
+`gen_binop`, integer path, DIV (`op = 11`): `spec_holds xgbi11_div_spec`, from `0x40df18` to the
+shared tail `0x40dc91`.
 -/
 import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XhGenBinopIDivR
@@ -84,8 +84,8 @@ spec_holds xgbi11_div_spec := by
     (by rw [hax]; simp only [List.length_append, eL 0 (by decide)]) hal hsl
     (by simp only [List.length_append, eL 0 (by decide), eBF]; omega) $$ Hc HR HΦ HF
   iintro %f5 %⟨hR5, rip5, hk5, h55⟩ HF
-  iapply xgbi10_dA (E := E) (Φ := Φ) (pm := pm) (i := i) (a0 := 0x40aabc#64) (a := 0x40aac7#64) (r := 13)
-    (c := 8) (ca := 0x40aae3#64) (e := 0x40aaf4#64) (by decide) hR5 rip5 hal hsl
+  iapply xgbi10_dA (E := E) (Φ := Φ) (pm := pm) (i := i) (a0 := 0x40dfbc#64) (a := 0x40dfc7#64) (r := 13)
+    (c := 8) (ca := 0x40dfe3#64) (e := 0x40dff4#64) (by decide) hR5 rip5 hal hsl
     (by simp only [List.length_append, eL 0 (by decide), eL 1 (by decide), eBF]; omega) $$ Hc HR HΦ HF
   iintro %f6 %⟨hR6, rip6, hk6⟩ HF
   rw [show (Jit.jexec (Jit.deoptIf (some 8)) i { sA with buf := (sA.buf ++ Jit.emitB 0 1 0x85 0 false 0 0 ++
@@ -104,8 +104,8 @@ spec_holds xgbi11_div_spec := by
   iapply xgbi10_eF (E := E) (Φ := Φ) (pm := pm) hR9 rip9 hal hsl
     (by simp only [List.length_append, eF7, List.length_cons, List.length_nil]; omega) $$ Hc HR HΦ HF
   iintro %f10 %⟨hR10, rip10, hk10⟩ HF
-  iapply xgbi10_dA (E := E) (Φ := Φ) (pm := pm) (i := i) (a0 := 0x40abb0#64) (a := 0x40abbb#64) (r := 5)
-    (c := 5) (ca := 0x40abd5#64) (e := 0x40abe5#64) (by decide) hR10 rip10 hal hsl
+  iapply xgbi10_dA (E := E) (Φ := Φ) (pm := pm) (i := i) (a0 := 0x40e0b0#64) (a := 0x40e0bb#64) (r := 5)
+    (c := 5) (ca := 0x40e0d5#64) (e := 0x40e0e5#64) (by decide) hR10 rip10 hal hsl
     (by simp only [List.length_append, eF7, eL 2 (by decide), List.length_cons, List.length_nil]; omega)
     $$ Hc HR HΦ HF
   iintro %f11 %⟨hR11, rip11, hk11⟩ HF
@@ -117,8 +117,8 @@ spec_holds xgbi11_div_spec := by
   iapply xgbi10_eG2 (E := E) (Φ := Φ) (pm := pm) hR12 rip12 hal hsl
     (by simp only [List.length_append, e63]; omega) $$ Hc HR HΦ HF
   iintro %f13 %⟨hR13, rip13, hk13⟩ HF
-  iapply xgbi10_dA (E := E) (Φ := Φ) (pm := pm) (i := i) (a0 := 0x40ac24#64) (a := 0x40ac2f#64) (r := 5)
-    (c := 5) (ca := 0x40ac49#64) (e := 0x40a791#64) (by decide) hR13 rip13 hal hsl
+  iapply xgbi10_dA (E := E) (Φ := Φ) (pm := pm) (i := i) (a0 := 0x40e124#64) (a := 0x40e12f#64) (r := 5)
+    (c := 5) (ca := 0x40e149#64) (e := 0x40dc91#64) (by decide) hR13 rip13 hal hsl
     (by simp only [List.length_append, e63, e39]; omega) $$ Hc HR HΦ HF
   iintro %f14 %⟨hR14, rip14, hk14⟩ HF
   have c12 : (f14 .GPR)[12]! = (f .GPR)[12]! := by

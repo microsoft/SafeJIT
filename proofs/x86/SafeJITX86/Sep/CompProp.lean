@@ -40,7 +40,7 @@ variable [G : EngineGS]
 
 theorem ep_code : textCode ⊢ codeAt 0x401c20#64 epCode := textCode_code (by decide +kernel)
 
-theorem xep_msg : RoHas 0x4126c8#64 (cMsg "too many property accesses in one function" ++ [0]) := by
+theorem xep_msg : RoHas 0x418658#64 (cMsg "too many property accesses in one function" ++ [0]) := by
   decide +kernel
 
 /-- An inline cache entry is written as 16 bytes, a 4-byte name and 4 more bytes. -/
@@ -616,7 +616,7 @@ spec_holds emit_prop_spec := by
     all_goals try (subst hra1; mside)
     have h4c : (f .GPR)[4]! = sp - 48 := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, hs48]
-    have h7c : (f .GPR)[7]! = 0x4126c8#64 := by
+    have h7c : (f .GPR)[7]! = 0x418658#64 := by
       rw [hgpr, e1]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
     have M := syntax_error_lit (E := E) (Φ := Φ) (pm := pm) (fa := fa) (fn := fn) hcfg hrip
       (by rw [h4c]; bv_omega) (by rw [h4c]; bv_omega) (by rw [h7c]; exact xep_msg) (by decide) (by decide)

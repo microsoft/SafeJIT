@@ -2,7 +2,7 @@ import SafeJITX86.Jit.XJcIterOpEm
 import SafeJITX86.Jit.XJcIterOpSst
 import SafeJITX86.Jit.XJcIterOpGlob
 
-/-! # `xji_case` for `GET_GLOBAL` (`0x40c58b`) -/
+/-! # `xji_case` for `GET_GLOBAL` (`0x40fa8b`) -/
 
 set_option linter.unusedSectionVars false
 
@@ -80,7 +80,7 @@ def xjoGgCode : List Byte :=
    0x00, 0x00, 0xe8, 0xce, 0xc2, 0xff, 0xff, 0x8b, 0x44, 0x24, 0x28, 0x48, 0x0f, 0xbf, 0xc0, 0xe9,
    0x03, 0xfa, 0xff, 0xff]
 
-theorem xjo5_gg_code : textCode ⊢ codeAt 0x40c58b#64 xjoGgCode := textCode_code (by decide +kernel)
+theorem xjo5_gg_code : textCode ⊢ codeAt 0x40fa8b#64 xjoGgCode := textCode_code (by decide +kernel)
 
 section
 variable [HG : HeapGS] [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt]
@@ -114,7 +114,7 @@ theorem xjo5_gg {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : Pe
   simp only [Jit.jexec_emit, List.length_append] at hbuf hbl
   obtain ⟨hcfg, hrip, h4, h14, h13, h3, h12, h5, h0, h1, h6, h10, h15, hlo⟩ := hg
   obtain ⟨h11, h2, h7⟩ := hlo (by decide)
-  replace hrip : g .RIP = 0x40c58b#64 := hrip
+  replace hrip : g .RIP = 0x40fa8b#64 := hrip
   unfold xjoGoal
   iintro #HR #HΦ #Hfn Hpc Hfr Hos Hfb Hst K
   ihave %⟨hwf, -⟩ := xjo5_fnro $$ Hfn
@@ -173,7 +173,7 @@ theorem xjo5_gg {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : Pe
   xstep Hc with Hb writes (bytesOf 8 (12#64))
   all_goals try (rw [hsp, show S - 8 - 8 = S - 24#64 + 8#64 by bv_omega]; mside)
   xstep Hc
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40c5bb#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40fabb#64 := ⟨_, rfl⟩
   xstep Hc with Ha writes (bytesOf 8 ra1)
   all_goals try (rw [hsp, show S - 8 - 8 - 8 = S - 24#64 by bv_omega]; subst hra1; mside)
   have h4c : (f .GPR)[4]! = S - 24#64 := by
@@ -258,7 +258,7 @@ theorem xjo5_gg {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : Pe
   xstep Hc with Hb writes (bytesOf 8 (3#64))
   all_goals try (rw [hsp, show S - 16#64 - 8 - 8 = S - 40#64 + 8#64 by bv_omega]; mside)
   xstep Hc
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40c5f2#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40faf2#64 := ⟨_, rfl⟩
   xstep Hc with Ha writes (bytesOf 8 ra2)
   all_goals try (rw [hsp, show S - 16#64 - 8 - 8 - 8 = S - 40#64 by bv_omega]; subst hra2; mside)
   have h4c : (f .GPR)[4]! = S - 40#64 := by

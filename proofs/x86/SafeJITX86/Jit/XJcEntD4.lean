@@ -1,7 +1,7 @@
 import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XJcEntD3
 
-/-! # The entry of `jit_compile`, part D: the call, the deopt exit and the epilogue's `add` (`0x40b487` → `0x40b541`) -/
+/-! # The entry of `jit_compile`, part D: the call, the deopt exit and the epilogue's `add` (`0x40e987` → `0x40ea41`) -/
 
 namespace SafeJIT.X86.Sep
 open SafeJIT.Sep
@@ -18,12 +18,12 @@ variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS] {E : CoPset} {�
 variable [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt]
 
 set_option maxHeartbeats 4000000 in
-/-- `0x40b487`: `emit(j, 0, 0, 0xff, 4, false, RSI, 0)` (`jmp rsi`). -/
+/-- `0x40e987`: `emit(j, 0, 0, 0xff, 4, false, RSI, 0)` (`jmp rsi`). -/
 theorem xjd7_sh {f : Regs} {pm : Perm} {S p : Addr} {os : OS} {bs : List Byte}
-    (hI : xjd7I p 0x40b487#64 S f) (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
+    (hI : xjd7I p 0x40e987#64 S f) (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
     (hl : bs.length + 16 < 2 ^ 29) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots (S - 2056#64) 257 -∗ xjOs os -∗ xjBuf (S + 0x60#64) bs -∗
-      (∀ f', ⌜xjd7I p 0x40b4a7#64 (S - 16#64) f'⌝ -∗ slots (S - 2056#64) 257 -∗ xjOs os -∗
+      (∀ f', ⌜xjd7I p 0x40e9a7#64 (S - 16#64) f'⌝ -∗ slots (S - 2056#64) 257 -∗ xjOs os -∗
         xjBuf (S + 0x60#64) (bs ++ Jit.emitB 0 0 0xff 4 false 6 0) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -49,7 +49,7 @@ theorem xjd7_sh {f : Regs} {pm : Perm} {S p : Addr} {os : OS} {bs : List Byte}
   xstep Hc
   xstep Hc
   xstep Hc
-  obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x40b4a7#64 := ⟨_, rfl⟩
+  obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x40e9a7#64 := ⟨_, rfl⟩
   xstep Hc with P3 writes (bytesOf 8 ra)
   all_goals try (rw [h4])
   all_goals try (subst hra; xd7m)
@@ -69,12 +69,12 @@ theorem xjd7_sh {f : Regs} {pm : Perm} {S p : Addr} {os : OS} {bs : List Byte}
   iapply K $$ %f2 %(xjd7_ret (Gr := f .GPR) (sp := S - 24#64) hr (by xd7r [h14]) (by bv_omega)) Hs Hos HB
 
 set_option maxHeartbeats 4000000 in
-/-- `0x40b4d8`: `add rsp, 0x20` and `emit(j, 0, 0, 0x89, ECX, true, RBP, 20)` (`mov [rbp + 20], ecx`). -/
+/-- `0x40e9d8`: `add rsp, 0x20` and `emit(j, 0, 0, 0x89, ECX, true, RBP, 20)` (`mov [rbp + 20], ecx`). -/
 theorem xjd7_sj {f : Regs} {pm : Perm} {S p : Addr} {os : OS} {bs : List Byte}
-    (hI : xjd7I p 0x40b4d8#64 (S - 32#64) f) (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
+    (hI : xjd7I p 0x40e9d8#64 (S - 32#64) f) (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
     (hl : bs.length + 16 < 2 ^ 29) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots (S - 2056#64) 257 -∗ xjOs os -∗ xjBuf (S + 0x60#64) bs -∗
-      (∀ f', ⌜xjd7I p 0x40b4ff#64 (S - 16#64) f'⌝ -∗ slots (S - 2056#64) 257 -∗ xjOs os -∗
+      (∀ f', ⌜xjd7I p 0x40e9ff#64 (S - 16#64) f'⌝ -∗ slots (S - 2056#64) 257 -∗ xjOs os -∗
         xjBuf (S + 0x60#64) (bs ++ Jit.emitB 0 0 0x89 1 true 5 20) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -105,7 +105,7 @@ theorem xjd7_sj {f : Regs} {pm : Perm} {S p : Addr} {os : OS} {bs : List Byte}
   all_goals try (rw [h4])
   all_goals try (subst hz5; xd7m)
   xstep Hc
-  obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x40b4ff#64 := ⟨_, rfl⟩
+  obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x40e9ff#64 := ⟨_, rfl⟩
   xstep Hc with P3 writes (bytesOf 8 ra)
   all_goals try (rw [h4])
   all_goals try (subst hra; xd7m)
@@ -126,12 +126,12 @@ theorem xjd7_sj {f : Regs} {pm : Perm} {S p : Addr} {os : OS} {bs : List Byte}
 
 variable [SafeJIT.Holds SafeJIT.X86.Sep.li_spec.Stmt] in
 set_option maxHeartbeats 4000000 in
-/-- `0x40b4ff`: `LI(j, EAX, 1)`. -/
+/-- `0x40e9ff`: `LI(j, EAX, 1)`. -/
 theorem xjd7_sk {f : Regs} {pm : Perm} {S p : Addr} {os : OS} {bs : List Byte}
-    (hI : xjd7I p 0x40b4ff#64 (S - 16#64) f) (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
+    (hI : xjd7I p 0x40e9ff#64 (S - 16#64) f) (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
     (hl : bs.length + 16 < 2 ^ 29) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots (S - 2056#64) 257 -∗ xjOs os -∗ xjBuf (S + 0x60#64) bs -∗
-      (∀ f', ⌜xjd7I p 0x40b510#64 (S - 16#64) f'⌝ -∗ slots (S - 2056#64) 257 -∗ xjOs os -∗
+      (∀ f', ⌜xjd7I p 0x40ea10#64 (S - 16#64) f'⌝ -∗ slots (S - 2056#64) 257 -∗ xjOs os -∗
         xjBuf (S + 0x60#64) (bs ++ Jit.liB 0 1) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -146,7 +146,7 @@ theorem xjd7_sk {f : Regs} {pm : Perm} {S p : Addr} {os : OS} {bs : List Byte}
   xstep Hc
   xstep Hc
   xstep Hc
-  obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x40b510#64 := ⟨_, rfl⟩
+  obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x40ea10#64 := ⟨_, rfl⟩
   xstep Hc with P3 writes (bytesOf 8 ra)
   all_goals try (rw [h4])
   all_goals try (subst hra; xd7m)
@@ -163,13 +163,13 @@ theorem xjd7_sk {f : Regs} {pm : Perm} {S p : Addr} {os : OS} {bs : List Byte}
   iapply K $$ %f2 %(xjd7_ret (Gr := f .GPR) (sp := S - 24#64) (p := p) hr (by xd7r [h14]) (by bv_omega)) Hs Hos HB
 
 set_option maxHeartbeats 4000000 in
-/-- `0x40b4a7`: `deopt_exit = len` and `emit(j, 0, 0, 0x89, EAX, true, RBP, 16)` (`mov [rbp + 16], eax`). -/
+/-- `0x40e9a7`: `deopt_exit = len` and `emit(j, 0, 0, 0x89, EAX, true, RBP, 16)` (`mov [rbp + 16], eax`). -/
 theorem xjd7_si {f : Regs} {pm : Perm} {S p : Addr} {os : OS} {bs : List Byte} {de : Nat}
-    (hI : xjd7I p 0x40b4a7#64 (S - 16#64) f) (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
+    (hI : xjd7I p 0x40e9a7#64 (S - 16#64) f) (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
     (hl : bs.length + 16 < 2 ^ 29) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots (S - 2056#64) 257 -∗ xjOs os -∗ xjBuf (S + 0x60#64) bs -∗
       ptsN (S + 0x60#64 + 48#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 de) -∗
-      (∀ f', ⌜xjd7I p 0x40b4d8#64 (S - 32#64) f'⌝ -∗ slots (S - 2056#64) 257 -∗ xjOs os -∗
+      (∀ f', ⌜xjd7I p 0x40e9d8#64 (S - 32#64) f'⌝ -∗ slots (S - 2056#64) 257 -∗ xjOs os -∗
         xjBuf (S + 0x60#64) (bs ++ Jit.emitB 0 0 0x89 0 true 5 16) -∗
         ptsN (S + 0x60#64 + 48#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 bs.length) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -214,7 +214,7 @@ theorem xjd7_si {f : Regs} {pm : Perm} {S p : Addr} {os : OS} {bs : List Byte} {
   all_goals try (rw [h4])
   all_goals try (subst hz5; xd7m)
   xstep Hc
-  obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x40b4d8#64 := ⟨_, rfl⟩
+  obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x40e9d8#64 := ⟨_, rfl⟩
   xstep Hc with P5 writes (bytesOf 8 ra)
   all_goals try (rw [h4])
   all_goals try (subst hra; xd7m)
@@ -236,13 +236,13 @@ theorem xjd7_si {f : Regs} {pm : Perm} {S p : Addr} {os : OS} {bs : List Byte} {
   iapply K $$ %f2 %(xjd7_ret (Gr := f .GPR) (sp := S - 40#64) (p := p) hr (by xd7r [h14]) (by bv_omega)) Hs Hos HB Hde
 
 set_option maxHeartbeats 4000000 in
-/-- `0x40b510`: `epilogue = len` and `emit(j, 0, 1, 0x83, 0, false, RSP, 0)` (the `add rsp` of `ALUI8`). -/
+/-- `0x40ea10`: `epilogue = len` and `emit(j, 0, 1, 0x83, 0, false, RSP, 0)` (the `add rsp` of `ALUI8`). -/
 theorem xjd7_sl {f : Regs} {pm : Perm} {S p : Addr} {os : OS} {bs : List Byte} {ep : Nat}
-    (hI : xjd7I p 0x40b510#64 (S - 16#64) f) (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
+    (hI : xjd7I p 0x40ea10#64 (S - 16#64) f) (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
     (hl : bs.length + 16 < 2 ^ 29) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots (S - 2056#64) 257 -∗ xjOs os -∗ xjBuf (S + 0x60#64) bs -∗
       ptsN (S + 0x60#64 + 52#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 ep) -∗
-      (∀ f', ⌜xjd7I p 0x40b541#64 (S - 32#64) f'⌝ -∗ slots (S - 2056#64) 257 -∗ xjOs os -∗
+      (∀ f', ⌜xjd7I p 0x40ea41#64 (S - 32#64) f'⌝ -∗ slots (S - 2056#64) 257 -∗ xjOs os -∗
         xjBuf (S + 0x60#64) (bs ++ Jit.emitB 0 1 0x83 0 false 4 0) -∗
         ptsN (S + 0x60#64 + 52#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 bs.length) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -287,7 +287,7 @@ theorem xjd7_sl {f : Regs} {pm : Perm} {S p : Addr} {os : OS} {bs : List Byte} {
   all_goals try (rw [h4])
   all_goals try (subst hz4; xd7m)
   xstep Hc
-  obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x40b541#64 := ⟨_, rfl⟩
+  obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x40ea41#64 := ⟨_, rfl⟩
   xstep Hc with P5 writes (bytesOf 8 ra)
   all_goals try (rw [h4])
   all_goals try (subst hra; xd7m)

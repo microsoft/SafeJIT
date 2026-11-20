@@ -39,7 +39,7 @@ theorem xoe_punp (z0 z1 : BitVec 512) (a b : BitVec 32) :
         BitVec.extractLsb' 0 32 (BitVec.extractLsb' 0 128 (setXmm z0 (BitVec.setWidth 128 a))))) = b ++ a := by
   simp only [setXmm]; bv_decide
 
-theorem xoe_msg : RoHas 0x41206b#64 (cMsg "expression too complex" ++ [0]) := by decide +kernel
+theorem xoe_msg : RoHas 0x41806b#64 (cMsg "expression too complex" ++ [0]) := by decide +kernel
 
 theorem xoe_jg {n : Nat} (hn : n < 30005) :
     (BitVec.ofBool (BitVec.ofNat 32 n - 30000#32 == 0) = 0#1 ∧
@@ -151,7 +151,7 @@ theorem xoe_err {f : Regs} {pm : Perm} {fa : Addr} {fn : List Byte} {sp : Addr}
   all_goals try (subst hra1; mside)
   have h4c : (f .GPR)[4]! = sp - 32 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, hs32]
-  have h7c : (f .GPR)[7]! = 0x41206b#64 := by
+  have h7c : (f .GPR)[7]! = 0x41806b#64 := by
     rw [hgpr, e1]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
   have M := syntax_error_lit (E := E) (Φ := Φ) (pm := pm) (fa := fa) (fn := fn) hcfg hrip
     (by rw [h4c]; bv_omega) (by rw [h4c]; bv_omega) (by rw [h7c]; exact xoe_msg) (by decide) (by decide)

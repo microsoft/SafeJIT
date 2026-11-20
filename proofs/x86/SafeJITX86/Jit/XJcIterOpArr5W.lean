@@ -5,7 +5,7 @@ import SafeJITX86.Jit.XhGuardIntBase
 import SafeJITX86.Jit.XhElemAddr
 import SafeJITX86.Jit.XJcIterOpCond3
 
-/-! # `xji_case` for `SET_ELEM` (40) with the array strategy (`0x40cf77`):
+/-! # `xji_case` for `SET_ELEM` (40) with the array strategy (`0x410477`):
 `guardArray(RDI, k)`, `guardInt(RSI, k + 1)`, `elemAddr`, `STORE(R11, 0, RDX)`,
 `storeStack(RDX, k, stype[d-1])` -/
 
@@ -41,7 +41,7 @@ set_option maxHeartbeats 16000000 in
 theorem xjo5a_a40 {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : Perm}
     {S p pmp : Addr} {fi : FnInfo} {fb : List Byte} {pc k k2 t : Nat} {s : Jit.JS}
     (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40cf77#64) (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x410477#64) (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p)
     (h13 : (g .GPR)[13]! = BitVec.ofNat 64 pc) (h3 : (g .GPR)[3]! = BitVec.ofNat 64 (pc + 1))
     (h12 : (g .GPR)[12]! = BitVec.ofNat 64 (pc + 1))
     (h0 : (g .GPR)[0]! = BitVec.ofNat 64 k) (h15 : (g .GPR)[15]! = BitVec.ofNat 64 k)
@@ -83,7 +83,7 @@ theorem xjo5a_a40 {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : 
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h4]
     all_goals rfl
   generalize hG1 : f .GPR = G1 at *
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40cf89#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x410489#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (rw [hs8])
   all_goals try (subst hra1; mside)
@@ -131,7 +131,7 @@ theorem xjo5a_a40 {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : 
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h4']
     all_goals rfl
   generalize hG3 : f .GPR = G3 at *
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40cf9c#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x41049c#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (rw [hs8])
   all_goals try (subst hra1; mside)
@@ -178,7 +178,7 @@ theorem xjo5a_a40 {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : 
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h4']
     all_goals rfl
   generalize hG5 : f .GPR = G5 at *
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40cfa6#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x4104a6#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (rw [hs8])
   all_goals try (subst hra1; mside)
@@ -244,7 +244,7 @@ theorem xjo5a_a40 {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : 
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, hsp2]
   have e5 := hgpr
   generalize hF4 : f .GPR = F4 at *
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40cfcc#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x4104cc#64 := ⟨_, rfl⟩
   xstep Hc with Ha writes (bytesOf 8 ra2)
   all_goals try (rw [hsp3, show S - 16#64 - 8 = S - 24#64 by bv_omega]; subst hra2; mside)
   have h4c : (f .GPR)[4]! = S - 24#64 := by
@@ -346,7 +346,7 @@ theorem xjo5a_a40 {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : 
   all_goals try (rw [hsp])
   all_goals try (rw [show S - 16#64 - 8 - 8 = S - 32#64 by bv_omega]; mside)
   xstep Hc
-  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x40d003#64 := ⟨_, rfl⟩
+  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x410503#64 := ⟨_, rfl⟩
   xstep Hc with Ha writes (bytesOf 8 ra3)
   all_goals try (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, hsp])
   all_goals try (rw [hsp])

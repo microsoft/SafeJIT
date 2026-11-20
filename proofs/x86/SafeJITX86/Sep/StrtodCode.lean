@@ -1,5 +1,5 @@
 /-
-`strtod` (at `0x4109e0`, `src/libc/strtod.c`) in the separation logic: its code, the
+`strtod` (at `0x40b040`, `src/libc/strtod.c`) in the separation logic: its code, the
 stack frame of the five registers it saves, and its exits.
 -/
 import SafeJITX86.Sep.Intf.Strtod
@@ -18,7 +18,7 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-/-- The bytes of `strtod`, `0x4109e0`–`0x410f07`. -/
+/-- The bytes of `strtod`, `0x40b040`–`0x40b567`. -/
 def strtodCode : List Byte :=
   [0x41, 0x56, 0x49, 0x89, 0xf0, 0x41, 0x55, 0x41, 0x54, 0x55, 0x53, 0x0f, 0xb6, 0x07, 0x89, 0xc1,
    0x83, 0xe8, 0x09, 0x83, 0xf8, 0x04, 0x48, 0x89, 0xf8, 0x77, 0x17, 0x0f, 0x1f, 0x44, 0x00, 0x00,
@@ -106,7 +106,7 @@ def strtodCode : List Byte :=
 
 variable [G : EngineGS]
 
-theorem strtod_code : textCode ⊢ codeAt 0x4109e0#64 strtodCode := textCode_code (by decide +kernel)
+theorem strtod_code : textCode ⊢ codeAt 0x40b040#64 strtodCode := textCode_code (by decide +kernel)
 
 /-- `strtod`'s frame: RBX, RBP, R12, R13 and R14 of the caller (`Gr`), pushed below the
 return address at `sp`. -/
@@ -181,11 +181,11 @@ variable {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm' : Per
   {Gr : Vector (BitVec 64) 16}
 
 set_option maxHeartbeats 4000000 in
-/-- The epilogue `pop rbp; pop r12; pop r13; pop r14; ret` (at `0x410e0b` and `0x410ae6`). -/
+/-- The epilogue `pop rbp; pop r12; pop r13; pop r14; ret` (at `0x40b46b` and `0x40b146`). -/
 theorem sd_ret4 (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (pc : Addr)
-    (hpc : pc = 0x410e0b#64 ∨ pc = 0x410ae6#64) (hrip : f .RIP = pc)
+    (hpc : pc = 0x40b46b#64 ∨ pc = 0x40b146#64) (hrip : f .RIP = pc)
     (h4 : (f .GPR)[4]! = sp - 32) (h3 : (f .GPR)[3]! = Gr[3]!) (h15 : (f .GPR)[15]! = Gr[15]!) :
-    ⊢ codeAt 0x4109e0#64 strtodCode -∗ bytesAt (sp - 32) rwPerm (qword Gr[5]!) -∗
+    ⊢ codeAt 0x40b040#64 strtodCode -∗ bytesAt (sp - 32) rwPerm (qword Gr[5]!) -∗
       bytesAt (sp - 24) rwPerm (qword Gr[12]!) -∗ bytesAt (sp - 16) rwPerm (qword Gr[13]!) -∗
       bytesAt (sp - 8) rwPerm (qword Gr[14]!) -∗ bytesQ sp dq' pm' (qword ra) -∗
       (∀ f', ⌜XRet Gr sp ra f'⌝ -∗ bytesAt (sp - 32) rwPerm (qword Gr[5]!) -∗
@@ -216,11 +216,11 @@ theorem sd_ret4 (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (pc : Addr)
         simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, h3, h15]
 
 set_option maxHeartbeats 4000000 in
-/-- `pop rbx` (and `pxor`), then the epilogue: at `0x410e0a` and `0x410ae1`. -/
+/-- `pop rbx` (and `pxor`), then the epilogue: at `0x40b46a` and `0x40b141`. -/
 theorem sd_exit (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (pc : Addr)
-    (hpc : pc = 0x410e0a#64 ∨ pc = 0x410ae1#64) (hrip : f .RIP = pc)
+    (hpc : pc = 0x40b46a#64 ∨ pc = 0x40b141#64) (hrip : f .RIP = pc)
     (h4 : (f .GPR)[4]! = sp - 40) (h15 : (f .GPR)[15]! = Gr[15]!) (R : IP) :
-    ⊢ codeAt 0x4109e0#64 strtodCode -∗ sdFr sp Gr -∗ slots (sp - 80) 5 -∗
+    ⊢ codeAt 0x40b040#64 strtodCode -∗ sdFr sp Gr -∗ slots (sp - 80) 5 -∗
       bytesQ sp dq' pm' (qword ra) -∗ R -∗
       retK E Φ sp ra dq' pm' Gr (fun _ => iprop(slots (sp - 80) 10 ∗ R)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -256,11 +256,11 @@ theorem sd_exit (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (pc : Addr)
 variable [SafeJIT.Holds SafeJIT.X86.Sep.make_double_spec.Stmt]
 
 set_option maxHeartbeats 8000000 in
-/-- The tail calls of `__make_double` (from `0x410a5a` and `0x410e71`). -/
+/-- The tail calls of `__make_double` (from `0x40b0ba` and `0x40b4d1`). -/
 theorem sd_tail (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (pc : Addr)
-    (hpc : pc = 0x410a5a#64 ∨ pc = 0x410e71#64) (hrip : f .RIP = pc)
+    (hpc : pc = 0x40b0ba#64 ∨ pc = 0x40b4d1#64) (hrip : f .RIP = pc)
     (h4 : (f .GPR)[4]! = sp - 40) (h15 : (f .GPR)[15]! = Gr[15]!) (R : IP) :
-    ⊢ codeAt 0x4109e0#64 strtodCode -∗ textCode -∗ sdFr sp Gr -∗ slots (sp - 80) 5 -∗
+    ⊢ codeAt 0x40b040#64 strtodCode -∗ textCode -∗ sdFr sp Gr -∗ slots (sp - 80) 5 -∗
       bytesQ sp dq' pm' (qword ra) -∗ R -∗
       retK E Φ sp ra dq' pm' Gr (fun _ => iprop(slots (sp - 80) 10 ∗ R)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by

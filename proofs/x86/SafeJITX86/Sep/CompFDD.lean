@@ -53,7 +53,7 @@ theorem xfd_lpar (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
     (hnm : nm ≠ 0 ∧ sn.length ≤ bs.length) (hp : p.toNat % 16 = 0 ∧ 16 ≤ p.toNat)
     {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x403ecc#64)
     (h4 : (f .GPR)[4]! = G0[4]! - 24808) (hG : FdG G0 (f .GPR) ig nm)
-    (h7 : (f .GPR)[7]! = G0[7]!) (h6 : (f .GPR)[6]! = 0x412104#64) :
+    (h7 : (f .GPR)[7]! = G0[7]!) (h6 : (f .GPR)[6]! = 0x418104#64) :
     ⊢ codeAt 0x403df0#64 xfdCode -∗ □ STIX -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗
       □ cstrQ src .discard rwPerm bs -∗ □ cstrQ nm .discard rwPerm sn -∗
       xfdF E Φ ra dq' pm' fa src bs s e B L n tb G0 -∗ xfdLo G0 n tb -∗
@@ -91,7 +91,7 @@ theorem xfd_lpar (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   have hG1 : FdG G0 (f .GPR) ig nm := by xfdg
   have c4 : (f .GPR)[4]! = G0[4]! - 24816 := by xfdreg; exact hs8
   have c7 : (f .GPR)[7]! = G0[7]! := by xfdreg; exact h7
-  have c6 : (f .GPR)[6]! = 0x412104#64 := by xfdreg; exact h6
+  have c6 : (f .GPR)[6]! = 0x418104#64 := by xfdreg; exact h6
   have M := expect_spec (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
     (fa := fa) (fn := fn) (src := src) (bs := bs) (p := pm) (s := [40]) hcfg hrip rfl hpm
     (by rw [c4]; bv_omega) (by rw [c4]; bv_omega) hbs (by rw [c6]; decide) (by decide) hsrc

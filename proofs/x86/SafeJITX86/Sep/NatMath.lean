@@ -262,15 +262,15 @@ theorem sq_tail {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
     iapply (nf_mk (Or.inl ⟨rfl, rfl, rfl⟩) hpr' hcfg hrip h4 hk) $$ HC Hc A B HW HJ Hra K
 
 theorem fl_abs {pm : Perm} :
-    rtCtx pm ⊢ bytesQ 0x413270#64 .discard pm (qword 0x7fffffffffffffff#64) :=
+    rtCtx pm ⊢ bytesQ 0x419170#64 .discard pm (qword 0x7fffffffffffffff#64) :=
   rtCtx_ro.trans (roImg_bytes (by decide +kernel))
 
 theorem fl_big {pm : Perm} :
-    rtCtx pm ⊢ bytesQ 0x413628#64 .discard pm (qword 0x4330000000000000#64) :=
+    rtCtx pm ⊢ bytesQ 0x419528#64 .discard pm (qword 0x4330000000000000#64) :=
   rtCtx_ro.trans (roImg_bytes (by decide +kernel))
 
 theorem fl_one {pm : Perm} :
-    rtCtx pm ⊢ bytesQ 0x413618#64 .discard pm (qword 0x3ff0000000000000#64) :=
+    rtCtx pm ⊢ bytesQ 0x419518#64 .discard pm (qword 0x3ff0000000000000#64) :=
   rtCtx_ro.trans (roImg_bytes (by decide +kernel))
 
 set_option maxRecDepth 100000 in

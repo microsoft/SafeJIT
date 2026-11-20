@@ -115,8 +115,8 @@ theorem vb_hd_tr {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {H : IP}
     xstep Hc with Hnm (v := nm)
     all_goals vc_side (try (simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, q3]))
     all_goals vc_side (try pside)
-    have eop : BitVec.setWidth 64 (fi.fc.code.getD pc 0) <<< 3#2 + 4288512#64 =
-        4288512#64 + BitVec.ofNat 64 (8 * fi.fc.byte pc) := vb_opn_addr _
+    have eop : BitVec.setWidth 64 (fi.fc.code.getD pc 0) <<< 3#2 + 4333568#64 =
+        4333568#64 + BitVec.ofNat 64 (8 * fi.fc.byte pc) := vb_opn_addr _
     xstep Hc with Hop (v := opPtrs.getD (fi.fc.byte pc) 0)
     all_goals vc_side (try (simp (disch := decide) only [hgpr, vector_set!_getElem!_ne,
       vector_set!_getElem!_self]))
@@ -131,7 +131,7 @@ theorem vb_hd_tr {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {H : IP}
     rw [bytesOf_qword ra1]
     have r4 : (f .GPR)[4]! = s - 8 := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, q4]
-    have rr : (f .GPR)[7]! = pe ∧ (f .GPR)[6]! = 0x412838#64 ∧ (f .GPR)[2]! = F[2]! ∧
+    have rr : (f .GPR)[7]! = pe ∧ (f .GPR)[6]! = 0x4187c8#64 ∧ (f .GPR)[2]! = F[2]! ∧
         (f .GPR)[1]! = nm ∧ (f .GPR)[8]! = BitVec.ofNat 64 pc ∧
         (f .GPR)[9]! = opPtrs.getD (fi.fc.byte pc) 0 := by
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> rw [hgpr] <;>
@@ -149,7 +149,7 @@ theorem vb_hd_tr {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {H : IP}
       ⟨nm, .discard, pn, sn⟩ ⟨opPtrs.getD (fi.fc.byte pc) 0, .discard, pm, on⟩
       hnm rfl hpn hsn0 (vt_opPtrs_nz _ hop) rfl hpm hz
     have M := vt_fprintf (E := E) (Φ := Φ) (H := H) (pm := pm) (ra := ra1) (pe := pe)
-      (fa := 0x412838#64) (fs := vtHdF)
+      (fa := 0x4187c8#64) (fs := vtHdF)
       (args := [F[2]!, nm, BitVec.ofNat 64 pc, opPtrs.getD (fi.fc.byte pc) 0])
       (ss := [⟨nm, .discard, pn, sn⟩, ⟨opPtrs.getD (fi.fc.byte pc) 0, .discard, pm, on⟩])
       hcfg (by rw [hrip]) (by rw [r4]; bv_omega) (by rw [r4]; bv_omega) r7 r6 vt_hdF_ro
@@ -292,7 +292,7 @@ theorem vb_hdeopt {E : CoPset} {Φ : Byte → IP} {ra : Addr} {f : Regs} {pm : P
       have t4 : (f .GPR)[4]! = sp := by
         rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, h42]
         bv_omega
-      have tt : (f .GPR)[7]! = pe ∧ (f .GPR)[6]! = 0x41232f#64 ∧ (f .GPR)[2]! = nm := by
+      have tt : (f .GPR)[7]! = pe ∧ (f .GPR)[6]! = 0x418331#64 ∧ (f .GPR)[2]! = nm := by
         refine ⟨?_, ?_, ?_⟩ <;> rw [hgpr] <;>
           simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
       obtain ⟨t7, t6, t2⟩ := tt
@@ -305,7 +305,7 @@ theorem vb_hdeopt {E : CoPset} {Φ : Byte → IP} {ra : Addr} {f : Regs} {pm : P
       ihave %hpm := rtCtx_pm $$ HC
       have hV := vt_guF_fmt nm ⟨nm, .discard, pn, sn⟩ hnm rfl hpn hsn0
       have M := vt_fprintf (E := E) (Φ := Φ) (H := fnBody p fi) (pm := pm) (ra := ra) (pe := pe)
-        (fa := 0x41232f#64) (fs := vtGuF) (args := [nm]) (ss := [⟨nm, .discard, pn, sn⟩])
+        (fa := 0x418331#64) (fs := vtGuF) (args := [nm]) (ss := [⟨nm, .discard, pn, sn⟩])
         hcfg (by rw [hrip]) (by rw [t4]; exact hal) (by rw [t4]; omega) t7 t6 vt_guF_ro
         vt_fs_ok.2.1.1 vt_fs_ok.2.1.2 (by dsimp only; omega)
         (fun R ⟨_, hR, _⟩ => vt_guF_va (by rw [hR 2 (by omega) (by omega)]; exact t2)) hV

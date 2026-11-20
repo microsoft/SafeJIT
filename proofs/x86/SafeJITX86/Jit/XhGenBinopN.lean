@@ -1,6 +1,6 @@
 /-
 `gen_binop`: the generic path (strategy neither `S_INT` nor `S_DOUBLE`), from the dispatch at
-`0x40a415`.
+`0x40d915`.
 -/
 import SafeJITX86.Jit.XhGenBinopF
 
@@ -62,13 +62,13 @@ theorem xgbo_jexec_genF {pc op d b t : Nat} {i : Jit.JIn} {s : Jit.JS}
 variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS] {E : CoPset} {Φ : Byte → IP}
 
 set_option maxHeartbeats 8000000 in
-/-- The generic path from the dispatch (`0x40a415`) to the epilogue or the tail call of
+/-- The generic path from the dispatch (`0x40d915`) to the epilogue or the tail call of
 `jump_to_pc_if`. -/
 theorem xgbo_gp [SafeJIT.Holds li_spec.Stmt] [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt]
     [SafeJIT.Holds xh_jump_to_pc_if_spec.Stmt]
     {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp ra j p pmp : Addr} {dq dq' : DFrac} {pm' : Perm}
     {os : OS} {i : Jit.JIn} {s : Jit.JS} {pc op d : Nat} {br : Option (Nat × Nat)}
-    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40a415#64) (h5 : (f .GPR)[5]!.setWidth 32 = BitVec.ofNat 32 op)
+    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40d915#64) (h5 : (f .GPR)[5]!.setWidth 32 = BitVec.ofNat 32 op)
     (h12 : (f .GPR)[12]!.setWidth 32 = BitVec.ofNat 32 (d - 2))
     (h15 : (f .GPR)[15]!.setWidth 32 = BitVec.ofNat 32 (d - 1))
     (h13 : match br with
@@ -79,7 +79,7 @@ theorem xgbo_gp [SafeJIT.Holds li_spec.Stmt] [SafeJIT.Holds SafeJIT.X86.Sep.emit
     (hbr : ∀ o t, br = some (o, t) → (o = 34 ∨ o = 35) ∧ t < s.pcMap.length ∧ t < 2 ^ 31)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hpr' : pm'.r = true)
     (hF : s.fix.length + 1 < 2 ^ 27) (hl : s.buf.length + 1100 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗
       □ ptsN (p + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 i.fc.nlocals) -∗ xgboF sp j p pmp dq os [] s -∗
       xgboFr sp Gr ra dq' pm' -∗
       xgboK E Φ sp ra dq' pm' Gr j p dq os pmp (Jit.jexec (Jit.genBinop pc op (d : Int) br) i s).2 -∗

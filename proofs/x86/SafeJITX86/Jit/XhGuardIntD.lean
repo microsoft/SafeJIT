@@ -32,10 +32,10 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.branch_fwd_spec.Stmt]
 
 set_option maxHeartbeats 8000000 in
 theorem xgi_d1 {f : Regs} {pm : Perm} {sp j pmp : Addr} {k : Nat} {r : Nat} {os : OS} {s : Jit.JS}
-    (hf : xgiR sp j k r f) (hrip : f .RIP = 0x4095fc#64) (hal : sp.toNat % 16 = 8) (hsl : 344 ≤ sp.toNat)
+    (hf : xgiR sp j k r f) (hrip : f .RIP = 0x40cafc#64) (hal : sp.toNat % 16 = 8) (hsl : 344 ≤ sp.toNat)
     (hl : s.buf.length + 64 < 2 ^ 29) :
-    ⊢ codeAt 0x409550#64 xgiCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 336) 37 -∗ xjOs os -∗ xjSt j pmp s -∗
-      xgiQ E Φ sp j pmp k r os (fun r => r = 0x40962d#64) (xgiDe s) -∗
+    ⊢ codeAt 0x40ca50#64 xgiCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 336) 37 -∗ xjOs os -∗ xjSt j pmp s -∗
+      xgiQ E Φ sp j pmp k r os (fun r => r = 0x40cb2d#64) (xgiDe s) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   obtain ⟨hcfg, h4, h3, h13, h12⟩ := hf
   generalize hG : f .GPR = G0 at *
@@ -101,7 +101,7 @@ theorem xgi_d1 {f : Regs} {pm : Perm} {sp j pmp : Addr} {k : Nat} {r : Nat} {os 
     ihave ⟨Ha, Hb, S48⟩ := (xgi_open sp (sp - 240) 12 24 rfl (by bv_omega)).1 $$ Hs
     ihave ⟨⟨%w0, H0⟩, -⟩ := slots_succ.1 $$ S48
     rw [ptsN_eq_bytes 8 (sp - 48) w0]
-    obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x409622#64 := ⟨_, rfl⟩
+    obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40cb22#64 := ⟨_, rfl⟩
     xstep Hc with H0 writes (bytesOf 8 ra1)
     all_goals try (simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, h4]; rw [show sp - 40 - 8 = sp - 48 by bv_omega])
     all_goals try (subst hra1; mside)

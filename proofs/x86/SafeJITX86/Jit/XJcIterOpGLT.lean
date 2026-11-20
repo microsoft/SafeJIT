@@ -1,6 +1,6 @@
 import SafeJITX86.Jit.XJcIterOpDupT
 
-/-! # `xji_case`: the tail of `GET_LOCAL` (`0x40c770`)
+/-! # `xji_case`: the tail of `GET_LOCAL` (`0x40fc70`)
 
 `j->stype[d] = j->ltype[l]; j->ssrc[d] = l;` then the loop's tail with `eax = nguards`. -/
 
@@ -22,18 +22,18 @@ def xjoGLTCode : List Byte :=
    0xc8, 0x01, 0x00, 0x00, 0x44, 0x89, 0x14, 0x82, 0x8b, 0x84, 0x24, 0xb8, 0x01, 0x00, 0x00, 0x48,
    0x83, 0xc4, 0x20, 0xe9, 0x78, 0xef, 0xff, 0xff]
 
-theorem xjo5_glt_code : textCode ⊢ codeAt 0x40c770#64 xjoGLTCode := textCode_code (by decide +kernel)
+theorem xjo5_glt_code : textCode ⊢ codeAt 0x40fc70#64 xjoGLTCode := textCode_code (by decide +kernel)
 
 variable [HG : HeapGS]
 
 set_option maxHeartbeats 8000000 in
 theorem xjo5_glt {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {S pmp : Addr} {s : Jit.JS} {d l : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40c770#64) (h4 : (f .GPR)[4]! = S - 32#64)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40fc70#64) (h4 : (f .GPR)[4]! = S - 32#64)
     (h0 : (f .GPR)[0]! = BitVec.setWidth 64 (BitVec.ofNat 32 d)) (h10 : gpr32 f 10 = BitVec.ofNat 32 l)
     (h15 : (f .GPR)[15]! = BitVec.ofNat 64 l) (hd2 : d < 2 ^ 15) (hl2 : l < 2 ^ 16)
     (hk : d < s.stype.length) (hl : l < s.ltype.length) :
     ⊢ □ rtCtx pm -∗ xjSt (S + 0x60#64) pmp s -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40b720#64 ∧ (f' .GPR)[4]! = S ∧
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40ec20#64 ∧ (f' .GPR)[4]! = S ∧
           gpr32 f' 0 = BitVec.ofNat 32 s.guards.length ∧
           ∀ i, i ≠ 0 → i ≠ 1 → i ≠ 2 → i ≠ 4 → (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
         xjSt (S + 0x60#64) pmp { s with stype := s.stype.set d (s.ltype.getD l 0), ssrc := s.ssrc.set d (l : Int) } -∗

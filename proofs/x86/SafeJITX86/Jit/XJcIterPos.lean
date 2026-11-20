@@ -58,7 +58,7 @@ theorem xji_pfb {E : CoPset} {Φ : Byte → IP} {f g : Regs} {os : OS} {pm : Per
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ fnRo p fi -∗
       xjcPc S pc -∗ xjcFr0 S f p -∗ xjOs os -∗ bytesQ fi.fbP (.own 1) rwPerm fb -∗
       xjSt (S + 0x60#64) pmp (Jit.xjPreInsn pc (xjcIn fi fb) (Jit.xjTraj (xjcIn fi fb) n).2) -∗
-      (∀ g', ⌜XJcL g' S p pmp ∧ g' .RIP = 0x40b78c#64⌝ -∗
+      (∀ g', ⌜XJcL g' S p pmp ∧ g' .RIP = 0x40ec8c#64⌝ -∗
         xjcPc S (Jit.xjTraj (xjcIn fi fb) (n + 1)).1 -∗ xjcFr0 S f p -∗ xjOs os -∗
         bytesQ fi.fbP (.own 1) rwPerm fb -∗ xjSt (S + 0x60#64) pmp (Jit.xjTraj (xjcIn fi fb) (n + 1)).2 -∗
         WP (AExpr.run g') @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -90,7 +90,7 @@ theorem xji_pfb {E : CoPset} {Φ : Byte → IP} {f g : Regs} {os : OS} {pm : Per
   ihave Hfr := Kf $$ Hs
   iapply K $$ %g2 %hg2 Hpc Hfr Hos Hfb Hst
 
-/-- An instruction that collects type feedback but has none (`0x40b6ef`): an unconditional guard,
+/-- An instruction that collects type feedback but has none (`0x40ebef`): an unconditional guard,
 then the tail. -/
 theorem xji_pnf {E : CoPset} {Φ : Byte → IP} {f g : Regs} {os : OS} {pm : Perm}
     {S p pmp : Addr} {fi : FnInfo} {fb : List Byte} {n pc : Nat}
@@ -98,13 +98,13 @@ theorem xji_pnf {E : CoPset} {Φ : Byte → IP} {f g : Regs} {os : OS} {pm : Per
     (hpc : (Jit.xjTraj (xjcIn fi fb) n).1 = pc) (hn : pc < fi.fc.len)
     (hd : 0 ≤ fi.fc.depthAt pc)
     (hfk : Jit.collectsFeedback (fi.fc.byte pc) = true ∧ Jit.fbAt (xjcIn fi fb) pc = 0)
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40b6ef#64) (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x40ebef#64) (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p)
     (h13 : (g .GPR)[13]! = BitVec.ofNat 64 pc) (h3 : (g .GPR)[3]! = BitVec.ofNat 64 (pc + 1))
     (h12 : (g .GPR)[12]! = BitVec.ofNat 64 (pc + opSize (fi.fc.byte pc))) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ fnRo p fi -∗
       xjcPc S pc -∗ xjcFr0 S f p -∗ xjOs os -∗ bytesQ fi.fbP (.own 1) rwPerm fb -∗
       xjSt (S + 0x60#64) pmp (Jit.xjPreInsn pc (xjcIn fi fb) (Jit.xjTraj (xjcIn fi fb) n).2) -∗
-      (∀ g', ⌜XJcL g' S p pmp ∧ g' .RIP = 0x40b78c#64⌝ -∗
+      (∀ g', ⌜XJcL g' S p pmp ∧ g' .RIP = 0x40ec8c#64⌝ -∗
         xjcPc S (Jit.xjTraj (xjcIn fi fb) (n + 1)).1 -∗ xjcFr0 S f p -∗ xjOs os -∗
         bytesQ fi.fbP (.own 1) rwPerm fb -∗ xjSt (S + 0x60#64) pmp (Jit.xjTraj (xjcIn fi fb) (n + 1)).2 -∗
         WP (AExpr.run g') @ Stuckness.NotStuck; E {{ Φ }}) -∗

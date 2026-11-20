@@ -1,6 +1,6 @@
 /-
-`ftell` (`0x410520`), `fseek` (`0x4104d0`), `fclose` (`0x410470`) and `fread`
-(`0x410290`, `src/libc/stdio.c`) in the x86 separation logic: the regular-file side of
+`ftell` (`0x40ab80`), `fseek` (`0x40ab30`), `fclose` (`0x40aad0`) and `fread`
+(`0x40a8f0`, `src/libc/stdio.c`) in the x86 separation logic: the regular-file side of
 the stdio layer, through `__syscall` and `__syscall_ret`.
 -/
 import SafeJITX86.SpecParam
@@ -84,7 +84,7 @@ theorem sf_slots4 {sp : Addr} {a b c d : BitVec 64} :
 def sfKeep (Gr G : Vector (BitVec 64) 16) : Prop :=
   G[5]! = Gr[5]! ∧ G[12]! = Gr[12]! ∧ G[13]! = Gr[13]! ∧ G[14]! = Gr[14]! ∧ G[15]! = Gr[15]!
 
-/-- The bytes of `ftell`, `0x410520`–`0x410569`. -/
+/-- The bytes of `ftell`, `0x40ab80`–`0x40abc9`. -/
 def ftCode : List Byte :=
   [0x53, 0x48, 0x63, 0x37, 0xb9, 0x01, 0x00, 0x00, 0x00, 0x31, 0xd2, 0x45, 0x31, 0xc9, 0x45, 0x31,
    0xc0, 0x48, 0x89, 0xfb, 0xbf, 0x08, 0x00, 0x00, 0x00, 0x48, 0x83, 0xec, 0x08, 0x6a, 0x00, 0xe8,
@@ -92,11 +92,11 @@ def ftCode : List Byte :=
    0xc0, 0x78, 0x0d, 0x48, 0x03, 0x43, 0x10, 0x5b, 0xc3, 0x0f, 0x1f, 0x80, 0x00, 0x00, 0x00, 0x00,
    0x48, 0xc7, 0xc0, 0xff, 0xff, 0xff, 0xff, 0x5b, 0xc3]
 
-theorem ft_code : textCode ⊢ codeAt 0x410520#64 ftCode := textCode_code (by decide +kernel)
+theorem ft_code : textCode ⊢ codeAt 0x40ab80#64 ftCode := textCode_code (by decide +kernel)
 
 set_option maxHeartbeats 16000000 in
 spec_holds ftell_spec := by
-  replace hrip : f .RIP = 0x410520#64 := hrip
+  replace hrip : f .RIP = 0x40ab80#64 := hrip
   generalize hG : f .GPR = Gr at *
   generalize hsp : Gr[4]! = sp at *
   iintro #Ht Hs Hos He ⟨%hfp, Hfd, Hu, Haf, Herr, Hpos, Hbuf⟩ Hr K
@@ -129,7 +129,7 @@ spec_holds ftell_spec := by
   have a24 : G1[4]! - 8#64 - 8 = sp - 24 := by rw [g4]; exact sf_m3 sp
   xstep Hc with H1 writes (bytesOf 8 0#64)
   all_goals try (rw [a24]; pside)
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x410544#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40aba4#64 := ⟨_, rfl⟩
   have a32 : G1[4]! - 8#64 - 8 - 8 = sp - 32 := by rw [g4]; exact sf_m4 sp
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (rw [a32]; subst hra1; pside)
@@ -171,7 +171,7 @@ spec_holds ftell_spec := by
   clear cs2 cK hgpr k1 k2 k3 k4 k6 k7 g3 g4 g5 g6 g7 g12 g13 g14 g15 a24 a32 a8
   generalize hG2 : f2 .GPR = G2 at *
   xstep Hc
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x41054c#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40abac#64 := ⟨_, rfl⟩
   ihave H0 : bytesQ (sp - 32) (.own 1) rwPerm (bytesOf 8 ra1) $$ [H0]
   · rw [bytesOf_qword]; iexact H0
   have a32 : G2[4]! - 8 = sp - 32 := by rw [c4]; exact sf_s24 sp

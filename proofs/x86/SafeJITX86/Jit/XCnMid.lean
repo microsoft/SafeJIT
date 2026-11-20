@@ -1,6 +1,6 @@
 /-
-`canon_nan.constprop.0` (`0x4090f0`, `src/x86_64/jit.c`): from `0x40916e` (after the zero loop)
-through the `LI` call to the patch loop's exit (`0x4091ad`).
+`canon_nan.constprop.0` (`0x40c5f0`, `src/x86_64/jit.c`): from `0x40c66e` (after the zero loop)
+through the `LI` call to the patch loop's exit (`0x40c6ad`).
 -/
 import SafeJITX86.Jit.XCnPatch
 
@@ -40,12 +40,12 @@ theorem xcn_close {j b : Addr} {cap : Nat} {bs : List Byte}
 
 set_option maxHeartbeats 8000000 in
 theorem xcn_mid {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp j : Addr} {P : List Byte}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40916e#64) (h4 : (f .GPR)[4]! = sp - 24) (hj : Gr[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40c66e#64) (h4 : (f .GPR)[4]! = sp - 24) (hj : Gr[3]! = j)
     (h5 : Gr[5]! = 0#64) (hr : xpK Gr f) (hal : sp.toNat % 16 = 8) (hsl : 344 ≤ sp.toNat)
     (hl : P.length + 4 + 16 < 2 ^ 29) :
-    ⊢ codeAt 0x4090f0#64 xcnCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 336) 38 -∗ slots (sp - 32) 1 -∗
+    ⊢ codeAt 0x40c5f0#64 xcnCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 336) 38 -∗ slots (sp - 32) 1 -∗
       xjOs os -∗ xjBuf j (P ++ [0#8, 0#8, 0#8, 0#8]) -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x4091ad#64 ∧ (f' .GPR)[4]! = sp - 24 ∧
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40c6ad#64 ∧ (f' .GPR)[4]! = sp - 24 ∧
           ∀ k ∈ [3, 13, 14, 15], (f' .GPR)[k]! = Gr[k]!⌝ -∗
         slots (sp - 336) 38 -∗ slots (sp - 32) 1 -∗ xjOs os -∗
         xjBuf j (P ++ Jit.le32 10#32 ++ Jit.liB 0 Jit.CANON_NAN.toInt) -∗
@@ -67,7 +67,7 @@ theorem xcn_mid {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp j : Addr
   xstep Hc
   ihave ⟨⟨%w, Pr⟩, -⟩ := slots_succ.1 $$ Hra
   rw [ptsN_eq_bytes 8 (sp - 32) w]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x409186#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40c686#64 := ⟨_, rfl⟩
   xstep Hc with Pr writes (bytesOf 8 ra1)
   all_goals try (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, h4])
   all_goals try (rw [h4, show sp - 24 - 8 = sp - 32 by bv_omega])
@@ -103,7 +103,7 @@ theorem xcn_mid {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp j : Addr
   subst hra1
   ihave Pr := xeb_slot $$ Pr
   clear hgpr hcfg hrip
-  have hrip : f2 .RIP = 0x409186#64 := hrip2
+  have hrip : f2 .RIP = 0x40c686#64 := hrip2
   have hcfg := hcfg2
   have k3 : (f2 .GPR)[3]! = j := by rw [hk2 3 (by decide), hG1, gK 3 (by decide), hj]
   have k12 : (f2 .GPR)[12]! = BitVec.ofNat 64 bs.length := by rw [hk2 12 (by decide), hG1, g12]

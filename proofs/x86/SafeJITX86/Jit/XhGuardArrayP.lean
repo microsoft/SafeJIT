@@ -1,5 +1,5 @@
 /-
-`guard_array`: the prologue (`0x409c60`–`0x409c7a`): five pushes and the
+`guard_array`: the prologue (`0x40d160`–`0x40d17a`): five pushes and the
 `stype[k] == AT_ARRAY` test.
 -/
 import SafeJITX86.Jit.XhGuardArrayBase
@@ -18,10 +18,10 @@ variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS] {E : CoPset} {�
 
 set_option maxHeartbeats 8000000 in
 theorem xga_pro {Gr : Vector (BitVec 64) 16} {f : Regs} {sp j pmp : Addr} {k : Nat} {s : Jit.JS}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x409c60#64) (hG : f .GPR = Gr) (h4 : Gr[4]! = sp) (h7 : Gr[7]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40d160#64) (hG : f .GPR = Gr) (h4 : Gr[4]! = sp) (h7 : Gr[7]! = j)
     (h6 : Gr[6]!.setWidth 32 = BitVec.ofNat 32 k) (hk : k < s.stype.length) :
-    ⊢ codeAt 0x409c60#64 xgaCode -∗ slots (sp - 40) 5 -∗ xjSt j pmp s -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = (if s.stype.getD k 0 = 4 then 0x409c80#64 else 0x409d20#64) ∧
+    ⊢ codeAt 0x40d160#64 xgaCode -∗ slots (sp - 40) 5 -∗ xjSt j pmp s -∗
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = (if s.stype.getD k 0 = 4 then 0x40d180#64 else 0x40d220#64) ∧
           (f' .GPR)[4]! = sp - 40 ∧ (f' .GPR)[3]! = j ∧ (f' .GPR)[7]! = j ∧
           (f' .GPR)[12]! = BitVec.ofNat 64 k ∧ (f' .GPR)[15]! = Gr[15]!⌝ -∗
         bytesAt (sp - 40) rwPerm (bytesOf 8 Gr[3]!) -∗ bytesAt (sp - 32) rwPerm (bytesOf 8 Gr[5]!) -∗
@@ -133,9 +133,9 @@ theorem xga_pro {Gr : Vector (BitVec 64) 16} {f : Regs} {sp j pmp : Addr} {k : N
       rw [Nat.mod_eq_of_lt hT] at this; exact h this
   rw [hb, hq] at hzf
   xstep Hc
-  have hr : f .RIP = (if s.stype.getD k 0 = 4 then 0x409c80#64 else 0x409d20#64) := by
+  have hr : f .RIP = (if s.stype.getD k 0 = 4 then 0x40d180#64 else 0x40d220#64) := by
     rw [hrip]; by_cases h : s.stype.getD k 0 = 4 <;> simp only [h, decide_true, decide_false, ↓reduceIte] <;> decide
-  have hF : Cfg f ∧ f .RIP = (if s.stype.getD k 0 = 4 then 0x409c80#64 else 0x409d20#64) ∧
+  have hF : Cfg f ∧ f .RIP = (if s.stype.getD k 0 = 4 then 0x40d180#64 else 0x40d220#64) ∧
       (f .GPR)[4]! = sp - 40 ∧ (f .GPR)[3]! = j ∧ (f .GPR)[7]! = j ∧
       (f .GPR)[12]! = BitVec.ofNat 64 k ∧ (f .GPR)[15]! = G1[15]! := by
     refine ⟨hcfg, hr, ?_, ?_, ?_, ?_, ?_⟩ <;>

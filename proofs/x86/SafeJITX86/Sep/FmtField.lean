@@ -15,7 +15,7 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-/-- The bytes of `field`, `0x40e480`–`0x40e660`. -/
+/-- The bytes of `field`, `0x408ae0`–`0x408cc0`. -/
 def fieldCode : List Byte :=
   [0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x4d, 0x89, 0xc5, 0x41, 0x54, 0x55, 0x53, 0x48, 0x89, 0xfb,
    0x48, 0x83, 0xec, 0x58, 0x48, 0x8b, 0x6e, 0x08, 0x48, 0x8b, 0x84, 0x24, 0x90, 0x00, 0x00, 0x00,
@@ -50,7 +50,7 @@ def fieldCode : List Byte :=
 
 variable [G : EngineGS]
 
-theorem field_code : textCode ⊢ codeAt 0x40e480#64 fieldCode := textCode_code (by decide +kernel)
+theorem field_code : textCode ⊢ codeAt 0x408ae0#64 fieldCode := textCode_code (by decide +kernel)
 
 variable [SafeJIT.Holds SafeJIT.X86.Sep.out_spec.Stmt]
 
@@ -81,7 +81,7 @@ variable {E : CoPset} {Φ : Byte → IP} {sp : Addr}
 
 /-- A call of `out` from `field`'s frame (RSP `sp - 136` before the call). -/
 theorem fd_out {o : Addr} {os : OS} {acc : List Byte} {r : Nat} {dq : DFrac} {p : Perm}
-    {bs : List Byte} {ra1 : Addr} {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40e400#64)
+    {bs : List Byte} {ra1 : Addr} {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x408a60#64)
     (h4 : (f .GPR)[4]! = sp - 144) (h7 : (f .GPR)[7]! = o) (hlen : bs.length = (f .GPR)[2]!.toNat)
     (hpr : p.r = true) (hr : bs.length ≤ r) :
     ⊢ textCode -∗ slots (sp - 256) 14 -∗ bytesQ (sp - 144) (.own 1) rwPerm (qword ra1) -∗
@@ -108,15 +108,15 @@ abbrev padK (E : CoPset) (Φ : Byte → IP) (sp o X : Addr) (S : List Nat) (G0 :
     osIs os' -∗ sinkAt os' o (acc ++ List.replicate m c) (r - m) -∗
     WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }})
 
-/-- `field`'s first padding loop (`0x40e590`, spaces before the prefix) with `m` bytes to go. -/
+/-- `field`'s first padding loop (`0x408bf0`, spaces before the prefix) with `m` bytes to go. -/
 def padA (E : CoPset) (Φ : Byte → IP) (sp o : Addr) (G0 : Vector (BitVec 64) 16) (c : Byte) (m : Nat) :
     Prop :=
-  ∀ (os : OS) (acc : List Byte) (r : Nat) (f : Regs), m ≤ r → Cfg f → f .RIP = 0x40e590#64 →
+  ∀ (os : OS) (acc : List Byte) (r : Nat) (f : Regs), m ≤ r → Cfg f → f .RIP = 0x408bf0#64 →
     (f .GPR)[4]! = sp - 136 → (f .GPR)[3]! = o → (f .GPR)[12]! = sp - 88 →
     (f .GPR)[15]! = BitVec.ofNat 64 m → (∀ j ∈ [5, 13], (f .GPR)[j]! = G0[j]!) →
-    ⊢ codeAt 0x40e480#64 fieldCode -∗ textCode -∗ slots (sp - 256) 14 -∗ word8 (sp - 144) -∗
+    ⊢ codeAt 0x408ae0#64 fieldCode -∗ textCode -∗ slots (sp - 256) 14 -∗ word8 (sp - 144) -∗
       bytesAt (sp - 88) rwPerm (List.replicate 32 c) -∗ osIs os -∗ sinkAt os o acc r -∗
-      padK E Φ sp o 0x40e4c5#64 [5, 13] G0 os acc r m c -∗
+      padK E Φ sp o 0x408b25#64 [5, 13] G0 os acc r m c -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
 set_option maxHeartbeats 4000000 in
@@ -135,7 +135,7 @@ theorem padA_iter {o : Addr} {G0 : Vector (BitVec 64) 16} {c : Byte} (m : Nat) (
   rw [cmov_min32, h15, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hm] at hgpr
   ihave ⟨%w0, H0⟩ := Hra
   rw [ptsN_eq_bytes 8 (sp - 144) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40e5ad#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x408c0d#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try rw [h4, show sp - 136 - 8 = sp - 144 by bv_omega]
   all_goals try (subst hra1; mside)
@@ -174,7 +174,7 @@ theorem padA_iter {o : Addr} {G0 : Vector (BitVec 64) 16} {c : Byte} (m : Nat) (
   clear hcfg hrip
   rename_i hcfg0 hrip0
   have hcfg := hcfg'
-  have hrip : f' .RIP = 0x40e5ad#64 := by rw [hrip', hra1]
+  have hrip : f' .RIP = 0x408c0d#64 := by rw [hrip', hra1]
   clear hgpr hzmm
   generalize hG1 : f' .GPR = G1 at *
   xstep Hc
@@ -234,15 +234,15 @@ theorem padA_all {o : Addr} {G0 : Vector (BitVec 64) 16} {c : Byte} :
   | succ k ih =>
     intro m h0 h hm
     exact padA_iter m h0 hm fun hlt => ih (m - 32) (by omega) (by omega) (by omega)
-/-- `field`'s zero padding loop (`0x40e510`, the `zeros` zeros) with `m` bytes to go. -/
+/-- `field`'s zero padding loop (`0x408b70`, the `zeros` zeros) with `m` bytes to go. -/
 def padB (E : CoPset) (Φ : Byte → IP) (sp o : Addr) (G0 : Vector (BitVec 64) 16) (c : Byte) (m : Nat) :
     Prop :=
-  ∀ (os : OS) (acc : List Byte) (r : Nat) (f : Regs), m ≤ r → Cfg f → f .RIP = 0x40e510#64 →
+  ∀ (os : OS) (acc : List Byte) (r : Nat) (f : Regs), m ≤ r → Cfg f → f .RIP = 0x408b70#64 →
     (f .GPR)[4]! = sp - 136 → (f .GPR)[3]! = o → (f .GPR)[12]! = sp - 88 →
     (f .GPR)[13]! = BitVec.ofNat 64 m → (∀ j ∈ [5], (f .GPR)[j]! = G0[j]!) →
-    ⊢ codeAt 0x40e480#64 fieldCode -∗ textCode -∗ slots (sp - 256) 14 -∗ word8 (sp - 144) -∗
+    ⊢ codeAt 0x408ae0#64 fieldCode -∗ textCode -∗ slots (sp - 256) 14 -∗ word8 (sp - 144) -∗
       bytesAt (sp - 88) rwPerm (List.replicate 32 c) -∗ osIs os -∗ sinkAt os o acc r -∗
-      padK E Φ sp o 0x40e530#64 [5] G0 os acc r m c -∗
+      padK E Φ sp o 0x408b90#64 [5] G0 os acc r m c -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
 set_option maxHeartbeats 4000000 in
@@ -260,7 +260,7 @@ theorem padB_iter {o : Addr} {G0 : Vector (BitVec 64) 16} {c : Byte} (m : Nat) (
   rw [cmov_min32, h13, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hm] at hgpr
   ihave ⟨%w0, H0⟩ := Hra
   rw [ptsN_eq_bytes 8 (sp - 144) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40e52b#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x408b8b#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try rw [h4, show sp - 136 - 8 = sp - 144 by bv_omega]
   all_goals try (subst hra1; mside)
@@ -297,7 +297,7 @@ theorem padB_iter {o : Addr} {G0 : Vector (BitVec 64) 16} {c : Byte} (m : Nat) (
   clear hcfg hrip
   rename_i hcfg0 hrip0
   have hcfg := hcfg'
-  have hrip : f' .RIP = 0x40e52b#64 := by rw [hrip', hra1]
+  have hrip : f' .RIP = 0x408b8b#64 := by rw [hrip', hra1]
   clear hgpr hzmm
   generalize hG1 : f' .GPR = G1 at *
   xstep Hc
@@ -357,15 +357,15 @@ theorem padB_all {o : Addr} {G0 : Vector (BitVec 64) 16} {c : Byte} :
     intro m h0 h hm
     exact padB_iter m h0 hm fun hlt => ih (m - 32) (by omega) (by omega) (by omega)
 
-/-- `field`'s last padding loop (`0x40e5d8`, spaces after the body) with `m` bytes to go. -/
+/-- `field`'s last padding loop (`0x408c38`, spaces after the body) with `m` bytes to go. -/
 def padD (E : CoPset) (Φ : Byte → IP) (sp o : Addr) (G0 : Vector (BitVec 64) 16) (c : Byte) (m : Nat) :
     Prop :=
-  ∀ (os : OS) (acc : List Byte) (r : Nat) (f : Regs), m ≤ r → Cfg f → f .RIP = 0x40e5d8#64 →
+  ∀ (os : OS) (acc : List Byte) (r : Nat) (f : Regs), m ≤ r → Cfg f → f .RIP = 0x408c38#64 →
     (f .GPR)[4]! = sp - 136 → (f .GPR)[3]! = o → (f .GPR)[12]! = sp - 88 →
     (f .GPR)[5]! = BitVec.ofNat 64 m → (∀ j ∈ ([] : List Nat), (f .GPR)[j]! = G0[j]!) →
-    ⊢ codeAt 0x40e480#64 fieldCode -∗ textCode -∗ slots (sp - 256) 14 -∗ word8 (sp - 144) -∗
+    ⊢ codeAt 0x408ae0#64 fieldCode -∗ textCode -∗ slots (sp - 256) 14 -∗ word8 (sp - 144) -∗
       bytesAt (sp - 88) rwPerm (List.replicate 32 c) -∗ osIs os -∗ sinkAt os o acc r -∗
-      padK E Φ sp o 0x40e5f8#64 ([] : List Nat) G0 os acc r m c -∗
+      padK E Φ sp o 0x408c58#64 ([] : List Nat) G0 os acc r m c -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
 set_option maxHeartbeats 4000000 in
@@ -383,7 +383,7 @@ theorem padD_iter {o : Addr} {G0 : Vector (BitVec 64) 16} {c : Byte} (m : Nat) (
   rw [cmov_min32, h5, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hm] at hgpr
   ihave ⟨%w0, H0⟩ := Hra
   rw [ptsN_eq_bytes 8 (sp - 144) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40e5f3#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x408c53#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try rw [h4, show sp - 136 - 8 = sp - 144 by bv_omega]
   all_goals try (subst hra1; mside)
@@ -420,7 +420,7 @@ theorem padD_iter {o : Addr} {G0 : Vector (BitVec 64) 16} {c : Byte} (m : Nat) (
   clear hcfg hrip
   rename_i hcfg0 hrip0
   have hcfg := hcfg'
-  have hrip : f' .RIP = 0x40e5f3#64 := by rw [hrip', hra1]
+  have hrip : f' .RIP = 0x408c53#64 := by rw [hrip', hra1]
   clear hgpr hzmm
   generalize hG1 : f' .GPR = G1 at *
   xstep Hc
@@ -480,7 +480,7 @@ theorem padD_all {o : Addr} {G0 : Vector (BitVec 64) 16} {c : Byte} :
 /-- The continuation of `field`'s third padding loop, which spills `xmm0` to `sp - 120`. -/
 abbrev padKC (E : CoPset) (Φ : Byte → IP) (sp o : Addr) (G0 : Vector (BitVec 64) 16) (V : BitVec 128)
     (os : OS) (acc : List Byte) (r m : Nat) (c : Byte) : IP :=
-  iprop(∀ f' os' W', ⌜Cfg f' ∧ f' .RIP = 0x40e4fa#64 ∧ (f' .GPR)[4]! = sp - 136 ∧ (f' .GPR)[3]! = o ∧
+  iprop(∀ f' os' W', ⌜Cfg f' ∧ f' .RIP = 0x408b5a#64 ∧ (f' .GPR)[4]! = sp - 136 ∧ (f' .GPR)[3]! = o ∧
       (f' .GPR)[12]! = sp - 88 ∧ (∀ j ∈ [5, 13], (f' .GPR)[j]! = G0[j]!) ∧
       ((f' .ZMM)[0]!).extractLsb' 0 128 = V ∧ SameFds os os'⌝ -∗
     slots (sp - 256) 14 -∗ word8 (sp - 144) -∗ bytesAt (sp - 88) rwPerm (List.replicate 32 c) -∗
@@ -488,14 +488,14 @@ abbrev padKC (E : CoPset) (Φ : Byte → IP) (sp o : Addr) (G0 : Vector (BitVec 
     osIs os' -∗ sinkAt os' o (acc ++ List.replicate m c) (r - m) -∗
     WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }})
 
-/-- `field`'s third padding loop (`0x40e628`, zeros before the body) with `m` bytes to go. -/
+/-- `field`'s third padding loop (`0x408c88`, zeros before the body) with `m` bytes to go. -/
 def padC (E : CoPset) (Φ : Byte → IP) (sp o : Addr) (G0 : Vector (BitVec 64) 16) (V : BitVec 128)
     (c : Byte) (m : Nat) : Prop :=
   ∀ (os : OS) (acc : List Byte) (r : Nat) (W : BitVec 128) (f : Regs), sp.toNat % 16 = 8 → m ≤ r → Cfg f →
-    f .RIP = 0x40e628#64 → (f .GPR)[4]! = sp - 136 → (f .GPR)[3]! = o → (f .GPR)[12]! = sp - 88 →
+    f .RIP = 0x408c88#64 → (f .GPR)[4]! = sp - 136 → (f .GPR)[3]! = o → (f .GPR)[12]! = sp - 88 →
     (f .GPR)[15]! = BitVec.ofNat 64 m → (∀ j ∈ [5, 13], (f .GPR)[j]! = G0[j]!) →
     ((f .ZMM)[0]!).extractLsb' 0 128 = V →
-    ⊢ codeAt 0x40e480#64 fieldCode -∗ textCode -∗ slots (sp - 256) 14 -∗ word8 (sp - 144) -∗
+    ⊢ codeAt 0x408ae0#64 fieldCode -∗ textCode -∗ slots (sp - 256) 14 -∗ word8 (sp - 144) -∗
       bytesAt (sp - 88) rwPerm (List.replicate 32 c) -∗ bytesAt (sp - 120) rwPerm (bytesOf 16 W) -∗
       osIs os -∗ sinkAt os o acc r -∗
       padKC E Φ sp o G0 V os acc r m c -∗
@@ -527,7 +527,7 @@ theorem padC_iter {o : Addr} {G0 : Vector (BitVec 64) 16} {V : BitVec 128} {c : 
   rw [cmov_min32, h15, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hm] at hgpr
   ihave ⟨%w0, H0⟩ := Hra
   rw [ptsN_eq_bytes 8 (sp - 144) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40e648#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x408ca8#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try rw [h4, show sp - 136 - 8 = sp - 144 by bv_omega]
   all_goals try (subst hra1; mside)
@@ -566,7 +566,7 @@ theorem padC_iter {o : Addr} {G0 : Vector (BitVec 64) 16} {V : BitVec 128} {c : 
   clear hcfg hrip
   rename_i hcfg0 hrip0
   have hcfg := hcfg'
-  have hrip : f' .RIP = 0x40e648#64 := by rw [hrip', hra1]
+  have hrip : f' .RIP = 0x408ca8#64 := by rw [hrip', hra1]
   clear hgpr hzmm
   generalize hG1 : f' .GPR = G1 at *
   have h4'' : G1[4] + 16#64 = sp - 120 := by
@@ -719,10 +719,10 @@ set_option maxHeartbeats 4000000 in
 /-- `movaps %xmm0, 0x30(%rsp); movaps %xmm0, 0x40(%rsp)`: fill `field`'s pad buffer. -/
 theorem fd_fill {E : CoPset} {Φ : Byte → IP} {sp : Addr} {V : BitVec 128} {c : Byte}
     (hV : bytesOf 16 V = List.replicate 16 c) {pc : Addr}
-    (hpc : pc = 0x40e4fa#64 ∨ pc = 0x40e582#64 ∨ pc = 0x40e5bf#64 ∨ pc = 0x40e607#64)
+    (hpc : pc = 0x408b5a#64 ∨ pc = 0x408be2#64 ∨ pc = 0x408c1f#64 ∨ pc = 0x408c67#64)
     {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = pc) (h4 : (f .GPR)[4]! = sp - 136) (hal : sp.toNat % 16 = 8)
     (hx : ((f .ZMM)[0]!).extractLsb' 0 128 = V) :
-    ⊢ codeAt 0x40e480#64 fieldCode -∗ slots (sp - 88) 4 -∗
+    ⊢ codeAt 0x408ae0#64 fieldCode -∗ slots (sp - 88) 4 -∗
       (∀ f', ⌜Cfg f' ∧ f' .RIP = pc + 10 ∧ f' .GPR = f .GPR ∧ f' .ZMM = f .ZMM⌝ -∗
         bytesAt (sp - 88) rwPerm (List.replicate 32 c) -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -769,10 +769,10 @@ variable {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm' : Per
   {dqn : DFrac} {pn : Perm}
 
 set_option maxHeartbeats 4000000 in
-/-- `field`'s epilogue (at `0x40e550` and `0x40e5f8`). -/
+/-- `field`'s epilogue (at `0x408bb0` and `0x408c58`). -/
 theorem fd_epi (hpr' : pm'.r = true) {os1 : OS} (hs : SameFds os os1) {f : Regs} (hcfg : Cfg f)
-    (hrip : f .RIP = 0x40e550#64 ∨ f .RIP = 0x40e5f8#64) (h4 : (f .GPR)[4]! = sp - 136) :
-    ⊢ codeAt 0x40e480#64 fieldCode -∗ fdFr sp Gr -∗ slots (sp - 256) 14 -∗ word8 (sp - 144) -∗
+    (hrip : f .RIP = 0x408bb0#64 ∨ f .RIP = 0x408c58#64) (h4 : (f .GPR)[4]! = sp - 136) :
+    ⊢ codeAt 0x408ae0#64 fieldCode -∗ fdFr sp Gr -∗ slots (sp - 256) 14 -∗ word8 (sp - 144) -∗
       slots (sp - 120) 2 -∗ slots (sp - 88) 4 -∗ osIs os1 -∗
       sinkAt os1 Gr[7]! (acc ++ fieldOut left zero width pre zeros body)
         (r - (fieldOut left zero width pre zeros body).length) -∗

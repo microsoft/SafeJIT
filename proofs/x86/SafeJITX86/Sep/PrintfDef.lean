@@ -75,7 +75,7 @@ def fHd (P : FP) (i : Nat) (pc : BitVec 64) (C : Byte → Prop) : Prop :=
     DS P i k js out c c' s1 ss' b m' → SameFds P.os os' → Cfg f → f .RIP = pc → FR P (f .GPR) →
     (f .GPR)[7]! = P.fmt + BitVec.ofNat 64 i → (f .GPR)[13]! = P.fmt + BitVec.ofNat 64 (nxt P i) →
     (f .GPR)[0]! = BitVec.setWidth 64 (parseDir (P.fs.drop (i + 1))).conv → C (parseDir (P.fs.drop (i + 1))).conv →
-    ⊢ textCode -∗ codeAt 0x40ee80#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
+    ⊢ textCode -∗ codeAt 0x4094e0#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
       fDirRes P i k out c os' -∗ WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }}
 
 omit G in
@@ -88,9 +88,9 @@ theorem f_fin {P : FP} {i k js : Nat} {out : List Byte} {c c' : VaCur} {s1 ss' :
     (he : (parseDir (P.fs.drop (i + 1))).conv = 101 →
       (P.args.drop k).getD (parseDir (P.fs.drop (i + 1))).valSlot 0 >>> 52#6 &&& 2047#64 ≠ 2047#64 →
       (101#8 : Byte) ∈ o)
-    {os2 : OS} {f : Regs} (hos : SameFds P.os os2) (hcfg : Cfg f) (hrip : f .RIP = 0x40eedf#64)
+    {os2 : OS} {f : Regs} (hos : SameFds P.os os2) (hcfg : Cfg f) (hrip : f .RIP = 0x40953f#64)
     (hF : FR P (f .GPR)) (h13 : (f .GPR)[13]! = P.fmt + BitVec.ofNat 64 (nxt P i)) :
-    ⊢ textCode -∗ codeAt 0x40ee80#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
+    ⊢ textCode -∗ codeAt 0x4094e0#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
       slots (P.sp - 88) 7 -∗ fRes P (out ++ o) c' os2 -∗ WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
   obtain ⟨hI, hlt⟩ := hD.next o ho he
   exact hIH _ hlt _ _ _ _ os2 f hI hos hcfg hrip hF h13
@@ -103,13 +103,13 @@ theorem sub_ofNat (a : Addr) (i n : Nat) (h : i ≤ n) (hn : n < 2 ^ 64) :
   rw [e]; generalize a + BitVec.ofNat 64 i = x; generalize BitVec.ofNat 64 (n - i) = y; bv_omega
 
 set_option maxHeartbeats 4000000 in
-/-- `0x40eff8`: a directive without argument is copied verbatim with `out`. -/
+/-- `0x409658`: a directive without argument is copied verbatim with `out`. -/
 theorem f_verb {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : VaCur} {s1 ss' : List StrR}
     {b m' : Nat} {os' : OS} {f : Regs} (hD : DS P i k js out c c' s1 ss' b m') (hos : SameFds P.os os')
-    (hIH : fIH P i) (hcfg : Cfg f) (hrip : f .RIP = 0x40eff8#64) (hF : FR P (f .GPR))
+    (hIH : fIH P i) (hcfg : Cfg f) (hrip : f .RIP = 0x409658#64) (hF : FR P (f .GPR))
     (h7 : (f .GPR)[7]! = P.fmt + BitVec.ofNat 64 i) (h13 : (f .GPR)[13]! = P.fmt + BitVec.ofNat 64 (nxt P i))
     (hna : (parseDir (P.fs.drop (i + 1))).hasArg = false) (h37 : (parseDir (P.fs.drop (i + 1))).conv ≠ 37) :
-    ⊢ textCode -∗ codeAt 0x40ee80#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
+    ⊢ textCode -∗ codeAt 0x4094e0#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
       fDirRes P i k out c os' -∗ WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
   generalize hG : f .GPR = G1 at *
   iintro #Ht #Hc #HR HB ⟨Hfr, HRs⟩

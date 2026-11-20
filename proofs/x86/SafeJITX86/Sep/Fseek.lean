@@ -1,5 +1,5 @@
 /-
-`fseek` (`0x4104d0`, `src/libc/stdio.c`) in the x86 separation logic: flush, then
+`fseek` (`0x40ab30`, `src/libc/stdio.c`) in the x86 separation logic: flush, then
 `lseek` through `__syscall` and `__syscall_ret`.
 -/
 import SafeJITX86.SpecParam
@@ -57,7 +57,7 @@ theorem fsk_join {sp : Addr} :
   ihave H := slots_cat (a := sp - 96) 10 1 (by bv_omega) $$ H H6
   iapply slots_cat (a := sp - 96) 11 1 (by bv_omega) $$ H H7
 
-/-- The bytes of `fseek`, `0x4104d0`–`0x410513`. -/
+/-- The bytes of `fseek`, `0x40ab30`–`0x40ab73`. -/
 def fskCode : List Byte :=
   [0x41, 0x54, 0x49, 0x89, 0xf4, 0x55, 0x48, 0x89, 0xfd, 0x53, 0x89, 0xd3, 0xe8, 0x8f, 0xf8, 0xff,
    0xff, 0x48, 0x83, 0xec, 0x08, 0x48, 0x63, 0x75, 0x00, 0x48, 0x63, 0xcb, 0x6a, 0x00, 0x4c, 0x89,
@@ -65,11 +65,11 @@ def fskCode : List Byte :=
    0x00, 0x48, 0x89, 0xc7, 0xe8, 0x57, 0x0b, 0x00, 0x00, 0x5a, 0x59, 0x48, 0xc1, 0xf8, 0x3f, 0x5b,
    0x5d, 0x41, 0x5c, 0xc3]
 
-theorem fsk_code : textCode ⊢ codeAt 0x4104d0#64 fskCode := textCode_code (by decide +kernel)
+theorem fsk_code : textCode ⊢ codeAt 0x40ab30#64 fskCode := textCode_code (by decide +kernel)
 
 set_option maxHeartbeats 16000000 in
 spec_holds fseek_spec := by
-  replace hrip : f .RIP = 0x4104d0#64 := hrip
+  replace hrip : f .RIP = 0x40ab30#64 := hrip
   generalize hG : f .GPR = Gr at *
   generalize hsp : Gr[4]! = sp at *
   iintro #Ht Hs Hos He HF Hr K
@@ -93,7 +93,7 @@ spec_holds fseek_spec := by
   xstep Hc with H9 writes (bytesOf 8 Gr[3]!)
   all_goals try (rw [a24]; pside)
   xstep Hc
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x4104e1#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40ab41#64 := ⟨_, rfl⟩
   have a32 : Gr[4]! - 8 - 8 - 8 - 8 = sp - 32 := by rw [hsp]; exact fsk_a1 sp
   xstep Hc with H8 writes (bytesOf 8 ra1)
   all_goals try (rw [a32]; subst hra1; pside)
@@ -143,7 +143,7 @@ spec_holds fseek_spec := by
   xstep Hc with H7 writes (bytesOf 8 0#64)
   all_goals try (rw [a40]; pside)
   xstep Hc; xstep Hc; xstep Hc; xstep Hc
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x410501#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40ab61#64 := ⟨_, rfl⟩
   have a48 : G2[4]! - 8#64 - 8 - 8 = sp - 48 := by rw [a40]; exact fsk_a4 sp
   xstep Hc with H6 writes (bytesOf 8 ra2)
   all_goals try (rw [a48]; subst hra2; pside)
@@ -182,7 +182,7 @@ spec_holds fseek_spec := by
   clear cs2 hgpr k4 k6 k7 k13 k14 k15 d13 d14 d15 a40 a48
   generalize hG3 : f3 .GPR = G3 at *
   xstep Hc
-  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x410509#64 := ⟨_, rfl⟩
+  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x40ab69#64 := ⟨_, rfl⟩
   ihave H6 : bytesQ (sp - 48) (.own 1) rwPerm (bytesOf 8 ra2) $$ [H6]
   · rw [bytesOf_qword]; iexact H6
   have a48 : G3[4]! - 8 = sp - 48 := by rw [c4]; exact fsk_a4 sp

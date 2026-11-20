@@ -3,7 +3,7 @@ import SafeJITX86.Jit.Xh14LdG3
 
 /-! # `xji_case`, unary operators with int feedback: `deopt_if(j, CC_O)` before the shared tail
 
-`0x40dca2` (a free guard slot) and `0x40dd6d` (the guard table is full). -/
+`0x4111a2` (a free guard slot) and `0x41126d` (the guard table is full). -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -38,11 +38,11 @@ variable [HG : HeapGS] [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.box_int_spec.Stmt]
 
 set_option maxHeartbeats 4000000 in
-/-- `0x40dd6d`: the guard table is full; `j->failed = 1` and on to the shared tail. -/
+/-- `0x41126d`: the guard table is full; `j->failed = 1` and on to the shared tail. -/
 theorem xjo14_ui_dF {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : Perm}
     {S p pmp : Addr} {fi : FnInfo} {fb : List Byte} {pc op k : Nat} {s : Jit.JS}
     (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40dd6d#64) (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x41126d#64) (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p)
     (h13 : (g .GPR)[13]! = BitVec.ofNat 64 pc) (h3 : (g .GPR)[3]! = BitVec.ofNat 64 (pc + 1))
     (h12 : (g .GPR)[12]! = BitVec.ofNat 64 (pc + opSize op))
     (h5 : (g .GPR)[5]! = BitVec.ofNat 64 k) (hk : k < s.stype.length) (hkn : fi.fc.nlocals + k < 2 ^ 20)
@@ -77,11 +77,11 @@ theorem xjo14_ui_dF {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm 
 variable [SafeJIT.Holds SafeJIT.X86.Sep.branch_fwd_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
-/-- `0x40dca2`: a free guard slot; `deopt_if(j, CC_O)` and on to the shared tail. -/
+/-- `0x4111a2`: a free guard slot; `deopt_if(j, CC_O)` and on to the shared tail. -/
 theorem xjo14_ui_dO {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : Perm}
     {S p pmp : Addr} {fi : FnInfo} {fb : List Byte} {pc op k : Nat} {s : Jit.JS}
     (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40dca2#64) (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x4111a2#64) (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p)
     (h13 : (g .GPR)[13]! = BitVec.ofNat 64 pc) (h3 : (g .GPR)[3]! = BitVec.ofNat 64 (pc + 1))
     (h12 : (g .GPR)[12]! = BitVec.ofNat 64 (pc + opSize op))
     (h5 : (g .GPR)[5]! = BitVec.ofNat 64 k) (hk : k < s.stype.length) (hkn : fi.fc.nlocals + k < 2 ^ 20)
@@ -115,7 +115,7 @@ theorem xjo14_ui_dO {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm 
   all_goals try pside
   have e1 := hgpr
   generalize hG1 : f .GPR = G1 at *
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40dcb9#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x4111b9#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (rw [e1]; simp (disch := decide) only [vector_set!_getElem!_ne, h4])
   all_goals try (subst hra1; mside)

@@ -2,7 +2,7 @@ import SafeJITX86.Jit.XJcIterOpUnDblN
 import SafeJITX86.Jit.XSize
 
 /-! # `xji_case`, unary operators with double feedback: `load_double` and the `NEG` dispatch
-(`0x40d110` with `op ≠ TONUM`, `0x40d9ef`) -/
+(`0x410610` with `op ≠ TONUM`, `0x410eef`) -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -38,11 +38,11 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.canon_nan_spec.Stmt] [SafeJIT.Holds Safe
 variable [SafeJIT.Holds SafeJIT.X86.Sep.xh_load_double_spec.Stmt] [SafeJIT.Holds xrealloc_spec.Stmt]
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40d110` for `op ≠ TONUM`: `load_double(j, 0, k)`, then `NEG` or the others. -/
+/-- `0x410610` for `op ≠ TONUM`: `load_double(j, 0, k)`, then `NEG` or the others. -/
 theorem xjo15_L {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : Perm}
     {S p pmp : Addr} {fi : FnInfo} {fb : List Byte} {pc op k : Nat} {s : Jit.JS}
     (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40d110#64) (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x410610#64) (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p)
     (h13 : (g .GPR)[13]! = BitVec.ofNat 64 pc) (h3 : (g .GPR)[3]! = BitVec.ofNat 64 (pc + 1))
     (h12 : (g .GPR)[12]! = BitVec.ofNat 64 (pc + opSize op))
     (h5 : (g .GPR)[5]! = BitVec.ofNat 64 k) (h10 : (g .GPR)[10]! = BitVec.ofNat 64 op)
@@ -96,7 +96,7 @@ theorem xjo15_L {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : Pe
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h4]; rfl
   generalize hF : f .GPR = F0 at *
   ihave ⟨Hs44, %w1, H0⟩ := x14_top 44 (a := S - 360#64) (b := S - 8#64) (by bv_omega) $$ Hs
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40da04#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x410f04#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (rw [hs8])
   all_goals try (subst hra1; mside)

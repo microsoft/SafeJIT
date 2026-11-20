@@ -1,6 +1,6 @@
 /-
 `gen_binop`, `S_DOUBLE` compare branch: the tails after the `MOVZX8` emit (from the `r13`
-branches at `0x40af4e` / `0x40b085`), fused and unfused.
+branches at `0x40e44e` / `0x40e585`), fused and unfused.
 -/
 import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XhGenBinopD7G
@@ -35,8 +35,8 @@ theorem xgbd7_pre [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt] {f : Regs} {
     (hR : xgboR sp j 0 f) (hrip : f .RIP = xgbd7D op) (hV : xgbd7V V f)
     (h15 : V[15]! = (BitVec.ofNat 32 op &&& 0xfffffffd#32).setWidth 64)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hl : s.buf.length + 64 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [] s -∗
-      (∀ f', ⌜xgboR sp j 2 f' ∧ ((f' .RIP = 0x40af4e#64 ∧ ¬ xgbdNeg op) ∨ f' .RIP = 0x40b085#64) ∧
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [] s -∗
+      (∀ f', ⌜xgboR sp j 2 f' ∧ ((f' .RIP = 0x40e44e#64 ∧ ¬ xgbdNeg op) ∨ f' .RIP = 0x40e585#64) ∧
           xgbd7V V f'⌝ -∗
         xgboF sp j p pmp dq os [0#64, 0#64] { s with buf := s.buf ++ (xgbdCmpB op ++ Jit.emitB 0 0 0xfb6 0 false 0 0) } -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗

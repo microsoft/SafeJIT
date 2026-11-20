@@ -1,6 +1,6 @@
 import SafeJITX86.Jit.XJcIterOpSlLoop
 
-/-! # `xji_case`: the tail of `SET_LOCAL` (`0x40c68c`)
+/-! # `xji_case`: the tail of `SET_LOCAL` (`0x40fb8c`)
 
 The `ssrc` loop, then `j->ltype[l] = j->stype[d - 1];` and the loop's tail with `eax = nguards`. -/
 
@@ -49,15 +49,15 @@ theorem xjo5_zx16 (l : Nat) (h : l < 2 ^ 16) :
 variable [G : EngineGS] [HG : HeapGS]
 
 set_option maxHeartbeats 8000000 in
-/-- From `0x40c6c7`: `j->ltype[l] = j->stype[d - 1]`, `eax = nguards`, to `0x40b720`. -/
+/-- From `0x40fbc7`: `j->ltype[l] = j->stype[d - 1]`, `eax = nguards`, to `0x40ec20`. -/
 theorem xjo5_slfin {E : CoPset} {Φ : Byte → IP} {f : Regs} {S pmp : Addr} {s : Jit.JS} {d l : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40c6c7#64) (h4 : (f .GPR)[4]! = S)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40fbc7#64) (h4 : (f .GPR)[4]! = S)
     (h0 : (f .GPR)[0]! = BitVec.setWidth 64 (BitVec.ofNat 32 d))
     (h11 : (f .GPR)[11]! = BitVec.setWidth 64 (BitVec.ofNat 32 l))
     (hd1 : 1 ≤ d) (hd2 : d < 2 ^ 15) (hl2 : l < 2 ^ 16)
     (hk : d - 1 < s.stype.length) (hl : l < s.ltype.length) :
-    ⊢ codeAt 0x40c68c#64 xjoSlTCode -∗ xjSt (S + 0x60#64) pmp s -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40b720#64 ∧ gpr32 f' 0 = BitVec.ofNat 32 s.guards.length ∧
+    ⊢ codeAt 0x40fb8c#64 xjoSlTCode -∗ xjSt (S + 0x60#64) pmp s -∗
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40ec20#64 ∧ gpr32 f' 0 = BitVec.ofNat 32 s.guards.length ∧
           ∀ i, i ≠ 0 → i ≠ 1 → i ≠ 2 → (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
         xjSt (S + 0x60#64) pmp { s with ltype := s.ltype.set l (s.stype.getD (d - 1) 0) } -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -143,18 +143,18 @@ theorem xjo5_slfin {E : CoPset} {Φ : Byte → IP} {f : Regs} {S pmp : Addr} {s 
   · iexact HS
 
 set_option maxHeartbeats 8000000 in
-/-- From `0x40c68c` (`rsp = S`, `r10d = d - 1`, `eax = d`, `r11d = r15 = l`, `rbp = d`): the
+/-- From `0x40fb8c` (`rsp = S`, `r10d = d - 1`, `eax = d`, `r11d = r15 = l`, `rbp = d`): the
 `ssrc` loop and `xjo5_slfin`. -/
 theorem xjo5_slt {E : CoPset} {Φ : Byte → IP} {f : Regs} {S pmp : Addr} {s : Jit.JS} {d l : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40c68c#64) (h4 : (f .GPR)[4]! = S)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40fb8c#64) (h4 : (f .GPR)[4]! = S)
     (h0 : (f .GPR)[0]! = BitVec.setWidth 64 (BitVec.ofNat 32 d))
     (h11 : (f .GPR)[11]! = BitVec.setWidth 64 (BitVec.ofNat 32 l))
     (h10 : gpr32 f 10 = BitVec.ofNat 32 (d - 1)) (h5 : (f .GPR)[5]! = BitVec.ofNat 64 d)
     (h15 : gpr32 f 15 = BitVec.ofNat 32 l)
     (hd1 : 1 ≤ d) (hd2 : d < 2 ^ 15) (hl2 : l < 2 ^ 16)
     (hk : d ≤ s.stype.length) (hl : l < s.ltype.length) :
-    ⊢ codeAt 0x40c68c#64 xjoSlTCode -∗ xjSt (S + 0x60#64) pmp s -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40b720#64 ∧ gpr32 f' 0 = BitVec.ofNat 32 s.guards.length ∧
+    ⊢ codeAt 0x40fb8c#64 xjoSlTCode -∗ xjSt (S + 0x60#64) pmp s -∗
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40ec20#64 ∧ gpr32 f' 0 = BitVec.ofNat 32 s.guards.length ∧
           ∀ i, i ≠ 0 → i ≠ 1 → i ≠ 2 → i ≠ 6 → (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
         xjSt (S + 0x60#64) pmp { s with ssrc := xjoSlSrc s.ssrc d l, ltype := s.ltype.set l (s.stype.getD (d - 1) 0) } -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -169,7 +169,7 @@ theorem xjo5_slt {E : CoPset} {Φ : Byte → IP} {f : Regs} {S pmp : Addr} {s : 
   obtain ⟨hTsl, hTst, hTl1, hTlt, hT1, hT2, hT3⟩ := hinv
   have hb3 : ∀ x ∈ s.ssrc, -1 ≤ x ∧ x < 2 ^ 28 := fun x hx => ⟨(hT3 x hx).1, by have := (hT3 x hx).2; omega⟩
   have hsrc := xjo5_slsrc_clr s.ssrc d l (by omega) hb3
-  ihave Kp : (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40c6c7#64 ∧ ∀ i, i ≠ 1 → i ≠ 2 → i ≠ 6 → (f' .GPR)[i]! = G0[i]!⌝ -∗
+  ihave Kp : (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40fbc7#64 ∧ ∀ i, i ≠ 1 → i ≠ 2 → i ≠ 6 → (f' .GPR)[i]! = G0[i]!⌝ -∗
       ptsN (S + 0x60#64 + 328#64) (.own 1) rwPerm 8 pq -∗
       bytesAt pq rwPerm (xjI32 (xjoClr (s.ssrc.map (BitVec.ofInt 32)) (BitVec.ofNat 32 l) 0 (d - 1))) -∗
       WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) $$ [Hback Pps Ppl Ms Mq1 Mq2 Ml K]

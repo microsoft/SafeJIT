@@ -58,8 +58,8 @@ spec_theorem xrealloc_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DF
 
 /-- `mk_number`'s int32 range bounds `-2^31` and `2^31 - 1` (in `.rodata`, past the symbol `natives`). -/
 abbrev mkRo (pm : Perm) : IP :=
-  iprop(ptsN 0x4135e0#64 .discard pm 8 0xc1e0000000000000#64 ∗
-    ptsN 0x4135e8#64 .discard pm 8 0x41dfffffffc00000#64)
+  iprop(ptsN 0x4194e0#64 .discard pm 8 0xc1e0000000000000#64 ∗
+    ptsN 0x4194e8#64 .discard pm 8 0x41dfffffffc00000#64)
 
 /-- `mk_number(d)` (`0x4061e0`): the canonical value of the `double` in XMM0. -/
 spec_theorem mk_number_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}

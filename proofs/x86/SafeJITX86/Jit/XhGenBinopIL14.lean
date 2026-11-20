@@ -1,5 +1,5 @@
 /-
-`gen_binop`, integer path, arithmetic ops (L): `USHR` (`0x40ac5e`) and `spec_holds xgbi_arL_spec`.
+`gen_binop`, integer path, arithmetic ops (L): `USHR` (`0x40e15e`) and `spec_holds xgbi_arL_spec`.
 BAND/BOR/BXOR/SHL/SHR and ADD/SUB are the assumed `xgbi14_lg_spec` / `xgbi14_as_spec` (w7's
 `xgbi7_lg` / `xgbi7_as`).
 -/
@@ -38,8 +38,8 @@ spec_theorem xgbi14_lg_spec {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Per
     (hop : 13 ≤ op ∧ op ≤ 17)
     (hR : xgboR sp j 0 f) (hrip : f .RIP = xgbiTgt op)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hl : s.buf.length + 1024 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [] s -∗
-      (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40a791#64 ∧ (f' .GPR)[12]! = (f .GPR)[12]!⌝ -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [] s -∗
+      (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40dc91#64 ∧ (f' .GPR)[12]! = (f .GPR)[12]!⌝ -∗
         xgboF sp j p pmp dq os [] (Jit.jexec (Jit.genIntArith op) i s).2 -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
@@ -50,8 +50,8 @@ spec_theorem xgbi14_as_spec {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Per
     (hop : op = 8 ∨ op = 9)
     (hR : xgboR sp j 0 f) (hrip : f .RIP = xgbiTgt op)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hl : s.buf.length + 1024 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [] s -∗
-      (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40a791#64 ∧ (f' .GPR)[12]! = (f .GPR)[12]!⌝ -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [] s -∗
+      (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40dc91#64 ∧ (f' .GPR)[12]! = (f .GPR)[12]!⌝ -∗
         xgboF sp j p pmp dq os [] (Jit.jexec (Jit.genIntArith op) i s).2 -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
@@ -59,13 +59,13 @@ spec_theorem xgbi14_as_spec {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Per
 variable [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt] [SafeJIT.Holds SafeJIT.X86.Sep.branch_fwd_spec.Stmt]
 
 set_option maxHeartbeats 8000000 in
-/-- USHR: `SHR eax, cl; TEST eax, eax; deopt_if(S)` (`0x40ac5e` to the tail `0x40a791`). -/
+/-- USHR: `SHR eax, cl; TEST eax, eax; deopt_if(S)` (`0x40e15e` to the tail `0x40dc91`). -/
 theorem xgbi14_ushr {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm}
     {sp j p pmp : Addr} {dq : DFrac} {os : OS} {i : Jit.JIn} {s : Jit.JS}
-    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40ac5e#64)
+    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40e15e#64)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hl : s.buf.length + 1024 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [] s -∗
-      (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40a791#64 ∧ (f' .GPR)[12]! = (f .GPR)[12]!⌝ -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [] s -∗
+      (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40dc91#64 ∧ (f' .GPR)[12]! = (f .GPR)[12]!⌝ -∗
         xgboF sp j p pmp dq os [] (Jit.jexec (Jit.genIntArith 18) i s).2 -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -94,7 +94,7 @@ theorem xgbi14_ushr {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm}
   iintro %f4 %⟨hR4, hrip4, hc4⟩ HF
   iapply xgbi14_c (l := [0#64, 0#64, 0#64, 0#64]) hR4 (by rw [hrip4]; rfl) rfl $$ Hc HF
   iintro %f5 %⟨hR5, hrip5, r5, hc5⟩ HF
-  iapply xgbi15_dc (a0 := 0x40ac97#64) (ca := 0x40acbc#64) (c := 8) (e := 0x40a791#64)
+  iapply xgbi15_dc (a0 := 0x40e197#64) (ca := 0x40e1bc#64) (c := 8) (e := 0x40dc91#64)
     (by simp [xgbiDA]) hR5 hrip5 r5 hal hsl (by simp; omega) $$ Hc HR HΦ HF
   iintro %f6 %⟨hR6, hrip6, hc6⟩ HF
   unfold xgboF

@@ -38,13 +38,13 @@ def t32Code : List Byte :=
 set_option maxRecDepth 100000 in
 theorem t32_code : textCode ⊢ codeAt 0x406f50#64 t32Code := textCode_code (by decide +kernel)
 
-theorem t32_c_abs {pm : Perm} : rtCtx pm ⊢ bytesQ 0x413270#64 .discard pm (qword 0x7fffffffffffffff#64) :=
+theorem t32_c_abs {pm : Perm} : rtCtx pm ⊢ bytesQ 0x419170#64 .discard pm (qword 0x7fffffffffffffff#64) :=
   rtCtx_ro.trans (roImg_bytes (by decide +kernel))
-theorem t32_c_max {pm : Perm} : rtCtx pm ⊢ bytesQ 0x413620#64 .discard pm (qword 0x7fefffffffffffff#64) :=
+theorem t32_c_max {pm : Perm} : rtCtx pm ⊢ bytesQ 0x419520#64 .discard pm (qword 0x7fefffffffffffff#64) :=
   rtCtx_ro.trans (roImg_bytes (by decide +kernel))
-theorem t32_c_big {pm : Perm} : rtCtx pm ⊢ bytesQ 0x413628#64 .discard pm (qword 0x4330000000000000#64) :=
+theorem t32_c_big {pm : Perm} : rtCtx pm ⊢ bytesQ 0x419528#64 .discard pm (qword 0x4330000000000000#64) :=
   rtCtx_ro.trans (roImg_bytes (by decide +kernel))
-theorem t32_c_2p32 {pm : Perm} : rtCtx pm ⊢ bytesQ 0x413630#64 .discard pm (qword 0x41f0000000000000#64) :=
+theorem t32_c_2p32 {pm : Perm} : rtCtx pm ⊢ bytesQ 0x419530#64 .discard pm (qword 0x41f0000000000000#64) :=
   rtCtx_ro.trans (roImg_bytes (by decide +kernel))
 
 /-- The frame of `to_int32.part.0` below the entry stack pointer `S`: `to_number`'s words, the
@@ -218,7 +218,7 @@ theorem t32_fin {f : Regs} (hpr' : pm'.r = true) (hcfg : Cfg f) (hrip : f .RIP =
       rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
         simp (disch := decide) only [vector_set!_getElem!_ne]
     ihave #Ht := rtCtx_text $$ HC
-    have Hn0 : rtCtx pm ⊢ bytesQ 0x413610#64 .discard pm (qword 0x7ff8000000000000#64) :=
+    have Hn0 : rtCtx pm ⊢ bytesQ 0x419510#64 .discard pm (qword 0x7ff8000000000000#64) :=
       rtCtx_ro.trans (roImg_bytes (by decide +kernel))
     rw [← bytesOf_qword] at Hn0
     ihave #Hn := Hn0 $$ HC

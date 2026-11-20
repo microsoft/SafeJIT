@@ -6,7 +6,7 @@ import SafeJITX86.Jit.XStart
 import SafeJITX86.Jit.XJcFin
 import SafeJITX86.Sep.CompProgA
 
-/-! # The entry of `jit_compile` (`0x40b280` → `0x40b650`), part A
+/-! # The entry of `jit_compile` (`0x40e780` → `0x40eb50`), part A
 
 The frame, the zeroed `struct J`, the four `xmalloc`s (`pc_map`, `stype`, `ssrc`, `ltype`),
 `forget_all`, and the inlined pushes of the prologue (`xjePush`). -/
@@ -122,20 +122,20 @@ variable [G : EngineGS]
 theorem xje_mv {a b : Addr} {dq : DFrac} {pr : Perm} {n : Nat} {w : BitVec (8 * n)} (h : a = b) :
     ptsN a dq pr n w ⊢ ptsN b dq pr n w := h ▸ .rfl
 
-theorem xje_cA : textCode ⊢ codeAt 0x40b280#64 xjeCA := textCode_code (by decide +kernel)
-theorem xje_cC : textCode ⊢ codeAt 0x40b395#64 xjeCC := textCode_code (by decide +kernel)
-theorem xje_cD : textCode ⊢ codeAt 0x40b5a7#64 xjeCD := textCode_code (by decide +kernel)
-theorem xje_cG1 : textCode ⊢ codeAt 0x40bdeb#64 xjeG1 := textCode_code (by decide +kernel)
-theorem xje_cG2 : textCode ⊢ codeAt 0x40cdb1#64 xjeG2 := textCode_code (by decide +kernel)
+theorem xje_cA : textCode ⊢ codeAt 0x40e780#64 xjeCA := textCode_code (by decide +kernel)
+theorem xje_cC : textCode ⊢ codeAt 0x40e895#64 xjeCC := textCode_code (by decide +kernel)
+theorem xje_cD : textCode ⊢ codeAt 0x40eaa7#64 xjeCD := textCode_code (by decide +kernel)
+theorem xje_cG1 : textCode ⊢ codeAt 0x40f2eb#64 xjeG1 := textCode_code (by decide +kernel)
+theorem xje_cG2 : textCode ⊢ codeAt 0x4102b1#64 xjeG2 := textCode_code (by decide +kernel)
 
 set_option maxHeartbeats 8000000 in
 /-- The prologue: push the callee-saved registers, allocate the frame and zero the `struct J`. -/
 theorem xje_a0 {E : CoPset} {Φ : Byte → IP} {f : Regs} {S p : Addr}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40b280#64) (h4 : (f .GPR)[4]! = S + 504#64)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40e780#64) (h4 : (f .GPR)[4]! = S + 504#64)
     (hp : (f .GPR)[7]! = p) (hS : S.toNat % 16 = 0) (hS2 : 2056 ≤ S.toNat) (hS3 : S.toNat + 504 < 2 ^ 64) :
-    ⊢ codeAt 0x40b280#64 xjeCA -∗ slots (S + 0x1c8#64) 6 -∗ slots (S + 0x60#64) 44 -∗
-      (∀ g, ⌜Cfg g ∧ g .RIP = 0x40b2af#64 ∧ (g .GPR)[4]! = S ∧ (g .GPR)[14]! = p ∧
-          (g .GPR)[13]! = 0x4139b0#64 ∧ (g .GPR)[15]! = 0x4139c8#64⌝ -∗
+    ⊢ codeAt 0x40e780#64 xjeCA -∗ slots (S + 0x1c8#64) 6 -∗ slots (S + 0x60#64) 44 -∗
+      (∀ g, ⌜Cfg g ∧ g .RIP = 0x40e7af#64 ∧ (g .GPR)[4]! = S ∧ (g .GPR)[14]! = p ∧
+          (g .GPR)[13]! = 0x419bf0#64 ∧ (g .GPR)[15]! = 0x419c08#64⌝ -∗
         xjcSv S f -∗ bytesAt (S + 0x60#64) rwPerm (List.replicate 352 0) -∗
         WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -174,7 +174,7 @@ theorem xje_a0 {E : CoPset} {Φ : Byte → IP} {f : Regs} {S p : Addr}
   have c1_12 : (f .GPR)[12]! = Gr[12]! := by (xjnq) <;> first | exact c0_12 | rfl
   have c1_13 : (f .GPR)[13]! = Gr[13]! := by (xjnq) <;> first | exact c0_13 | rfl
   have c1_14 : (f .GPR)[14]! = Gr[14]! := by (xjnq) <;> first | exact c0_14 | rfl
-  have c1_15 : (f .GPR)[15]! = 0x4139c8#64 := by (xjnq) <;> first | assumption | rfl | (rw [c0_4]; bv_omega)
+  have c1_15 : (f .GPR)[15]! = 0x419c08#64 := by (xjnq) <;> first | assumption | rfl | (rw [c0_4]; bv_omega)
   have c1_0 : (f .GPR)[0]! = 0#64 := by (xjnq) <;> first | assumption | rfl | (rw [c0_4]; bv_omega)
   have c1_1 : (f .GPR)[1]! = 0x2c#64 := by (xjnq) <;> first | assumption | rfl | (rw [c0_4]; bv_omega)
   clear hzf hsf hpf hcf hof hzmm
@@ -193,7 +193,7 @@ theorem xje_a0 {E : CoPset} {Φ : Byte → IP} {f : Regs} {S p : Addr}
   have c2_7 : (f .GPR)[7]! = p := by (xjnq) <;> first | exact c1_7 | rfl
   have c2_12 : (f .GPR)[12]! = Gr[12]! := by (xjnq) <;> first | exact c1_12 | rfl
   have c2_13 : (f .GPR)[13]! = Gr[13]! := by (xjnq) <;> first | exact c1_13 | rfl
-  have c2_15 : (f .GPR)[15]! = 0x4139c8#64 := by (xjnq) <;> first | exact c1_15 | rfl
+  have c2_15 : (f .GPR)[15]! = 0x419c08#64 := by (xjnq) <;> first | exact c1_15 | rfl
   have c2_0 : (f .GPR)[0]! = 0#64 := by (xjnq) <;> first | exact c1_0 | rfl
   have c2_1 : (f .GPR)[1]! = 0x2c#64 := by (xjnq) <;> first | exact c1_1 | rfl
   have c2_14 : (f .GPR)[14]! = p := by (xjnq) <;> first | assumption | rfl | (rw [c1_4]; bv_omega)
@@ -213,10 +213,10 @@ theorem xje_a0 {E : CoPset} {Φ : Byte → IP} {f : Regs} {S p : Addr}
   have c3_7 : (f .GPR)[7]! = p := by (xjnq) <;> first | exact c2_7 | rfl
   have c3_12 : (f .GPR)[12]! = Gr[12]! := by (xjnq) <;> first | exact c2_12 | rfl
   have c3_14 : (f .GPR)[14]! = p := by (xjnq) <;> first | exact c2_14 | rfl
-  have c3_15 : (f .GPR)[15]! = 0x4139c8#64 := by (xjnq) <;> first | exact c2_15 | rfl
+  have c3_15 : (f .GPR)[15]! = 0x419c08#64 := by (xjnq) <;> first | exact c2_15 | rfl
   have c3_0 : (f .GPR)[0]! = 0#64 := by (xjnq) <;> first | exact c2_0 | rfl
   have c3_1 : (f .GPR)[1]! = 0x2c#64 := by (xjnq) <;> first | exact c2_1 | rfl
-  have c3_13 : (f .GPR)[13]! = 0x4139b0#64 := by (xjnq) <;> first | assumption | rfl | (rw [c2_4]; bv_omega)
+  have c3_13 : (f .GPR)[13]! = 0x419bf0#64 := by (xjnq) <;> first | assumption | rfl | (rw [c2_4]; bv_omega)
   clear hzf hsf hpf hcf hof hzmm
   clear c2_3 c2_5 c2_7 c2_12 c2_13 c2_14 c2_15 c2_0 c2_1 c2_4
   generalize hG3 : f .GPR = G3 at *
@@ -231,9 +231,9 @@ theorem xje_a0 {E : CoPset} {Φ : Byte → IP} {f : Regs} {S p : Addr}
   have c4_5 : (f .GPR)[5]! = Gr[5]! := by (xjnq) <;> first | exact c3_5 | rfl
   have c4_7 : (f .GPR)[7]! = p := by (xjnq) <;> first | exact c3_7 | rfl
   have c4_12 : (f .GPR)[12]! = Gr[12]! := by (xjnq) <;> first | exact c3_12 | rfl
-  have c4_13 : (f .GPR)[13]! = 0x4139b0#64 := by (xjnq) <;> first | exact c3_13 | rfl
+  have c4_13 : (f .GPR)[13]! = 0x419bf0#64 := by (xjnq) <;> first | exact c3_13 | rfl
   have c4_14 : (f .GPR)[14]! = p := by (xjnq) <;> first | exact c3_14 | rfl
-  have c4_15 : (f .GPR)[15]! = 0x4139c8#64 := by (xjnq) <;> first | exact c3_15 | rfl
+  have c4_15 : (f .GPR)[15]! = 0x419c08#64 := by (xjnq) <;> first | exact c3_15 | rfl
   have c4_0 : (f .GPR)[0]! = 0#64 := by (xjnq) <;> first | exact c3_0 | rfl
   have c4_1 : (f .GPR)[1]! = 0x2c#64 := by (xjnq) <;> first | exact c3_1 | rfl
   clear hzf hsf hpf hcf hof hzmm
@@ -250,9 +250,9 @@ theorem xje_a0 {E : CoPset} {Φ : Byte → IP} {f : Regs} {S p : Addr}
   have c5_5 : (f .GPR)[5]! = Gr[5]! := by (xjnq) <;> first | exact c4_5 | rfl
   have c5_7 : (f .GPR)[7]! = p := by (xjnq) <;> first | exact c4_7 | rfl
   have c5_12 : (f .GPR)[12]! = Gr[12]! := by (xjnq) <;> first | exact c4_12 | rfl
-  have c5_13 : (f .GPR)[13]! = 0x4139b0#64 := by (xjnq) <;> first | exact c4_13 | rfl
+  have c5_13 : (f .GPR)[13]! = 0x419bf0#64 := by (xjnq) <;> first | exact c4_13 | rfl
   have c5_14 : (f .GPR)[14]! = p := by (xjnq) <;> first | exact c4_14 | rfl
-  have c5_15 : (f .GPR)[15]! = 0x4139c8#64 := by (xjnq) <;> first | exact c4_15 | rfl
+  have c5_15 : (f .GPR)[15]! = 0x419c08#64 := by (xjnq) <;> first | exact c4_15 | rfl
   have c5_0 : (f .GPR)[0]! = 0#64 := by (xjnq) <;> first | exact c4_0 | rfl
   have c5_1 : (f .GPR)[1]! = 0x2c#64 := by (xjnq) <;> first | exact c4_1 | rfl
   clear hzf hsf hpf hcf hof hzmm
@@ -270,9 +270,9 @@ theorem xje_a0 {E : CoPset} {Φ : Byte → IP} {f : Regs} {S p : Addr}
   have c6_3 : (f .GPR)[3]! = Gr[3]! := by (xjnq) <;> first | exact c5_3 | rfl
   have c6_5 : (f .GPR)[5]! = Gr[5]! := by (xjnq) <;> first | exact c5_5 | rfl
   have c6_12 : (f .GPR)[12]! = Gr[12]! := by (xjnq) <;> first | exact c5_12 | rfl
-  have c6_13 : (f .GPR)[13]! = 0x4139b0#64 := by (xjnq) <;> first | exact c5_13 | rfl
+  have c6_13 : (f .GPR)[13]! = 0x419bf0#64 := by (xjnq) <;> first | exact c5_13 | rfl
   have c6_14 : (f .GPR)[14]! = p := by (xjnq) <;> first | exact c5_14 | rfl
-  have c6_15 : (f .GPR)[15]! = 0x4139c8#64 := by (xjnq) <;> first | exact c5_15 | rfl
+  have c6_15 : (f .GPR)[15]! = 0x419c08#64 := by (xjnq) <;> first | exact c5_15 | rfl
   have c6_0 : (f .GPR)[0]! = 0#64 := by (xjnq) <;> first | exact c5_0 | rfl
   have c6_1 : (f .GPR)[1]! = 0x2c#64 := by (xjnq) <;> first | exact c5_1 | rfl
   have c6_7 : (f .GPR)[7]! = S + 0x60#64 := by (xjnq) <;> first | assumption | rfl | (rw [c5_4]; bv_omega)
@@ -283,7 +283,7 @@ theorem xje_a0 {E : CoPset} {Φ : Byte → IP} {f : Regs} {S p : Addr}
   ihave B := slots_any 44 _ $$ Hz
   unfold anyBytes
   ihave ⟨%dst, %hdl, B⟩ := B
-  iapply (wp_stosq_any (a := 0x40b280#64) (bs := xjeCA) (d := S + 0x60#64) (N := 44)
+  iapply (wp_stosq_any (a := 0x40e780#64) (bs := xjeCA) (d := S + 0x60#64) (N := 44)
     (pd := rwPerm) (by simp [hdl]) hcfg hrip (by decide) (by rw [hG6]; exact c6_7) (by rw [hG6]; exact c6_0) (by rw [hG6]; exact (congrArg BitVec.toNat c6_1).trans rfl) (by decide) (by decide)
     (by decide +kernel) (by decide) (by decide +kernel) (by decide) (by decide +kernel) rfl rfl)
     $$ Hc B

@@ -1,7 +1,7 @@
 import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XJcEntD8
 
-/-! # The entry of `jit_compile`, part D: the second `put(j, 8)` with its grow path (`0x40b541`) -/
+/-! # The entry of `jit_compile`, part D: the second `put(j, 8)` with its grow path (`0x40ea41`) -/
 
 namespace SafeJIT.X86.Sep
 open SafeJIT.Sep
@@ -18,9 +18,9 @@ variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS] {E : CoPset} {�
 variable [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt]
 
 set_option maxHeartbeats 2000000 in
-/-- `0x40cdf4`: the grow tail of the second `put(j, 8)`. -/
+/-- `0x4102f4`: the grow tail of the second `put(j, 8)`. -/
 theorem xjd7_smg {f : Regs} {pm : Perm} {S p b : Addr} {os : OS} {bs : List Byte} {cap nc : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40cdf4#64) (h4 : (f .GPR)[4]! = S) (h14 : (f .GPR)[14]! = p)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x4102f4#64) (h4 : (f .GPR)[4]! = S) (h14 : (f .GPR)[14]! = p)
     (h3 : (f .GPR)[3]! = BitVec.ofNat 64 bs.length)
     (h15 : (f .GPR)[15]!.setWidth 32 = BitVec.ofNat 32 nc) (h6 : (f .GPR)[6]! = BitVec.ofNat 64 nc)
     (hsl : 2056 ≤ S.toNat) (hlt : bs.length < nc) (hbc : bs.length ≤ cap) (hn1 : nc < 2 ^ 31)
@@ -29,7 +29,7 @@ theorem xjd7_smg {f : Regs} {pm : Perm} {S p b : Addr} {os : OS} {bs : List Byte
       ptsN (S + 0x60#64 + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (S + 0x60#64 + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 bs.length) -∗
       ptsN (S + 0x60#64 + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf b cap bs -∗
-      (∀ f' b' cap', ⌜xjd7It S p 0x4139b0#64 (bs ++ [8] ++ xjd7Pops).length b' cap' f' ∧
+      (∀ f' b' cap', ⌜xjd7It S p 0x419bf0#64 (bs ++ [8] ++ xjd7Pops).length b' cap' f' ∧
           (bs ++ [8] ++ xjd7Pops).length ≤ cap' ∧ cap' ≤ max 4096 (2 * (bs ++ [8] ++ xjd7Pops).length)⌝ -∗
         slots (S - 2056#64) 257 -∗ xjOs os -∗ slots (S + 16#64) 1 -∗
         ptsN (S + 0x60#64 + 8#64) (.own 1) rwPerm 8 b' -∗
@@ -55,7 +55,7 @@ theorem xjd7_smg {f : Regs} {pm : Perm} {S p b : Addr} {os : OS} {bs : List Byte
   all_goals try (rw [f15])
   all_goals try xd7m
   ihave ⟨Hs, %S1, P1⟩ := x14_top 256 (b := S - 8#64) (by bv_omega) $$ Hs
-  obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x40ce03#64 := ⟨_, rfl⟩
+  obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x410303#64 := ⟨_, rfl⟩
   xstep Hc with P1 writes (bytesOf 8 ra)
   all_goals try (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, h4])
   all_goals try (subst hra; xd7m)
@@ -93,13 +93,13 @@ theorem xjd7_smg {f : Regs} {pm : Perm} {S p b : Addr} {os : OS} {bs : List Byte
     $$ HR HΦ Hs Hos H16 Hpb Hlen Hcap Bc K
 
 set_option maxHeartbeats 4000000 in
-/-- `0x40b541`: `put(j, 8)` (the `REX.W` of the epilogue's `add rsp, 8`), then the `POP` loop. -/
+/-- `0x40ea41`: `put(j, 8)` (the `REX.W` of the epilogue's `add rsp, 8`), then the `POP` loop. -/
 theorem xjd7_sm {f : Regs} {pm : Perm} {S p : Addr} {os : OS} {bs : List Byte}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40b541#64) (h4 : (f .GPR)[4]! = S - 32#64) (h14 : (f .GPR)[14]! = p)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40ea41#64) (h4 : (f .GPR)[4]! = S - 32#64) (h14 : (f .GPR)[14]! = p)
     (hsl : 2056 ≤ S.toNat) (hl : bs.length + 96 < 2 ^ 29) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots (S - 2056#64) 257 -∗ xjOs os -∗ slots (S + 16#64) 1 -∗
       xjBuf (S + 0x60#64) bs -∗
-      (∀ f' b' cap', ⌜xjd7It S p 0x4139b0#64 (bs ++ [8] ++ xjd7Pops).length b' cap' f' ∧
+      (∀ f' b' cap', ⌜xjd7It S p 0x419bf0#64 (bs ++ [8] ++ xjd7Pops).length b' cap' f' ∧
           (bs ++ [8] ++ xjd7Pops).length ≤ cap' ∧ cap' ≤ max 4096 (2 * (bs ++ [8] ++ xjd7Pops).length)⌝ -∗
         slots (S - 2056#64) 257 -∗ xjOs os -∗ slots (S + 16#64) 1 -∗
         ptsN (S + 0x60#64 + 8#64) (.own 1) rwPerm 8 b' -∗

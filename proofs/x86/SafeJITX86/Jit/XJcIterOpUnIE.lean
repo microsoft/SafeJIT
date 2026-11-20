@@ -1,6 +1,6 @@
 import SafeJITX86.Jit.XJcIterOpUnID
 
-/-! # `xji_case`, unary operators with int feedback: `NEG` (`0x40dc6e`) then `deopt_if(j, CC_O)` -/
+/-! # `xji_case`, unary operators with int feedback: `NEG` (`0x41116e`) then `deopt_if(j, CC_O)` -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -41,11 +41,11 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.box_int_spec.Stmt]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.branch_fwd_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
-/-- `0x40dc6e`: `NEG eax`, then `deopt_if(j, CC_O)` and the shared tail. -/
+/-- `0x41116e`: `NEG eax`, then `deopt_if(j, CC_O)` and the shared tail. -/
 theorem xjo14_ui_ng2 {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : Perm}
     {S p pmp : Addr} {fi : FnInfo} {fb : List Byte} {pc op k : Nat} {s : Jit.JS}
     (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40dc6e#64) (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x41116e#64) (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p)
     (h13 : (g .GPR)[13]! = BitVec.ofNat 64 pc) (h3 : (g .GPR)[3]! = BitVec.ofNat 64 (pc + 1))
     (h12 : (g .GPR)[12]! = BitVec.ofNat 64 (pc + opSize op))
     (h5 : (g .GPR)[5]! = BitVec.ofNat 64 k) (hk : k < s.stype.length) (hkn : fi.fc.nlocals + k < 2 ^ 20)
@@ -78,7 +78,7 @@ theorem xjo14_ui_ng2 {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm
   xstep Hc
   xstep Hc
   xstep Hc
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40dc8e#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x41118e#64 := ⟨_, rfl⟩
   xstep Hc with Ha writes (bytesOf 8 ra2)
   all_goals try (rw [hsp, show S - 8#64 - 8 - 8 = S - 24#64 by bv_omega]; subst hra2; mside)
   have h4c : (f .GPR)[4]! = S - 24#64 := by

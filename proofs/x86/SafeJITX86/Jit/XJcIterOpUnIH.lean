@@ -1,6 +1,6 @@
 import SafeJITX86.Jit.XJcIterOpUnIG
 
-/-! # `xji_case`, unary operators with int feedback: `NOT` (`0x40d805`)
+/-! # `xji_case`, unary operators with int feedback: `NOT` (`0x410d05`)
 
 `TEST eax, eax`, `set_bool(j, CC_E)`, `store_stack(j, RAX, k, AT_BOOL)`, back to the loop's tail. -/
 
@@ -33,11 +33,11 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.set_bool_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
-/-- `0x40d805`: `NOT`. -/
+/-- `0x410d05`: `NOT`. -/
 theorem xjo14_ui_nt {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : Perm}
     {S p pmp : Addr} {fi : FnInfo} {fb : List Byte} {pc op k : Nat} {s : Jit.JS}
     (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40d805#64) (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x410d05#64) (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p)
     (h13 : (g .GPR)[13]! = BitVec.ofNat 64 pc) (h3 : (g .GPR)[3]! = BitVec.ofNat 64 (pc + 1))
     (h12 : (g .GPR)[12]! = BitVec.ofNat 64 (pc + opSize op))
     (h5 : (g .GPR)[5]! = BitVec.ofNat 64 k) (hk : k < s.stype.length) (hkn : fi.fc.nlocals + k < 2 ^ 20)
@@ -69,7 +69,7 @@ theorem xjo14_ui_nt {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm 
   xstep Hc
   xstep Hc
   xstep Hc
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40d822#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x410d22#64 := ⟨_, rfl⟩
   xstep Hc with Ha writes (bytesOf 8 ra2)
   all_goals try (rw [hsp, show S - 8#64 - 8 - 8 = S - 24#64 by bv_omega]; subst hra2; mside)
   have h4c : (f .GPR)[4]! = S - 16#64 - 8 := by
@@ -118,7 +118,7 @@ theorem xjo14_ui_nt {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm 
   xstep Hc
   have e1 := hgpr
   generalize hG4 : f .GPR = G4 at *
-  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x40d831#64 := ⟨_, rfl⟩
+  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x410d31#64 := ⟨_, rfl⟩
   xstep Hc with Ha writes (bytesOf 8 ra3)
   all_goals try (rw [e1]; simp (disch := decide) only [vector_set!_getElem!_ne, q4])
   all_goals try (rw [show S - 16#64 - 8 = S - 24#64 by bv_omega]; subst hra3; mside)
@@ -205,7 +205,7 @@ theorem xjo14_ui_nt {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm 
   xstep Hc with Hd writes (bytesOf 8 (3#64))
   all_goals try (rw [hsp, show S - 16#64 - 8 - 8 = S - 32#64 by bv_omega]; mside)
   xstep Hc
-  obtain ⟨ra4, hra4⟩ : ∃ v : BitVec 64, v = 0x40d867#64 := ⟨_, rfl⟩
+  obtain ⟨ra4, hra4⟩ : ∃ v : BitVec 64, v = 0x410d67#64 := ⟨_, rfl⟩
   xstep Hc with He writes (bytesOf 8 ra4)
   all_goals try (rw [hsp, show S - 16#64 - 8 - 8 - 8 = S - 40#64 by bv_omega]; subst hra4; mside)
   xjo14_clear_stale

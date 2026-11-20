@@ -1,5 +1,5 @@
 /-
-`gen_binop`, integer path (`0x40a610`): the split after the two `guard_int` calls (`0x40a68c`)
+`gen_binop`, integer path (`0x40db10`): the split after the two `guard_int` calls (`0x40db8c`)
 into the compare ops (`xgbi_cmp_spec`) and the arithmetic ops (`xgbi_ar_spec`).
 -/
 import SafeJITX86.SpecParam
@@ -53,12 +53,12 @@ theorem xgbi_jexec {pc op : Nat} {d : Int} {br : Option (Nat × Nat)} {i : Jit.J
 section main
 variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
 
-/-- (a) The compare ops of the integer path, from `0x40a68c` (after the second `guard_int`);
+/-- (a) The compare ops of the integer path, from `0x40db8c` (after the second `guard_int`);
 `s` is the state after the guarded loads. -/
 spec_theorem xgbi_cmp_spec {E : CoPset} {Φ : Byte → IP} {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm}
     {sp ra j p pmp : Addr} {dq dq' : DFrac} {pm' : Perm} {os : OS} {i : Jit.JIn} {s : Jit.JS} {op d : Nat}
     {br : Option (Nat × Nat)}
-    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40a68c#64)
+    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40db8c#64)
     (h5 : (f .GPR)[5]!.setWidth 32 = BitVec.ofNat 32 op)
     (h12 : (f .GPR)[12]!.setWidth 32 = BitVec.ofNat 32 (d - 2))
     (h15 : (f .GPR)[15]!.setWidth 32 = BitVec.ofNat 32 (d - 1))
@@ -71,24 +71,24 @@ spec_theorem xgbi_cmp_spec {E : CoPset} {Φ : Byte → IP} {Gr : Vector (BitVec 
     (hbr : ∀ o t, br = some (o, t) → (o = 34 ∨ o = 35) ∧ t < s.pcMap.length ∧ t < 2 ^ 31)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hpr' : pm'.r = true)
     (hF : s.fix.length + 1 < 2 ^ 27) (hl : s.buf.length + 1536 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗
       □ ptsN (p + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 i.fc.nlocals) -∗ xgboF sp j p pmp dq os [] s -∗
       xgboFr sp Gr ra dq' pm' -∗
       xgboK E Φ sp ra dq' pm' Gr j p dq os pmp (Jit.jexec (xgbiCmpP op (d : Int) br) i s).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
-/-- (b) The arithmetic ops of the integer path, from `0x40a68c` (after the second `guard_int`);
+/-- (b) The arithmetic ops of the integer path, from `0x40db8c` (after the second `guard_int`);
 `s` is the state after the guarded loads. -/
 spec_theorem xgbi_ar_spec {E : CoPset} {Φ : Byte → IP} {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm}
     {sp ra j p pmp : Addr} {dq dq' : DFrac} {pm' : Perm} {os : OS} {i : Jit.JIn} {s : Jit.JS} {op d : Nat}
-    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40a68c#64)
+    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40db8c#64)
     (h5 : (f .GPR)[5]!.setWidth 32 = BitVec.ofNat 32 op)
     (h12 : (f .GPR)[12]!.setWidth 32 = BitVec.ofNat 32 (d - 2))
     (hop : Jit.isBinop op = true) (hcmp : Jit.isCompare op = false)
     (hd : 2 ≤ d) (hds : d ≤ s.stype.length) (hnl : i.fc.nlocals + d < 2 ^ 20)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hpr' : pm'.r = true)
     (hl : s.buf.length + 1536 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗
       □ ptsN (p + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 i.fc.nlocals) -∗ xgboF sp j p pmp dq os [] s -∗
       xgboFr sp Gr ra dq' pm' -∗
       xgboK E Φ sp ra dq' pm' Gr j p dq os pmp (Jit.jexec (xgbiArP op (d : Int)) i s).2 -∗

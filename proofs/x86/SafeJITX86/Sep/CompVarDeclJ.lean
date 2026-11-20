@@ -258,7 +258,7 @@ theorem xvd_init (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
     all_goals try (rw [hs96])
     all_goals try (subst hra1; mside)
     have h4c : (f2 .GPR)[4]! = G0[4]! - 96 := by xvdreg; exact hs96
-    have h7c : (f2 .GPR)[7]! = 0x412106#64 := by xvdreg
+    have h7c : (f2 .GPR)[7]! = 0x418106#64 := by xvdreg
     have M := syntax_error_lit (E := E) (Φ := Φ) (pm := pm) (fa := fa) (fn := fn) hcfg hrip
       (by rw [h4c]; bv_omega) (by rw [h4c]; bv_omega) (by rw [h7c]; exact xvd_eq_ro) (by decide) (by decide)
     rw [h4c] at M

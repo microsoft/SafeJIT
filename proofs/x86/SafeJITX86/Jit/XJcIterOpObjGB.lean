@@ -1,7 +1,7 @@
 import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XJcIterOpObjGA
 
-/-! # `xji_case` for `GET_PROP`: `LOAD RCX RSI IC_NEXT; TEST RCX RCX; jne` (`0x40d31e`) -/
+/-! # `xji_case` for `GET_PROP`: `LOAD RCX RSI IC_NEXT; TEST RCX RCX; jne` (`0x41081e`) -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -35,23 +35,23 @@ def xjoGpBCode : List Byte :=
    0x4e, 0xb5, 0xff, 0xff, 0x48, 0x8d, 0x7c, 0x24, 0x70, 0xbe, 0x05, 0x00, 0x00, 0x00, 0xe8, 0xcf,
    0xb1, 0xff, 0xff]
 
-theorem xjo10_gpB_code : textCode ⊢ codeAt 0x40d31e#64 xjoGpBCode := textCode_code (by decide +kernel)
+theorem xjo10_gpB_code : textCode ⊢ codeAt 0x41081e#64 xjoGpBCode := textCode_code (by decide +kernel)
 
 section
 variable [HG : HeapGS] [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt]
   [SafeJIT.Holds SafeJIT.X86.Sep.branch_fwd_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
-/-- `0x40d31e` → `0x40d381`: `count = 3; LOAD RCX RSI IC_NEXT; TEST RCX RCX; m4 = branch_fwd(jne)`. -/
+/-- `0x41081e` → `0x410881`: `count = 3; LOAD RCX RSI IC_NEXT; TEST RCX RCX; m4 = branch_fwd(jne)`. -/
 theorem xjo10_gpB {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {pm : Perm}
     {S pmp : Addr} {i : Jit.JIn} {s : Jit.JS} {w8 : BitVec 32}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40d31e#64) (h4 : (f .GPR)[4]! = S - 16#64)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x41081e#64) (h4 : (f .GPR)[4]! = S - 16#64)
     (h0 : (f .GPR)[0]!.setWidth 32 = 3#32)
     (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat) (hl : s.buf.length + 2048 < 2 ^ 29) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ codeAt 0x40d31e#64 xjoGpBCode -∗
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ codeAt 0x41081e#64 xjoGpBCode -∗
       slots (S - 360#64) 45 -∗ xjOs os -∗ xjSt (S + 0x60#64) pmp s -∗
       bytesAt (S + 8#64) rwPerm (bytesOf 4 w8) -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40d381#64 ∧ (f' .GPR)[4]! = S - 16#64 ∧
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x410881#64 ∧ (f' .GPR)[4]! = S - 16#64 ∧
           (f' .GPR)[0]!.setWidth 32 = BitVec.ofNat 32 (Jit.jexec Jit.xo10GpB i s).1 ∧
           (∀ i ∈ calleeSaved, (f' .GPR)[i]! = (f .GPR)[i]!)⌝ -∗
         slots (S - 360#64) 45 -∗ xjOs os -∗ xjSt (S + 0x60#64) pmp (Jit.jexec Jit.xo10GpB i s).2 -∗
@@ -83,7 +83,7 @@ theorem xjo10_gpB {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {pm : Per
   xstep Hc with Hb writes (bytesOf 8 (6#64))
   all_goals try (rw [hsp, show S - 16#64 - 8 - 8 = S - 40#64 + 8#64 by bv_omega]; mside)
   xstep Hc
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40d34b#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x41084b#64 := ⟨_, rfl⟩
   xstep Hc with Ha writes (bytesOf 8 ra1)
   all_goals try (rw [hsp, show S - 16#64 - 8 - 8 - 8 = S - 40#64 by bv_omega]; subst hra1; mside)
   have h4c : (f .GPR)[4]! = S - 40#64 := by
@@ -146,7 +146,7 @@ theorem xjo10_gpB {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {pm : Per
   xstep Hc with Hb writes (bytesOf 8 (1#64))
   all_goals try (rw [hsp, show S - 8 - 8 = S - 24#64 + 8#64 by bv_omega]; mside)
   xstep Hc
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40d372#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x410872#64 := ⟨_, rfl⟩
   xstep Hc with Ha writes (bytesOf 8 ra2)
   all_goals try (rw [hsp, show S - 8 - 8 - 8 = S - 24#64 by bv_omega]; subst hra2; mside)
   have h4c : (f .GPR)[4]! = S - 24#64 := by
@@ -214,7 +214,7 @@ theorem xjo10_gpB {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {pm : Per
       simp (disch := decide) only [vector_set!_getElem!_ne]
   clear hgpr
   generalize hF7 : f .GPR = F7 at *
-  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x40d381#64 := ⟨_, rfl⟩
+  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x410881#64 := ⟨_, rfl⟩
   have hs8 : F7[4]! - 8 = S - 24#64 := by rw [hsp]; bv_omega
   xstep Hc with Ha writes (bytesOf 8 ra3)
   all_goals try (rw [hs8])

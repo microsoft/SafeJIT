@@ -16,7 +16,7 @@ The compiler's state in memory on x86: `xrealloc` on growable buffers and `emit_
     401a39: call xrealloc; movslq 0x1c(%rbx),%rsi; mov 0x28(%rbx),%rdi; mov %rax,0x20(%rbx)
     401a4a: call xrealloc; movslq 0x18(%rbx),%rdx; mov %rax,0x28(%rbx); jmp 4019e4
     401a60: add %edx,%edx; movslq %edx,%rsi; jmp 401a1e
-    401a67: mov $0x412058,%edi; xor %eax,%eax; call syntax_error
+    401a67: mov $0x418058,%edi; xor %eax,%eax; call syntax_error
 -/
 import SafeJITX86.SpecParam
 import SafeJITX86.Sep.Intf.CompState
@@ -595,7 +595,7 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.syntax_error_lit.Stmt]
 variable {E : CoPset} {Φ : Byte → IP}
 
-theorem xeb_msg : RoHas 0x412058#64 (cMsg "function too large" ++ [0]) := by decide +kernel
+theorem xeb_msg : RoHas 0x418058#64 (cMsg "function too large" ++ [0]) := by decide +kernel
 
 set_option maxHeartbeats 4000000 in
 /-- `0x401a67`: `syntax_error("function too large")`. -/
@@ -620,7 +620,7 @@ theorem xeb_err {f : Regs} {pm : Perm} {fa : Addr} {fn : List Byte} {sp : Addr}
   all_goals try (subst hra1; mside)
   have h4c : (f .GPR)[4]! = sp - 32 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, hs32]
-  have h7c : (f .GPR)[7]! = 0x412058#64 := by
+  have h7c : (f .GPR)[7]! = 0x418058#64 := by
     rw [hgpr, e1]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
   have M := syntax_error_lit (E := E) (Φ := Φ) (pm := pm) (fa := fa) (fn := fn) hcfg hrip
     (by rw [h4c]; bv_omega) (by rw [h4c]; bv_omega) (by rw [h7c]; exact xeb_msg) (by decide) (by decide)

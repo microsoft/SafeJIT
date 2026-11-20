@@ -244,22 +244,22 @@ theorem xst_c5t : textCode ⊢ codeAt 0x404719#64 xstC5 := textCode_code (by dec
 theorem xst_c6t : textCode ⊢ codeAt 0x4048fd#64 xstC6 := textCode_code (by decide +kernel)
 theorem xst_c7t : textCode ⊢ codeAt 0x404a7c#64 xstC7 := textCode_code (by decide +kernel)
 
-theorem xst_semi_ro : RoHas 0x41251e#64 ([59] ++ [0]) := by decide +kernel
-theorem xst_var_ro : RoHas 0x412082#64 (cMsg "var" ++ [0]) := by decide +kernel
-theorem xst_let_ro : RoHas 0x41217c#64 (cMsg "let" ++ [0]) := by decide +kernel
-theorem xst_const_ro : RoHas 0x412180#64 (cMsg "const" ++ [0]) := by decide +kernel
-theorem xst_function_ro : RoHas 0x41211d#64 (cMsg "function" ++ [0]) := by decide +kernel
-theorem xst_return_ro : RoHas 0x412186#64 (cMsg "return" ++ [0]) := by decide +kernel
-theorem xst_if_ro : RoHas 0x41218d#64 (cMsg "if" ++ [0]) := by decide +kernel
-theorem xst_else_ro : RoHas 0x412190#64 (cMsg "else" ++ [0]) := by decide +kernel
-theorem xst_while_ro : RoHas 0x412195#64 (cMsg "while" ++ [0]) := by decide +kernel
-theorem xst_for_ro : RoHas 0x4121a8#64 (cMsg "for" ++ [0]) := by decide +kernel
-theorem xst_break_ro : RoHas 0x4121ac#64 (cMsg "break" ++ [0]) := by decide +kernel
-theorem xst_continue_ro : RoHas 0x4121c5#64 (cMsg "continue" ++ [0]) := by decide +kernel
-theorem xst_brk_msg : RoHas 0x4121b2#64 (cMsg "break outside loop" ++ [0]) := by decide +kernel
-theorem xst_cont_msg : RoHas 0x4121ce#64 (cMsg "continue outside loop" ++ [0]) := by
+theorem xst_semi_ro : RoHas 0x4198a2#64 ([59] ++ [0]) := by decide +kernel
+theorem xst_var_ro : RoHas 0x418082#64 (cMsg "var" ++ [0]) := by decide +kernel
+theorem xst_let_ro : RoHas 0x41817e#64 (cMsg "let" ++ [0]) := by decide +kernel
+theorem xst_const_ro : RoHas 0x418182#64 (cMsg "const" ++ [0]) := by decide +kernel
+theorem xst_function_ro : RoHas 0x41811d#64 (cMsg "function" ++ [0]) := by decide +kernel
+theorem xst_return_ro : RoHas 0x418188#64 (cMsg "return" ++ [0]) := by decide +kernel
+theorem xst_if_ro : RoHas 0x41818f#64 (cMsg "if" ++ [0]) := by decide +kernel
+theorem xst_else_ro : RoHas 0x418192#64 (cMsg "else" ++ [0]) := by decide +kernel
+theorem xst_while_ro : RoHas 0x418197#64 (cMsg "while" ++ [0]) := by decide +kernel
+theorem xst_for_ro : RoHas 0x4181aa#64 (cMsg "for" ++ [0]) := by decide +kernel
+theorem xst_break_ro : RoHas 0x4181ae#64 (cMsg "break" ++ [0]) := by decide +kernel
+theorem xst_continue_ro : RoHas 0x4181c7#64 (cMsg "continue" ++ [0]) := by decide +kernel
+theorem xst_brk_msg : RoHas 0x4181b4#64 (cMsg "break outside loop" ++ [0]) := by decide +kernel
+theorem xst_cont_msg : RoHas 0x4181d0#64 (cMsg "continue outside loop" ++ [0]) := by
   decide +kernel
-theorem xst_unt_msg : RoHas 0x41219b#64 (cMsg "unterminated for" ++ [0]) := by decide +kernel
+theorem xst_unt_msg : RoHas 0x41819d#64 (cMsg "unterminated for" ++ [0]) := by decide +kernel
 
 /-- The registers in `statement_inner`'s body: the stack pointer below the locals and `c` in R13. -/
 def XsG (G0 Gr : Vector (BitVec 64) 16) : Prop :=
@@ -523,7 +523,7 @@ theorem xst_err (hx : XsE pm' G0 src bs n tb) {f : Regs} (hcfg : Cfg f)
     have c4 : (f .GPR)[4]! = G0[4]! - 368 := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, s6]
       exact hs8
-    have c7 : (f .GPR)[7]! = 0x412106#64 := by
+    have c7 : (f .GPR)[7]! = 0x418106#64 := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, s6]
     have M := syntax_error_lit (E := E) (Φ := Φ) (pm := pm) (fa := fa) (fn := fn) hcfg hrip
       (by rw [c4]; bv_omega) (by rw [c4]; bv_omega) (by rw [c7]; exact nest_msg) (by decide)
@@ -543,7 +543,7 @@ theorem xst_err (hx : XsE pm' G0 src bs n tb) {f : Regs} (hcfg : Cfg f)
     have c4 : (f .GPR)[4]! = G0[4]! - 368 := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, s6]
       exact hs8
-    have c7 : (f .GPR)[7]! = 0x4121b2#64 := by
+    have c7 : (f .GPR)[7]! = 0x4181b4#64 := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, s6]
     have M := syntax_error_lit (E := E) (Φ := Φ) (pm := pm) (fa := fa) (fn := fn) hcfg hrip
       (by rw [c4]; bv_omega) (by rw [c4]; bv_omega) (by rw [c7]; exact xst_brk_msg) (by decide)
@@ -563,7 +563,7 @@ theorem xst_err (hx : XsE pm' G0 src bs n tb) {f : Regs} (hcfg : Cfg f)
     have c4 : (f .GPR)[4]! = G0[4]! - 368 := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, s6]
       exact hs8
-    have c7 : (f .GPR)[7]! = 0x4121ce#64 := by
+    have c7 : (f .GPR)[7]! = 0x4181d0#64 := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, s6]
     have M := syntax_error_lit (E := E) (Φ := Φ) (pm := pm) (fa := fa) (fn := fn) hcfg hrip
       (by rw [c4]; bv_omega) (by rw [c4]; bv_omega) (by rw [c7]; exact xst_cont_msg) (by decide)
@@ -582,7 +582,7 @@ theorem xst_err (hx : XsE pm' G0 src bs n tb) {f : Regs} (hcfg : Cfg f)
     have c4 : (f .GPR)[4]! = G0[4]! - 368 := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, s6]
       exact hs8
-    have c7 : (f .GPR)[7]! = 0x41219b#64 := by
+    have c7 : (f .GPR)[7]! = 0x41819d#64 := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, s6]
     have M := syntax_error_lit (E := E) (Φ := Φ) (pm := pm) (fa := fa) (fn := fn) hcfg hrip
       (by rw [c4]; bv_omega) (by rw [c4]; bv_omega) (by rw [c7]; exact xst_unt_msg) (by decide)

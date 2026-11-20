@@ -1,5 +1,5 @@
 /-
-`guard_array`: the second inlined `put8(j, 0x10)` of the shift block (`0x409cdf`–`0x409cfc`).
+`guard_array`: the second inlined `put8(j, 0x10)` of the shift block (`0x40d1df`–`0x40d1fc`).
 -/
 import SafeJITX86.Jit.XhGuardArrayS
 
@@ -15,17 +15,17 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS] {E : CoPset} {Φ : Byte → IP}
 
-/-- After the shift block (`0x409cfc`). -/
+/-- After the shift block (`0x40d1fc`). -/
 def xgaJ2 (sp j : Addr) (G0 : Vector (BitVec 64) 16) (f : Regs) : Prop :=
-  Cfg f ∧ f .RIP = 0x409cfc#64 ∧ (f .GPR)[4]! = sp - 40 ∧ (f .GPR)[3]! = j ∧
+  Cfg f ∧ f .RIP = 0x40d1fc#64 ∧ (f .GPR)[4]! = sp - 40 ∧ (f .GPR)[3]! = j ∧
     ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!
 
 set_option maxHeartbeats 4000000 in
 theorem xga_j2 {G0 : Vector (BitVec 64) 16} {f : Regs} {sp j b : Addr} {cap : Nat} {code : List Byte}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x409cf2#64) (h4 : (f .GPR)[4]! = sp - 40) (h3 : (f .GPR)[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40d1f2#64) (h4 : (f .GPR)[4]! = sp - 40) (h3 : (f .GPR)[3]! = j)
     (h0 : (f .GPR)[0]! = b) (h2 : (f .GPR)[2]! = BitVec.ofNat 64 code.length)
     (hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!) (hlt : code.length < cap) (hc : cap < 2 ^ 31) :
-    ⊢ codeAt 0x409c60#64 xgaCode -∗
+    ⊢ codeAt 0x40d160#64 xgaCode -∗
       ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 code.length) -∗ gbuf b cap code -∗
       (∀ f', ⌜xgaJ2 sp j G0 f'⌝ -∗
         ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 (code.length + 1)) -∗
@@ -67,12 +67,12 @@ theorem xga_j2 {G0 : Vector (BitVec 64) 16} {f : Regs} {sp j b : Addr} {cap : Na
 variable [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt] [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt]
 
 set_option maxHeartbeats 8000000 in
-/-- The second `put8(j, 0x10)` (`0x409cdf`, after the second `emit` returned). -/
+/-- The second `put8(j, 0x10)` (`0x40d1df`, after the second `emit` returned). -/
 theorem xga_s2 {G0 : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp j : Addr} {os : OS} {bs : List Byte}
     {va vd : BitVec 64}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x409cdf#64) (h4 : (f .GPR)[4]! = sp - 56) (hsl : 344 ≤ sp.toNat)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40d1df#64) (h4 : (f .GPR)[4]! = sp - 56) (hsl : 344 ≤ sp.toNat)
     (h3 : (f .GPR)[3]! = j) (hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!) (hl : bs.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x409c60#64 xgaCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 336) 35 -∗
+    ⊢ codeAt 0x40d160#64 xgaCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 336) 35 -∗
       ptsN (sp - 56) (.own 1) rwPerm 8 va -∗ ptsN (sp - 48) (.own 1) rwPerm 8 vd -∗ xjOs os -∗ xjBuf j bs -∗
       (∀ f', ⌜xgaJ2 sp j G0 f'⌝ -∗ slots (sp - 336) 37 -∗ xjOs os -∗ xjBuf j (bs ++ [0x10#8]) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -133,7 +133,7 @@ theorem xga_s2 {G0 : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp j : Addr}
     xstep Hc
     ihave Hpb := ptsN_of_bytes $$ Hpb
     ihave Hs := slots_cat 35 2 (by bv_omega) $$ Hs P2
-    have hgo : ∀ (f' : Regs) (nc : Nat), Cfg f' → f' .RIP = 0x409eb6#64 → (f' .GPR)[4]! = sp - 40 →
+    have hgo : ∀ (f' : Regs) (nc : Nat), Cfg f' → f' .RIP = 0x40d3b6#64 → (f' .GPR)[4]! = sp - 40 →
         (f' .GPR)[3]! = j → (f' .GPR)[2]!.setWidth 32 = BitVec.ofNat 32 nc → (f' .GPR)[6]! = BitVec.ofNat 64 nc →
         (∀ i ∈ calleeSaved, (f' .GPR)[i]! = G0[i]!) → bs.length < nc → nc ≤ max 4096 (2 * (bs.length + 1)) →
         nc < 2 ^ 31 →

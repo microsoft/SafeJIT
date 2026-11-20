@@ -1,5 +1,5 @@
 /-
-`canon_nan.constprop.0` (`0x4090f0`, `src/x86_64/jit.c`): inlined `put8` sites (the `0x0f` and `0x82` opcode bytes of `jb rel32`).
+`canon_nan.constprop.0` (`0x40c5f0`, `src/x86_64/jit.c`): inlined `put8` sites (the `0x0f` and `0x82` opcode bytes of `jb rel32`).
 -/
 import SafeJITX86.Jit.XCnCode
 
@@ -21,10 +21,10 @@ section s0f
 set_option maxHeartbeats 8000000 in
 theorem xcn_t0f {Np : BitVec 64 → Prop} {Gr : Vector (BitVec 64) 16} {f : Regs} {s j b : Addr}
     {cap : Nat} {code : List Byte}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x409128#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40c628#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
     (h0 : (f .GPR)[0]! = b) (h2 : (f .GPR)[2]! = BitVec.ofNat 64 code.length)
-    (hr : xpK Gr f) (hlt : code.length < cap) (hN : Np 0x409132#64) :
-    ⊢ codeAt 0x4090f0#64 xcnCode -∗
+    (hr : xpK Gr f) (hlt : code.length < cap) (hN : Np 0x40c632#64) :
+    ⊢ codeAt 0x40c5f0#64 xcnCode -∗
       ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 code.length) -∗ gbuf b cap code -∗
       (∀ f', ⌜xpPost Gr s Np f'⌝ -∗
         ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 (code.length + 1)) -∗
@@ -68,10 +68,10 @@ theorem xcn_t0f {Np : BitVec 64 → Prop} {Gr : Vector (BitVec 64) 16} {f : Regs
 set_option maxHeartbeats 8000000 in
 theorem xcn_g0f {Np : BitVec 64 → Prop} {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm}
     {s j b : Addr} {nc : Nat} {code : List Byte} {wc : BitVec 32}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x4091fe#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40c6fe#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
     (h2 : (f .GPR)[2]! = BitVec.ofNat 64 nc) (h6 : (f .GPR)[6]! = BitVec.ofNat 64 nc)
-    (hr : xpK Gr f) (hn : code.length < nc) (hn1 : nc < 2 ^ 31) (hN : Np 0x409132#64) :
-    ⊢ codeAt 0x4090f0#64 xcnCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗
+    (hr : xpK Gr f) (hn : code.length < nc) (hn1 : nc < 2 ^ 31) (hN : Np 0x40c632#64) :
+    ⊢ codeAt 0x40c5f0#64 xcnCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗
       ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 code.length) -∗
       ptsN (j + 20#64) (.own 1) rwPerm 4 wc -∗ gbuf b code.length code -∗
@@ -103,7 +103,7 @@ theorem xcn_g0f {Np : BitVec 64 → Prop} {Gr : Vector (BitVec 64) 16} {f : Regs
     first | (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h4]) | rw [h4]
   have e1 := hgpr
   generalize hG1 : f .GPR = G1 at *
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40920a#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40c70a#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (rw [hs8])
   all_goals try (subst hra1; mside)
@@ -160,14 +160,14 @@ theorem xcn_g0f {Np : BitVec 64 → Prop} {Gr : Vector (BitVec 64) 16} {f : Regs
 
 set_option maxHeartbeats 8000000 in
 theorem xcn_s0f {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Addr} {bs : List Byte} {w : BitVec 64}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x409116#64) (h4 : (f .GPR)[4]! = s - 8) (hj : Gr[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40c616#64) (h4 : (f .GPR)[4]! = s - 8) (hj : Gr[3]! = j)
     (hr : xpK Gr f) (hl : bs.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x4090f0#64 xcnCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 18 -∗ ptsN (s - 8) (.own 1) rwPerm 8 w -∗ xjOs os -∗ xjBuf j bs -∗
-      (∀ f', ⌜xpPost Gr s (fun r => r = 0x409132#64) f'⌝ -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j (bs ++ [0xf#8]) -∗
+    ⊢ codeAt 0x40c5f0#64 xcnCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 18 -∗ ptsN (s - 8) (.own 1) rwPerm 8 w -∗ xjOs os -∗ xjBuf j bs -∗
+      (∀ f', ⌜xpPost Gr s (fun r => r = 0x40c632#64) f'⌝ -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j (bs ++ [0xf#8]) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   have h3 : (f .GPR)[3]! = j := (hr 3 (by decide)).trans hj
-  generalize hNp : (fun r => r = 0x409132#64) = Np at *
+  generalize hNp : (fun r => r = 0x40c632#64) = Np at *
   unfold xpK at hr
   generalize hG : f .GPR = G0 at *
   iintro #Hc #HR #HΦ Hs Pw HW HB K
@@ -291,10 +291,10 @@ section s82
 set_option maxHeartbeats 8000000 in
 theorem xcn_t82 {Np : BitVec 64 → Prop} {Gr : Vector (BitVec 64) 16} {f : Regs} {s j b : Addr}
     {cap : Nat} {code : List Byte}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x409143#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40c643#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
     (h0 : (f .GPR)[0]! = b) (h2 : (f .GPR)[2]! = BitVec.ofNat 64 code.length)
-    (hr : xpK Gr f) (hlt : code.length < cap) (hN : Np 0x409152#64) :
-    ⊢ codeAt 0x4090f0#64 xcnCode -∗
+    (hr : xpK Gr f) (hlt : code.length < cap) (hN : Np 0x40c652#64) :
+    ⊢ codeAt 0x40c5f0#64 xcnCode -∗
       ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 code.length) -∗ gbuf b cap code -∗
       (∀ f', ⌜xpPost (xcnB4 Gr) s Np f'⌝ -∗
         ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 (code.length + 1)) -∗
@@ -339,10 +339,10 @@ theorem xcn_t82 {Np : BitVec 64 → Prop} {Gr : Vector (BitVec 64) 16} {f : Regs
 set_option maxHeartbeats 8000000 in
 theorem xcn_g82 {Np : BitVec 64 → Prop} {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm}
     {s j b : Addr} {nc : Nat} {code : List Byte} {wc : BitVec 32}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40922e#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40c72e#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
     (h2 : (f .GPR)[2]! = BitVec.ofNat 64 nc) (h6 : (f .GPR)[6]! = BitVec.ofNat 64 nc)
-    (hr : xpK Gr f) (hn : code.length < nc) (hn1 : nc < 2 ^ 31) (hN : Np 0x409152#64) :
-    ⊢ codeAt 0x4090f0#64 xcnCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗
+    (hr : xpK Gr f) (hn : code.length < nc) (hn1 : nc < 2 ^ 31) (hN : Np 0x40c652#64) :
+    ⊢ codeAt 0x40c5f0#64 xcnCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗
       ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 code.length) -∗
       ptsN (j + 20#64) (.own 1) rwPerm 4 wc -∗ gbuf b code.length code -∗
@@ -374,7 +374,7 @@ theorem xcn_g82 {Np : BitVec 64 → Prop} {Gr : Vector (BitVec 64) 16} {f : Regs
     first | (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h4]) | rw [h4]
   have e1 := hgpr
   generalize hG1 : f .GPR = G1 at *
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40923a#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40c73a#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (rw [hs8])
   all_goals try (subst hra1; mside)
@@ -431,14 +431,14 @@ theorem xcn_g82 {Np : BitVec 64 → Prop} {Gr : Vector (BitVec 64) 16} {f : Regs
 
 set_option maxHeartbeats 8000000 in
 theorem xcn_s82 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Addr} {bs : List Byte}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x409132#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40c632#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
     (hr : xpK Gr f) (hl : bs.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x4090f0#64 xcnCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
-      (∀ f', ⌜xpPost (xcnB4 Gr) s (fun r => r = 0x409152#64) f'⌝ -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j (bs ++ [0x82#8]) -∗
+    ⊢ codeAt 0x40c5f0#64 xcnCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
+      (∀ f', ⌜xpPost (xcnB4 Gr) s (fun r => r = 0x40c652#64) f'⌝ -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j (bs ++ [0x82#8]) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   have h3 : (f .GPR)[3]! = j := (hr 3 (by decide)).trans hj
-  generalize hNp : (fun r => r = 0x409152#64) = Np at *
+  generalize hNp : (fun r => r = 0x40c652#64) = Np at *
   unfold xpK at hr
   generalize hG : f .GPR = G0 at *
   iintro #Hc #HR #HΦ Hs HW HB K

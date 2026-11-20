@@ -1,6 +1,6 @@
 /-
-`canon_nan.constprop.0` (`0x4090f0`, `src/x86_64/jit.c`): the loop patching the `rel32` of the
-`jb` (`0x409193`).
+`canon_nan.constprop.0` (`0x40c5f0`, `src/x86_64/jit.c`): the loop patching the `rel32` of the
+`jb` (`0x40c693`).
 -/
 import SafeJITX86.Jit.XCnLoop
 import SafeJITX86.Jit.XLiLoopA
@@ -37,11 +37,11 @@ theorem xcn_b1 (y : Byte) : bytesOf 1 y = [y] := by
 set_option maxHeartbeats 8000000 in
 /-- One iteration of the patch loop: store byte `i` of `10` at `buf[|A|]`. -/
 theorem xcn_pi {f : Regs} {j b : Addr} {cap : Nat} {bs A C : List Byte} {x : Byte} {i : Nat}
-    (hbs : bs = A ++ [x] ++ C) (hi : i < 4) (hcfg : Cfg f) (hrip : f .RIP = 0x409193#64) (h3 : (f .GPR)[3]! = j)
+    (hbs : bs = A ++ [x] ++ C) (hi : i < 4) (hcfg : Cfg f) (hrip : f .RIP = 0x40c693#64) (h3 : (f .GPR)[3]! = j)
     (h5 : (f .GPR)[5]! = BitVec.ofNat 64 (8 * i)) (h0 : (f .GPR)[0]! = BitVec.ofNat 64 A.length)
     (h6 : (f .GPR)[6]!.setWidth 32 = 10#32) (hA : A.length + 1 + C.length < 2 ^ 31) :
-    ⊢ codeAt 0x4090f0#64 xcnCode -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗ gbuf b cap bs -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = (if i = 3 then 0x4091ad#64 else 0x409193#64) ∧
+    ⊢ codeAt 0x40c5f0#64 xcnCode -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗ gbuf b cap bs -∗
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = (if i = 3 then 0x40c6ad#64 else 0x40c693#64) ∧
           (f' .GPR)[5]! = BitVec.ofNat 64 (8 * (i + 1)) ∧ (f' .GPR)[0]! = BitVec.ofNat 64 (A.length + 1) ∧
           (f' .GPR)[6]!.setWidth 32 = 10#32 ∧ ∀ k ∈ [3, 4, 12, 13, 14, 15], (f' .GPR)[k]! = (f .GPR)[k]!⌝ -∗
         ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗ gbuf b cap (A ++ [xcnY i] ++ C) -∗
@@ -89,10 +89,10 @@ theorem xcn_pi {f : Regs} {j b : Addr} {cap : Nat} {bs A C : List Byte} {x : Byt
   xstep Hc
   rw [hx5''] at hzf
   xstep Hc
-  have hr' : f .RIP = if i = 3 then 0x4091ad#64 else 0x409193#64 := by
+  have hr' : f .RIP = if i = 3 then 0x40c6ad#64 else 0x40c693#64 := by
     rw [hrip]
     have : ∀ i : Fin 4, (if BitVec.ofBool (BitVec.ofNat 32 (8 * (i.val + 1)) - 32#32 == 0) = 0#1 then
-        0x409193#64 else 0x4091ad#64) = (if i.val = 3 then 0x4091ad#64 else 0x409193#64) := by decide
+        0x40c693#64 else 0x40c6ad#64) = (if i.val = 3 then 0x40c6ad#64 else 0x40c693#64) := by decide
     exact this ⟨i, hi⟩
   ihave Bc := Kb $$ %(bytesOf 1 (xcnY i)) %(by simp [xcn_b1]) Hb
   iapply K $$ %f %⟨hcfg, hr', ?_, ?_, ?_, ?_⟩ Hpb [Bc]
@@ -112,12 +112,12 @@ theorem xcn_pi {f : Regs} {j b : Addr} {cap : Nat} {bs A C : List Byte} {x : Byt
 
 /-- The whole patch loop: overwrite the four zero bytes after `P` with `le32 10`. -/
 theorem xcn_patch {f : Regs} {j b : Addr} {cap : Nat} {P T : List Byte}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x409193#64) (h3 : (f .GPR)[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40c693#64) (h3 : (f .GPR)[3]! = j)
     (h5 : (f .GPR)[5]! = 0#64) (h0 : (f .GPR)[0]! = BitVec.ofNat 64 P.length)
     (h6 : (f .GPR)[6]!.setWidth 32 = 10#32) (hA : P.length + 4 + T.length < 2 ^ 31) :
-    ⊢ codeAt 0x4090f0#64 xcnCode -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗
+    ⊢ codeAt 0x40c5f0#64 xcnCode -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗
       gbuf b cap (P ++ [0#8, 0#8, 0#8, 0#8] ++ T) -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x4091ad#64 ∧ ∀ k ∈ [3, 4, 12, 13, 14, 15], (f' .GPR)[k]! = (f .GPR)[k]!⌝ -∗
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40c6ad#64 ∧ ∀ k ∈ [3, 4, 12, 13, 14, 15], (f' .GPR)[k]! = (f .GPR)[k]!⌝ -∗
         ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗ gbuf b cap (P ++ Jit.le32 10#32 ++ T) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by

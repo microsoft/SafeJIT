@@ -14,14 +14,14 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
 
-/-- The bytes of `__bn_bitlen`, `0x40e270`–`0x40e2a6`. -/
+/-- The bytes of `__bn_bitlen`, `0x4088d0`–`0x408906`. -/
 def bnBitlenCode : List Byte :=
   [0x8b, 0x97, 0x00, 0x02, 0x00, 0x00, 0x31, 0xc0, 0x85, 0xd2, 0x74, 0x29, 0x8d, 0x42, 0xff, 0x31,
    0xc9, 0x48, 0x63, 0xd0, 0x8b, 0x34, 0x97, 0x85, 0xf6, 0x74, 0x15, 0x0f, 0x1f, 0x44, 0x00, 0x00,
    0x83, 0xc1, 0x01, 0x83, 0xf9, 0x20, 0x74, 0x08, 0x89, 0xf2, 0xd3, 0xea, 0x85, 0xd2, 0x75, 0xf0,
    0xc1, 0xe0, 0x05, 0x01, 0xc8, 0xc3]
 
-/-- The bytes of `__bn_cmp`, `0x40e190`–`0x40e1e3`. -/
+/-- The bytes of `__bn_cmp`, `0x4087f0`–`0x408843`. -/
 def bnCmpCode : List Byte :=
   [0x8b, 0x87, 0x00, 0x02, 0x00, 0x00, 0x3b, 0x86, 0x00, 0x02, 0x00, 0x00, 0x74, 0x12, 0x0f, 0x9d,
    0xc0, 0x0f, 0xb6, 0xc0, 0x8d, 0x44, 0x00, 0xff, 0xc3, 0x0f, 0x1f, 0x80, 0x00, 0x00, 0x00, 0x00,
@@ -32,19 +32,19 @@ def bnCmpCode : List Byte :=
 
 variable [G : EngineGS]
 
-theorem bn_cmp_code : textCode ⊢ codeAt 0x40e190#64 bnCmpCode := textCode_code (by decide +kernel)
+theorem bn_cmp_code : textCode ⊢ codeAt 0x4087f0#64 bnCmpCode := textCode_code (by decide +kernel)
 
-theorem bn_bitlen_code : textCode ⊢ codeAt 0x40e270#64 bnBitlenCode := textCode_code (by decide +kernel)
+theorem bn_bitlen_code : textCode ⊢ codeAt 0x4088d0#64 bnBitlenCode := textCode_code (by decide +kernel)
 
 section bitlen
 variable {E : CoPset} {Φ : Byte → IP} {sp ra a : Addr} {dq' : DFrac} {pm' : Perm}
   {Gr : Vector (BitVec 64) 16}
 
 set_option maxHeartbeats 4000000 in
-/-- `__bn_bitlen`'s exit (`0x40e2a0`). -/
-theorem bl_exit (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40e2a0#64)
+/-- `__bn_bitlen`'s exit (`0x408900`). -/
+theorem bl_exit (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x408900#64)
     (h4 : (f .GPR)[4]! = sp) (hcs : Keep Gr (f .GPR)) :
-    ⊢ codeAt 0x40e270#64 bnBitlenCode -∗ bnAt a -∗ bytesQ sp dq' pm' (qword ra) -∗
+    ⊢ codeAt 0x4088d0#64 bnBitlenCode -∗ bnAt a -∗ bytesQ sp dq' pm' (qword ra) -∗
       retK E Φ sp ra dq' pm' Gr (fun _ => bnAt a) -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc HB Hr K
   generalize hG : f .GPR = G0 at *
@@ -54,10 +54,10 @@ theorem bl_exit (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP =
   iapply K $$ %f %(by xret_k) HB Hr
 
 set_option maxHeartbeats 4000000 in
-/-- `__bn_bitlen`'s bit loop (`0x40e290`). -/
+/-- `__bn_bitlen`'s bit loop (`0x4088f0`). -/
 theorem bl_loop (hpr' : pm'.r = true) :
-    ⊢ codeAt 0x40e270#64 bnBitlenCode -∗
-      ∀ f, ⌜Cfg f ∧ f .RIP = 0x40e290#64 ∧ (f .GPR)[4]! = sp ∧ Keep Gr (f .GPR)⌝ -∗
+    ⊢ codeAt 0x4088d0#64 bnBitlenCode -∗
+      ∀ f, ⌜Cfg f ∧ f .RIP = 0x4088f0#64 ∧ (f .GPR)[4]! = sp ∧ Keep Gr (f .GPR)⌝ -∗
       bnAt a -∗ bytesQ sp dq' pm' (qword ra) -∗
       retK E Φ sp ra dq' pm' Gr (fun _ => bnAt a) -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc
@@ -85,7 +85,7 @@ theorem bl_idx {k : BitVec 32} (hk : k.toNat ≤ 128) (hk0 : ¬k = 0) :
 
 set_option maxHeartbeats 4000000 in
 spec_holds bn_bitlen_spec := by
-  replace hrip : f .RIP = 0x40e270#64 := hrip
+  replace hrip : f .RIP = 0x4088d0#64 := hrip
   generalize hG : f .GPR = Gr at *
   iintro #Ht ⟨%ha, HL, ⟨%k, %hk, HN⟩⟩ Hr K
   ihave #Hc := bn_bitlen_code $$ Ht
@@ -159,10 +159,10 @@ variable {E : CoPset} {Φ : Byte → IP} {sp ra a b : Addr} {dq' : DFrac} {pm' :
   {Gr : Vector (BitVec 64) 16}
 
 set_option maxHeartbeats 4000000 in
-/-- `__bn_cmp`'s limb loop (`0x40e1c8`), at limb `i`. -/
+/-- `__bn_cmp`'s limb loop (`0x408828`), at limb `i`. -/
 theorem cm_loop (hpr' : pm'.r = true) :
-    ⊢ codeAt 0x40e190#64 bnCmpCode -∗
-      ∀ f i, ⌜Cfg f ∧ f .RIP = 0x40e1c8#64 ∧ (f .GPR)[4]! = sp ∧ Keep Gr (f .GPR) ∧ (f .GPR)[7]! = a ∧
+    ⊢ codeAt 0x4087f0#64 bnCmpCode -∗
+      ∀ f i, ⌜Cfg f ∧ f .RIP = 0x408828#64 ∧ (f .GPR)[4]! = sp ∧ Keep Gr (f .GPR) ∧ (f .GPR)[7]! = a ∧
           (f .GPR)[6]! = b ∧ (f .GPR)[0]! = BitVec.ofNat 64 i ∧ i < 128⌝ -∗
       bnAt a -∗ bnAt b -∗ bytesQ sp dq' pm' (qword ra) -∗
       retK E Φ sp ra dq' pm' Gr (fun _ => iprop(bnAt a ∗ bnAt b)) -∗
@@ -211,7 +211,7 @@ end cmp
 
 set_option maxHeartbeats 4000000 in
 spec_holds bn_cmp_spec := by
-  replace hrip : f .RIP = 0x40e190#64 := hrip
+  replace hrip : f .RIP = 0x4087f0#64 := hrip
   generalize hG : f .GPR = Gr at *
   iintro #Ht ⟨%ha, HLa, ⟨%ka, %hka, HNa⟩⟩ ⟨%hb, HLb, ⟨%kb, %hkb, HNb⟩⟩ Hr K
   ihave #Hc := bn_cmp_code $$ Ht

@@ -30,7 +30,7 @@ theorem xgbo_ec {f : Regs} {pm : Perm} {sp j p pmp : Addr} {dq : DFrac} {os : OS
     (hva : va.setWidth 32 = BitVec.ofNat 32 rm) (hvd : vd.setWidth 32 = BitVec.ofInt 32 disp)
     (hpfx : pfx < 256) (hw : w < 2) (hopc : opc < 65536) (hreg : reg < 16) (hrm : rm < 16)
     (hd1 : -2 ^ 31 ≤ disp) (hd2 : disp < 2 ^ 31) (hl : s.buf.length + 16 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os (va :: vd :: l) s -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os (va :: vd :: l) s -∗
       (∀ f', ⌜xgboR sp j (l.length + 2) f' ∧ f' .RIP = a + 5#64 ∧
           ∀ i ∈ calleeSaved, (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
         xgboF sp j p pmp dq os (va :: vd :: l) { s with buf := s.buf ++ Jit.emitB pfx w opc reg mem rm disp } -∗

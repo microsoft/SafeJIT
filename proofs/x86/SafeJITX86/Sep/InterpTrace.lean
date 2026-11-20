@@ -28,18 +28,18 @@ def vtHdA : List Byte := sb ")\n"
 def vtHdE : List Byte := sb " at pc " ++ 37 :: 100 :: sb " (" ++ 37 :: 115 :: vtHdA
 /-- `" in %s at pc %d (%s)\n"` -/
 def vtHdG : List Byte := sb " in " ++ 37 :: 115 :: vtHdE
-/-- The format string at `0x412838`: `"[jit] deopt #%u in %s at pc %d (%s)\n"`. -/
+/-- The format string at `0x4187c8`: `"[jit] deopt #%u in %s at pc %d (%s)\n"`. -/
 def vtHdF : List Byte := sb "[jit] deopt #" ++ 37 :: 117 :: vtHdG
-/-- The format string at `0x41232f`: `"[jit] giving up on %s\n"`. -/
+/-- The format string at `0x418331`: `"[jit] giving up on %s\n"`. -/
 def vtGuF : List Byte := sb "[jit] giving up on " ++ 37 :: 115 :: sb "\n"
 /-- `" at pc %d\n"` -/
 def vtOsA : List Byte := sb " at pc " ++ 37 :: 100 :: sb "\n"
-/-- The format string at `0x41237c`: `"[jit] OSR into %s at pc %d\n"`. -/
+/-- The format string at `0x41837e`: `"[jit] OSR into %s at pc %d\n"`. -/
 def vtOsF : List Byte := sb "[jit] OSR into " ++ 37 :: 115 :: vtOsA
 
-theorem vt_hdF_ro : RoHas 0x412838#64 (vtHdF ++ [0]) := by decide +kernel
-theorem vt_guF_ro : RoHas 0x41232f#64 (vtGuF ++ [0]) := by decide +kernel
-theorem vt_osF_ro : RoHas 0x41237c#64 (vtOsF ++ [0]) := by decide +kernel
+theorem vt_hdF_ro : RoHas 0x4187c8#64 (vtHdF ++ [0]) := by decide +kernel
+theorem vt_guF_ro : RoHas 0x418331#64 (vtGuF ++ [0]) := by decide +kernel
+theorem vt_osF_ro : RoHas 0x41837e#64 (vtOsF ++ [0]) := by decide +kernel
 
 theorem vt_fs_ok : (0 ∉ vtHdF ∧ vtHdF.length < 2 ^ 64) ∧ (0 ∉ vtGuF ∧ vtGuF.length < 2 ^ 64) ∧
     (0 ∉ vtOsF ∧ vtOsF.length < 2 ^ 64) := by decide +kernel
@@ -143,9 +143,9 @@ theorem vb_sx32_ofNat {w : Nat} (hw : w < 2 ^ 31) :
   · rw [BitVec.msb_eq_false_iff_two_mul_lt]; simp; omega
 
 theorem vb_opn_addr (b : BitVec 8) :
-    BitVec.setWidth 64 b <<< 3#2 + 4288512#64 = 4288512#64 + BitVec.ofNat 64 (8 * b.toNat) := by
-  have key : ∀ b : BitVec 8, BitVec.setWidth 64 b <<< 3#2 + 4288512#64 =
-      4288512#64 + BitVec.setWidth 64 b * 8#64 := by intro b; bv_decide
+    BitVec.setWidth 64 b <<< 3#2 + 4333568#64 = 4333568#64 + BitVec.ofNat 64 (8 * b.toNat) := by
+  have key : ∀ b : BitVec 8, BitVec.setWidth 64 b <<< 3#2 + 4333568#64 =
+      4333568#64 + BitVec.setWidth 64 b * 8#64 := by intro b; bv_decide
   rw [key]; congr 1
   apply BitVec.eq_of_toNat_eq
   rw [BitVec.toNat_mul, BitVec.toNat_setWidth, BitVec.toNat_ofNat, BitVec.toNat_ofNat]

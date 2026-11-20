@@ -1,5 +1,5 @@
 /-
-`__fmt`: the starred precision (`0x40f2eb`).
+`__fmt`: the starred precision (`0x40994b`).
 -/
 import SafeJITX86.Sep.PrintfP2
 
@@ -38,16 +38,16 @@ abbrev fPCell (P : FP) (i k : Nat) (out : List Byte) (c' : VaCur) (os' : OS) (Pv
     ptsN a dq p 8 v ∗ (ptsN a dq p 8 v -∗ vaAt P.ap P.rsa P.ov c' P.dqr P.pr P.dqa P.pa P.R P.O) ∗ fKeep P)
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40f2eb`: the starred precision argument at RDX. -/
+/-- `0x40994b`: the starred precision argument at RDX. -/
 theorem f_pst {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {out : List Byte} {c c' : VaCur}
     {s1 ss' : List StrR} {b m' : Nat} {os' : OS} {f : Regs} (hD : DS P i k js out c c' s1 ss' b m')
-    (hos : SameFds P.os os') (hcfg : Cfg f) (hrip : f .RIP = 0x40f2eb#64) (hF : FR P (f .GPR))
+    (hos : SameFds P.os os') (hcfg : Cfg f) (hrip : f .RIP = 0x40994b#64) (hF : FR P (f .GPR))
     (h7 : (f .GPR)[7]! = P.fmt + BitVec.ofNat 64 i) {q : Nat} (hq : q + 2 ≤ P.fs.length)
     (h13 : (f .GPR)[13]! = P.fmt + BitVec.ofNat 64 q)
     (hpp : pprec (pw (P.fs.drop (i + 1))).2.2 = (some none, P.fs.drop (q + 2)))
     {a : Addr} {dq : DFrac} {p : Perm} {v : BitVec 64} (h2 : (f .GPR)[2]! = a) (hp : p.r = true)
     (hv : v = (P.args.drop k).getD (if (parseDir (P.fs.drop (i + 1))).wstar then 1 else 0) 0) {Pv : BitVec 32} :
-    ⊢ textCode -∗ codeAt 0x40ee80#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
+    ⊢ textCode -∗ codeAt 0x4094e0#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
       fPCell P i k out (cStar P i c) os' Pv a dq p v -∗ WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
   generalize hG : f .GPR = G1 at *
   have h4 := hF.s

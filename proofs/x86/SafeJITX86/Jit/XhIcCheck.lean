@@ -2,7 +2,7 @@ import SafeJITX86.SpecParam
 import SafeJITX86.Jit.Intf.XGen
 import SafeJITX86.Jit.Xh14IcC4
 
-/-! `gen_ic_check.constprop.0` (`0x409950`, `src/x86_64/jit.c`): proof of `xh_gen_ic_check_spec`. -/
+/-! `gen_ic_check.constprop.0` (`0x40ce50`, `src/x86_64/jit.c`): proof of `xh_gen_ic_check_spec`. -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -51,12 +51,12 @@ variable {E : CoPset} {Φ : Byte → IP}
 set_option maxHeartbeats 8000000 in
 /-- One iteration of the `put32` loop including the loop test `cmp ebp, 0x20; jne`. -/
 theorem xic_it {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Addr} {k : Nat} {bs : List Byte}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x409991#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40ce91#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
     (hr : xpK Gr f) (h5 : Gr[5]! = BitVec.ofNat 64 (8 * k)) (h14 : Gr[14]! = 0xfffc#64) (hk : k < 4)
     (hl : bs.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x409950#64 xicCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
+    ⊢ codeAt 0x40ce50#64 xicCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
       (∀ f', ⌜xpPost ((Gr.set! 13 (xicV k)).set! 5 (BitVec.ofNat 64 (8 * (k + 1)))) s
-          (fun r => r = if k = 3 then 0x4099bc#64 else 0x409991#64) f'⌝ -∗
+          (fun r => r = if k = 3 then 0x40cebc#64 else 0x40ce91#64) f'⌝ -∗
         slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j (bs ++ [(xicV k).setWidth 8]) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -74,7 +74,7 @@ theorem xic_it {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Addr} 
   rw [hx5] at hzf
   xstep Hc
   have hp : xpPost ((Gr.set! 13 (xicV k)).set! 5 (BitVec.ofNat 64 (8 * (k + 1)))) s
-      (fun r => r = if k = 3 then 0x4099bc#64 else 0x409991#64) f :=
+      (fun r => r = if k = 3 then 0x40cebc#64 else 0x40ce91#64) f :=
     ⟨hcfg, by rw [hrip]; rcases (show k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 by omega) with rfl | rfl | rfl | rfl <;> decide,
       by rw [hgpr]; exact h41, fun i hi => by rw [hgpr]; exact hk1 i hi⟩
   iapply K $$ %f %hp Hs HW HB
@@ -84,12 +84,12 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt] [SafeJIT.Holds SafeJI
 variable [SafeJIT.Holds SafeJIT.X86.Sep.branch_fwd_spec.Stmt]
 
 set_option maxHeartbeats 8000000 in
-/-- The epilogue at `0x409b5b`: `pop rax; mov eax, 3; pop rdx; pop rbx; pop rbp; pop r12; pop r13; pop r14;
+/-- The epilogue at `0x40d05b`: `pop rax; mov eax, 3; pop rdx; pop rbx; pop rbp; pop r12; pop r13; pop r14;
 ret`. -/
 theorem xic_epi {V Gr : Vector (BitVec 64) 16} {f : Regs} {pm' : Perm} {dq' : DFrac} {sp ra : Addr}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x409b5b#64) (h4 : (f .GPR)[4]! = sp - 56) (hk : xpK V f)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40d05b#64) (h4 : (f .GPR)[4]! = sp - 56) (hk : xpK V f)
     (h15 : V[15]! = Gr[15]!) (hpr' : pm'.r = true) :
-    ⊢ codeAt 0x409950#64 xicCode -∗ slots (sp - 336) 37 -∗
+    ⊢ codeAt 0x40ce50#64 xicCode -∗ slots (sp - 336) 37 -∗
       bytesAt (sp - 40) rwPerm (bytesOf 8 Gr[3]!) -∗ bytesAt (sp - 32) rwPerm (bytesOf 8 Gr[5]!) -∗
       bytesAt (sp - 24) rwPerm (bytesOf 8 Gr[12]!) -∗ bytesAt (sp - 16) rwPerm (bytesOf 8 Gr[13]!) -∗
       bytesAt (sp - 8) rwPerm (bytesOf 8 Gr[14]!) -∗ bytesQ sp dq' pm' (qword ra) -∗
@@ -167,7 +167,7 @@ theorem xic_tagOfB_len (r : Nat) : (Jit.tagOfB r).length ≤ 21 := by
 
 set_option maxHeartbeats 16000000 in
 spec_holds xh_gen_ic_check_spec := by
-  replace hrip : f .RIP = 0x409950#64 := hrip
+  replace hrip : f .RIP = 0x40ce50#64 := hrip
   rw [xic_model]
   simp only [List.getD_cons_zero, List.getD_cons_succ, xicB3, xicB2, xicB1, xicL0]
   have hT := xic_tagOfB_len 7
@@ -205,7 +205,7 @@ spec_holds xh_gen_ic_check_spec := by
   all_goals try xq
   xstep Hc
   ihave ⟨Hs, %qa, Sa⟩ := x14_top 36 (b := sp - 40 - 8) (by bv_omega) $$ Hs
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x409970#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40ce70#64 := ⟨_, rfl⟩
   xstep Hc with Sa writes (bytesOf 8 ra1)
   all_goals try (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, hsp])
   all_goals try (subst hra1; xq)
@@ -251,7 +251,7 @@ spec_holds xh_gen_ic_check_spec := by
   xstep Hc
   xstep Hc
   ihave ⟨Hs, %qd, Sd⟩ := x14_top 34 (b := sp - 64) (by bv_omega) $$ Hs
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40998e#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40ce8e#64 := ⟨_, rfl⟩
   xstep Hc with Sd writes (bytesOf 8 ra2)
   all_goals try (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, h42])
   all_goals try (subst hra2; xq)

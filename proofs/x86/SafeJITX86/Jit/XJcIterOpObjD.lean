@@ -1,7 +1,7 @@
 import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XJcIterOpObjB
 
-/-! # `xji_case` for the object instructions: the shared dispatch (`0x40b91d`) -/
+/-! # `xji_case` for the object instructions: the shared dispatch (`0x40ee1d`) -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -20,7 +20,7 @@ def xjoObjDCode : List Byte :=
    0x2a, 0x0f, 0x84, 0x64, 0x1c, 0x00, 0x00, 0x44, 0x8d, 0x7d, 0xff, 0x8b, 0x41, 0x14, 0x49, 0x63,
    0xcf, 0x48, 0x89, 0x4c, 0x24, 0x10, 0x83, 0xfa, 0x2b, 0x0f, 0x84, 0x6b, 0x19, 0x00, 0x00]
 
-theorem xjo10_d_code : textCode ⊢ codeAt 0x40b91d#64 xjoObjDCode := textCode_code (by decide +kernel)
+theorem xjo10_d_code : textCode ⊢ codeAt 0x40ee1d#64 xjoObjDCode := textCode_code (by decide +kernel)
 
 /-- The registers the dispatch keeps. -/
 def xjo10Kept : List Nat := [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
@@ -45,15 +45,15 @@ theorem xjo10_dec (d : Nat) (hd : 1 ≤ d) (hd2 : d < 2 ^ 20) :
   omega
 
 set_option maxHeartbeats 8000000 in
-/-- The dispatch of `NEW_OBJECT` / `GET_PROP` / `SET_PROP` (`0x40b91d`–`0x40b94c`). -/
+/-- The dispatch of `NEW_OBJECT` / `GET_PROP` / `SET_PROP` (`0x40ee1d`–`0x40ee4c`). -/
 theorem xjo10_disp {E : CoPset} {Φ : Byte → IP} {g : Regs} {pm : Perm} {S p : Addr} {fi : FnInfo}
     {pc op d : Nat} {w0 : BitVec 64}
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40b91d#64) (h4 : (g .GPR)[4]! = S) (h13 : (g .GPR)[13]! = BitVec.ofNat 64 pc)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x40ee1d#64) (h4 : (g .GPR)[4]! = S) (h13 : (g .GPR)[13]! = BitVec.ofNat 64 pc)
     (h5 : (g .GPR)[5]! = BitVec.ofNat 64 d) (hn : pc < fi.fc.len) (hop : fi.fc.byte pc = op)
     (ho1 : 42 ≤ op) (ho2 : op ≤ 44) (hd1 : op ≠ 42 → 1 ≤ d) (hd2 : d < 2 ^ 20) :
     ⊢ □ rtCtx pm -∗ □ fnRo p fi -∗ bytesAt (S + 0x60#64) rwPerm (bytesOf 8 p) -∗
       bytesAt (S + 0x10#64) rwPerm (bytesOf 8 w0) -∗
-      (∀ g' w, ⌜Cfg g' ∧ g' .RIP = (if op = 42 then 0x40d598#64 else if op = 43 then 0x40d2b7#64 else 0x40b94c#64) ∧
+      (∀ g' w, ⌜Cfg g' ∧ g' .RIP = (if op = 42 then 0x410a98#64 else if op = 43 then 0x4107b7#64 else 0x40ee4c#64) ∧
           (∀ i ∈ xjo10Kept, (g' .GPR)[i]! = (g .GPR)[i]!) ∧
           (op = 42 → (g' .GPR)[0]! = (g .GPR)[0]! ∧ w = w0) ∧
           (op ≠ 42 → (g' .GPR)[0]! = BitVec.ofNat 64 fi.fc.nlocals ∧
@@ -100,7 +100,7 @@ theorem xjo10_disp {E : CoPset} {Φ : Byte → IP} {g : Regs} {pm : Perm} {S p :
     iapply K $$ %f %w0 %⟨hcfg, by simpa using hrip, hk, fun _ => ⟨by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne], rfl⟩, fun h => absurd rfl h⟩ Hp Hw
   have hd1 := hd1 h42
-  replace hrip : f .RIP = 0x40b934#64 := by rw [hrip]; simp [h42]
+  replace hrip : f .RIP = 0x40ee34#64 := by rw [hrip]; simp [h42]
   have q5 : (f .GPR)[5]! = BitVec.ofNat 64 d := by rw [hk 5 (by decide), h5]
   have q1 : (f .GPR)[1]! = p := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]

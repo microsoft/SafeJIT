@@ -25,11 +25,11 @@ def vbErrPost : List Byte := sb " is not a function"
 
 def vbErrFs : List Byte := vbErrPre ++ 37 :: 115 :: vbErrPost
 
-theorem vb_err_ro {pm : Perm} : roImg pm ⊢ bytesQ 0x412860#64 .discard pm (vbErrFs ++ [0]) :=
+theorem vb_err_ro {pm : Perm} : roImg pm ⊢ bytesQ 0x4187f0#64 .discard pm (vbErrFs ++ [0]) :=
   roImg_bytes (by decide +kernel)
 
 theorem vb_ovf_ro {pm : Perm} :
-    roImg pm ⊢ bytesQ 0x412880#64 .discard pm (sb "RangeError: Maximum call stack size exceeded" ++ [0]) :=
+    roImg pm ⊢ bytesQ 0x418810#64 .discard pm (sb "RangeError: Maximum call stack size exceeded" ++ [0]) :=
   roImg_bytes (by decide +kernel)
 
 theorem vb_err_vaF {R : List (BitVec 64)} {a : BitVec 64} (h : R.getD 1 0 = a) :
@@ -108,7 +108,7 @@ theorem vb_tyerr {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {sp : Ad
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h42]; bv_omega
   have h6 : (f2 .GPR)[6]! = G2[0]! := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
-  have h7 : (f2 .GPR)[7]! = 0x412860#64 := by
+  have h7 : (f2 .GPR)[7]! = 0x4187f0#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
   clear hgpr
   generalize hG3 : f2 .GPR = G3 at *
@@ -123,7 +123,7 @@ theorem vb_tyerr {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {sp : Ad
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, hs16]
   have h6' : (f2 .GPR)[6]! = G2[0]! := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h6]
-  have h7' : (f2 .GPR)[7]! = 0x412860#64 := by
+  have h7' : (f2 .GPR)[7]! = 0x4187f0#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h7]
   ihave ⟨%s, %⟨ha, h37, hsl'⟩, %h0s, HT⟩ := (show tyName pm G2[0]! ⊢ iprop(∃ s : List Byte, ⌜G2[0]! ≠ 0 ∧ 37 ∉ s ∧
     s.length < 2 ^ 32⌝ ∗ ⌜0 ∉ s⌝ ∗ bytesQ G2[0]! .discard pm (s ++ [0])) from .rfl) $$ HT
@@ -167,7 +167,7 @@ theorem vb_ovf {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {sp : Addr
   xstep Hc
   have hs8 : (f .GPR)[4]! - 8 = sp - 8 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, hsp]
-  have h7 : (f .GPR)[7]! = 0x412880#64 := by
+  have h7 : (f .GPR)[7]! = 0x418810#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
   clear hgpr
   generalize hG1 : f .GPR = G1 at *
@@ -178,7 +178,7 @@ theorem vb_ovf {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {sp : Addr
   rw [bytesOf_qword ra1]
   have h4' : (f .GPR)[4]! = sp - 8 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, hs8]
-  have h7' : (f .GPR)[7]! = 0x412880#64 := by
+  have h7' : (f .GPR)[7]! = 0x418810#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h7]
   unfold rtWorld
   icases HW with ⟨%os, Hos, HS, -, -, -, Hb, Hd, -⟩

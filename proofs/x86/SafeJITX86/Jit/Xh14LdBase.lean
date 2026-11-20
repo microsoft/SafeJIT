@@ -1,7 +1,7 @@
 import SafeJITX86.Jit.Xh14Tac
 import SafeJITX86.Sep.CompPopBuf
 
-/-! `load_double` (`0x409f90`, `src/x86_64/jit.c`): its code, the model of `Jit.loadDouble`, and
+/-! `load_double` (`0x40d490`, `src/x86_64/jit.c`): its code, the model of `Jit.loadDouble`, and
 accessors of the `struct J` fields it uses. -/
 
 set_option linter.unusedSectionVars false
@@ -14,7 +14,7 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-/-- The bytes of `load_double`, `0x409f90`–`0x40a1fa`. -/
+/-- The bytes of `load_double`, `0x40d490`–`0x40d6fa`. -/
 def xldCode : List Byte :=
   [0x41, 0x56, 0x41, 0xb9, 0x01, 0x00, 0x00, 0x00, 0x41, 0xb8, 0x0a, 0x00, 0x00, 0x00, 0xb9, 0x8b,
    0x00, 0x00, 0x00, 0x41, 0x55, 0x41, 0x54, 0x4c, 0x63, 0xe2, 0xba, 0x01, 0x00, 0x00, 0x00, 0x55,
@@ -59,7 +59,7 @@ def xldCode : List Byte :=
 section code
 variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
 
-theorem xld_code : textCode ⊢ codeAt 0x409f90#64 xldCode := textCode_code (by decide +kernel)
+theorem xld_code : textCode ⊢ codeAt 0x40d490#64 xldCode := textCode_code (by decide +kernel)
 
 end code
 

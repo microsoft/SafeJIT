@@ -1,5 +1,5 @@
 /-
-`guard_array`: the two inlined `deopt_if(j, CC_NE)` (`0x409d7b`, `0x409e3e`).
+`guard_array`: the two inlined `deopt_if(j, CC_NE)` (`0x40d27b`, `0x40d33e`).
 -/
 import SafeJITX86.Jit.XhGuardArrayBase
 
@@ -41,10 +41,10 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.branch_fwd_spec.Stmt]
 
 set_option maxHeartbeats 8000000 in
 theorem xga_d1 {f : Regs} {pm : Perm} {sp j pmp : Addr} {k : Nat} {r15 : BitVec 64} {os : OS} {s : Jit.JS}
-    (hf : xgaR sp j k r15 f) (hrip : f .RIP = 0x409d7b#64) (hal : sp.toNat % 16 = 8) (hsl : 344 ≤ sp.toNat)
+    (hf : xgaR sp j k r15 f) (hrip : f .RIP = 0x40d27b#64) (hal : sp.toNat % 16 = 8) (hsl : 344 ≤ sp.toNat)
     (hl : s.buf.length + 64 < 2 ^ 29) :
-    ⊢ codeAt 0x409c60#64 xgaCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 336) 37 -∗ xjOs os -∗ xjSt j pmp s -∗
-      xgaQ E Φ sp j pmp k r15 os (fun r => r = 0x409c80#64) (xgaDe s) -∗
+    ⊢ codeAt 0x40d160#64 xgaCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 336) 37 -∗ xjOs os -∗ xjSt j pmp s -∗
+      xgaQ E Φ sp j pmp k r15 os (fun r => r = 0x40d180#64) (xgaDe s) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   obtain ⟨hcfg, h4, h3, h12, h15⟩ := hf
   generalize hG : f .GPR = G0 at *
@@ -110,7 +110,7 @@ theorem xga_d1 {f : Regs} {pm : Perm} {sp j pmp : Addr} {k : Nat} {r15 : BitVec 
     ihave ⟨Ha, Hb, S48⟩ := (xga_open sp (sp - 240) 12 24 rfl (by bv_omega)).1 $$ Hs
     ihave ⟨⟨%w0, H0⟩, -⟩ := slots_succ.1 $$ S48
     rw [ptsN_eq_bytes 8 (sp - 48) w0]
-    obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x409da1#64 := ⟨_, rfl⟩
+    obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40d2a1#64 := ⟨_, rfl⟩
     xstep Hc with H0 writes (bytesOf 8 ra1)
     all_goals try (simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, h4]; rw [show sp - 40 - 8 = sp - 48 by bv_omega])
     all_goals try (subst hra1; mside)
@@ -191,10 +191,10 @@ theorem xga_d1 {f : Regs} {pm : Perm} {sp j pmp : Addr} {k : Nat} {r15 : BitVec 
 
 set_option maxHeartbeats 8000000 in
 theorem xga_d2 {f : Regs} {pm : Perm} {sp j pmp : Addr} {k : Nat} {r15 : BitVec 64} {os : OS} {s : Jit.JS}
-    (hf : xgaR sp j k r15 f) (hrip : f .RIP = 0x409e3e#64) (hal : sp.toNat % 16 = 8) (hsl : 344 ≤ sp.toNat)
+    (hf : xgaR sp j k r15 f) (hrip : f .RIP = 0x40d33e#64) (hal : sp.toNat % 16 = 8) (hsl : 344 ≤ sp.toNat)
     (hl : s.buf.length + 64 < 2 ^ 29) :
-    ⊢ codeAt 0x409c60#64 xgaCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 336) 37 -∗ xjOs os -∗ xjSt j pmp s -∗
-      xgaQ E Φ sp j pmp k r15 os (fun r => r = 0x409e6f#64) (xgaDe s) -∗
+    ⊢ codeAt 0x40d160#64 xgaCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 336) 37 -∗ xjOs os -∗ xjSt j pmp s -∗
+      xgaQ E Φ sp j pmp k r15 os (fun r => r = 0x40d36f#64) (xgaDe s) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   obtain ⟨hcfg, h4, h3, h12, h15⟩ := hf
   generalize hG : f .GPR = G0 at *
@@ -260,7 +260,7 @@ theorem xga_d2 {f : Regs} {pm : Perm} {sp j pmp : Addr} {k : Nat} {r15 : BitVec 
     ihave ⟨Ha, Hb, S48⟩ := (xga_open sp (sp - 240) 12 24 rfl (by bv_omega)).1 $$ Hs
     ihave ⟨⟨%w0, H0⟩, -⟩ := slots_succ.1 $$ S48
     rw [ptsN_eq_bytes 8 (sp - 48) w0]
-    obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x409e64#64 := ⟨_, rfl⟩
+    obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40d364#64 := ⟨_, rfl⟩
     xstep Hc with H0 writes (bytesOf 8 ra1)
     all_goals try (simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, h4]; rw [show sp - 40 - 8 = sp - 48 by bv_omega])
     all_goals try (subst hra1; mside)

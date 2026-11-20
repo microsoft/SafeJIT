@@ -28,16 +28,16 @@ variable [G : EngineGS]
 
 theorem in_code : textCode ⊢ codeAt 0x4083b0#64 inCode := textCode_code (by decide +kernel)
 
-/-- The names of the natives in the table `natives.0` at `0x413580`. -/
-def inNames : List Addr := [0x4124ce#64, 0x4124d4#64, 0x4124d9#64, 0x4124df#64, 0x4124e5#64, 0x4124ea#64]
+/-- The names of the natives in the table `natives.0` at `0x419480`. -/
+def inNames : List Addr := [0x4184d0#64, 0x4184d6#64, 0x4184db#64, 0x4184e1#64, 0x4184e7#64, 0x4184ec#64]
 def inStrs : List (List Byte) := [sb "print", sb "sqrt", sb "floor", sb "Array", sb "push", sb "clock"]
 
 set_option maxRecDepth 100000 in
 theorem in_tbl_name : ∀ j < 6,
-    RoHas (0x413580#64 + BitVec.ofNat 64 (16 * j)) (qword (inNames.getD j 0)) := by decide +kernel
+    RoHas (0x419480#64 + BitVec.ofNat 64 (16 * j)) (qword (inNames.getD j 0)) := by decide +kernel
 set_option maxRecDepth 100000 in
 theorem in_tbl_fn : ∀ j < 6,
-    RoHas (0x413580#64 + BitVec.ofNat 64 (16 * j) + 8#64) (qword (nativeFns.getD j 0)) := by decide +kernel
+    RoHas (0x419480#64 + BitVec.ofNat 64 (16 * j) + 8#64) (qword (nativeFns.getD j 0)) := by decide +kernel
 set_option maxRecDepth 100000 in
 theorem in_tbl_str : ∀ j < 6, RoHas (inNames.getD j 0) (inStrs.getD j [] ++ [0]) := by decide +kernel
 set_option maxRecDepth 100000 in
@@ -50,8 +50,8 @@ theorem in_fn_mem (j : Nat) (hj : j < 6) : nativeFns.getD j 0 ∈ nativeFns := b
 set_option maxRecDepth 100000 in
 /-- Native `j`'s table entry and name. -/
 theorem in_ent {pm : Perm} (j : Nat) (hj : j < 6) :
-    rtCtx pm ⊢ bytesQ (0x413580#64 + BitVec.ofNat 64 (16 * j)) .discard pm (qword (inNames.getD j 0)) ∗
-      bytesQ (0x413580#64 + BitVec.ofNat 64 (16 * j) + 8#64) .discard pm (qword (nativeFns.getD j 0)) ∗
+    rtCtx pm ⊢ bytesQ (0x419480#64 + BitVec.ofNat 64 (16 * j)) .discard pm (qword (inNames.getD j 0)) ∗
+      bytesQ (0x419480#64 + BitVec.ofNat 64 (16 * j) + 8#64) .discard pm (qword (nativeFns.getD j 0)) ∗
       cstrQ (inNames.getD j 0) .discard pm (inStrs.getD j []) := by
   have L1 := (rtCtx_ro (pm := pm)).trans (roImg_bytes (in_tbl_name j hj))
   have L2 := (rtCtx_ro (pm := pm)).trans (roImg_bytes (in_tbl_fn j hj))
@@ -190,7 +190,7 @@ theorem in_oom {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {pm : Perm} 
   xstep Hc
   xstep Hc
   xstep Hc
-  have h7 : (f .GPR)[7]! = 0x4123ea#64 := by
+  have h7 : (f .GPR)[7]! = 0x4183ec#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
   have h2 : (f .GPR)[2]! = 14#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
@@ -275,7 +275,7 @@ theorem in_exit {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
 abbrev inLoop (E : CoPset) (Φ : Byte → IP) (sp ra : Addr) (dq' : DFrac) (pm' pm : Perm)
     (Gr : Vector (BitVec 64) 16) (j : Nat) : Prop :=
   ∀ f : Regs, Cfg f → f .RIP = 0x4083c8#64 → (f .GPR)[4]! = sp - 24 →
-    (f .GPR)[5]! = 0x413580#64 + BitVec.ofNat 64 (16 * j) → (f .GPR)[12]! = objTag →
+    (f .GPR)[5]! = 0x419480#64 + BitVec.ofNat 64 (16 * j) → (f .GPR)[12]! = objTag →
     (f .GPR)[13]! = Gr[13]! → (f .GPR)[14]! = Gr[14]! → (f .GPR)[15]! = Gr[15]! →
     ⊢ codeAt 0x4083b0#64 inCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 1648) 203 -∗ inSaved sp Gr -∗
       globalsInv -∗ rtWorld -∗ bytesQ sp dq' pm' (qword ra) -∗ inK E Φ sp ra dq' pm' Gr -∗
@@ -304,7 +304,7 @@ theorem in_tail {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
     (hnext : j + 1 < 6 → inLoop E Φ sp ra dq' pm' pm Gr (j + 1)) {v : Addr}
     (f2 : Regs) (hcfg : Cfg f2) (hrip : f2 .RIP = 0x4083f7#64) (e4 : (f2 .GPR)[4]! = sp - 24)
     (e3 : (f2 .GPR)[3]! = v ||| objTag)
-    (e5 : (f2 .GPR)[5]! = 0x413580#64 + BitVec.ofNat 64 (16 * (j + 1)))
+    (e5 : (f2 .GPR)[5]! = 0x419480#64 + BitVec.ofNat 64 (16 * (j + 1)))
     (e7 : (f2 .GPR)[7]! = inNames.getD j 0) (e12 : (f2 .GPR)[12]! = objTag)
     (e13 : (f2 .GPR)[13]! = Gr[13]!) (e14 : (f2 .GPR)[14]! = Gr[14]!) (e15 : (f2 .GPR)[15]! = Gr[15]!) :
     ⊢ codeAt 0x4083b0#64 inCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ □ objAt v .nat -∗
@@ -346,7 +346,7 @@ theorem in_tail {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
   clear hk3 hk M hgpr hrip h4c h7c hs32
   generalize hF3 : f3 .GPR = F3 at *
   have g3 : F3[3]! = v ||| objTag := (g 3 (by decide)).trans e3
-  have g5 : F3[5]! = 0x413580#64 + BitVec.ofNat 64 (16 * (j + 1)) := (g 5 (by decide)).trans e5
+  have g5 : F3[5]! = 0x419480#64 + BitVec.ofNat 64 (16 * (j + 1)) := (g 5 (by decide)).trans e5
   have g12 : F3[12]! = objTag := (g 12 (by decide)).trans e12
   have g13 : F3[13]! = Gr[13]! := (g 13 (by decide)).trans e13
   have g14 : F3[14]! = Gr[14]! := (g 14 (by decide)).trans e14
@@ -436,7 +436,7 @@ theorem in_iter {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
   have g : ∀ i ∈ [3, 5, 12, 13, 14, 15], (f2 .GPR)[i]! = F0[i]! := fun i hi => (hk2 i hi).trans (hk i hi)
   clear hk2 hk hgpr e1 hrip M h4c h7c hs32 hG1
   generalize hF2 : f2 .GPR = F2 at *
-  have g5 : F2[5]! = 0x413580#64 + BitVec.ofNat 64 (16 * j) := (g 5 (by decide)).trans h5
+  have g5 : F2[5]! = 0x419480#64 + BitVec.ofNat 64 (16 * j) := (g 5 (by decide)).trans h5
   have g12 : F2[12]! = objTag := (g 12 (by decide)).trans h12
   have g13 : F2[13]! = Gr[13]! := (g 13 (by decide)).trans h13
   have g14 : F2[14]! = Gr[14]! := (g 14 (by decide)).trans h14
@@ -484,7 +484,7 @@ theorem in_iter {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
   all_goals unless_iris (try (simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, vector_set!_getElem!_self, h02] at hdat hfit huser ⊢))
   all_goals unless_iris (try mside)
   have ha8 : (4273536#64 : BitVec 64) + BitVec.ofNat 64 (16 * j) + 16#64 + 18446744073709551608#64 =
-      0x413580#64 + BitVec.ofNat 64 (16 * j) + 8#64 := by bv_omega
+      0x419480#64 + BitVec.ofNat 64 (16 * j) + 8#64 := by bv_omega
   xstep Hc with HT1 (v := nativeFns.getD j 0)
   all_goals unless_iris (try (simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, vector_set!_getElem!_self, h02, g5] at hdat hfit huser ⊢))
   all_goals unless_iris (try (rw [ha8]))
@@ -521,7 +521,7 @@ theorem in_iter {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h42]; bv_omega
   have e3 : (f2 .GPR)[3]! = v ||| objTag := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, g12]
-  have e5 : (f2 .GPR)[5]! = 0x413580#64 + BitVec.ofNat 64 (16 * (j + 1)) := by
+  have e5 : (f2 .GPR)[5]! = 0x419480#64 + BitVec.ofNat 64 (16 * (j + 1)) := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, g5]
     apply BitVec.eq_of_toNat_eq; simp; omega
   have e12 : (f2 .GPR)[12]! = objTag := by
@@ -584,7 +584,7 @@ spec_holds install_natives_spec := by
   have e4 : (f .GPR)[4]! = sp - 24 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, hsp]
     bv_omega
-  have e5 : (f .GPR)[5]! = 0x413580#64 + BitVec.ofNat 64 (16 * 0) := by
+  have e5 : (f .GPR)[5]! = 0x419480#64 + BitVec.ofNat 64 (16 * 0) := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
     try rfl
   have e12 : (f .GPR)[12]! = objTag := by

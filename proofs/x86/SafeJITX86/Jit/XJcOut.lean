@@ -5,7 +5,7 @@ import SafeJITX86.Sep.Intf.Memcpy
 import SafeJIT.Sep.Model.Alloc
 import SafeJIT.Sep.Model.Fmt
 
-/-! # The end of `jit_compile` (`0x40c9ce` / `0x40b826` → return)
+/-! # The end of `jit_compile` (`0x40fece` / `0x40ed26` → return)
 
 `mmap` the code, copy it in, make it executable, build the `JitCode` (with a copy of
 `pc_map`), or return `NULL` on failure; then free the compiler's buffers and return. -/
@@ -17,20 +17,20 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-/-- `0x40b826` … `0x40b88c`: the failure path, the frees and the return. -/
+/-- `0x40ed26` … `0x40ed8c`: the failure path, the frees and the return. -/
 def xjcOutCode : List Byte := [0x80, 0x3d, 0x4f, 0xb9, 0x00, 0x00, 0x00, 0x0f, 0x85, 0x05, 0x06, 0x00, 0x00, 0x45, 0x31, 0xe4, 0x48, 0x89, 0xef, 0xe8, 0x92, 0x41, 0x00, 0x00, 0x48, 0x8b, 0x7c, 0x24, 0x10, 0xe8, 0x88, 0x41, 0x00, 0x00, 0x4c, 0x89, 0xff, 0xe8, 0x80, 0x41, 0x00, 0x00, 0x48, 0x8b, 0xbc, 0x24, 0xa0, 0x01, 0x00, 0x00, 0xe8, 0x73, 0x41, 0x00, 0x00, 0x48, 0x8b, 0xbc, 0x24, 0xa8, 0x01, 0x00, 0x00, 0xe8, 0x66, 0x41, 0x00, 0x00, 0x48, 0x8b, 0xbc, 0x24, 0xb0, 0x01, 0x00, 0x00, 0xe8, 0x59, 0x41, 0x00, 0x00, 0x48, 0x81, 0xc4, 0xc8, 0x01, 0x00, 0x00, 0x4c, 0x89, 0xe0, 0x5b, 0x5d, 0x41, 0x5c, 0x41, 0x5d, 0x41, 0x5e, 0x41, 0x5f, 0xc3]
 
-/-- `0x40c9ce` … `0x40cabb`: `mmap`, `memcpy`, `mprotect`, the `JitCode`. -/
+/-- `0x40fece` … `0x40ffbb`: `mmap`, `memcpy`, `mprotect`, the `JitCode`. -/
 def xjcMapCode : List Byte := [0x0f, 0xb6, 0x84, 0x24, 0xb8, 0x01, 0x00, 0x00, 0x84, 0xc0, 0x0f, 0x85, 0x48, 0xee, 0xff, 0xff, 0x4c, 0x63, 0x64, 0x24, 0x70, 0x45, 0x31, 0xc9, 0x41, 0xb8, 0xff, 0xff, 0xff, 0xff, 0x31, 0xff, 0xb9, 0x22, 0x00, 0x00, 0x00, 0xba, 0x03, 0x00, 0x00, 0x00, 0x4d, 0x8d, 0xac, 0x24, 0xff, 0x0f, 0x00, 0x00, 0x44, 0x89, 0x64, 0x24, 0x3c, 0x49, 0x81, 0xe5, 0x00, 0xf0, 0xff, 0xff, 0x4c, 0x89, 0xee, 0xe8, 0x6c, 0x46, 0x00, 0x00, 0x48, 0x89, 0xc3, 0x48, 0x83, 0xf8, 0xff, 0x0f, 0x84, 0x05, 0xee, 0xff, 0xff, 0x48, 0x8b, 0x74, 0x24, 0x10, 0x4c, 0x89, 0xe2, 0x48, 0x89, 0xc7, 0xe8, 0x2f, 0x3c, 0x00, 0x00, 0xba, 0x05, 0x00, 0x00, 0x00, 0x4c, 0x89, 0xee, 0x48, 0x89, 0xdf, 0xe8, 0xef, 0x46, 0x00, 0x00, 0x85, 0xc0, 0x0f, 0x85, 0x3f, 0x0b, 0x00, 0x00, 0xbf, 0x20, 0x00, 0x00, 0x00, 0x89, 0x04, 0x24, 0xe8, 0x0a, 0x97, 0xff, 0xff, 0x49, 0x63, 0x7e, 0x28, 0x48, 0x89, 0x18, 0x49, 0x89, 0xc4, 0x4c, 0x89, 0x68, 0x08, 0x8b, 0x44, 0x24, 0x3c, 0x48, 0xc1, 0xe7, 0x02, 0x41, 0x89, 0x44, 0x24, 0x18, 0xe8, 0xea, 0x96, 0xff, 0xff, 0x41, 0x8b, 0x4e, 0x28, 0x31, 0xd2, 0x44, 0x8b, 0x14, 0x24, 0x49, 0x89, 0x44, 0x24, 0x10, 0x85, 0xc9, 0x7e, 0x18, 0x0f, 0x1f, 0x80, 0x00, 0x00, 0x00, 0x00, 0x8b, 0x4c, 0x95, 0x00, 0x89, 0x0c, 0x90, 0x48, 0x83, 0xc2, 0x01, 0x41, 0x39, 0x56, 0x28, 0x7f, 0xef, 0x80, 0x3d, 0xd4, 0xa6, 0x00, 0x00, 0x00, 0x0f, 0x85, 0x36, 0x01, 0x00, 0x00, 0x80, 0x3d, 0xc8, 0xa6, 0x00, 0x00, 0x00, 0x0f, 0x84, 0x7b, 0xed, 0xff, 0xff]
 
-/-- `0x40d588` … `0x40d598`: `munmap` when `mprotect` failed. -/
+/-- `0x410a88` … `0x410a98`: `munmap` when `mprotect` failed. -/
 def xjcUnmapCode : List Byte := [0x4c, 0x89, 0xee, 0x48, 0x89, 0xdf, 0xe8, 0x5d, 0x3b, 0x00, 0x00, 0xe9, 0x8e, 0xe2, 0xff, 0xff]
 
 variable [G : EngineGS]
 
-theorem xjn_out_code : textCode ⊢ codeAt 0x40b826#64 xjcOutCode := textCode_code (by decide +kernel)
-theorem xjn_map_code : textCode ⊢ codeAt 0x40c9ce#64 xjcMapCode := textCode_code (by decide +kernel)
-theorem xjn_unmap_code : textCode ⊢ codeAt 0x40d588#64 xjcUnmapCode := textCode_code (by decide +kernel)
+theorem xjn_out_code : textCode ⊢ codeAt 0x40ed26#64 xjcOutCode := textCode_code (by decide +kernel)
+theorem xjn_map_code : textCode ⊢ codeAt 0x40fece#64 xjcMapCode := textCode_code (by decide +kernel)
+theorem xjn_unmap_code : textCode ⊢ codeAt 0x410a88#64 xjcUnmapCode := textCode_code (by decide +kernel)
 
 theorem xjn_pa {a : Addr} {n : Nat} {w : BitVec (8 * n)} : ptsN a (.own 1) rwPerm n w ⊢ anyBytes a n := by
   rw [ptsN_eq_bytes]; exact anyBytes_of (bytesOf_length _ _)
@@ -253,7 +253,7 @@ theorem xjn_frE_low {S : Addr} {f : Regs} {p b : Addr} :
 variable [HG : HeapGS] [SafeJIT.Holds free_spec.Stmt]
 
 theorem xjn_free {E : CoPset} {Φ : Byte → IP} {f : Regs} {ra : Addr} (hcfg : Cfg f)
-    (hrip : f .RIP = 0x40f9d0#64) :
+    (hrip : f .RIP = 0x40a030#64) :
     ⊢ textCode -∗ allocInv -∗ freeable (f .GPR)[7]! -∗ bytesAt (f .GPR)[4]! rwPerm (qword ra) -∗
       (∀ f', ⌜FRet (f .GPR) ra f'⌝ -∗ allocInv -∗ bytesAt (f .GPR)[4]! rwPerm (qword ra) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -270,7 +270,7 @@ theorem xjn_gbuf_fr {p : Addr} {cap : Nat} {bs : List Byte} : gbuf p cap bs ⊢ 
   · iapply mblock_freeable $$ Hm
 
 theorem xjn_fr {E : CoPset} {Φ : Byte → IP} {f : Regs} {ra S x : Addr} {G0 : Vector (BitVec 64) 16}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40f9d0#64) (h4 : (f .GPR)[4]! = S - 8#64) (h7 : (f .GPR)[7]! = x)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40a030#64) (h4 : (f .GPR)[4]! = S - 8#64) (h7 : (f .GPR)[7]! = x)
     (hG : ∀ i, i ≠ 0 → i ≠ 1 → i ≠ 2 → i ≠ 4 → i ≠ 7 → (f .GPR)[i]! = G0[i]!) :
     ⊢ textCode -∗ allocInv -∗ freeable x -∗ bytesAt (S - 8#64) rwPerm (bytesOf 8 ra) -∗
       (∀ f', ⌜Cfg f' ∧ f' .RIP = ra ∧ (f' .GPR)[4]! = S ∧
@@ -288,11 +288,11 @@ set_option hygiene false in
 macro "xjnr" : tactic => `(tactic| (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]))
 
 set_option maxHeartbeats 4000000 in
-/-- `0x40b877`: pop the frame and return `R` (in `r12`). -/
+/-- `0x40ed77`: pop the frame and return `R` (in `r12`). -/
 theorem xjn_pops {E : CoPset} {Φ : Byte → IP} {g f0 : Regs} {S R ra : Addr} {dq' : DFrac} {pm' : Perm}
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40b877#64) (hS : (g .GPR)[4]! = S) (hT : S = xjcS (f0 .GPR)[4]!)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x40ed77#64) (hS : (g .GPR)[4]! = S) (hT : S = xjcS (f0 .GPR)[4]!)
     (h12 : (g .GPR)[12]! = R) (hpr' : pm'.r = true) :
-    ⊢ codeAt 0x40b826#64 xjcOutCode -∗ xjcSv S f0 -∗ bytesQ (f0 .GPR)[4]! dq' pm' (qword ra) -∗
+    ⊢ codeAt 0x40ed26#64 xjcOutCode -∗ xjcSv S f0 -∗ bytesQ (f0 .GPR)[4]! dq' pm' (qword ra) -∗
       (∀ f', ⌜XRet (f0 .GPR) (f0 .GPR)[4]! ra f' ∧ (f' .GPR)[0]! = R⌝ -∗ slots (S + 0x1c8#64) 6 -∗
         bytesQ (f0 .GPR)[4]! dq' pm' (qword ra) -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -387,13 +387,13 @@ theorem xjn_pops {E : CoPset} {Φ : Byte → IP} {g f0 : Regs} {S R ra : Addr} {
   iapply xjn_sv $$ Hv3 Hv5 Hv12 Hv13 Hv14 Hv15
 
 set_option maxHeartbeats 4000000 in
-/-- `0x40b836` → return: free `pc_map`, the code buffer, the fixups and the type arrays, pop
+/-- `0x40ed36` → return: free `pc_map`, the code buffer, the fixups and the type arrays, pop
 the frame and return `R` (in `r12`). -/
 theorem xjn_out {E : CoPset} {Φ : Byte → IP} {g f0 : Regs} {S p pmp b fx R ra : Addr} {s : Jit.JS}
     {dq' : DFrac} {pm' : Perm}
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40b836#64) (hS : (g .GPR)[4]! = S) (hT : S = xjcS (f0 .GPR)[4]!)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x40ed36#64) (hS : (g .GPR)[4]! = S) (hT : S = xjcS (f0 .GPR)[4]!)
     (h5 : (g .GPR)[5]! = pmp) (h12 : (g .GPR)[12]! = R) (h15 : (g .GPR)[15]! = fx) (hpr' : pm'.r = true) :
-    ⊢ codeAt 0x40b826#64 xjcOutCode -∗ textCode -∗ allocInv -∗ xjcFrE S f0 p b -∗
+    ⊢ codeAt 0x40ed26#64 xjcOutCode -∗ textCode -∗ allocInv -∗ xjcFrE S f0 p b -∗
       xjStP (S + 0x60#64) pmp b fx s -∗ bytesQ (f0 .GPR)[4]! dq' pm' (qword ra) -∗
       (∀ f', ⌜XRet (f0 .GPR) (f0 .GPR)[4]! ra f' ∧ (f' .GPR)[0]! = R⌝ -∗
         slots ((f0 .GPR)[4]! - BitVec.ofNat 64 (8 * xjcN)) xjcN -∗ allocInv -∗
@@ -410,7 +410,7 @@ theorem xjn_out {E : CoPset} {Φ : Byte → IP} {g f0 : Regs} {S p pmp b fx R ra
   generalize hG : g .GPR = G0 at *
   xstep Hc
   rw [ptsN_eq_bytes 8 (S - 8#64) w]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40b83e#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40ed3e#64 := ⟨_, rfl⟩
   xstep Hc with HW writes (bytesOf 8 ra1)
   all_goals try (rw [hS])
   all_goals try (rw [show G0[4]! - 8 = S - 8#64 by rw [hS]; rfl])
@@ -427,7 +427,7 @@ theorem xjn_out {E : CoPset} {Φ : Byte → IP} {g f0 : Regs} {S p pmp b fx R ra
   xstep Hc with H10 (v := b)
   all_goals try (rw [h41])
   all_goals try mside
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40b848#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40ed48#64 := ⟨_, rfl⟩
   xstep Hc with HW writes (bytesOf 8 ra2)
   all_goals try (rw [h41])
   all_goals try (rw [show G1[4]! - 8 = S - 8#64 by rw [h41]; rfl])
@@ -441,7 +441,7 @@ theorem xjn_out {E : CoPset} {Φ : Byte → IP} {g f0 : Regs} {S p pmp b fx R ra
   rw [hra2] at hrip
   generalize hG2 : f2 .GPR = G2 at *
   xstep Hc
-  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x40b850#64 := ⟨_, rfl⟩
+  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x40ed50#64 := ⟨_, rfl⟩
   xstep Hc with HW writes (bytesOf 8 ra3)
   all_goals try (rw [h42])
   all_goals try (rw [show G2[4]! - 8 = S - 8#64 by rw [h42]; rfl])
@@ -459,7 +459,7 @@ theorem xjn_out {E : CoPset} {Φ : Byte → IP} {g f0 : Regs} {S p pmp b fx R ra
   all_goals try (rw [h43])
   all_goals try mside
   all_goals try (rw [show S + 416#64 = S + 0x60#64 + 320#64 by bv_omega]; mside)
-  obtain ⟨ra4, hra4⟩ : ∃ v : BitVec 64, v = 0x40b85d#64 := ⟨_, rfl⟩
+  obtain ⟨ra4, hra4⟩ : ∃ v : BitVec 64, v = 0x40ed5d#64 := ⟨_, rfl⟩
   xstep Hc with HW writes (bytesOf 8 ra4)
   all_goals try (rw [h43])
   all_goals try (rw [show G3[4]! - 8 = S - 8#64 by rw [h43]; rfl])
@@ -477,7 +477,7 @@ theorem xjn_out {E : CoPset} {Φ : Byte → IP} {g f0 : Regs} {S p pmp b fx R ra
   all_goals try (rw [h44])
   all_goals try mside
   all_goals try (rw [show S + 424#64 = S + 0x60#64 + 328#64 by bv_omega]; mside)
-  obtain ⟨ra5, hra5⟩ : ∃ v : BitVec 64, v = 0x40b86a#64 := ⟨_, rfl⟩
+  obtain ⟨ra5, hra5⟩ : ∃ v : BitVec 64, v = 0x40ed6a#64 := ⟨_, rfl⟩
   xstep Hc with HW writes (bytesOf 8 ra5)
   all_goals try (rw [h44])
   all_goals try (rw [show G4[4]! - 8 = S - 8#64 by rw [h44]; rfl])
@@ -495,7 +495,7 @@ theorem xjn_out {E : CoPset} {Φ : Byte → IP} {g f0 : Regs} {S p pmp b fx R ra
   all_goals try (rw [h45])
   all_goals try mside
   all_goals try (rw [show S + 432#64 = S + 0x60#64 + 336#64 by bv_omega]; mside)
-  obtain ⟨ra6, hra6⟩ : ∃ v : BitVec 64, v = 0x40b877#64 := ⟨_, rfl⟩
+  obtain ⟨ra6, hra6⟩ : ∃ v : BitVec 64, v = 0x40ed77#64 := ⟨_, rfl⟩
   xstep Hc with HW writes (bytesOf 8 ra6)
   all_goals try (rw [h45])
   all_goals try (rw [show G5[4]! - 8 = S - 8#64 by rw [h45]; rfl])
@@ -530,13 +530,13 @@ section
 variable [SafeJIT.Holds xjc_ftr.Stmt]
 
 set_option maxHeartbeats 4000000 in
-/-- The failure path `0x40b826`: the `trace_jit` line, return `NULL`. -/
+/-- The failure path `0x40ed26`: the `trace_jit` line, return `NULL`. -/
 theorem xjn_fail {E : CoPset} {Φ : Byte → IP} {g f0 : Regs} {pm : Perm} {S p pmp b fx ra Ee : Addr}
     {ob : List Byte} {fi : FnInfo} {s : Jit.JS} {dq' : DFrac} {pm' : Perm}
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40b826#64) (hS : (g .GPR)[4]! = S) (hT : S = xjcS (f0 .GPR)[4]!)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x40ed26#64) (hS : (g .GPR)[4]! = S) (hT : S = xjcS (f0 .GPR)[4]!)
     (hal : (f0 .GPR)[4]!.toNat % 16 = 8) (hsl : 8 * xjcN ≤ (f0 .GPR)[4]!.toNat)
     (h5 : (g .GPR)[5]! = pmp) (h14 : (g .GPR)[14]! = p) (h15 : (g .GPR)[15]! = fx) (hpr' : pm'.r = true) :
-    ⊢ codeAt 0x40b826#64 xjcOutCode -∗ textCode -∗ □ rtCtx pm -∗ □ vmRo Ee ob -∗ □ objAt p (.fn fi) -∗
+    ⊢ codeAt 0x40ed26#64 xjcOutCode -∗ textCode -∗ □ rtCtx pm -∗ □ vmRo Ee ob -∗ □ objAt p (.fn fi) -∗
       rtWorld -∗ xjcFrE S f0 p b -∗
       xjStP (S + 0x60#64) pmp b fx s -∗ bytesQ (f0 .GPR)[4]! dq' pm' (qword ra) -∗
       (∀ f', ⌜XRet (f0 .GPR) (f0 .GPR)[4]! ra f' ∧ (f' .GPR)[0]! = 0⌝ -∗
@@ -578,14 +578,14 @@ theorem xjn_set_step {ws : List (BitVec 32)} {k n : Nat} (hk : k < n) (hn : ws.l
     · rw [dif_neg (by first | omega | (simp; omega)), dif_neg (by first | omega | (simp; omega))]
 
 set_option maxHeartbeats 4000000 in
-/-- The `pc_map` copy loop at `0x40ca90`, from entry `k`. -/
+/-- The `pc_map` copy loop at `0x40ff90`, from entry `k`. -/
 theorem xjn_loop {E : CoPset} {Φ : Byte → IP} {p pmp dst : Addr} {ws : List (BitVec 32)} {n : Nat}
     (hn : ws.length = n) (hn' : n ≤ 65535) :
-    ∀ m k g, n - k ≤ m → k < n → Cfg g → g .RIP = 0x40ca90#64 → (g .GPR)[5]! = pmp → (g .GPR)[0]! = dst →
+    ∀ m k g, n - k ≤ m → k < n → Cfg g → g .RIP = 0x40ff90#64 → (g .GPR)[5]! = pmp → (g .GPR)[0]! = dst →
       (g .GPR)[2]! = BitVec.ofNat 64 k → (g .GPR)[14]! = p →
-    ⊢ codeAt 0x40c9ce#64 xjcMapCode -∗ ptsN (p + 40#64) .discard rwPerm 4 (BitVec.ofNat 32 n) -∗
+    ⊢ codeAt 0x40fece#64 xjcMapCode -∗ ptsN (p + 40#64) .discard rwPerm 4 (BitVec.ofNat 32 n) -∗
       bytesAt pmp rwPerm (xjI32 ws) -∗ bytesAt dst rwPerm (xjI32 (ws.take k ++ List.replicate (n - k) 0)) -∗
-      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40caa1#64 ∧ ∀ i, i ≠ 1 → i ≠ 2 → (g' .GPR)[i]! = (g .GPR)[i]!⌝ -∗
+      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40ffa1#64 ∧ ∀ i, i ≠ 1 → i ≠ 2 → (g' .GPR)[i]! = (g .GPR)[i]!⌝ -∗
         bytesAt pmp rwPerm (xjI32 ws) -∗ bytesAt dst rwPerm (xjI32 ws) -∗
         WP (AExpr.run g') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }} := by

@@ -53,7 +53,7 @@ def xcpCode : List Byte :=
 
 variable [G : EngineGS]
 
-theorem xcp_main_ro : RoHas 0x4121e4#64 (cMsg "<main>" ++ [0]) := by decide +kernel
+theorem xcp_main_ro : RoHas 0x4181e6#64 (cMsg "<main>" ++ [0]) := by decide +kernel
 
 theorem xcp_code : textCode ⊢ codeAt 0x404c90#64 xcpCode := textCode_code (by decide +kernel)
 
@@ -455,7 +455,7 @@ abbrev xcpR (E : CoPset) (Φ : Byte → IP) (ra : Addr) (dq' : DFrac) (pm' : Per
   iprop(xcpB E Φ ra dq' pm' G0 ∗ xcpLo G0 ∗ slots (G0[4]! - 24936) 6 ∗
     word4 (xcpC G0 + 28#64) ∗ word4 (xcpC G0 + 140#64) ∗
     ptsN (xcpS G0) (.own 1) rwPerm 8 0 ∗ ptsN (xcpS G0 + 8#64) (.own 1) rwPerm 8 p ∗
-    fnFresh p 0x4121e4#64 0 ∗ tlAt (xcpS G0) 1#8 ∗ lpAt (xcpS G0) [] ∗ fsPad (xcpS G0) ∗
+    fnFresh p 0x4181e6#64 0 ∗ tlAt (xcpS G0) 1#8 ∗ lpAt (xcpS G0) [] ∗ fsPad (xcpS G0) ∗
     rtWorld ∗ globalsInv ∗ cpVarsF fa ∗ nestAt (xcpC G0) 0 ∗ cxX (xcpC G0))
 
 set_option maxRecDepth 200000 in
@@ -514,7 +514,7 @@ theorem xcp_err {E : CoPset} {Φ : Byte → IP} {pm : Perm} {fa : Addr} {fn : Li
   have c4 : (f .GPR)[4]! = G0[4]! - 24944 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, s6]
     rw [h4]; bv_omega
-  have c7 : (f .GPR)[7]! = 0x412106#64 := by
+  have c7 : (f .GPR)[7]! = 0x418106#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, s6]
   have M := syntax_error_lit (E := E) (Φ := Φ) (pm := pm) (fa := fa) (fn := fn) hcfg hrip
     (by rw [c4]; bv_omega) (by rw [c4]; bv_omega) (by rw [c7]; exact nest_msg) (by decide)

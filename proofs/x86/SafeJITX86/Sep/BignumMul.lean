@@ -13,7 +13,7 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 set_option linter.unusedSectionVars false
 
-/-- The bytes of `bnMuladd`, `0x40de00`–`0x40dec6`. -/
+/-- The bytes of `bnMuladd`, `0x408460`–`0x408526`. -/
 def bnMuladdCode : List Byte :=
   [0x4c, 0x63, 0x8f, 0x00, 0x02, 0x00, 0x00, 0x89, 0xd0, 0x45, 0x85, 0xc9, 0x0f, 0x8e, 0x86, 0x00,
    0x00, 0x00, 0x4d, 0x63, 0xc1, 0x89, 0xf6, 0x48, 0x89, 0xfa, 0x4e, 0x8d, 0x14, 0x87, 0x66, 0x90,
@@ -31,7 +31,7 @@ def bnMuladdCode : List Byte :=
 
 variable [G : EngineGS]
 
-theorem bn_muladd_code : textCode ⊢ codeAt 0x40de00#64 bnMuladdCode := textCode_code (by decide +kernel)
+theorem bn_muladd_code : textCode ⊢ codeAt 0x408460#64 bnMuladdCode := textCode_code (by decide +kernel)
 
 section muladd
 variable {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm' : Perm}
@@ -43,11 +43,11 @@ abbrev maQ (a : Addr) (Gr : Vector (BitVec 64) 16) (f' : Regs) : IP :=
   iprop(bnAt a ∗ ⌜(f' .GPR)[7]! = a ∧ (f' .GPR)[11]! = Gr[11]!⌝)
 
 set_option maxHeartbeats 4000000 in
-/-- `__bn_muladd`'s exits (`0x40de6e`, `0x40dec0`). -/
-theorem ma_exit (hpr' : pm'.r = true) {f : Regs} {pc : Addr} (hpc : pc = 0x40de6e#64 ∨ pc = 0x40dec0#64)
+/-- `__bn_muladd`'s exits (`0x4084ce`, `0x408520`). -/
+theorem ma_exit (hpr' : pm'.r = true) {f : Regs} {pc : Addr} (hpc : pc = 0x4084ce#64 ∨ pc = 0x408520#64)
     (hcfg : Cfg f) (hrip : f .RIP = pc) (h4 : (f .GPR)[4]! = sp) (hcs : Keep Gr (f .GPR))
     {a : Addr} (h7 : (f .GPR)[7]! = a) (h11 : (f .GPR)[11]! = Gr[11]!) :
-    ⊢ codeAt 0x40de00#64 bnMuladdCode -∗ bnAt a -∗ bytesQ sp dq' pm' (qword ra) -∗
+    ⊢ codeAt 0x408460#64 bnMuladdCode -∗ bnAt a -∗ bytesQ sp dq' pm' (qword ra) -∗
       retK E Φ sp ra dq' pm' Gr (maQ a Gr) -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   generalize hG : f .GPR = G0 at *
   subst h4
@@ -60,10 +60,10 @@ theorem ma_exit (hpr' : pm'.r = true) {f : Regs} {pc : Addr} (hpc : pc = 0x40de6
     ipureintro; exact ⟨by rg; exact h7, by rg; exact h11⟩
 
 set_option maxHeartbeats 4000000 in
-/-- `__bn_muladd`'s trim loop (`0x40de67`), at limb `j`: drop zero top limbs. -/
+/-- `__bn_muladd`'s trim loop (`0x4084c7`), at limb `j`: drop zero top limbs. -/
 theorem ma_trim (hpr' : pm'.r = true) {a : Addr} (ha : a.toNat % 4 = 0 ∧ a.toNat + 516 < 2 ^ 64) :
-    ⊢ codeAt 0x40de00#64 bnMuladdCode -∗
-      ∀ f j, ⌜Cfg f ∧ f .RIP = 0x40de67#64 ∧ (f .GPR)[7]! = a ∧ (f .GPR)[4]! = sp ∧ Keep Gr (f .GPR) ∧
+    ⊢ codeAt 0x408460#64 bnMuladdCode -∗
+      ∀ f j, ⌜Cfg f ∧ f .RIP = 0x4084c7#64 ∧ (f .GPR)[7]! = a ∧ (f .GPR)[4]! = sp ∧ Keep Gr (f .GPR) ∧
           (f .GPR)[0]! = BitVec.ofNat 64 j ∧ (f .GPR)[2]! = 0xffffffffffffffff#64 ∧ j < 128 ∧
           (f .GPR)[11]! = Gr[11]!⌝ -∗
         limbs a -∗ cnt a -∗ bytesQ sp dq' pm' (qword ra) -∗
@@ -117,12 +117,12 @@ theorem ma_trim (hpr' : pm'.r = true) {a : Addr} (ha : a.toNat % 4 = 0 ∧ a.toN
     iexact HN
 
 set_option maxHeartbeats 4000000 in
-/-- `__bn_muladd` at `0x40de3e`, with `m` limbs: set up the trim loop. -/
+/-- `__bn_muladd` at `0x40849e`, with `m` limbs: set up the trim loop. -/
 theorem ma_tail (hpr' : pm'.r = true) {a : Addr} (ha : a.toNat % 4 = 0 ∧ a.toNat + 516 < 2 ^ 64)
-    {f : Regs} {m : Nat} (hcfg : Cfg f) (hrip : f .RIP = 0x40de3e#64) (h7 : (f .GPR)[7]! = a)
+    {f : Regs} {m : Nat} (hcfg : Cfg f) (hrip : f .RIP = 0x40849e#64) (h7 : (f .GPR)[7]! = a)
     (h4 : (f .GPR)[4]! = sp) (hcs : Keep Gr (f .GPR)) (h9 : (f .GPR)[9]! = BitVec.ofNat 64 m)
     (h8 : (f .GPR)[8]! = BitVec.ofNat 64 m) (hm : 1 ≤ m) (hm' : m ≤ 128) (h11 : (f .GPR)[11]! = Gr[11]!) :
-    ⊢ codeAt 0x40de00#64 bnMuladdCode -∗ limbs a -∗ cnt a -∗ bytesQ sp dq' pm' (qword ra) -∗
+    ⊢ codeAt 0x408460#64 bnMuladdCode -∗ limbs a -∗ cnt a -∗ bytesQ sp dq' pm' (qword ra) -∗
         retK E Φ sp ra dq' pm' Gr (maQ a Gr) -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc HL HN Hr K
   generalize hG : f .GPR = G0 at *

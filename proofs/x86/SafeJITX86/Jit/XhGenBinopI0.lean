@@ -41,19 +41,19 @@ theorem xgbi15_jd_len (c : Nat) (i : Jit.JIn) (s : Jit.JS) :
 /-- The inlined `deopt_if` sites popping their two stacked arguments:
 `(movslq, cmp, register, cc, call branch_fwd, continuation)`. -/
 def xgbiDP : List (BitVec 64 × BitVec 64 × Nat × Nat × BitVec 64 × BitVec 64) :=
-  [(0x40a894, 0x40a89e, 5, 4, 0x40a8b8, 0x40a8c8),
-   (0x40a994, 0x40a99d, 13, 8, 0x40a9b9, 0x40a9ca),
-   (0x40aa39, 0x40aa44, 5, 4, 0x40aa5e, 0x40aa6e),
-   (0x40acef, 0x40acf8, 5, 0, 0x40ad0f, 0x40a791),
-   (0x40adff, 0x40ae0a, 13, 8, 0x40ae26, 0x40ae37)]
+  [(0x40dd94, 0x40dd9e, 5, 4, 0x40ddb8, 0x40ddc8),
+   (0x40de94, 0x40de9d, 13, 8, 0x40deb9, 0x40deca),
+   (0x40df39, 0x40df44, 5, 4, 0x40df5e, 0x40df6e),
+   (0x40e1ef, 0x40e1f8, 5, 0, 0x40e20f, 0x40dc91),
+   (0x40e2ff, 0x40e30a, 13, 8, 0x40e326, 0x40e337)]
 
 /-- The inlined `deopt_if` sites dropping four stacked arguments (`add rsp, 0x20`). -/
 def xgbiDA : List (BitVec 64 × BitVec 64 × Nat × Nat × BitVec 64 × BitVec 64) :=
-  [(0x40aabc, 0x40aac7, 13, 8, 0x40aae3, 0x40aaf4),
-   (0x40abb0, 0x40abbb, 5, 5, 0x40abd5, 0x40abe5),
-   (0x40ac24, 0x40ac2f, 5, 5, 0x40ac49, 0x40a791),
-   (0x40ac97, 0x40aca2, 5, 8, 0x40acbc, 0x40a791),
-   (0x40ad60, 0x40ad6b, 5, 0, 0x40ad82, 0x40ad92)]
+  [(0x40dfbc, 0x40dfc7, 13, 8, 0x40dfe3, 0x40dff4),
+   (0x40e0b0, 0x40e0bb, 5, 5, 0x40e0d5, 0x40e0e5),
+   (0x40e124, 0x40e12f, 5, 5, 0x40e149, 0x40dc91),
+   (0x40e197, 0x40e1a2, 5, 8, 0x40e1bc, 0x40dc91),
+   (0x40e260, 0x40e26b, 5, 0, 0x40e282, 0x40e292)]
 
 variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS] {E : CoPset} {Φ : Byte → IP}
 
@@ -94,7 +94,7 @@ theorem xgbi15_dc {f : Regs} {pm : Perm} {sp j p pmp : Addr} {dq : DFrac} {os : 
     (ha : (a0, a, r, c, ca, e) ∈ xgbiDP ++ xgbiDA) (hR : xgboR sp j 0 f) (hrip : f .RIP = a)
     (hr : (f .GPR)[r]! = BitVec.ofNat 64 s.guards.length)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hl : s.buf.length + 64 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [] s -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [] s -∗
       (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = e ∧ ∀ k ∈ calleeSaved, (f' .GPR)[k]! = (f .GPR)[k]!⌝ -∗
         xgboF sp j p pmp dq os [] (Jit.jexec (Jit.deoptIf (some c)) i s).2 -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -163,7 +163,7 @@ theorem xgbi15_dc {f : Regs} {pm : Perm} {sp j p pmp : Addr} {dq : DFrac} {os : 
       intro k h0 h6 h7; rw [e1]; simp (disch := omega) only [vector_set!_getElem!_ne]
     have g4 : G1[4]! = sp - 56 := by rw [hg1 4 (by decide) (by decide) (by decide), h4]; rfl
     have g3 : G1[3]! = j := by rw [hg1 3 (by decide) (by decide) (by decide), h3]
-    iapply xgbo_cl (l := []) (a := ca) (t := 0x408550#64) 24 (by subst hca; simp [xgboCS])
+    iapply xgbo_cl (l := []) (a := ca) (t := 0x40ba50#64) 24 (by subst hca; simp [xgboCS])
       ⟨hcfg, by rw [hG1, g4]; simp, by rw [hG1, g3]⟩ (hrip.trans hca.symm) (by simp) $$ Hc Hp
     iintro %f2 %⟨hcfg2, hrip2, h42, hk2⟩ Hs Hra Kp
     simp only [List.length_nil, Nat.zero_add, Nat.mul_one, BitVec.ofNat_eq_ofNat] at h42

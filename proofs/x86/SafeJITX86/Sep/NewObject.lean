@@ -35,7 +35,7 @@ set_option maxHeartbeats 4000000 in
 below the caller's `sp`. -/
 theorem oom_tail_obj {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {pm : Perm} {sp : Addr}
     (hcfg : Cfg f) (hrip : f .RIP = 0x40807e#64)
-    (h7 : (f .GPR)[7]! = 0x4123ea#64) (h2 : (f .GPR)[2]! = 14#64) (h6 : (f .GPR)[6]! = 1#64)
+    (h7 : (f .GPR)[7]! = 0x4183ec#64) (h2 : (f .GPR)[2]! = 14#64) (h6 : (f .GPR)[6]! = 1#64)
     (h4 : (f .GPR)[4]! = sp - 8) (hpm : pm.r = true) :
     ⊢ textCode -∗ □ rtRo pm -∗ slots (sp - 128) 16 -∗ osIs os -∗ stdStreams os -∗ Φ 1 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -78,7 +78,7 @@ variable [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
 
 theorem obj_body {p d : Addr} :
     ⊢ □ shapeAt rootShapeA [] -∗ ptsN (p + 4#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 4) -∗
-      bytesAt (p + 8#64) rwPerm (bytesOf 8 (0x43a340#64 : BitVec 64)) -∗
+      bytesAt (p + 8#64) rwPerm (bytesOf 8 (0x445340#64 : BitVec 64)) -∗
       bytesAt (p + 16#64) rwPerm (bytesOf 8 d) -∗ mblock d 32 (List.replicate 32 0) -∗
       objBody p .obj := by
   iintro #Hsh Hcap Hs Hd Hm
@@ -109,7 +109,7 @@ spec_holds rt_new_object_spec := by
   icases HC with ⟨%hpm, #Ht, #Hro, -⟩
   ihave #Hc := rt_new_object_code $$ Ht
   ihave #HR := roImg_rt $$ Hro
-  ihave #Hk := roImg_bytes (a := 0x413648#64) (bs := bytesOf 8 (0x400000004#64 : BitVec 64))
+  ihave #Hk := roImg_bytes (a := 0x419548#64) (bs := bytesOf 8 (0x400000004#64 : BitVec 64))
     (by decide +kernel) $$ Hro
   ihave ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩ := (show rtWorld ⊢ iprop(∃ os, osIs os ∗
     stdStreams os ∗ errno ∗ allocInv ∗ heapInv ∗ bnAt &x#64 ∗ anyBytes &edig#64 780 ∗ sdWorld)
@@ -190,7 +190,7 @@ spec_holds rt_new_object_spec := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, h02]
   have hb0 : (f2 .GPR)[0]! = 0x400000004#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
-  xstep Hc with Hm8 writes (bytesOf 8 (0x43a340#64 : BitVec 64))
+  xstep Hc with Hm8 writes (bytesOf 8 (0x445340#64 : BitVec 64))
   all_goals try (rw [h02])
   all_goals try mside
   xstep Hc with Hm0 writes (bytesOf 8 (0x400000004#64 : BitVec 64))

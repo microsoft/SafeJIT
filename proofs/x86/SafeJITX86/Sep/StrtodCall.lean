@@ -18,11 +18,11 @@ variable [G : EngineGS]
 
 /-- `strtod`'s call sites: the address of the `call` and its target. -/
 def sdCalls : List (Addr × Addr) :=
-  [(0x410cd2#64, 0x40dde0#64), (0x410cf3#64, 0x40de00#64), (0x410d07#64, 0x40dde0#64),
-   (0x410d21#64, 0x40ded0#64), (0x410d2b#64, 0x40e270#64), (0x410d38#64, 0x40e270#64),
-   (0x410d5b#64, 0x40df70#64), (0x410d6c#64, 0x40df70#64), (0x410d95#64, 0x40e190#64),
-   (0x410dac#64, 0x40e1f0#64), (0x410dd1#64, 0x40e2b0#64), (0x410e5d#64, 0x40e0b0#64),
-   (0x410e8d#64, 0x40df70#64), (0x410ea5#64, 0x40ded0#64), (0x410ed7#64, 0x40e2b0#64)]
+  [(0x40b332#64, 0x408440#64), (0x40b353#64, 0x408460#64), (0x40b367#64, 0x408440#64),
+   (0x40b381#64, 0x408530#64), (0x40b38b#64, 0x4088d0#64), (0x40b398#64, 0x4088d0#64),
+   (0x40b3bb#64, 0x4085d0#64), (0x40b3cc#64, 0x4085d0#64), (0x40b3f5#64, 0x4087f0#64),
+   (0x40b40c#64, 0x408850#64), (0x40b431#64, 0x408910#64), (0x40b4bd#64, 0x408710#64),
+   (0x40b4ed#64, 0x4085d0#64), (0x40b505#64, 0x408530#64), (0x40b537#64, 0x408910#64)]
 
 section
 variable {E : CoPset} {Φ : Byte → IP} {sp : Addr}
@@ -36,7 +36,7 @@ theorem sd_call (A : IP) {f : Regs} (hcfg : Cfg f) (pc tgt : Addr) (hpc : (pc, t
       ⊢ textCode -∗ A -∗ slots (sp - 80) 4 -∗ bytesQ (sp - 48) (.own 1) rwPerm (qword (pc + 5)) -∗
         retK E Φ (sp - 48) (pc + 5) (.own 1) rwPerm (f1 .GPR) (fun _ => iprop(A ∗ slots (sp - 80) 4)) -∗
         WP (AExpr.run f1) @ Stuckness.NotStuck; E {{ Φ }}) :
-    ⊢ codeAt 0x4109e0#64 strtodCode -∗ textCode -∗ slots (sp - 80) 5 -∗ A -∗
+    ⊢ codeAt 0x40b040#64 strtodCode -∗ textCode -∗ slots (sp - 80) 5 -∗ A -∗
       (∀ f2 : Regs, ⌜Cfg f2 ∧ f2 .RIP = pc + 5 ∧ (f2 .GPR)[4]! = sp - 40 ∧
           ∀ i ∈ calleeSaved, (f2 .GPR)[i]! = (f .GPR)[i]!⌝ -∗
         slots (sp - 80) 5 -∗ A -∗ WP (AExpr.run f2) @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -154,7 +154,7 @@ theorem sdc_bnk {tgt a : Addr} (k : Nat) (hk : k ≤ 4)
 
 /-- `__make_double`. -/
 theorem sdc_md [SafeJIT.Holds SafeJIT.X86.Sep.make_double_spec.Stmt] {f : Regs} (pc : Addr) :
-    SdCallee E Φ sp f iprop(emp) pc 0x40e2b0#64 := by
+    SdCallee E Φ sp f iprop(emp) pc 0x408910#64 := by
   intro f1 hc hr hg
   have M := make_double_spec (E := E) (Φ := Φ) (ra := pc + 5) (dq' := .own 1) (pm' := rwPerm) hc hr rfl
   rw [sd_g4 hg] at M
@@ -170,12 +170,12 @@ end
 /-- What `strtod` gives back besides its stack: the string, `*end`, and `dig`. -/
 abbrev sdP (s e : Addr) (dq : DFrac) (ps : Perm) (str : List Byte) : IP :=
   iprop(bytesQ s dq ps (str ++ [0]) ∗ endIn e s str.length ∗
-    (∃ ds', ⌜ds'.length = 801⌝ ∗ bytesAt 0x43cf60#64 rwPerm ds'))
+    (∃ ds', ⌜ds'.length = 801⌝ ∗ bytesAt 0x447f60#64 rwPerm ds'))
 
 /-- `strtod`'s return continuation. -/
 abbrev sdK (E : CoPset) (Φ : Byte → IP) (sp ra : Addr) (dq' : DFrac) (pm' : Perm)
     (Gr : Vector (BitVec 64) 16) (s e : Addr) (dq : DFrac) (ps : Perm) (str : List Byte) : IP :=
   retK E Φ sp ra dq' pm' Gr (fun _ => iprop(slots (sp - 80) 10 ∗
-    (sdP s e dq ps str ∗ errno ∗ bnAt 0x43cd40#64 ∗ bnAt 0x43cb20#64)))
+    (sdP s e dq ps str ∗ errno ∗ bnAt 0x447d40#64 ∗ bnAt 0x447b20#64)))
 
 end SafeJIT.X86.Sep

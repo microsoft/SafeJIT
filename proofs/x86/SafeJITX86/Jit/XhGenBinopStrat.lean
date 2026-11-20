@@ -47,7 +47,7 @@ macro "xgbo_sret" : tactic => `(tactic| (
 set_option maxHeartbeats 8000000 in
 theorem xgbo_strat {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
     {pm : Perm} {dqc dqf : DFrac} {i : Jit.JIn} {pc : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x4084b0#64) (hpr' : pm'.r = true)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40b9b0#64) (hpr' : pm'.r = true)
     (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofNat 32 pc)
     (hpc : pc < i.fc.code.length) (hpf : pc < i.fb.length) (hpc' : pc < 2 ^ 31) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ bytesQ (f .GPR)[7]! dqc rwPerm i.fc.code -∗ bytesQ (f .GPR)[6]! dqf rwPerm i.fb -∗

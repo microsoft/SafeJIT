@@ -41,7 +41,7 @@ def mallocCode : List Byte :=
 
 variable [G : EngineGS]
 
-theorem malloc_code : textCode ⊢ codeAt 0x40f7f0#64 mallocCode := textCode_code (by decide +kernel)
+theorem malloc_code : textCode ⊢ codeAt 0x409e50#64 mallocCode := textCode_code (by decide +kernel)
 
 theorem slots4_mk {a x y : Addr} {b c : BitVec (8 * 8)} (hx : x = a + 16) (hy : y = a + 24) :
     ⊢ slots a 2 -∗ ptsN x (.own 1) rwPerm 8 b -∗ ptsN y (.own 1) rwPerm 8 c -∗
@@ -58,9 +58,9 @@ variable {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm' : Per
 
 set_option maxHeartbeats 2000000 in
 theorem m_pop (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (pc : Addr)
-    (hpc : pc = 0x40f918#64 ∨ pc = 0x40f951#64) (hrip : f .RIP = pc)
+    (hpc : pc = 0x409f78#64 ∨ pc = 0x409fb1#64) (hrip : f .RIP = pc)
     (h4 : (f .GPR)[4]! = sp - 16) (b c : BitVec 64) :
-    ⊢ codeAt 0x40f7f0#64 mallocCode -∗ ptsN (sp - 16) (.own 1) rwPerm 8 b -∗
+    ⊢ codeAt 0x409e50#64 mallocCode -∗ ptsN (sp - 16) (.own 1) rwPerm 8 b -∗
       ptsN (sp - 8) (.own 1) rwPerm 8 c -∗ bytesQ sp dq' pm' (qword ra) -∗
       (∀ f', ⌜Cfg f' ∧ f' .RIP = ra ∧ (f' .GPR)[3]! = b ∧ (f' .GPR)[5]! = c ∧
           (f' .GPR)[4]! = sp + 8 ∧ ∀ i, i ≠ 3 → i ≠ 4 → i ≠ 5 → (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
@@ -98,10 +98,10 @@ and R12–R15 untouched. -/
 def MFr (Gr : Vector (BitVec 64) 16) (sp : Addr) (G : Vector (BitVec 64) 16) : Prop :=
   G[4]! = sp - 24 ∧ ∀ i ∈ [12, 13, 14, 15], G[i]! = Gr[i]!
 
-/-- `malloc`'s failure exit (`0x40f912`): return `0`. -/
+/-- `malloc`'s failure exit (`0x409f72`): return `0`. -/
 theorem m_fail (hpr' : pm'.r = true) {Gr : Vector (BitVec 64) 16} {n : Nat} {os : OS} {f : Regs}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40f912#64) (hfr : MFr Gr sp (f .GPR)) :
-    ⊢ codeAt 0x40f7f0#64 mallocCode -∗ slots (sp - 32) 2 -∗
+    (hcfg : Cfg f) (hrip : f .RIP = 0x409f72#64) (hfr : MFr Gr sp (f .GPR)) :
+    ⊢ codeAt 0x409e50#64 mallocCode -∗ slots (sp - 32) 2 -∗
       ptsN (sp - 16) (.own 1) rwPerm 8 Gr[3]! -∗ ptsN (sp - 8) (.own 1) rwPerm 8 Gr[5]! -∗
       bytesQ sp dq' pm' (qword ra) -∗ allocInv -∗ osIs os -∗ errno -∗
       mallocK E Φ sp ra n os dq' pm' Gr -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -127,10 +127,10 @@ theorem m_fail (hpr' : pm'.r = true) {Gr : Vector (BitVec 64) 16} {n : Nat} {os 
   · ileft; ipureintro; rfl
   · iapply (slots4_mk (a := sp - 32) (by bv_omega) (by bv_omega)) $$ Hs Hb Hp
 
-/-- `malloc`'s exit (`0x40f947`): store the size RBX in the header RDI and return RDX. -/
+/-- `malloc`'s exit (`0x409fa7`): store the size RBX in the header RDI and return RDX. -/
 theorem m_exit (hpr' : pm'.r = true) {Gr : Vector (BitVec 64) 16} {f : Regs}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40f947#64) (hfr : MFr Gr sp (f .GPR)) (w : BitVec (8 * 8)) :
-    ⊢ codeAt 0x40f7f0#64 mallocCode -∗ ptsN (f .GPR)[7]! (.own 1) rwPerm 8 w -∗ slots (sp - 32) 2 -∗
+    (hcfg : Cfg f) (hrip : f .RIP = 0x409fa7#64) (hfr : MFr Gr sp (f .GPR)) (w : BitVec (8 * 8)) :
+    ⊢ codeAt 0x409e50#64 mallocCode -∗ ptsN (f .GPR)[7]! (.own 1) rwPerm 8 w -∗ slots (sp - 32) 2 -∗
       ptsN (sp - 16) (.own 1) rwPerm 8 Gr[3]! -∗ ptsN (sp - 8) (.own 1) rwPerm 8 Gr[5]! -∗
       bytesQ sp dq' pm' (qword ra) -∗
       (∀ f', ⌜MRet Gr sp ra f' (f .GPR)[2]!⌝ -∗ ptsN (f .GPR)[7]! (.own 1) rwPerm 8 (f .GPR)[3]! -∗
@@ -166,14 +166,14 @@ theorem m_exit (hpr' : pm'.r = true) {Gr : Vector (BitVec 64) 16} {f : Regs}
       exact hk _ (by simp)
   · iapply (slots4_mk (a := sp - 32) (by bv_omega) (by bv_omega)) $$ Hs Hb Hp
 
-/-- The zeroing loop of a reused block (`0x40f890`): RDX = `p` the block, RCX = `i` the
+/-- The zeroing loop of a reused block (`0x409ef0`): RDX = `p` the block, RCX = `i` the
 offset, RSI = `cap` its capacity, `16 * (j + 1)` bytes to go. -/
 def MZ (E : CoPset) (Φ : Byte → IP) (G : Vector (BitVec 64) 16) (p : Addr) (cap j i : Nat) : Prop :=
-  ∀ f : Regs, cap = i + 16 * (j + 1) → Cfg f → f .RIP = 0x40f890#64 →
+  ∀ f : Regs, cap = i + 16 * (j + 1) → Cfg f → f .RIP = 0x409ef0#64 →
       f .GPR = G.set! 1 (BitVec.ofNat 64 i) →
-    ⊢ codeAt 0x40f7f0#64 mallocCode -∗ anyBytes (p + BitVec.ofNat 64 i) (16 * (j + 1)) -∗
+    ⊢ codeAt 0x409e50#64 mallocCode -∗ anyBytes (p + BitVec.ofNat 64 i) (16 * (j + 1)) -∗
       (bytesAt (p + BitVec.ofNat 64 i) rwPerm (List.replicate (16 * (j + 1)) 0) -∗
-        ∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40f8aa#64 ∧ f' .GPR = G.set! 1 (BitVec.ofNat 64 cap)⌝ -∗
+        ∀ f', ⌜Cfg f' ∧ f' .RIP = 0x409f0a#64 ∧ f' .GPR = G.set! 1 (BitVec.ofNat 64 cap)⌝ -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
@@ -254,11 +254,11 @@ theorem MFr_set {Gr G : Vector (BitVec 64) 16} {i : Nat} (v : BitVec 64) (h : MF
 set_option maxHeartbeats 2000000 in
 /-- `malloc`'s exit for a recycled block `p` whose capacity has been zeroed. -/
 theorem m_fin (hpr' : pm'.r = true) {Gr : Vector (BitVec 64) 16} {f : Regs} {n : Nat}
-    {p nx : Addr} (hn : n ≤ 2 ^ 40) (hcfg : Cfg f) (hrip : f .RIP = 0x40f947#64)
+    {p nx : Addr} (hn : n ≤ 2 ^ 40) (hcfg : Cfg f) (hrip : f .RIP = 0x409fa7#64)
     (hfr : MFr Gr sp (f .GPR)) (h2 : (f .GPR)[2]! = p) (h7 : (f .GPR)[7]! = p - 16)
     (h3 : (f .GPR)[3]! = BitVec.ofNat 64 n)
     (hp : p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat + mcap n < 2 ^ 64) (bk : Addr) :
-    ⊢ codeAt 0x40f7f0#64 mallocCode -∗ ptsN bk (.own 1) rwPerm 8 nx -∗
+    ⊢ codeAt 0x409e50#64 mallocCode -∗ ptsN bk (.own 1) rwPerm 8 nx -∗
       ptsN (p - 16) (.own 1) rwPerm 8 nx -∗ anyBytes (p - 8) 8 -∗
       bytesAt p rwPerm (List.replicate (mcap n) 0) -∗
       slots (sp - 32) 2 -∗ ptsN (sp - 16) (.own 1) rwPerm 8 Gr[3]! -∗
@@ -293,15 +293,15 @@ theorem rax_one {c : Nat} (h16 : c % 16 = 0) (hc : 16 ≤ c) (hcl : c < 2 ^ 64) 
   omega
 
 set_option maxHeartbeats 4000000 in
-/-- Reusing the head `p` of the free list of class `mclass n` (`0x40f837`): unlink it,
+/-- Reusing the head `p` of the free list of class `mclass n` (`0x409e97`): unlink it,
 zero its capacity, store the size in its header and return it. -/
 theorem m_reuse (hpr' : pm'.r = true) {Gr : Vector (BitVec 64) 16} {f : Regs} {n : Nat}
-    {p nx : Addr} (hn : n ≤ 2 ^ 40) (hcfg : Cfg f) (hrip : f .RIP = 0x40f837#64)
+    {p nx : Addr} (hn : n ≤ 2 ^ 40) (hcfg : Cfg f) (hrip : f .RIP = 0x409e97#64)
     (hfr : MFr Gr sp (f .GPR)) (h2 : (f .GPR)[2]! = p)
     (h0 : (f .GPR)[0]! = BitVec.ofNat 64 (mclass n)) (h6 : (f .GPR)[6]! = BitVec.ofNat 64 (mcap n))
     (h3 : (f .GPR)[3]! = BitVec.ofNat 64 n)
     (hp : p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat + mcap n < 2 ^ 64) :
-    ⊢ codeAt 0x40f7f0#64 mallocCode -∗
+    ⊢ codeAt 0x409e50#64 mallocCode -∗
       ptsN (binsAddr + BitVec.ofNat 64 (8 * mclass n)) (.own 1) rwPerm 8 p -∗
       ptsN (p - 16) (.own 1) rwPerm 8 nx -∗ anyBytes (p - 8) 8 -∗ anyBytes p (mcap n) -∗
       slots (sp - 32) 2 -∗ ptsN (sp - 16) (.own 1) rwPerm 8 Gr[3]! -∗

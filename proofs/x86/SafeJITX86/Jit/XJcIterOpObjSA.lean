@@ -2,7 +2,7 @@ import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XJcIterOpObjSM
 import SafeJITX86.Jit.XJcIterOpObjGA
 
-/-! # `xji_case` for `SET_PROP` (`0x40b94c`): the slot type read and `loadStack RDI ko` -/
+/-! # `xji_case` for `SET_PROP` (`0x40ee4c`): the slot type read and `loadStack RDI ko` -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -42,7 +42,7 @@ def xjoSaCode : List Byte :=
    0x00, 0xe8, 0xce, 0xce, 0xff, 0xff, 0x48, 0x83, 0xc4, 0x20, 0x48, 0x8d, 0x6c, 0x24, 0x50, 0x48,
    0x8d, 0x7c, 0x24, 0x60, 0x48, 0x89, 0xee, 0xe8, 0x48, 0xdf, 0xff, 0xff]
 
-theorem xjo10_sa_code : textCode ⊢ codeAt 0x40b94c#64 xjoSaCode := textCode_code (by decide +kernel)
+theorem xjo10_sa_code : textCode ⊢ codeAt 0x40ee4c#64 xjoSaCode := textCode_code (by decide +kernel)
 
 theorem xjo10_sx32 (x : Nat) (h : x < 2 ^ 31) :
     BitVec.signExtend 64 (BitVec.setWidth 32 (BitVec.ofNat 64 x)) = BitVec.ofNat 64 x := by
@@ -62,19 +62,19 @@ section
 variable [HG : HeapGS] [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
-/-- `0x40b94c` → `0x40b991`: `vtype = stype[d - 1]` (kept at `S + 0x10`), `ko` at `S + 8` and
+/-- `0x40ee4c` → `0x40ee91`: `vtype = stype[d - 1]` (kept at `S + 0x10`), `ko` at `S + 8` and
 `loadStack RDI ko`. -/
 theorem xjo10_spA1 {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {pm : Perm}
     {S pmp : Addr} {i : Jit.JIn} {s : Jit.JS} {nl d : Nat} {w8 : BitVec 32} {w10 : BitVec (8 * 1)}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40b94c#64) (h4 : (f .GPR)[4]! = S)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40ee4c#64) (h4 : (f .GPR)[4]! = S)
     (h0 : (f .GPR)[0]! = BitVec.ofNat 64 nl) (h15 : (f .GPR)[15]! = BitVec.ofNat 64 (d - 1))
     (h5 : (f .GPR)[5]! = BitVec.ofNat 64 d) (hnli : i.fc.nlocals = nl)
     (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat) (hd1 : 2 ≤ d) (hd2 : d < 2 ^ 16)
     (hnl : nl ≤ 65535) (hk : d - 1 < s.stype.length) (hl : s.buf.length + 2048 < 2 ^ 29) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ codeAt 0x40b94c#64 xjoSaCode -∗
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ codeAt 0x40ee4c#64 xjoSaCode -∗
       slots (S - 360#64) 45 -∗ xjOs os -∗ xjSt (S + 0x60#64) pmp s -∗
       bytesAt (S + 8#64) rwPerm (bytesOf 4 w8) -∗ bytesAt (S + 0x10#64) rwPerm (bytesOf 1 w10) -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40b991#64 ∧ (f' .GPR)[4]! = S - 16#64 ∧
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40ee91#64 ∧ (f' .GPR)[4]! = S - 16#64 ∧
           (∀ i ∈ calleeSaved, (f' .GPR)[i]! = (f .GPR)[i]!)⌝ -∗
         slots (S - 360#64) 45 -∗ xjOs os -∗
         xjSt (S + 0x60#64) pmp { s with buf := s.buf ++ Jit.emitB 0 1 0x8b 7 true 3 (((nl : Int) + ((d : Int) - 2)) * 8) } -∗
@@ -147,7 +147,7 @@ theorem xjo10_spA1 {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {pm : Pe
   xstep Hc with Hb writes (bytesOf 8 (3#64))
   all_goals try (rw [hsp, show S - 8 - 8 = S - 24#64 + 8#64 by bv_omega]; mside)
   xstep Hc
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40b991#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40ee91#64 := ⟨_, rfl⟩
   xstep Hc with Ha writes (bytesOf 8 ra2)
   all_goals try (rw [hsp, show S - 8 - 8 - 8 = S - 24#64 by bv_omega]; subst hra2; mside)
   have h4c : (f .GPR)[4]! = S - 24#64 := by

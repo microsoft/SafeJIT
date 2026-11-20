@@ -153,7 +153,7 @@ theorem xcp_pinit (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
     iexact Q
   ihave ⟨F8, F16, Fz⟩ := fn_zero p $$ Hb
   rw [ptsN_eq_bytes 8 (p + 8#64) 0]
-  xstep Hc with F8 writes (bytesOf 8 0x4121e4#64)
+  xstep Hc with F8 writes (bytesOf 8 0x4181e6#64)
   all_goals try (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self])
   all_goals try mside
   ihave F8 := ptsN_of_bytes $$ F8
@@ -191,13 +191,13 @@ theorem xcp_pinit (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   have kG : XcpG G0 (f3 .GPR) := by xcpg2 hG2
   ihave ⟨HE0, HC0, HL0, HT0, HP0, Hpad⟩ := xcp_fs_init_b (xcpS G0) 0 1#8 $$ [ZA ZT ZC ZM ZB]
   · iframe
-  ihave #Hmain : cstrQ 0x4121e4#64 .discard pm (cMsg "<main>") $$ []
+  ihave #Hmain : cstrQ 0x4181e6#64 .discard pm (cMsg "<main>") $$ []
   · unfold cstrQ
     isplitr
     · ipureintro; decide +kernel
     iapply (lx_ro xcp_main_ro) $$ HC
   ihave %hpm := (cCtx_rt.trans rtCtx_pm) $$ HC
-  ihave Hfn := fn_fresh (nm := 0x4121e4#64) (np := 0) (pn := pm) (sn := cMsg "<main>") ⟨hp.1, hp.2.1⟩
+  ihave Hfn := fn_fresh (nm := 0x4181e6#64) (np := 0) (pn := pm) (sn := cMsg "<main>") ⟨hp.1, hp.2.1⟩
     ⟨hpm, by decide, by decide⟩ $$ [F8 F16 Fz]
   · iframe; imodintro; iexact Hmain
   ihave HCs : lvCs (xcpS G0) (e0 0) $$ [HC0]

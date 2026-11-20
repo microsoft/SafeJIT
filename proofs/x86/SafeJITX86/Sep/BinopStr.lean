@@ -98,7 +98,7 @@ theorem bo_ts {E : CoPset} {Φ : Byte → IP} {sp : Addr} {nj : Nat}
     refine ⟨hcfg3, by rw [hrip3, hra1], by rw [h43]; bv_omega,
       fun i hi => (hk3 i hi).trans (g i (by simp [calleeSaved] at hi; omega))⟩
 
-theorem bo_lenMsg {pm : Perm} : rtCtx pm ⊢ bytesQ 0x412aa8#64 .discard pm (strLenMsg ++ [0]) :=
+theorem bo_lenMsg {pm : Perm} : rtCtx pm ⊢ bytesQ 0x418a38#64 .discard pm (strLenMsg ++ [0]) :=
   rtCtx_ro.trans (roImg_bytes (by decide +kernel))
 
 set_option maxHeartbeats 16000000 in
@@ -127,7 +127,7 @@ theorem bo_catlen {E : CoPset} {Φ : Byte → IP} {sp : Addr} {nj : Nat} {os : O
   rw [bytesOf_qword ra1]
   have h4c : (f .GPR)[4]! = sp - 96 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, hs8]
-  have h7c : (f .GPR)[7]! = 0x412aa8#64 := by
+  have h7c : (f .GPR)[7]! = 0x418a38#64 := by
     rw [hgpr, e1]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
     try rfl
   ihave #Hm := bo_lenMsg $$ HC
@@ -143,7 +143,7 @@ set_option maxHeartbeats 4000000 in
 /-- The out-of-memory exit from its `stderr` load (`0x407997`), with RSP 8 below `sp`. -/
 theorem bo_oomtail {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {pm : Perm} {sp : Addr}
     (hcfg : Cfg f) (hrip : f .RIP = 0x407997#64)
-    (h7 : (f .GPR)[7]! = 0x4123ea#64) (h2 : (f .GPR)[2]! = 14#64) (h6 : (f .GPR)[6]! = 1#64)
+    (h7 : (f .GPR)[7]! = 0x4183ec#64) (h2 : (f .GPR)[2]! = 14#64) (h6 : (f .GPR)[6]! = 1#64)
     (h4 : (f .GPR)[4]! = sp - 8) (hpm : pm.r = true) :
     ⊢ textCode -∗ □ rtRo pm -∗ slots (sp - 128) 16 -∗ osIs os -∗ stdStreams os -∗ Φ 1 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by

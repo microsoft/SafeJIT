@@ -1,6 +1,6 @@
 /-
-Calls of `__syscall` (`0x411040`) for the stdio layer: `__syscall` shuffles its
-arguments, runs `syscall` at `0x411057` and returns.  `sx_sys` packages this for any
+Calls of `__syscall` (`0x40b6a0`) for the stdio layer: `__syscall` shuffles its
+arguments, runs `syscall` at `0x40b6b7` and returns.  `sx_sys` packages this for any
 syscall rule; `sx_write`, `sx_read`, `sx_lseek`, `sx_close` instantiate it.
 -/
 import SafeJITX86.SpecParam
@@ -21,10 +21,10 @@ variable [G : EngineGS]
 abbrev sxAfter (f : Regs) (v rcx r11 : BitVec 64) : Regs :=
   (f.set .GPR (sysRetGprs f v rcx r11)).set .RIP (f .RIP + 2)
 
-theorem sx_atSys {f : Regs} (hrip : f .RIP = 0x411057#64) :
-    ∀ μ os, (codeSeg 0x411040#64 syscallCode).loaded μ → atSyscall ⟨f, μ, os⟩ := by
+theorem sx_atSys {f : Regs} (hrip : f .RIP = 0x40b6b7#64) :
+    ∀ μ os, (codeSeg 0x40b6a0#64 syscallCode).loaded μ → atSyscall ⟨f, μ, os⟩ := by
   intro μ os hcode
-  have := code_fetch hcode (by decide) (x := 0x411057#64) (n := 2) (v := syscallInsn)
+  have := code_fetch hcode (by decide) (x := 0x40b6b7#64) (n := 2) (v := syscallInsn)
     (by decide) (by decide +kernel)
   simp only [atSyscall, hrip]
   exact ⟨this.2, this.1⟩
@@ -35,8 +35,8 @@ giving `Q v` for the kernel's result `v`). -/
 theorem sx_sys {E : CoPset} {Φ : Byte → IP} {f : Regs} {ra : Addr} {dq' : DFrac} {pm' : Perm}
     {dq : DFrac} {p : Perm} {a6 : BitVec 64} (P : IP) (Q : BitVec 64 → IP)
     (hcfg : Cfg f) (hrip : f .RIP = &__syscall#64) (hpr' : pm'.r = true) (hpr : p.r = true)
-    (hR : ∀ f', Cfg f' → f' .RIP = 0x411057#64 → f' .GPR = syscallRegs (f .GPR) a6 →
-      ⊢ codeAt 0x411040#64 syscallCode -∗ P -∗
+    (hR : ∀ f', Cfg f' → f' .RIP = 0x40b6b7#64 → f' .GPR = syscallRegs (f .GPR) a6 →
+      ⊢ codeAt 0x40b6a0#64 syscallCode -∗ P -∗
         (∀ v rcx r11, Q v -∗ WP (AExpr.run (sxAfter f' v rcx r11)) @ Stuckness.NotStuck; E {{ Φ }}) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) :
     ⊢ textCode -∗ ptsN ((f .GPR)[4]! + 8) dq p 8 a6 -∗ P -∗ bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
@@ -53,7 +53,7 @@ theorem sx_sys {E : CoPset} {Φ : Byte → IP} {f : Regs} {ra : Addr} {dq' : DFr
   iapply (hR f1 hcfg1 hrip1 hgpr1) $$ Hc HP
   iintro %v %rcx %r11 HQ
   have hcfg2 : Cfg (sxAfter f1 v rcx r11) := (hcfg1.set_gpr (sysRetGprs f1 v rcx r11)).set_rip (f1 .RIP + 2)
-  have hrip2 : (sxAfter f1 v rcx r11) .RIP = 0x411059#64 := by
+  have hrip2 : (sxAfter f1 v rcx r11) .RIP = 0x40b6b9#64 := by
     simp only [Regs.set_same, hrip1]; rfl
   have hgpr2 : (sxAfter f1 v rcx r11) .GPR = (((syscallRegs Gr a6).set! 0 v).set! 1 rcx).set! 11 r11 := by
     simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, sysRetGprs,

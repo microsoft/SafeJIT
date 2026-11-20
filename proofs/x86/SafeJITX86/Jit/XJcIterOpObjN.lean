@@ -4,7 +4,7 @@ import SafeJITX86.Jit.XJcIterModel
 import SafeJITX86.Jit.XJcIterOpGlob
 import SafeJITX86.Jit.XJcIterOpObjNT
 
-/-! # `xji_case` for `NEW_OBJECT` (`0x40d598`) -/
+/-! # `xji_case` for `NEW_OBJECT` (`0x410a98`) -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -41,7 +41,7 @@ theorem xjo10_newobj {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm
   simp only [List.length_append] at hbuf hbl
   obtain ⟨htl1, -⟩ := htl
   obtain ⟨hcfg, hrip, h4, h14, h13, h3, h12, h5, h0, h1, h6, h10, h15, -⟩ := hg
-  replace hrip : g .RIP = 0x40b91d#64 := hrip
+  replace hrip : g .RIP = 0x40ee1d#64 := hrip
   unfold xjoGoal
   simp only [Int.toNat_natCast]
   iintro #HR #HΦ #Hfn Hpc Hfr Hos Hfb Hst K
@@ -106,7 +106,7 @@ theorem xjo10_newobj {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm
       simp (disch := decide) only [vector_set!_getElem!_ne]
   clear eF
   generalize hF2 : f .GPR = F2 at *
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40d5ab#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x410aab#64 := ⟨_, rfl⟩
   xstep Hc with Ha writes (bytesOf 8 ra1)
   all_goals try (rw [hs8])
   all_goals try (subst hra1; mside)
@@ -182,7 +182,7 @@ theorem xjo10_newobj {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm
   xstep Hc with Hb writes (bytesOf 8 (3#64))
   all_goals try (rw [hsp, show S - 8 - 8 = S - 24#64 + 8#64 by bv_omega]; mside)
   xstep Hc
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40d5da#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x410ada#64 := ⟨_, rfl⟩
   xstep Hc with Ha writes (bytesOf 8 ra2)
   all_goals try (rw [hsp, show S - 8 - 8 - 8 = S - 24#64 by bv_omega]; subst hra2; mside)
   have h4c : (f .GPR)[4]! = S - 24#64 := by

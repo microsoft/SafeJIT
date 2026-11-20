@@ -1,5 +1,5 @@
 /-
-`guard_int(j, r, k)` (`0x409550`): `xh_guard_int_spec`.
+`guard_int(j, r, k)` (`0x40ca50`): `xh_guard_int_spec`.
 -/
 import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XhGuardIntP
@@ -51,7 +51,7 @@ theorem xgi_hb_eq (bs : List Byte) (r : Nat) :
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 8000000 in
 spec_holds xh_guard_int_spec := by
-  replace hrip : f .RIP = 0x409550#64 := hrip
+  replace hrip : f .RIP = 0x40ca50#64 := hrip
   generalize hG : f .GPR = Gr at *
   generalize hsp : Gr[4]! = S at *
   rw [xgi_jexec]

@@ -17,14 +17,14 @@ variable [G : EngineGS]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.out_spec.Stmt]
 
 set_option maxHeartbeats 4000000 in
-/-- `0x40eed4`: emit the `n` bytes at `fmt + i` with `out` and go back to the loop head. -/
+/-- `0x409534`: emit the `n` bytes at `fmt + i` with `out` and go back to the loop head. -/
 theorem f_out {P : FP} (hP : FOk P) {i n k' js' : Nat} {out : List Byte} {c' : VaCur} {os' : OS} {f : Regs}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40eed4#64) (hF : FR P (f .GPR))
+    (hcfg : Cfg f) (hrip : f .RIP = 0x409534#64) (hF : FR P (f .GPR))
     (h7 : (f .GPR)[7]! = P.fmt + BitVec.ofNat 64 i) (h2 : (f .GPR)[2]! = BitVec.ofNat 64 n)
     (h13 : (f .GPR)[13]! = P.fmt + BitVec.ofNat 64 (i + n))
     (hin : i + n ≤ P.fs.length) (hm : out.length + n ≤ P.m) (hos : SameFds P.os os')
     (hI : FInv P (i + n) k' js' (out ++ (P.fs.drop i).take n) c') (hL : fLoopAt P (i + n)) :
-    ⊢ textCode -∗ codeAt 0x40ee80#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
+    ⊢ textCode -∗ codeAt 0x4094e0#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
       slots (P.sp - 88) 7 -∗ fRes P out c' os' -∗ WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
   generalize hG : f .GPR = G1 at *
   iintro #Ht #Hc #HR HB Hfr ⟨Hs, Hos, Hk, Hva, HK⟩
@@ -34,7 +34,7 @@ theorem f_out {P : FP} (hP : FOk P) {i n k' js' : Nat} {out : List Byte} {c' : V
   ihave ⟨Hs, Hs1⟩ := (slots_split (b := P.sp - 208) 136 14 (by bv_omega)).1 $$ Hs
   ihave ⟨%w, Hra⟩ := slots1_word _ $$ Hs2
   rw [ptsN_eq_bytes 8 (P.sp - 96) w]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40eedf#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40953f#64 := ⟨_, rfl⟩
   xstep Hc with Hra writes (bytesOf 8 ra1)
   all_goals try rw [hF.s, show P.sp - 88 - 8 = P.sp - 96 by bv_omega]
   all_goals try (subst hra1; mside)
@@ -115,13 +115,13 @@ theorem FInv.lit {P : FP} {i k js n : Nat} {out : List Byte} {c : VaCur} (h : FI
   · exact .inr (.inr h)
 
 set_option maxHeartbeats 4000000 in
-/-- `0x40eed0`: the end of a literal run of `n` bytes. -/
+/-- `0x409530`: the end of a literal run of `n` bytes. -/
 theorem f_end {P : FP} (hP : FOk P) {i n k js : Nat} {out : List Byte} {c : VaCur} {os' : OS} {f : Regs}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40eed0#64) (hF : FR P (f .GPR))
+    (hcfg : Cfg f) (hrip : f .RIP = 0x409530#64) (hF : FR P (f .GPR))
     (h7 : (f .GPR)[7]! = P.fmt + BitVec.ofNat 64 i) (h2 : (f .GPR)[2]! = BitVec.ofNat 64 n) (hn0 : 0 < n)
     (hin : i + n ≤ P.fs.length) (hc : ∀ j, j < n → (P.fs ++ [0]).getD (i + j) 0 ≠ 37)
     (hos : SameFds P.os os') (hI : FInv P i k js out c) (hIH : fIH P i) :
-    ⊢ textCode -∗ codeAt 0x40ee80#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
+    ⊢ textCode -∗ codeAt 0x4094e0#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
       slots (P.sp - 88) 7 -∗ fRes P out c os' -∗ WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
   generalize hG : f .GPR = G1 at *
   iintro #Ht #Hc #HR HB Hfr HRs
@@ -132,13 +132,13 @@ theorem f_end {P : FP} (hP : FOk P) {i n k js : Nat} {out : List Byte} {c : VaCu
     (by pfxreg; rw [h7, h2, ofNat_addr]) hin hl.2 hos hl.1 (hIH _ (by omega))) $$ Ht Hc HR HB Hfr HRs
 
 set_option maxHeartbeats 4000000 in
-/-- The literal scan loop at `0x40eec0`: bytes `i ..= i + j` are literal. -/
+/-- The literal scan loop at `0x409520`: bytes `i ..= i + j` are literal. -/
 theorem f_scan {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c : VaCur} {os' : OS}
     (hos : SameFds P.os os') (hI : FInv P i k js out c) (hIH : fIH P i) :
-    ∀ (d j : Nat) (f : Regs), P.fs.length - (i + j) = d → Cfg f → f .RIP = 0x40eec0#64 → FR P (f .GPR) →
+    ∀ (d j : Nat) (f : Regs), P.fs.length - (i + j) = d → Cfg f → f .RIP = 0x409520#64 → FR P (f .GPR) →
     (f .GPR)[7]! = P.fmt + BitVec.ofNat 64 i → (f .GPR)[2]! = BitVec.ofNat 64 j →
     i + j < P.fs.length → (∀ t, t ≤ j → (P.fs ++ [0]).getD (i + t) 0 ≠ 37) →
-    ⊢ textCode -∗ codeAt 0x40ee80#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
+    ⊢ textCode -∗ codeAt 0x4094e0#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
       slots (P.sp - 88) 7 -∗ fRes P out c os' -∗ WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
   intro d
   induction d with
@@ -183,22 +183,22 @@ theorem f_scan {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c : VaCur
   iapply (ih (j + 1) f (by omega) hcfg hrip hF' h7' h2' (by omega) hc')
     $$ Ht Hc HR HB Hfr HRs
 
-/-- The directive entry `0x40ef00` at format position `i`, where `fs[i] = '%'`. -/
+/-- The directive entry `0x409560` at format position `i`, where `fs[i] = '%'`. -/
 def fDirAt (P : FP) (i : Nat) : Prop :=
   ∀ (k js : Nat) (out : List Byte) (c : VaCur) (os' : OS) (f : Regs), FInv P i k js out c → SameFds P.os os' →
-    Cfg f → f .RIP = 0x40ef00#64 → FR P (f .GPR) → (f .GPR)[7]! = P.fmt + BitVec.ofNat 64 i →
+    Cfg f → f .RIP = 0x409560#64 → FR P (f .GPR) → (f .GPR)[7]! = P.fmt + BitVec.ofNat 64 i →
     i < P.fs.length → (P.fs ++ [0]).getD i 0 = 37 →
-    ⊢ textCode -∗ codeAt 0x40ee80#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
+    ⊢ textCode -∗ codeAt 0x4094e0#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
       slots (P.sp - 88) 7 -∗ fRes P out c os' -∗ WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }}
 
 set_option maxHeartbeats 4000000 in
-/-- `0x40eea0`: a directive or a literal run at format position `i < |fs|`. -/
+/-- `0x409500`: a directive or a literal run at format position `i < |fs|`. -/
 theorem f_body {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c : VaCur} {os' : OS} {f : Regs}
     (hos : SameFds P.os os') (hI : FInv P i k js out c) (hIH : fIH P i) (hD : fDirAt P i)
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40eea0#64) (hF : FR P (f .GPR))
+    (hcfg : Cfg f) (hrip : f .RIP = 0x409500#64) (hF : FR P (f .GPR))
     (h7 : (f .GPR)[7]! = P.fmt + BitVec.ofNat 64 i)
     (h0 : (f .GPR)[0]! = BitVec.setWidth 64 ((P.fs ++ [0]).getD i 0)) (hi : i < P.fs.length) :
-    ⊢ textCode -∗ codeAt 0x40ee80#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
+    ⊢ textCode -∗ codeAt 0x4094e0#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
       slots (P.sp - 88) 7 -∗ fRes P out c os' -∗ WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
   generalize hG : f .GPR = G1 at *
   iintro #Ht #Hc #HR HB Hfr HRs
@@ -232,7 +232,7 @@ theorem f_body {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c : VaCur
     (fun t ht => by rw [show t = 0 by omega]; exact h37)) $$ Ht Hc HR HB Hfr HRs
 
 set_option maxHeartbeats 4000000 in
-/-- The loop head `0x40eedf`: the end of the format string returns, everything else goes to `f_body`. -/
+/-- The loop head `0x40953f`: the end of the format string returns, everything else goes to `f_body`. -/
 theorem f_head {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) (hD : fDirAt P i) : fLoopAt P i := by
   intro k js out c os' f hI hos hcfg hrip hF h13
   generalize hG : f .GPR = G1 at *

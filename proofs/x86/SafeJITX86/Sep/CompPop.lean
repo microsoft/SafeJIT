@@ -195,7 +195,7 @@ theorem xpp_body2 {Gr : Vector (BitVec 64) 16} {f : Regs} {sp s pc pd pt : Addr}
     (h6 : (f .GPR)[6]! = pc + BitVec.ofNat 64 (p + 1)) (hr : ∀ i ∈ [13, 14, 15], (f .GPR)[i]! = Gr[i]!)
     (hok : emOk e cap) (hp : e.prevOp = p) (hl : e.lastOp = (p + 1 : Nat)) (hlen : e.code.length = p + 4)
     (hs1 : 1 ≤ e.sp) :
-    ⊢ codeAt 0x402010#64 popCode -∗ codeAt 0x410690#64 mmoveCode -∗ slots (sp - 1872) 231 -∗
+    ⊢ codeAt 0x402010#64 popCode -∗ codeAt 0x40acf0#64 mmoveCode -∗ slots (sp - 1872) 231 -∗
       ptsN (sp - 24) (.own 1) rwPerm 8 Gr[3]! -∗
       ptsN (sp - 16) (.own 1) rwPerm 8 Gr[5]! -∗ ptsN (sp - 8) (.own 1) rwPerm 8 Gr[12]! -∗
       emAtU s e pc pd pt cap -∗ bytesQ sp dq' pm' (qword ra) -∗
@@ -336,7 +336,7 @@ theorem xpp_body1 {Gr : Vector (BitVec 64) 16} {f : Regs} {sp s pc pd pt : Addr}
     (h5 : (f .GPR)[5]! = BitVec.ofNat 64 (n + 1)) (hr : ∀ i ∈ [13, 14, 15], (f .GPR)[i]! = Gr[i]!)
     (hok : emOk e cap) (hl : e.lastOp = (n + 3 : Nat)) (hlen : e.code.length = n + 6)
     (hs1 : 1 ≤ e.sp) :
-    ⊢ codeAt 0x402010#64 popCode -∗ codeAt 0x410690#64 mmoveCode -∗ slots (sp - 1872) 231 -∗
+    ⊢ codeAt 0x402010#64 popCode -∗ codeAt 0x40acf0#64 mmoveCode -∗ slots (sp - 1872) 231 -∗
       ptsN (sp - 24) (.own 1) rwPerm 8 Gr[3]! -∗
       ptsN (sp - 16) (.own 1) rwPerm 8 Gr[5]! -∗ ptsN (sp - 8) (.own 1) rwPerm 8 Gr[12]! -∗
       emAtU s e pc pd pt cap -∗ bytesQ sp dq' pm' (qword ra) -∗

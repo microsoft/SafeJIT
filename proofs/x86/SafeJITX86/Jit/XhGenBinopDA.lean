@@ -1,6 +1,6 @@
 /-
-`gen_binop`, `S_DOUBLE` path, arithmetic: the dispatch at `0x40a53d` and the entries
-pushing `emit`'s stacked arguments (`0x40a53d` to `0x40a574`).
+`gen_binop`, `S_DOUBLE` path, arithmetic: the dispatch at `0x40da3d` and the entries
+pushing `emit`'s stacked arguments (`0x40da3d` to `0x40da74`).
 -/
 import SafeJITX86.Jit.XhGenBinopDL
 
@@ -19,9 +19,9 @@ variable [G : EngineGS] {E : CoPset} {Φ : Byte → IP}
 set_option maxHeartbeats 8000000 in
 /-- An arithmetic entry `push 0; xor r9d, r9d; xor r8d, r8d; mov ecx, OPC; push 1`. -/
 theorem xgbd_pp {f : Regs} {sp j : Addr} {a : BitVec 64} {c : Nat}
-    (ha : (a, c) ∈ [(0x40a565#64, 0xf5c), (0x40a7f0#64, 0xf58), (0x40a808#64, 0xf59), (0x40a749#64, 0xf5e)])
+    (ha : (a, c) ∈ [(0x40da65#64, 0xf5c), (0x40dcf0#64, 0xf58), (0x40dd08#64, 0xf59), (0x40dc49#64, 0xf5e)])
     (hR : xgboR sp j 0 f) (hrip : f .RIP = a) (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ xgboPool sp [] -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ xgboPool sp [] -∗
       (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = a + 15#64 ∧
           (∀ i, i ≠ 1 → i ≠ 4 → i ≠ 8 → i ≠ 9 → (f' .GPR)[i]! = (f .GPR)[i]!) ∧
           (f' .GPR)[1]!.setWidth 32 = BitVec.ofNat 32 c ∧ (f' .GPR)[8]!.setWidth 32 = 0#32 ∧
@@ -75,12 +75,12 @@ theorem xgbd_pp {f : Regs} {sp j : Addr} {a : BitVec 64} {c : Nat}
   iexact Hp)
 
 set_option maxHeartbeats 8000000 in
-/-- The arithmetic dispatch: `0x40a53d` to the shared `emit` set-up at `0x40a574`. -/
+/-- The arithmetic dispatch: `0x40da3d` to the shared `emit` set-up at `0x40da74`. -/
 theorem xgbd_ar_ent {f : Regs} {sp j : Addr} {op : Nat}
-    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40a53d#64) (h5 : (f .GPR)[5]!.setWidth 32 = BitVec.ofNat 32 op)
+    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40da3d#64) (h5 : (f .GPR)[5]!.setWidth 32 = BitVec.ofNat 32 op)
     (hop : op = 8 ∨ op = 9 ∨ op = 10 ∨ op = 11) (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ xgboPool sp [] -∗
-      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40a574#64 ∧
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ xgboPool sp [] -∗
+      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40da74#64 ∧
           (∀ i ∈ [3, 12], (f' .GPR)[i]! = (f .GPR)[i]!) ∧
           (f' .GPR)[1]!.setWidth 32 = BitVec.ofNat 32 (xgbdOpc op) ∧ (f' .GPR)[8]!.setWidth 32 = 0#32 ∧
           (f' .GPR)[9]!.setWidth 8 = 0#8⌝ -∗
@@ -95,17 +95,17 @@ theorem xgbd_ar_ent {f : Regs} {sp j : Addr} {op : Nat}
   · xstep Hc
     xstep Hc
     rw [hx5] at hrip hzf hsf hof
-    replace hrip : f .RIP = 0x40a546#64 := by rw [hrip]; decide
+    replace hrip : f .RIP = 0x40da46#64 := by rw [hrip]; decide
     xstep Hc
-    replace hrip : f .RIP = 0x40a54c#64 := by rw [hrip]; decide
+    replace hrip : f .RIP = 0x40da4c#64 := by rw [hrip]; decide
     clear hzf hsf hpf hcf hof
     have hx5' : gpr32 f 5 = BitVec.ofNat 32 8 := by simp only [gpr32]; rw [hgpr]; exact h5
     xstep Hc
     xstep Hc
     rw [hx5'] at hrip
-    replace hrip : f .RIP = 0x40a7f0#64 := by rw [hrip]; decide
+    replace hrip : f .RIP = 0x40dcf0#64 := by rw [hrip]; decide
     clear hzf hsf hpf hcf hof
-    iapply xgbd_pp (a := 0x40a7f0#64) (c := 0xf58) (by simp) ⟨hcfg, by rw [hgpr, h4], by rw [hgpr, h3]⟩
+    iapply xgbd_pp (a := 0x40dcf0#64) (c := 0xf58) (by simp) ⟨hcfg, by rw [hgpr, h4], by rw [hgpr, h3]⟩
       hrip hal hsl $$ Hc Hp
     iintro %f2 %⟨⟨hcfg2, h42, h32⟩, hrip2, hk2, r1, r8, r9⟩ Hp
     rw [hgpr] at hk2
@@ -120,15 +120,15 @@ theorem xgbd_ar_ent {f : Regs} {sp j : Addr} {op : Nat}
   · xstep Hc
     xstep Hc
     rw [hx5] at hrip hzf hsf hof
-    replace hrip : f .RIP = 0x40a546#64 := by rw [hrip]; decide
+    replace hrip : f .RIP = 0x40da46#64 := by rw [hrip]; decide
     xstep Hc
-    replace hrip : f .RIP = 0x40a54c#64 := by rw [hrip]; decide
+    replace hrip : f .RIP = 0x40da4c#64 := by rw [hrip]; decide
     clear hzf hsf hpf hcf hof
     have hx5' : gpr32 f 5 = BitVec.ofNat 32 9 := by simp only [gpr32]; rw [hgpr]; exact h5
     xstep Hc
     xstep Hc
     rw [hx5'] at hrip
-    replace hrip : f .RIP = 0x40a555#64 := by rw [hrip]; decide
+    replace hrip : f .RIP = 0x40da55#64 := by rw [hrip]; decide
     clear hzf hsf hpf hcf hof
     have hx5m : gpr32 f 5 = BitVec.ofNat 32 9 := by simp only [gpr32]; rw [hgpr]; exact h5
     xstep Hc
@@ -143,12 +143,12 @@ theorem xgbd_ar_ent {f : Regs} {sp j : Addr} {op : Nat}
     xstep Hc
     xstep Hc
     rw [hx5''] at hrip
-    replace hrip : f .RIP = 0x40a565#64 := by rw [hrip]; decide
+    replace hrip : f .RIP = 0x40da65#64 := by rw [hrip]; decide
     clear hzf hsf hpf hcf hof
     have hg : ∀ i, i ≠ 15 → (f .GPR)[i]! = G0[i]! := by
       intro i hi; rw [hgpr]; simp (disch := omega) only [vector_set!_getElem!_ne]; rw [e1]
       simp (disch := omega) only [vector_set!_getElem!_ne]
-    iapply xgbd_pp (a := 0x40a565#64) (c := 0xf5c) (by simp)
+    iapply xgbd_pp (a := 0x40da65#64) (c := 0xf5c) (by simp)
       ⟨hcfg, by rw [hg 4 (by decide), h4], by rw [hg 3 (by decide), h3]⟩ hrip hal hsl $$ Hc Hp
     iintro %f2 %⟨hR2, hrip2, hk2, r1, r8, r9⟩ Hp
     iapply K $$ %f2 %⟨hR2, by rw [hrip2]; rfl,
@@ -158,9 +158,9 @@ theorem xgbd_ar_ent {f : Regs} {sp j : Addr} {op : Nat}
   · xstep Hc
     xstep Hc
     rw [hx5] at hrip
-    replace hrip : f .RIP = 0x40a808#64 := by rw [hrip]; decide
+    replace hrip : f .RIP = 0x40dd08#64 := by rw [hrip]; decide
     clear hzf hsf hpf hcf hof
-    iapply xgbd_pp (a := 0x40a808#64) (c := 0xf59) (by simp) ⟨hcfg, by rw [hgpr, h4], by rw [hgpr, h3]⟩
+    iapply xgbd_pp (a := 0x40dd08#64) (c := 0xf59) (by simp) ⟨hcfg, by rw [hgpr, h4], by rw [hgpr, h3]⟩
       hrip hal hsl $$ Hc Hp
     iintro %f2 %⟨⟨hcfg2, h42, h32⟩, hrip2, hk2, r1, r8, r9⟩ Hp
     rw [hgpr] at hk2
@@ -175,17 +175,17 @@ theorem xgbd_ar_ent {f : Regs} {sp j : Addr} {op : Nat}
   · xstep Hc
     xstep Hc
     rw [hx5] at hrip hzf hsf hof
-    replace hrip : f .RIP = 0x40a546#64 := by rw [hrip]; decide
+    replace hrip : f .RIP = 0x40da46#64 := by rw [hrip]; decide
     xstep Hc
-    replace hrip : f .RIP = 0x40a740#64 := by rw [hrip]; decide
+    replace hrip : f .RIP = 0x40dc40#64 := by rw [hrip]; decide
     clear hzf hsf hpf hcf hof
     have hx5' : gpr32 f 5 = BitVec.ofNat 32 11 := by simp only [gpr32]; rw [hgpr]; exact h5
     xstep Hc
     xstep Hc
     rw [hx5'] at hrip
-    replace hrip : f .RIP = 0x40a749#64 := by rw [hrip]; decide
+    replace hrip : f .RIP = 0x40dc49#64 := by rw [hrip]; decide
     clear hzf hsf hpf hcf hof
-    iapply xgbd_pp (a := 0x40a749#64) (c := 0xf5e) (by simp) ⟨hcfg, by rw [hgpr, h4], by rw [hgpr, h3]⟩
+    iapply xgbd_pp (a := 0x40dc49#64) (c := 0xf5e) (by simp) ⟨hcfg, by rw [hgpr, h4], by rw [hgpr, h3]⟩
       hrip hal hsl $$ Hc Hp
     iintro %f2 %⟨⟨hcfg2, h42, h32⟩, hrip2, hk2, r1, r8, r9⟩ Hp
     rw [hgpr] at hk2
@@ -206,15 +206,15 @@ theorem xgbd_opc_lt (op : Nat) : xgbdOpc op < 65536 := by
   all_goals decide
 
 set_option maxHeartbeats 8000000 in
-/-- The `SSE` operation and the `MOVQ rax, xmm0` (`0x40a574` to `0x40a5a7`). -/
+/-- The `SSE` operation and the `MOVQ rax, xmm0` (`0x40da74` to `0x40daa7`). -/
 theorem xgbd_ar_em [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt] {f : Regs} {pm : Perm}
     {sp j p pmp : Addr} {dq : DFrac} {os : OS} {s : Jit.JS} {op : Nat}
-    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40a574#64)
+    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40da74#64)
     (h1 : (f .GPR)[1]!.setWidth 32 = BitVec.ofNat 32 (xgbdOpc op)) (h8 : (f .GPR)[8]!.setWidth 32 = 0#32)
     (h9 : (f .GPR)[9]!.setWidth 8 = 0#8)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hl : s.buf.length + 32 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [1#64, 0#64] s -∗
-      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40a5a7#64 ∧ ∀ i ∈ [3, 12], (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [1#64, 0#64] s -∗
+      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40daa7#64 ∧ ∀ i ∈ [3, 12], (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
         xgboF sp j p pmp dq os [0#64, 0#64]
           { s with buf := s.buf ++ Jit.emitB 0xf2 0 (xgbdOpc op) 0 false 1 0 ++ Jit.emitB 0x66 1 0xf7e 0 false 0 0 } -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗

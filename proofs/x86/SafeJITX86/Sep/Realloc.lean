@@ -25,7 +25,7 @@ def reallocCode : List Byte :=
 
 variable [G : EngineGS]
 
-theorem realloc_code : textCode ⊢ codeAt 0x40fa30#64 reallocCode := textCode_code (by decide +kernel)
+theorem realloc_code : textCode ⊢ codeAt 0x40a090#64 reallocCode := textCode_code (by decide +kernel)
 
 variable [SafeJIT.Holds SafeJIT.X86.Sep.malloc_spec.Stmt]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.memcpy_spec.Stmt]
@@ -36,12 +36,12 @@ variable {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm' : Per
 
 set_option linter.unusedSimpArgs false in
 set_option maxHeartbeats 2000000 in
-/-- `realloc`'s epilogue (`0x40fa48`, duplicated at `0x40fa76`): return RBP, restoring
+/-- `realloc`'s epilogue (`0x40a0a8`, duplicated at `0x40a0d6`): return RBP, restoring
 RBX, RBP and R12. -/
 theorem r_exit (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (pc : Addr)
-    (hpc : pc = 0x40fa48#64 ∨ pc = 0x40fa76#64) (hrip : f .RIP = pc)
+    (hpc : pc = 0x40a0a8#64 ∨ pc = 0x40a0d6#64) (hrip : f .RIP = pc)
     (h4 : (f .GPR)[4]! = sp - 24) (b c d : BitVec 64) :
-    ⊢ codeAt 0x40fa30#64 reallocCode -∗ ptsN (sp - 24) (.own 1) rwPerm 8 b -∗
+    ⊢ codeAt 0x40a090#64 reallocCode -∗ ptsN (sp - 24) (.own 1) rwPerm 8 b -∗
       ptsN (sp - 16) (.own 1) rwPerm 8 c -∗ ptsN (sp - 8) (.own 1) rwPerm 8 d -∗
       bytesQ sp dq' pm' (qword ra) -∗
       (∀ f', ⌜Cfg f' ∧ f' .RIP = ra ∧ (f' .GPR)[0]! = (f .GPR)[5]! ∧ (f' .GPR)[3]! = b ∧
@@ -94,10 +94,10 @@ set_option maxHeartbeats 4000000 in
 /-- Return `v` (in RBP) through the epilogue and reassemble the frame. -/
 theorem r_ret (hpr' : pm'.r = true) {Gr : Vector (BitVec 64) 16} {f : Regs} {os : OS} {p v : Addr}
     {n : Nat} {bs : List Byte} (hcfg : Cfg f) (pc : Addr)
-    (hpc : pc = 0x40fa48#64 ∨ pc = 0x40fa76#64) (hrip : f .RIP = pc)
+    (hpc : pc = 0x40a0a8#64 ∨ pc = 0x40a0d6#64) (hrip : f .RIP = pc)
     (h4 : (f .GPR)[4]! = sp - 24) (h5 : (f .GPR)[5]! = v)
     (hr : ∀ i ∈ [13, 14, 15], (f .GPR)[i]! = Gr[i]!) :
-    ⊢ codeAt 0x40fa30#64 reallocCode -∗ slots (sp - 64) 5 -∗
+    ⊢ codeAt 0x40a090#64 reallocCode -∗ slots (sp - 64) 5 -∗
       ptsN (sp - 24) (.own 1) rwPerm 8 Gr[3]! -∗ ptsN (sp - 16) (.own 1) rwPerm 8 Gr[5]! -∗
       ptsN (sp - 8) (.own 1) rwPerm 8 Gr[12]! -∗ bytesQ sp dq' pm' (qword ra) -∗ RR p v n bs -∗
       allocInv -∗ osIs os -∗ errno -∗ reallocK E Φ sp ra p n bs os dq' pm' Gr -∗
@@ -124,13 +124,13 @@ theorem r_ret (hpr' : pm'.r = true) {Gr : Vector (BitVec 64) 16} {f : Regs} {os 
   iapply (slots_cat 7 1 (by bv_omega)) $$ Hs Hd
 
 set_option maxHeartbeats 16000000 in
-/-- The grow path (`0x40fa50`): `malloc(n)`, copy, `free(p)`. -/
+/-- The grow path (`0x40a0b0`): `malloc(n)`, copy, `free(p)`. -/
 theorem r_grow (hpr' : pm'.r = true) {Gr : Vector (BitVec 64) 16} {f : Regs} {os : OS}
-    {p : Addr} {n : Nat} {bs : List Byte} (hcfg : Cfg f) (hrip : f .RIP = 0x40fa50#64)
+    {p : Addr} {n : Nat} {bs : List Byte} (hcfg : Cfg f) (hrip : f .RIP = 0x40a0b0#64)
     (h4 : (f .GPR)[4]! = sp - 24) (h3 : (f .GPR)[3]! = p) (h5 : (f .GPR)[5]! = p)
     (h6 : (f .GPR)[6]! = BitVec.ofNat 64 n) (h12 : (f .GPR)[12]! = BitVec.ofNat 64 bs.length)
     (hr : ∀ i ∈ [13, 14, 15], (f .GPR)[i]! = Gr[i]!) (hlt : bs.length < n) (hn : n < 2 ^ 64) :
-    ⊢ codeAt 0x40fa30#64 reallocCode -∗ textCode -∗
+    ⊢ codeAt 0x40a090#64 reallocCode -∗ textCode -∗
       allocInv -∗ osIs os -∗ errno -∗ slots (sp - 64) 4 -∗ slots (sp - 32) 1 -∗
       ptsN (sp - 24) (.own 1) rwPerm 8 Gr[3]! -∗ ptsN (sp - 16) (.own 1) rwPerm 8 Gr[5]! -∗
       ptsN (sp - 8) (.own 1) rwPerm 8 Gr[12]! -∗ bytesQ sp dq' pm' (qword ra) -∗
@@ -141,7 +141,7 @@ theorem r_grow (hpr' : pm'.r = true) {Gr : Vector (BitVec 64) 16} {f : Regs} {os
   ihave ⟨⟨%w0, H0⟩, -⟩ := slots_succ.1 $$ Hs1
   rw [ptsN_eq_bytes 8 (sp - 32) w0]
   xstep Hc
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40fa58#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40a0b8#64 := ⟨_, rfl⟩
   have hs32 : (f .GPR)[4]! - 8 = sp - 32 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h4]; bv_omega
   have e7 : (f .GPR)[7]! = BitVec.ofNat 64 n := by
@@ -209,7 +209,7 @@ theorem r_grow (hpr' : pm'.r = true) {Gr : Vector (BitVec 64) 16} {f : Regs} {os
   clear q4 q5 qr
   generalize hG3 : f2 .GPR = G3 at *
   xstep Hc; xstep Hc; xstep Hc
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40fa6e#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40a0ce#64 := ⟨_, rfl⟩
   ihave H0 := slot_of_qword $$ H0
   ihave ⟨⟨%w1, H0⟩, -⟩ := slots_succ.1 $$ H0
   rw [ptsN_eq_bytes 8 (sp - 32) w1]
@@ -258,7 +258,7 @@ theorem r_grow (hpr' : pm'.r = true) {Gr : Vector (BitVec 64) 16} {f : Regs} {os
   clear hg3 mk m2 m4 m6 m7 M hgpr e3 hs32 hrip
   generalize hG5 : f3 .GPR = G5 at *
   xstep Hc
-  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x40fa76#64 := ⟨_, rfl⟩
+  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x40a0d6#64 := ⟨_, rfl⟩
   ihave H0 := slot_of_qword $$ H0
   ihave ⟨⟨%w2, H0⟩, -⟩ := slots_succ.1 $$ H0
   rw [ptsN_eq_bytes 8 (sp - 32) w2]
@@ -317,7 +317,7 @@ theorem r_grow (hpr' : pm'.r = true) {Gr : Vector (BitVec 64) 16} {f : Regs} {os
 
 set_option maxHeartbeats 16000000 in
 spec_holds realloc_spec := by
-  replace hrip : f .RIP = 0x40fa30#64 := hrip
+  replace hrip : f .RIP = 0x40a090#64 := hrip
   generalize hG : f .GPR = Gr at *
   generalize hsp : Gr[4]! = sp
   generalize hp : Gr[7]! = p

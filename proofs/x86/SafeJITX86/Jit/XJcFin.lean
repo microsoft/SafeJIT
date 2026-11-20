@@ -3,7 +3,7 @@ import SafeJITX86.Jit.XJcOut
 import SafeJITX86.Sep.Intf.LibcSys
 import SafeJITX86.Sep.Intf.Runtime
 
-/-! # The end of `jit_compile` (`0x40c9ce`, or the failure path `0x40b826`)
+/-! # The end of `jit_compile` (`0x40fece`, or the failure path `0x40ed26`)
 
 On success, `jit_compile` `mmap`s `pageUp len` bytes, copies the code there and makes it
 read-execute (`xjn_s1`, `xjn_s2`), allocates the `JitCode` (`code`, `size`, `pc_map`,
@@ -285,18 +285,18 @@ variable [HG : HeapGS] [SafeJIT.Holds free_spec.Stmt] [SafeJIT.Holds mmap_spec.S
 
 set_option maxHeartbeats 4000000 in
 theorem xjn_s1 {E : CoPset} {Φ : Byte → IP} {g : Regs} {S : Addr} {n : Nat} {fl : Bool} {os : OS}
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40c9ce#64) (h4 : (g .GPR)[4]! = S) (hn : n < 2 ^ 29) (hn0 : 0 < n) :
-    ⊢ codeAt 0x40c9ce#64 xjcMapCode -∗ textCode -∗
+    (hcfg : Cfg g) (hrip : g .RIP = 0x40fece#64) (h4 : (g .GPR)[4]! = S) (hn : n < 2 ^ 29) (hn0 : 0 < n) :
+    ⊢ codeAt 0x40fece#64 xjcMapCode -∗ textCode -∗
       ptsN (S + 0x1b8#64) (.own 1) rwPerm 1 (if fl then 1 else 0) -∗
       ptsN (S + 0x70#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 n) -∗
       anyBytes (S + 0x3c#64) 4 -∗ slots (S - 8#64) 1 -∗ osIs os -∗ errno -∗
-      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40b826#64 ∧ (g' .GPR)[4]! = S ∧ (g' .GPR)[5]! = (g .GPR)[5]! ∧
+      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40ed26#64 ∧ (g' .GPR)[4]! = S ∧ (g' .GPR)[5]! = (g .GPR)[5]! ∧
           (g' .GPR)[14]! = (g .GPR)[14]! ∧ (g' .GPR)[15]! = (g .GPR)[15]!⌝ -∗
         ptsN (S + 0x1b8#64) (.own 1) rwPerm 1 (if fl then 1 else 0) -∗
         ptsN (S + 0x70#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 n) -∗
         anyBytes (S + 0x3c#64) 4 -∗ slots (S - 8#64) 1 -∗ osIs os -∗ errno -∗
         WP (AExpr.run g') @ Stuckness.NotStuck; E {{ Φ }}) ∧
-      (∀ g' v, ⌜fl = false ∧ Cfg g' ∧ g' .RIP = 0x40ca21#64 ∧ (g' .GPR)[4]! = S ∧ (g' .GPR)[5]! = (g .GPR)[5]! ∧
+      (∀ g' v, ⌜fl = false ∧ Cfg g' ∧ g' .RIP = 0x40ff21#64 ∧ (g' .GPR)[4]! = S ∧ (g' .GPR)[5]! = (g .GPR)[5]! ∧
           (g' .GPR)[14]! = (g .GPR)[14]! ∧ (g' .GPR)[15]! = (g .GPR)[15]! ∧ (g' .GPR)[0]! = v ∧
           (g' .GPR)[3]! = v ∧ (g' .GPR)[12]! = BitVec.ofNat 64 n ∧
           (g' .GPR)[13]! = BitVec.ofNat 64 (pageUp n) ∧ MmapOk v (pageUp n)⌝ -∗
@@ -364,7 +364,7 @@ theorem xjn_s1 {E : CoPset} {Φ : Byte → IP} {g : Regs} {S : Addr} {n : Nat} {
     generalize hG2 : f .GPR = G2 at *
     ihave ⟨⟨%w8, HW⟩, -⟩ := slots_succ.1 $$ Hr
     rw [ptsN_eq_bytes 8 (S - 8#64) w8]
-    obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40ca14#64 := ⟨_, rfl⟩
+    obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40ff14#64 := ⟨_, rfl⟩
     xstep Hc with HW writes (bytesOf 8 ra1)
     all_goals try (rw [r4c])
     all_goals try (rw [show G2[4]! - 8 = S - 8#64 by rw [r4c]; rfl])
@@ -432,18 +432,18 @@ theorem xjn_s1 {E : CoPset} {Φ : Byte → IP} {g : Regs} {S : Addr} {n : Nat} {
 set_option maxHeartbeats 4000000 in
 theorem xjn_s2 {E : CoPset} {Φ : Byte → IP} {g : Regs} {S v b : Addr} {n : Nat} {bs : List Byte}
     {dqb : DFrac} {pmb : Perm} {os : OS}
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40ca21#64) (h4 : (g .GPR)[4]! = S) (h0 : (g .GPR)[0]! = v)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x40ff21#64) (h4 : (g .GPR)[4]! = S) (h0 : (g .GPR)[0]! = v)
     (h3 : (g .GPR)[3]! = v) (h12 : (g .GPR)[12]! = BitVec.ofNat 64 n)
     (h13 : (g .GPR)[13]! = BitVec.ofNat 64 (pageUp n)) (hmo : MmapOk v (pageUp n)) (hn : n < 2 ^ 29)
     (hbl : bs.length = n) (hpb : pmb.r = true) :
-    ⊢ codeAt 0x40c9ce#64 xjcMapCode -∗ codeAt 0x40d588#64 xjcUnmapCode -∗ textCode -∗
+    ⊢ codeAt 0x40fece#64 xjcMapCode -∗ codeAt 0x410a88#64 xjcUnmapCode -∗ textCode -∗
       ptsN (S + 0x10#64) (.own 1) rwPerm 8 b -∗ bytesQ b dqb pmb bs -∗
       bytesAt v rwPerm (List.replicate (pageUp n) 0) -∗ slots (S - 8#64) 1 -∗ osIs os -∗ errno -∗
-      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40b826#64 ∧ (g' .GPR)[4]! = S ∧ (g' .GPR)[5]! = (g .GPR)[5]! ∧
+      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40ed26#64 ∧ (g' .GPR)[4]! = S ∧ (g' .GPR)[5]! = (g .GPR)[5]! ∧
           (g' .GPR)[14]! = (g .GPR)[14]! ∧ (g' .GPR)[15]! = (g .GPR)[15]!⌝ -∗
         ptsN (S + 0x10#64) (.own 1) rwPerm 8 b -∗ bytesQ b dqb pmb bs -∗ slots (S - 8#64) 1 -∗
         osIs os -∗ errno -∗ WP (AExpr.run g') @ Stuckness.NotStuck; E {{ Φ }}) ∧
-      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40ca49#64 ∧ (g' .GPR)[4]! = S ∧ (g' .GPR)[5]! = (g .GPR)[5]! ∧
+      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40ff49#64 ∧ (g' .GPR)[4]! = S ∧ (g' .GPR)[5]! = (g .GPR)[5]! ∧
           (g' .GPR)[14]! = (g .GPR)[14]! ∧ (g' .GPR)[15]! = (g .GPR)[15]! ∧ (g' .GPR)[3]! = v ∧
           (g' .GPR)[12]! = BitVec.ofNat 64 n ∧ (g' .GPR)[13]! = BitVec.ofNat 64 (pageUp n) ∧ (g' .GPR)[0]! = 0⌝ -∗
         ptsN (S + 0x10#64) (.own 1) rwPerm 8 b -∗ bytesQ b dqb pmb bs -∗
@@ -465,7 +465,7 @@ theorem xjn_s2 {E : CoPset} {Φ : Byte → IP} {g : Regs} {S v b : Addr} {n : Na
   generalize hG1 : f .GPR = G1 at *
   ihave ⟨⟨%w8, HW⟩, -⟩ := slots_succ.1 $$ Hr
   rw [ptsN_eq_bytes 8 (S - 8#64) w8]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40ca31#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40ff31#64 := ⟨_, rfl⟩
   xstep Hc with HW writes (bytesOf 8 ra1)
   all_goals try (rw [r4])
   all_goals try (rw [show G1[4]! - 8 = S - 8#64 by rw [r4]; rfl])
@@ -506,7 +506,7 @@ theorem xjn_s2 {E : CoPset} {Φ : Byte → IP} {g : Regs} {S v b : Addr} {n : Na
   clear hzf hsf hpf hcf hof hzmm
   have hgprA := hgpr
   generalize hG4 : f .GPR = G4 at *
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40ca41#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40ff41#64 := ⟨_, rfl⟩
   rw [← bytesOf_qword]
   xstep Hc with HW writes (bytesOf 8 ra2)
   all_goals try (rw [r4])
@@ -554,7 +554,7 @@ theorem xjn_s2 {E : CoPset} {Φ : Byte → IP} {g : Regs} {S v b : Addr} {n : Na
     have hgprA := hgpr
     clear hzf hsf hpf hcf hof hzmm
     generalize hG6 : f .GPR = G6 at *
-    obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x40d593#64 := ⟨_, rfl⟩
+    obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x410a93#64 := ⟨_, rfl⟩
     rw [← bytesOf_qword]
     xstep Hu with HW writes (bytesOf 8 ra3)
     all_goals try (rw [r4])
@@ -598,14 +598,14 @@ theorem xjn_s2 {E : CoPset} {Φ : Byte → IP} {g : Regs} {S v b : Addr} {n : Na
 set_option maxHeartbeats 8000000 in
 theorem xjn_s3 {E : CoPset} {Φ : Byte → IP} {g : Regs} {S p pmp v : Addr} {N : Nat}
     {ws : List (BitVec 32)} {os : OS} {pm : Perm} {x : BitVec 32}
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40ca49#64) (h4 : (g .GPR)[4]! = S) (h3 : (g .GPR)[3]! = v)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x40ff49#64) (h4 : (g .GPR)[4]! = S) (h3 : (g .GPR)[3]! = v)
     (h14 : (g .GPR)[14]! = p) (h5 : (g .GPR)[5]! = pmp) (h0 : (g .GPR)[0]! = 0) (hws : ws.length = N) (hN : N ≤ 65535)
     (hpm : pm.r = true) :
-    ⊢ codeAt 0x40c9ce#64 xjcMapCode -∗ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗
+    ⊢ codeAt 0x40fece#64 xjcMapCode -∗ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗
       ptsN (p + 40#64) .discard rwPerm 4 (BitVec.ofNat 32 N) -∗
       anyBytes S 4 -∗ ptsN (S + 0x3c#64) (.own 1) rwPerm 4 x -∗ slots (S - 136#64) 16 -∗ slots (S - 8#64) 1 -∗
       osIs os -∗ stdStreams os -∗ errno -∗ allocInv -∗ bytesAt pmp rwPerm (xjI32 ws) -∗
-      (∀ g' R pmA, ⌜Cfg g' ∧ g' .RIP = 0x40caa1#64 ∧ (g' .GPR)[4]! = S ∧ (g' .GPR)[5]! = pmp ∧
+      (∀ g' R pmA, ⌜Cfg g' ∧ g' .RIP = 0x40ffa1#64 ∧ (g' .GPR)[4]! = S ∧ (g' .GPR)[5]! = pmp ∧
           (g' .GPR)[14]! = p ∧ (g' .GPR)[15]! = (g .GPR)[15]! ∧ (g' .GPR)[12]! = R ∧ R.toNat % 8 = 0 ∧
           pmA.toNat % 4 = 0 ∧ (g' .GPR)[10]!.setWidth 32 = 0#32⌝ -∗
         ptsN R (.own 1) rwPerm 8 v -∗ ptsN (R + 16#64) (.own 1) rwPerm 8 pmA -∗
@@ -636,7 +636,7 @@ theorem xjn_s3 {E : CoPset} {Φ : Byte → IP} {g : Regs} {S p pmp v : Addr} {N 
   generalize hG1 : f .GPR = G1 at *
   ihave ⟨⟨%w8, HW⟩, -⟩ := slots_succ.1 $$ Hr
   rw [ptsN_eq_bytes 8 (S - 8#64) w8]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40ca56#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40ff56#64 := ⟨_, rfl⟩
   xstep Hc with HW writes (bytesOf 8 ra1)
   all_goals try (rw [r4])
   all_goals try (rw [show G1[4]! - 8 = S - 8#64 by rw [r4]; rfl])
@@ -716,7 +716,7 @@ theorem xjn_s3 {E : CoPset} {Φ : Byte → IP} {g : Regs} {S p pmp v : Addr} {N 
   have hgprB := hgpr
   generalize hG3 : f .GPR = G3 at *
   rw [← bytesOf_qword]
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40ca76#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40ff76#64 := ⟨_, rfl⟩
   xstep Hc with HW writes (bytesOf 8 ra2)
   all_goals try (rw [w4])
   all_goals try (rw [show G3[4]! - 8 = S - 8#64 by rw [w4]; rfl])
@@ -835,18 +835,18 @@ theorem xjn_pv (i : Jit.JIn) (hl : (Jit.compile i).buf.length < 2 ^ 31) :
 variable [SafeJIT.Holds xjc_ftr.Stmt] [SafeJIT.Holds xjc_dbg.Stmt]
 
 set_option maxHeartbeats 4000000 in
-/-- `0x40caa1`: the debugging output (`xjc_dbg`), then return `R`. -/
+/-- `0x40ffa1`: the debugging output (`xjc_dbg`), then return `R`. -/
 theorem xjn_s4 {E : CoPset} {Φ : Byte → IP} {g f0 : Regs} {pm : Perm} {S p pmp b fx R v ra Ee : Addr}
     {ob : List Byte} {fi : FnInfo} {pc : Perm} {C : List Byte} {P : List Int} {gt : BitVec 32} {nj : Nat}
     {s : Jit.JS} {dq' : DFrac} {pm' : Perm}
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40caa1#64) (hS : (g .GPR)[4]! = S) (hT : S = xjcS (f0 .GPR)[4]!)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x40ffa1#64) (hS : (g .GPR)[4]! = S) (hT : S = xjcS (f0 .GPR)[4]!)
     (hal : (f0 .GPR)[4]!.toNat % 16 = 8) (hsl : 8 * jcW ≤ (f0 .GPR)[4]!.toNat)
     (h5 : (g .GPR)[5]! = pmp) (h10 : (g .GPR)[10]!.setWidth 32 = 0#32) (h12 : (g .GPR)[12]! = R)
     (h14 : (g .GPR)[14]! = p) (h15 : (g .GPR)[15]! = fx) (hpr' : pm'.r = true)
     (hpc : pc.r = true) (hC : C.length < 2 ^ 29) (hP : P.length = fi.fc.len) (hL : fi.fc.len ≤ 65535)
     (hPv : ∀ (t : Nat) (w : Int), P[t]? = some w → 0 ≤ w → w ≤ C.length ∧ 0 ≤ fi.fc.depthAt t)
     (hP1 : ∀ w ∈ P, -1 ≤ w ∧ w < 2 ^ 31) :
-    ⊢ codeAt 0x40b826#64 xjcOutCode -∗ textCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ □ vmRo Ee ob -∗
+    ⊢ codeAt 0x40ed26#64 xjcOutCode -∗ textCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ □ vmRo Ee ob -∗
       □ objAt p (.fn fi) -∗ □ ptsN R .discard rwPerm 8 v -∗ □ bytesQ v .discard pc C -∗
       xjdFr S p C.length gt -∗ slots (S - 2056#64) 257 -∗
       slots ((f0 .GPR)[4]! - BitVec.ofNat 64 (8 * jcW)) (jcW - xjcN) -∗ rtWorld -∗ globalsInv -∗ joinSt nj -∗

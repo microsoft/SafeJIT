@@ -230,7 +230,7 @@ spec_holds vm_call_spec := by
     ihave #HRo' := HRo
     unfold vmRo
     icases HRo' with ⟨%hro, #HRe, #HRopt, #Hvms⟩
-    have hBE : B = Ee - 0x800000#64 := by
+    have hBE : B = Ee - 0x80b000#64 := by
       apply BitVec.eq_of_toNat_eq; rw [BitVec.toNat_sub]; simp; omega
     rw [← hBE]
     ihave ⟨%vals, %hvals, Hgv, Hgcl⟩ := vb_globals_vstk $$ HGl

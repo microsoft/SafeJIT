@@ -2,7 +2,7 @@ import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XJcIterOpArr
 import SafeJITX86.Jit.XJcIterOpW7C0
 
-/-! # `xji_case` for `NEW_ARRAY` (`0x40bf6c`) -/
+/-! # `xji_case` for `NEW_ARRAY` (`0x40f46c`) -/
 
 set_option linter.unusedSectionVars false
 
@@ -27,14 +27,14 @@ def xjo12NaCode : List Byte :=
    0xc1, 0xe0, 0x03, 0x50, 0x6a, 0x03, 0x48, 0x8d, 0xbc, 0x24, 0x80, 0x00, 0x00, 0x00, 0xe8, 0xc1,
    0xc8, 0xff, 0xff, 0x48, 0x63, 0xc5]
 
-theorem xjo12_na_code : textCode ⊢ codeAt 0x40bf6c#64 xjo12NaCode := textCode_code (by decide +kernel)
+theorem xjo12_na_code : textCode ⊢ codeAt 0x40f46c#64 xjo12NaCode := textCode_code (by decide +kernel)
 
 section
 variable [HG : HeapGS] [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt]
   [SafeJIT.Holds SafeJIT.X86.Sep.li_spec.Stmt] [SafeJIT.Holds SafeJIT.X86.Sep.call_m_spec.Stmt]
 
 set_option maxHeartbeats 8000000 in
-/-- **`NEW_ARRAY`** (`0x40bf6c`). -/
+/-- **`NEW_ARRAY`** (`0x40f46c`). -/
 theorem xjo12_na {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : Perm}
     {S p pmp : Addr} {fi : FnInfo} {fb : List Byte} {n pc d : Nat}
     (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
@@ -52,7 +52,7 @@ theorem xjo12_na {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : P
   simp only [show (xjcIn fi fb).fc = fi.fc from rfl] at hbuf hTL ⊢
   obtain ⟨hcfg, hrip, h4, h14, h13, h3, h12, h5, h0, h1, h6, h10, h15, hlo⟩ := hg
   obtain ⟨h11, h2, h7⟩ := hlo (by decide)
-  replace hrip : g .RIP = 0x40bf6c#64 := hrip
+  replace hrip : g .RIP = 0x40f46c#64 := hrip
   unfold xjoGoal
   iintro #HR #HΦ #Hfn Hpc Hfr Hos Hfb Hst K
   ihave %⟨hwf, -⟩ := xjo5_fnro $$ Hfn
@@ -158,7 +158,7 @@ theorem xjo12_na {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : P
   xstep Hc with Hb writes (bytesOf 8 (3#64))
   all_goals try (rw [hsp, show S - 8 - 8 = S - 16#64 by bv_omega]; mside)
   xstep Hc
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40bfa9#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40f4a9#64 := ⟨_, rfl⟩
   xstep Hc with Ha writes (bytesOf 8 ra1)
   all_goals try (rw [hsp, show S - 8 - 8 - 8 = S - 24#64 by bv_omega]; subst hra1; mside)
   have h4c : (f .GPR)[4]! = S - 24#64 := by
@@ -213,7 +213,7 @@ theorem xjo12_na {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : P
   have hsp : (f .GPR)[4]! = S - 16#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h4']
   generalize hF : f .GPR = F2 at *
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40bfbc#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40f4bc#64 := ⟨_, rfl⟩
   xstep Hc with Hr writes (bytesOf 8 ra2)
   all_goals try (rw [hsp, show S - 16#64 - 8 = S - 24#64 by bv_omega]; subst hra2; mside)
   have h4c : (f .GPR)[4]! = S - 24#64 := by
@@ -259,7 +259,7 @@ theorem xjo12_na {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : P
   have hsp : (f .GPR)[4]! = S - 16#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h4'']
   generalize hF : f .GPR = F3 at *
-  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x40bfcb#64 := ⟨_, rfl⟩
+  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x40f4cb#64 := ⟨_, rfl⟩
   xstep Hc with Hr writes (bytesOf 8 ra3)
   all_goals try (rw [hsp, show S - 16#64 - 8 = S - 24#64 by bv_omega]; subst hra3; mside)
   have h4c : (f .GPR)[4]! = S - 24#64 := by
@@ -344,7 +344,7 @@ theorem xjo12_na {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : P
   xstep Hc with Hb writes (bytesOf 8 (3#64))
   all_goals try (rw [hsp, show S - 16#64 - 8 - 8 = S - 32#64 by bv_omega]; mside)
   xstep Hc
-  obtain ⟨ra4, hra4⟩ : ∃ v : BitVec 64, v = 0x40bfff#64 := ⟨_, rfl⟩
+  obtain ⟨ra4, hra4⟩ : ∃ v : BitVec 64, v = 0x40f4ff#64 := ⟨_, rfl⟩
   xstep Hc with Ha writes (bytesOf 8 ra4)
   all_goals try (rw [hsp, show S - 16#64 - 8 - 8 - 8 = S - 40#64 by bv_omega]; subst hra4; mside)
   have h4c : (f .GPR)[4]! = S - 40#64 := by

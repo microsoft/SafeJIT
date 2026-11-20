@@ -1,5 +1,5 @@
 /-
-`__fmt`: conversions outside the jump table (`0x40f4a3`): `%e`/`%E`, `%%` and verbatim.
+`__fmt`: conversions outside the jump table (`0x409b03`): `%e`/`%E`, `%%` and verbatim.
 -/
 import SafeJITX86.Sep.PrintfE
 import SafeJITX86.Sep.PrintfPct
@@ -24,8 +24,8 @@ def CDflt (cv : Byte) : Prop :=
   ¬(cv = 88 ∨ cv = 117 ∨ cv = 120 ∨ cv = 99 ∨ cv = 100 ∨ cv = 105 ∨ cv = 115)
 
 set_option maxHeartbeats 4000000 in
-/-- `0x40f4a3`: `%e`/`%E`, `%%`, else verbatim. -/
-theorem f_dflt {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) : fHd P i 0x40f4a3#64 CDflt := by
+/-- `0x409b03`: `%e`/`%E`, `%%`, else verbatim. -/
+theorem f_dflt {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) : fHd P i 0x409b03#64 CDflt := by
   intro k js out c c' s1 ss' b m' os' f hD hos hcfg hrip hF h7 h13 h0 hC
   generalize hcv : (parseDir (P.fs.drop (i + 1))).conv = cv at *
   generalize hG : f .GPR = G1 at *

@@ -1,5 +1,5 @@
 /-
-`fclose` (`0x410470`, `src/libc/stdio.c`) in the x86 separation logic: flush, `close`
+`fclose` (`0x40aad0`, `src/libc/stdio.c`) in the x86 separation logic: flush, `close`
 through `__syscall` and `__syscall_ret`, then free the slot (for `files[3..]`).
 -/
 import SafeJITX86.SpecParam
@@ -49,7 +49,7 @@ theorem fcl_join {sp : Addr} :
   ihave H := slots_cat (a := sp - 80) 2 6 (by bv_omega) $$ H0 H1
   iapply slots_cat (a := sp - 80) 8 1 (by bv_omega) $$ H H2
 
-/-- The bytes of `fclose`, `0x410470`–`0x4104c6`. -/
+/-- The bytes of `fclose`, `0x40aad0`–`0x40ab26`. -/
 def fclCode : List Byte :=
   [0x53, 0x48, 0x89, 0xfb, 0xe8, 0xf7, 0xf8, 0xff, 0xff, 0x48, 0x83, 0xec, 0x08, 0x48, 0x63, 0x33,
    0x31, 0xc9, 0x6a, 0x00, 0x31, 0xd2, 0x45, 0x31, 0xc9, 0x45, 0x31, 0xc0, 0xbf, 0x03, 0x00, 0x00,
@@ -58,7 +58,7 @@ def fclCode : List Byte :=
    0x85, 0xc0, 0x78, 0x0c, 0x8b, 0x43, 0x0c, 0x5b, 0xf7, 0xd8, 0x19, 0xc0, 0xc3, 0x0f, 0x1f, 0x00,
    0xb8, 0xff, 0xff, 0xff, 0xff, 0x5b, 0xc3]
 
-theorem fcl_code : textCode ⊢ codeAt 0x410470#64 fclCode := textCode_code (by decide +kernel)
+theorem fcl_code : textCode ⊢ codeAt 0x40aad0#64 fclCode := textCode_code (by decide +kernel)
 
 section fcl
 variable {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm' : Perm}
@@ -71,11 +71,11 @@ abbrev fclK (E : CoPset) (Φ : Byte → IP) (sp ra : Addr) (dq' : DFrac) (pm' : 
     osIs os' ∗ errno ∗ fileAt Gr[7]! fd u' af 0))
 
 set_option maxHeartbeats 4000000 in
-/-- `0x4104b0`: the result from the error flag; pop and return. -/
+/-- `0x40ab10`: the result from the error flag; pop and return. -/
 theorem fcl_tail (hpr' : pm'.r = true) {f : Regs} {os : OS} {u : BitVec 32} (hcfg : Cfg f)
-    (hrip : f .RIP = 0x4104b0#64) (h4 : (f .GPR)[4]! = sp - 8) (h3 : (f .GPR)[3]! = Gr[7]!)
+    (hrip : f .RIP = 0x40ab10#64) (h4 : (f .GPR)[4]! = sp - 8) (h3 : (f .GPR)[3]! = Gr[7]!)
     (hk : sfKeep Gr (f .GPR)) (ho : OnlyFd os0 os fd) :
-    ⊢ codeAt 0x410470#64 fclCode -∗ slots (sp - 80) 9 -∗ bytesAt (sp - 8) rwPerm (bytesOf 8 Gr[3]!) -∗
+    ⊢ codeAt 0x40aad0#64 fclCode -∗ slots (sp - 80) 9 -∗ bytesAt (sp - 8) rwPerm (bytesOf 8 Gr[3]!) -∗
       osIs os -∗ errno -∗ fileAt Gr[7]! fd u af 0 -∗ bytesQ sp dq' pm' (qword ra) -∗
       fclK E Φ sp ra dq' pm' Gr os0 fd af -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -136,7 +136,7 @@ theorem fcl_tail (hpr' : pm'.r = true) {f : Regs} {os : OS} {u : BitVec 32} (hcf
 
 set_option maxHeartbeats 16000000 in
 spec_holds fclose_spec := by
-  replace hrip : f .RIP = 0x410470#64 := hrip
+  replace hrip : f .RIP = 0x40aad0#64 := hrip
   generalize hG : f .GPR = Gr at *
   generalize hsp : Gr[4]! = sp at *
   iintro #Ht Hs Hos He HF Hr K
@@ -149,7 +149,7 @@ spec_holds fclose_spec := by
   xstep Hc with H8 writes (bytesOf 8 Gr[3]!)
   all_goals try (rw [a8]; pside)
   xstep Hc
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x410479#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40aad9#64 := ⟨_, rfl⟩
   have a16 : Gr[4]! - 8 - 8 = sp - 16 := by rw [hsp]; exact fcl_a1 sp
   xstep Hc with H16 writes (bytesOf 8 ra1)
   all_goals try (rw [a16]; subst hra1; pside)
@@ -194,7 +194,7 @@ spec_holds fclose_spec := by
   xstep Hc with H24 writes (bytesOf 8 0#64)
   all_goals try (rw [a24]; pside)
   xstep Hc; xstep Hc; xstep Hc; xstep Hc
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x410496#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40aaf6#64 := ⟨_, rfl⟩
   have a32 : G2[4]! - 8#64 - 8 - 8 = sp - 32 := by rw [a24]; exact fcl_a5 sp
   xstep Hc with H32 writes (bytesOf 8 ra2)
   all_goals try (rw [a32]; subst hra2; pside)
@@ -233,7 +233,7 @@ spec_holds fclose_spec := by
   clear cs2 hgpr k3 k4 k6 k7 kK a24 a32
   generalize hG3 : f3 .GPR = G3 at *
   xstep Hc
-  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x41049e#64 := ⟨_, rfl⟩
+  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x40aafe#64 := ⟨_, rfl⟩
   ihave H32 : bytesQ (sp - 32) (.own 1) rwPerm (bytesOf 8 ra2) $$ [H32]
   · rw [bytesOf_qword]; iexact H32
   have a32 : G3[4]! - 8 = sp - 32 := by rw [c4]; exact fcl_a5 sp

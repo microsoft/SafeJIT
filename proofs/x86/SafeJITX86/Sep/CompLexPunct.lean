@@ -1,5 +1,5 @@
 /-
-`lex`'s punctuators (`0x401659`): the table `puncts` (`0x413000`, 48 strings and a `NULL`) is
+`lex`'s punctuators (`0x401659`): the table `puncts` (`0x418f00`, 48 strings and a `NULL`) is
 searched with `strlen` / `strncmp`; no match is `syntax_error("unexpected character '%c'")`
 (`0x401894`).
 -/
@@ -18,20 +18,20 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 /-- The table's words. -/
 def pxL : List (BitVec 64) :=
-  [0x412015, 0x412212, 0x412216, 0x41221d, 0x412203, 0x412016, 0x412217, 0x41220f, 0x412204,
-   0x412017, 0x41220a, 0x412207, 0x412227, 0x41222a, 0x4121eb, 0x4121ee, 0x4121f1, 0x4121f4,
-   0x4121f7, 0x4121fa, 0x4121fd, 0x412200, 0x41221a, 0x41221e, 0x41211b, 0x412447, 0x412104,
-   0x412598, 0x412117, 0x41241f, 0x41251e, 0x412119, 0x41222d, 0x412228, 0x41222b, 0x412221,
-   0x412223, 0x412225, 0x41221b, 0x41221f, 0x412210, 0x41214d, 0x41220b, 0x412208, 0x41220d,
-   0x41214f, 0x41214b, 0x412151, 0]
+  [0x418015, 0x418214, 0x418218, 0x41821f, 0x418205, 0x418016, 0x418219, 0x418211, 0x418206,
+   0x418017, 0x41820c, 0x418209, 0x418229, 0x41822c, 0x4181ed, 0x4181f0, 0x4181f3, 0x4181f6,
+   0x4181f9, 0x4181fc, 0x4181ff, 0x418202, 0x41821c, 0x418220, 0x41811b, 0x418449, 0x418104,
+   0x418529, 0x418117, 0x418421, 0x4198a2, 0x418119, 0x41822f, 0x41822a, 0x41822d, 0x418223,
+   0x418225, 0x418227, 0x41821d, 0x418221, 0x418212, 0x41814d, 0x41820d, 0x41820a, 0x41820f,
+   0x41814f, 0x41814b, 0x418151, 0]
 
 def pxW (i : Nat) : BitVec 64 := pxL.getD i 0
 
 /-- Entry `i`'s string (at most four characters). -/
 def pxS (i : Nat) : List Byte :=
-  ((List.range 5).map fun j => roByte ((pxW i).toNat - 0x412000 + j)).takeWhile (· ≠ 0)
+  ((List.range 5).map fun j => roByte ((pxW i).toNat - 0x418000 + j)).takeWhile (· ≠ 0)
 
-theorem px_words : ∀ i < 49, RoHas (0x413000#64 + BitVec.ofNat 64 (8 * i)) (bytesOf 8 (pxW i)) := by
+theorem px_words : ∀ i < 49, RoHas (0x418f00#64 + BitVec.ofNat 64 (8 * i)) (bytesOf 8 (pxW i)) := by
   decide +kernel
 
 theorem px_strs : ∀ i < 48, pxW i ≠ 0 ∧ RoHas (pxW i) (pxS i ++ [0]) ∧ 0 ∉ pxS i := by
@@ -39,11 +39,11 @@ theorem px_strs : ∀ i < 48, pxW i ≠ 0 ∧ RoHas (pxW i) (pxS i ++ [0]) ∧ 0
 
 theorem px_end : pxW 48 = 0 := by decide
 
-theorem px_w0 : pxW 0 = 0x412015#64 := rfl
+theorem px_w0 : pxW 0 = 0x418015#64 := rfl
 
 theorem px_len0 : (pxS 0).length = 4 := by decide +kernel
 
-theorem uc_ro : RoHas 0x41202e#64 ((ucA ++ 37 :: [99, 39]) ++ [0]) := by decide +kernel
+theorem uc_ro : RoHas 0x41802e#64 ((ucA ++ 37 :: [99, 39]) ++ [0]) := by decide +kernel
 
 theorem lx_vaF_lits {R O : List (BitVec 64)} {t : List Byte} {c : VaCur} {args : List (BitVec 64)} :
     ∀ l : List Byte, 37 ∉ l → VaF R O t c args → VaF R O (l ++ t) c args
@@ -108,7 +108,7 @@ theorem lx_uc {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x401894#64) (hP : LInv
   all_goals try (subst hra1; pside hs)
   have c4 : (f .GPR)[4]! = G0[4]! - 96 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self] <;> rw [h4] <;> bv_omega
-  have c7 : (f .GPR)[7]! = 0x41202e#64 := by
+  have c7 : (f .GPR)[7]! = 0x41802e#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
   have M := syntax_error_spec (E := E) (Φ := Φ) (pm := pm) (pf := pm) (dqf := .discard)
     (fs := ucA ++ 37 :: [99, 39]) (args := [(f .GPR)[6]!]) (ss := []) (fa := fa) (fn := fn) hcfg hrip
@@ -139,7 +139,7 @@ def lxPcAt (E : CoPset) (Φ : Byte → IP) (ra : Addr) (dq' : DFrac) (pm' : Perm
   ∀ (f : Regs) (ln : BitVec 32), Cfg f → f .RIP = 0x401690#64 → LInv G0 (f .GPR) →
     (f .GPR)[5]! = src + BitVec.ofNat 64 o → gpr32 f 13 = ln → (f .GPR)[6]! = pxW i →
     (f .GPR)[2]! = BitVec.ofNat 64 (pxS i).length →
-    (f .GPR)[15]! = 0x413000#64 + BitVec.ofNat 64 (8 * (i + 1)) →
+    (f .GPR)[15]! = 0x418f00#64 + BitVec.ofNat 64 (8 * (i + 1)) →
     ⊢ lxBody E Φ ra dq' pm' pm fa fn src bs G0 f o ln
 
 /-- The next table word, at `0x40166b` with R15 = `&puncts[j]`. -/
@@ -148,7 +148,7 @@ def lxPnAt (E : CoPset) (Φ : Byte → IP) (ra : Addr) (dq' : DFrac) (pm' : Perm
     (o j : Nat) : Prop :=
   ∀ (f : Regs) (ln : BitVec 32), Cfg f → f .RIP = 0x40166b#64 → LInv G0 (f .GPR) →
     (f .GPR)[5]! = src + BitVec.ofNat 64 o → gpr32 f 13 = ln →
-    (f .GPR)[15]! = 0x413000#64 + BitVec.ofNat 64 (8 * j) →
+    (f .GPR)[15]! = 0x418f00#64 + BitVec.ofNat 64 (8 * j) →
     ⊢ lxBody E Φ ra dq' pm' pm fa fn src bs G0 f o ln
 
 set_option maxRecDepth 200000 in
@@ -159,7 +159,7 @@ theorem lx_pc_cmp' (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8) {o i : Na
     (hcfg : Cfg f) (hrip : f .RIP = 0x401690#64) (hP : LInv G0 (f .GPR))
     (h5 : (f .GPR)[5]! = src + BitVec.ofNat 64 o) (h13 : gpr32 f 13 = ln) (h6 : (f .GPR)[6]! = pw)
     (h2 : (f .GPR)[2]! = BitVec.ofNat 64 ps.length)
-    (h15 : (f .GPR)[15]! = 0x413000#64 + BitVec.ofNat 64 (8 * (i + 1))) :
+    (h15 : (f .GPR)[15]! = 0x418f00#64 + BitVec.ofNat 64 (8 * (i + 1))) :
     ⊢ lxBody E Φ ra dq' pm' pm fa fn src bs G0 f o ln := by
   iintro #Hc #HC #HΦ #Hsrc HF HT HV HW HL
   ihave #Hpx := lx_ro (pm := pm) (fa := fa) (fn := fn) hro $$ HC
@@ -181,7 +181,7 @@ theorem lx_pc_cmp' (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8) {o i : Na
   ihave ⟨Hs, Hr⟩ := (slots_split (b := G0[4]! - 96) 224 1 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w3, Hr⟩, -⟩ := slots_succ.1 $$ Hr
   rw [ptsN_eq_bytes 8 (G0[4]! - 96) w3, ptsN_eq_bytes 8 (G0[4]! - 80) we]
-  have hpl : ps.length < 0x4420 := by have := hro.2.1; simp at this; omega
+  have hpl : ps.length < 0x441c := by have := hro.2.1; simp at this; omega
   xstep Hc
   xstep Hc with He writes (bytesOf 8 Gr[2]!)
   all_goals try pside h4
@@ -201,7 +201,7 @@ theorem lx_pc_cmp' (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8) {o i : Na
   have c12 : (f .GPR)[12]! = G0[6]! := by kept h12
   have c13 : (f .GPR)[13]! = Gr[13]! := by kept rfl
   have c14 : (f .GPR)[14]! = G0[7]! := by kept h14
-  have c15 : (f .GPR)[15]! = 0x413000#64 + BitVec.ofNat 64 (8 * (i + 1)) := by kept h15
+  have c15 : (f .GPR)[15]! = 0x418f00#64 + BitVec.ofNat 64 (8 * (i + 1)) := by kept h15
   have M := strncmp_spec (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm)
     (dqa := .discard) (dqb := .discard) (pa := rwPerm) (pb := pm) (sa := bs.drop o) (sb := ps)
     (n := ps.length) hcfg hrip h0a hp0 (by rw [c2]; simp; omega) rfl hpm rfl
@@ -221,7 +221,7 @@ theorem lx_pc_cmp' (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8) {o i : Na
   have g12 : (f2 .GPR)[12]! = G0[6]! := by rw [gk 12 (by decide) (by decide) (by decide) (by decide) (by decide), c12]
   have g13 : (f2 .GPR)[13]! = Gr[13]! := by rw [gk 13 (by decide) (by decide) (by decide) (by decide) (by decide), c13]
   have g14 : (f2 .GPR)[14]! = G0[7]! := by rw [gk 14 (by decide) (by decide) (by decide) (by decide) (by decide), c14]
-  have g15 : (f2 .GPR)[15]! = 0x413000#64 + BitVec.ofNat 64 (8 * (i + 1)) := by
+  have g15 : (f2 .GPR)[15]! = 0x418f00#64 + BitVec.ofNat 64 (8 * (i + 1)) := by
     rw [gk 15 (by decide) (by decide) (by decide) (by decide) (by decide), c15]
   clear gk hg2
   generalize hG2 : f2 .GPR = G2 at *
@@ -313,12 +313,12 @@ set_option maxRecDepth 200000 in
 set_option maxHeartbeats 8000000 in
 theorem lx_pn' (hal : G0[4]!.toNat % 16 = 8) (hsl : 1896 ≤ G0[4]!.toNat)
     {o j : Nat} {pw : Addr} {ps : List Byte}
-    (hw : RoHas (0x413000#64 + BitVec.ofNat 64 (8 * j)) (bytesOf 8 pw))
+    (hw : RoHas (0x418f00#64 + BitVec.ofNat 64 (8 * j)) (bytesOf 8 pw))
     (hcase : pw ≠ 0 → RoHas pw (ps ++ [0]) ∧ 0 ∉ ps ∧
       ∀ (f : Regs) (ln : BitVec 32), Cfg f → f .RIP = 0x401690#64 → LInv G0 (f .GPR) →
         (f .GPR)[5]! = src + BitVec.ofNat 64 o → gpr32 f 13 = ln → (f .GPR)[6]! = pw →
         (f .GPR)[2]! = BitVec.ofNat 64 ps.length →
-        (f .GPR)[15]! = 0x413000#64 + BitVec.ofNat 64 (8 * (j + 1)) →
+        (f .GPR)[15]! = 0x418f00#64 + BitVec.ofNat 64 (8 * (j + 1)) →
         ⊢ lxBody E Φ ra dq' pm' pm fa fn src bs G0 f o ln) :
     lxPnAt E Φ ra dq' pm' pm fa fn src bs G0 o j := by
   intro f ln hcfg hrip hP h5 h13 h15
@@ -367,7 +367,7 @@ theorem lx_pn' (hal : G0[4]!.toNat % 16 = 8) (hsl : 1896 ≤ G0[4]!.toNat)
   have c12 : (f .GPR)[12]! = G0[6]! := by kept h12
   have c13 : (f .GPR)[13]! = Gr[13]! := by kept rfl
   have c14 : (f .GPR)[14]! = G0[7]! := by kept h14
-  have c15 : (f .GPR)[15]! = 0x413000#64 + BitVec.ofNat 64 (8 * (j + 1)) := by
+  have c15 : (f .GPR)[15]! = 0x418f00#64 + BitVec.ofNat 64 (8 * (j + 1)) := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
     rw [h15, BitVec.add_assoc, ← BitVec.ofNat_add]; congr 2
   have M := strlen_spec (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm)
@@ -388,7 +388,7 @@ theorem lx_pn' (hal : G0[4]!.toNat % 16 = 8) (hsl : 1896 ≤ G0[4]!.toNat)
   have g12 : (f2 .GPR)[12]! = G0[6]! := by rw [gk 12 (by decide) (by decide) (by decide), c12]
   have g13 : (f2 .GPR)[13]! = Gr[13]! := by rw [gk 13 (by decide) (by decide) (by decide), c13]
   have g14 : (f2 .GPR)[14]! = G0[7]! := by rw [gk 14 (by decide) (by decide) (by decide), c14]
-  have g15 : (f2 .GPR)[15]! = 0x413000#64 + BitVec.ofNat 64 (8 * (j + 1)) := by
+  have g15 : (f2 .GPR)[15]! = 0x418f00#64 + BitVec.ofNat 64 (8 * (j + 1)) := by
     rw [gk 15 (by decide) (by decide) (by decide), c15]
   clear gk hg2
   generalize hG2 : f2 .GPR = G2 at *

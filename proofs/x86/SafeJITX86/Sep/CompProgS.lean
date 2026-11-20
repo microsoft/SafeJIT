@@ -16,7 +16,7 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
 
-theorem xcp_curf : (&cur_filename#64 : Addr) = 0x4222c8#64 := rfl
+theorem xcp_curf : (&cur_filename#64 : Addr) = 0x42d2c8#64 := rfl
 
 theorem xcp_dup (x : BitVec 64) :
     ((x.setWidth 128).extractLsb' 0 64 ++ (x.setWidth 128).extractLsb' 0 64).extractLsb' 0 64 = x ∧

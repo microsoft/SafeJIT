@@ -22,7 +22,7 @@ theorem xgbi11_sx (n : Nat) (h : n < 2 ^ 31) : BitVec.signExtend 64 (BitVec.ofNa
 
 /-- `movsxd r, [rbx+0x138]; pop p1; pop p2` (start, `r`, `p1`, `p2`, the `cmp`). -/
 def xgbi11GL : List (BitVec 64 × Nat × Nat × Nat × BitVec 64) :=
-  [(0x40adff, 13, 14, 15, 0x40ae0a), (0x40a894, 5, 7, 8, 0x40a89e), (0x40a994, 13, 0, 2, 0x40a99d)]
+  [(0x40e2ff, 13, 14, 15, 0x40e30a), (0x40dd94, 5, 7, 8, 0x40dd9e), (0x40de94, 13, 0, 2, 0x40de9d)]
 
 variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS] {E : CoPset} {Φ : Byte → IP}
 
@@ -31,7 +31,7 @@ set_option maxRecDepth 100000 in
 theorem xgbi11_gl {f : Regs} {sp j p pmp : Addr} {dq : DFrac} {os : OS} {s : Jit.JS}
     {a e : BitVec 64} {r p1 p2 : Nat} {va vd : BitVec 64}
     (ha : (a, r, p1, p2, e) ∈ xgbi11GL) (hR : xgboR sp j 2 f) (hrip : f .RIP = a) (hsl : 440 ≤ sp.toNat) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ xgboF sp j p pmp dq os [va, vd] s -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ xgboF sp j p pmp dq os [va, vd] s -∗
       (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = e ∧
           (∀ k, k ≠ r → k ≠ p1 → k ≠ p2 → k ≠ 4 → (f' .GPR)[k]! = (f .GPR)[k]!) ∧
           (f' .GPR)[r]! = BitVec.ofNat 64 s.guards.length⌝ -∗
@@ -85,9 +85,9 @@ set_option maxRecDepth 100000 in
 /-- MUL's first: `movsxd rbp, [rbx+0x138]; add rsp, 0x20`. -/
 theorem xgbi11_gl4 {f : Regs} {sp j p pmp : Addr} {dq : DFrac} {os : OS} {s : Jit.JS}
     {va vd vb vc : BitVec 64}
-    (hR : xgboR sp j 4 f) (hrip : f .RIP = 0x40ad60#64) (hsl : 440 ≤ sp.toNat) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ xgboF sp j p pmp dq os [va, vd, vb, vc] s -∗
-      (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40ad6b#64 ∧
+    (hR : xgboR sp j 4 f) (hrip : f .RIP = 0x40e260#64) (hsl : 440 ≤ sp.toNat) :
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ xgboF sp j p pmp dq os [va, vd, vb, vc] s -∗
+      (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40e26b#64 ∧
           (∀ k, k ≠ 5 → k ≠ 4 → (f' .GPR)[k]! = (f .GPR)[k]!) ∧
           (f' .GPR)[5]! = BitVec.ofNat 64 s.guards.length⌝ -∗
         xgboF sp j p pmp dq os [] s -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗

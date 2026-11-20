@@ -109,7 +109,7 @@ theorem pp_st_obj (hal : G0[4]!.toNat % 16 = 8) (hn : n ≤ 1000)
   have s1 := hgpr
   xstep Hc
   have s2 := hgpr
-  have c6 : (f .GPR)[6]! = 0x41211b#64 := by
+  have c6 : (f .GPR)[6]! = 0x41811b#64 := by
     simp (disch := decide) only [hgpr, s1, vector_set!_getElem!_ne, vector_set!_getElem!_self]; try rfl
   have c7 : (f .GPR)[7]! = G0[7]! := by
     simp (disch := decide) only [hgpr, s1, vector_set!_getElem!_ne, vector_set!_getElem!_self]; try exact h3

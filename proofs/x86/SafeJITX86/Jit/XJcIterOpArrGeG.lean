@@ -3,7 +3,7 @@ import SafeJITX86.Jit.XJcIterOpArrGeT
 import SafeJITX86.Jit.XJcIterOpArrGeM
 import SafeJITX86.Jit.XJcIterOpW7C0
 
-/-! # `xji_case` for `GET_ELEM`: the generic path (`0x40c47d`)
+/-! # `xji_case` for `GET_ELEM`: the generic path (`0x40f97d`)
 
 `CALL_M(j, H_GET_ELEM)` and the `STORE` of the result (then the tail `xjo12_tg`). -/
 
@@ -25,25 +25,25 @@ def xjo12GeGCode : List Byte :=
    0x89, 0x00, 0x00, 0x00, 0xba, 0x01, 0x00, 0x00, 0x00, 0x44, 0x03, 0x78, 0x14, 0x44, 0x89, 0xf8,
    0xc1, 0xe0, 0x03, 0x50, 0x6a, 0x03, 0x48, 0x8d, 0x7c, 0x24, 0x70, 0xe8, 0x03, 0xc4, 0xff, 0xff]
 
-theorem xjo12_pg_code : textCode ⊢ codeAt 0x40c47d#64 xjo12GeGCode := textCode_code (by decide +kernel)
+theorem xjo12_pg_code : textCode ⊢ codeAt 0x40f97d#64 xjo12GeGCode := textCode_code (by decide +kernel)
 
 section
 variable [HG : HeapGS] [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt]
   [SafeJIT.Holds SafeJIT.X86.Sep.call_m_spec.Stmt]
 
 set_option maxHeartbeats 8000000 in
-/-- The generic path of `GET_ELEM` (`0x40c47d`, `rsp = S`, `r15d = d - 2`). -/
+/-- The generic path of `GET_ELEM` (`0x40f97d`, `rsp = S`, `r15d = d - 2`). -/
 theorem xjo12_pg {E : CoPset} {Φ : Byte → IP} {g : Regs} {os : OS} {pm : Perm}
     {S p pmp : Addr} {fi : FnInfo} {fb : List Byte} {d : Nat} {s : Jit.JS}
     (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40c47d#64) (h4 : (g .GPR)[4]! = S)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x40f97d#64) (h4 : (g .GPR)[4]! = S)
     (h15 : (g .GPR)[15]!.setWidth 32 = BitVec.ofNat 32 (d - 2))
     (hd : 2 ≤ d) (hdm : d ≤ fi.fc.maxStack) (hnl : fi.fc.nlocals + d < 2 ^ 20)
     (hTL : Jit.XJiTL (xjcIn fi fb) s) (hl : s.buf.length < 2 ^ 28) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ fnRo p fi -∗ bytesAt (S + 0x60#64) rwPerm (bytesOf 8 p) -∗
       slots (S - 360#64) 45 -∗ bytesAt (S + 8#64) rwPerm (bytesOf 8 (BitVec.ofNat 64 (d - 2))) -∗
       xjOs os -∗ xjSt (S + 0x60#64) pmp s -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40b720#64 ∧ (f' .GPR)[4]! = S ∧
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40ec20#64 ∧ (f' .GPR)[4]! = S ∧
           gpr32 f' 0 = BitVec.ofNat 32 (Jit.xjo12GeG (xjcIn fi fb) d s).guards.length ∧
           ∀ i ∈ calleeSaved, i ≠ 15 → (f' .GPR)[i]! = (g .GPR)[i]!⌝ -∗
         bytesAt (S + 0x60#64) rwPerm (bytesOf 8 p) -∗ slots (S - 360#64) 45 -∗
@@ -68,7 +68,7 @@ theorem xjo12_pg {E : CoPset} {Φ : Byte → IP} {g : Regs} {os : OS} {pm : Perm
   have hs8 : (f .GPR)[4]! - 8 = S - 8#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h4]; rfl
   generalize hF : f .GPR = F3 at *
-  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x40c48c#64 := ⟨_, rfl⟩
+  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x40f98c#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra3)
   all_goals try (rw [hs8])
   all_goals try (subst hra3; mside)
@@ -150,7 +150,7 @@ theorem xjo12_pg {E : CoPset} {Φ : Byte → IP} {g : Regs} {os : OS} {pm : Perm
   xstep Hc with Hb writes (bytesOf 8 (3#64))
   all_goals try (rw [hsp, show S - 8 - 8 = S - 16#64 by bv_omega]; mside)
   xstep Hc
-  obtain ⟨ra5, hra5⟩ : ∃ v : BitVec 64, v = 0x40c4bd#64 := ⟨_, rfl⟩
+  obtain ⟨ra5, hra5⟩ : ∃ v : BitVec 64, v = 0x40f9bd#64 := ⟨_, rfl⟩
   xstep Hc with Ha writes (bytesOf 8 ra5)
   all_goals try (rw [hsp, show S - 8 - 8 - 8 = S - 24#64 by bv_omega]; subst hra5; mside)
   have h4c : (f .GPR)[4]! = S - 24#64 := by
@@ -214,7 +214,7 @@ theorem xjo12_pg {E : CoPset} {Φ : Byte → IP} {g : Regs} {os : OS} {pm : Perm
   simp only [Nat.reduceMul, Nat.reduceAdd, Nat.reduceSub] at U
   ihave Hs := U $$ [Hs0 Hs31 Hz]
   · iframe
-  have hpure : Cfg f7 ∧ f7 .RIP = 0x40b720#64 ∧ (f7 .GPR)[4]! = S ∧
+  have hpure : Cfg f7 ∧ f7 .RIP = 0x40ec20#64 ∧ (f7 .GPR)[4]! = S ∧
       gpr32 f7 0 = BitVec.ofNat 32 s5.guards.length ∧
       ∀ i ∈ calleeSaved, i ≠ 15 → (f7 .GPR)[i]! = G0[i]! := by
     refine ⟨hcfg7, hrip7, h47, hg7, fun i hi h15' => ?_⟩

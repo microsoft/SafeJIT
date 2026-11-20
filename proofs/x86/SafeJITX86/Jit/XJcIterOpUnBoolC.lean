@@ -2,7 +2,7 @@ import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XJcIterOpUnBoolB
 
 /-! # `xji_case`, unary operators with bool feedback: the grow path of the inline `put8(1)`
-(`0x40db21` → `0x40d951`) -/
+(`0x411021` → `0x410e51`) -/
 
 namespace SafeJIT.X86.Sep
 open SafeJIT.Sep
@@ -24,10 +24,10 @@ variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS] {E : CoPset} {�
 variable [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt] [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt]
 
 set_option maxHeartbeats 4000000 in
-/-- `0x40db31`: `cap = nc; buf = xrealloc(buf, nc)`, then back to `0x40d951`. -/
+/-- `0x411031`: `cap = nc; buf = xrealloc(buf, nc)`, then back to `0x410e51`. -/
 theorem xjo7u_G1 {f : Regs} {V : Vector (BitVec 64) 16} {pm : Perm} {S p pmp b : Addr} {os : OS}
     {nl k cap nc : Nat} {i : Jit.JIn} {sc : Jit.JS}
-    (hI : xjo7uI V 0x40db31#64 S f) (h15 : (f .GPR)[15]! = BitVec.ofNat 64 sc.buf.length)
+    (hI : xjo7uI V 0x411031#64 S f) (h15 : (f .GPR)[15]! = BitVec.ofNat 64 sc.buf.length)
     (h6 : (f .GPR)[6]! = BitVec.ofNat 64 nc) (h0 : (f .GPR)[0]!.setWidth 32 = BitVec.ofNat 32 nc)
     (h5 : V[5]! = BitVec.ofNat 64 k)
     (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat) (hk : k < sc.stype.length) (hkn : nl + k < 2 ^ 20)
@@ -61,7 +61,7 @@ theorem xjo7u_G1 {f : Regs} {V : Vector (BitVec 64) 16} {pm : Perm} {S p pmp b :
   all_goals try (rw [e0])
   all_goals try xd7m
   ihave ⟨Hs, %S1, P1⟩ := x14_top 256 (b := S - 8#64) (by bv_omega) $$ Hs
-  obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x40db3f#64 := ⟨_, rfl⟩
+  obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x41103f#64 := ⟨_, rfl⟩
   xstep Hc with P1 writes (bytesOf 8 ra)
   all_goals try (rw [h4])
   all_goals try (subst hra; xd7m)
@@ -96,10 +96,10 @@ theorem xjo7u_G1 {f : Regs} {V : Vector (BitVec 64) 16} {pm : Perm} {S p pmp b :
     Hs Hp H8 Hos Hpb Hlen Hcap Bc Kst K
 
 set_option maxHeartbeats 4000000 in
-/-- `0x40db21` (`len == cap`): `nc = len ? 2 * len : 4096`, then `0x40db31`. -/
+/-- `0x411021` (`len == cap`): `nc = len ? 2 * len : 4096`, then `0x411031`. -/
 theorem xjo7u_G {f : Regs} {V : Vector (BitVec 64) 16} {pm : Perm} {S p pmp b : Addr} {os : OS}
     {nl k cap : Nat} {i : Jit.JIn} {sc : Jit.JS}
-    (hI : xjo7uI V 0x40db21#64 S f) (h15 : (f .GPR)[15]! = BitVec.ofNat 64 sc.buf.length)
+    (hI : xjo7uI V 0x411021#64 S f) (h15 : (f .GPR)[15]! = BitVec.ofNat 64 sc.buf.length)
     (h5 : V[5]! = BitVec.ofNat 64 k)
     (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat) (hk : k < sc.stype.length) (hkn : nl + k < 2 ^ 20)
     (heq : sc.buf.length = cap) (hl : sc.buf.length + 64 < 2 ^ 29) :

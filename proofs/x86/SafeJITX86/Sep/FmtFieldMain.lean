@@ -29,15 +29,15 @@ abbrev fdPfx (left zero : BitVec 32) (width : BitVec 64) (pre : List Byte) (zero
     padIf (left = 0 ∧ zero ≠ 0) (fieldFill width pre zeros body) 48 ++ List.replicate zeros 48
 
 set_option maxHeartbeats 4000000 in
-/-- `field` from `0x40e530`: emit the body, then pad on the right. -/
+/-- `field` from `0x408b90`: emit the body, then pad on the right. -/
 theorem fd_T (hpr' : pm'.r = true) (hpm : pm.r = true) (hpb : pb.r = true) (hpn : pn.r = true)
     (hal : sp.toNat % 16 = 8) (hn : pre.length + zeros + body.length < 2 ^ 64)
     (hw : fieldFill width pre zeros body < 2 ^ 64)
     (hr : (fieldOut left zero width pre zeros body).length ≤ r)
-    {os1 : OS} (hs : SameFds os os1) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40e530#64)
+    {os1 : OS} (hs : SameFds os os1) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x408b90#64)
     (h4 : (f .GPR)[4]! = sp - 136) (h3 : (f .GPR)[3]! = Gr[7]!)
     (h5 : (f .GPR)[5]! = BitVec.ofNat 64 (fieldFill width pre zeros body)) :
-    ⊢ codeAt 0x40e480#64 fieldCode -∗ textCode -∗ □ padRo pm -∗ fdFr sp Gr -∗ slots (sp - 256) 14 -∗
+    ⊢ codeAt 0x408ae0#64 fieldCode -∗ textCode -∗ □ padRo pm -∗ fdFr sp Gr -∗ slots (sp - 256) 14 -∗
       word8 (sp - 144) -∗ slots (sp - 120) 2 -∗ slots (sp - 88) 4 -∗ osIs os1 -∗
       sinkAt os1 Gr[7]! (acc ++ fdPfx left zero width pre zeros body)
         (r - (fdPfx left zero width pre zeros body).length) -∗
@@ -74,7 +74,7 @@ theorem fd_T (hpr' : pm'.r = true) (hpm : pm.r = true) (hpb : pb.r = true) (hpn 
   generalize hG1 : f .GPR = G1 at *
   ihave ⟨%w0, H0⟩ := Hra
   rw [ptsN_eq_bytes 8 (sp - 144) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40e545#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x408ba5#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try rw [k4, show sp - 136 - 8 = sp - 144 by bv_omega]
   all_goals try (subst hra1; mside)
@@ -97,7 +97,7 @@ theorem fd_T (hpr' : pm'.r = true) (hpm : pm.r = true) (hpb : pb.r = true) (hpn 
   obtain ⟨hcfg', hrip', h4', hcs'⟩ := hx
   clear hcfg hrip
   have hcfg := hcfg'
-  have hrip : f' .RIP = 0x40e545#64 := by rw [hrip', hra1]
+  have hrip : f' .RIP = 0x408ba5#64 := by rw [hrip', hra1]
   clear hgpr hzmm
   generalize hG2 : f' .GPR = G2 at *
   rw [ptsN_eq_bytes 8 (sp - 128) _]
@@ -148,7 +148,7 @@ theorem fd_T (hpr' : pm'.r = true) (hpm : pm.r = true) (hpb : pb.r = true) (hpn 
     all_goals try (simpa using hdat.readable hfit hpm (n := 16) (off := 0) (by simp))
     rw [spc16_le] at hzmm
     have hx : ((f' .ZMM)[0]!).extractLsb' 0 128 = spc16 := by rw [hzmm]; exact xmm0_lo _ (by decide) _
-    iapply (fd_fill (E := E) (Φ := Φ) spc16_bytes (pc := 0x40e5bf#64) (.inr (.inr (.inl rfl))) hcfg hrip
+    iapply (fd_fill (E := E) (Φ := Φ) spc16_bytes (pc := 0x408c1f#64) (.inr (.inr (.inl rfl))) hcfg hrip
       (by rw [hgpr, e4]) hal hx) $$ Hc Hbuf
     iintro %f2 %⟨hcfg2, hrip2, hgpr2, -⟩ Hbuf
     rw [hgpr] at hgpr2
@@ -207,16 +207,16 @@ abbrev fdPfx0 (left zero : BitVec 32) (width : BitVec 64) (pre : List Byte) (zer
     padIf (left = 0 ∧ zero ≠ 0) (fieldFill width pre zeros body) 48
 
 set_option maxHeartbeats 4000000 in
-/-- `field` from `0x40e4fa`: emit the leading zeros, then the body and right padding. -/
+/-- `field` from `0x408b5a`: emit the leading zeros, then the body and right padding. -/
 theorem fd_B (hpr' : pm'.r = true) (hpm : pm.r = true) (hpb : pb.r = true) (hpn : pn.r = true)
     (hal : sp.toNat % 16 = 8) (hn : pre.length + zeros + body.length < 2 ^ 64)
     (hw : fieldFill width pre zeros body < 2 ^ 64)
     (hr : (fieldOut left zero width pre zeros body).length ≤ r)
-    {os1 : OS} (hs : SameFds os os1) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40e4fa#64)
+    {os1 : OS} (hs : SameFds os os1) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x408b5a#64)
     (h4 : (f .GPR)[4]! = sp - 136) (h3 : (f .GPR)[3]! = Gr[7]!)
     (h5 : (f .GPR)[5]! = BitVec.ofNat 64 (fieldFill width pre zeros body))
     (h13 : (f .GPR)[13]! = BitVec.ofNat 64 zeros) (hx : ((f .ZMM)[0]!).extractLsb' 0 128 = zer16) :
-    ⊢ codeAt 0x40e480#64 fieldCode -∗ textCode -∗ □ padRo pm -∗ fdFr sp Gr -∗ slots (sp - 256) 14 -∗
+    ⊢ codeAt 0x408ae0#64 fieldCode -∗ textCode -∗ □ padRo pm -∗ fdFr sp Gr -∗ slots (sp - 256) 14 -∗
       word8 (sp - 144) -∗ slots (sp - 120) 2 -∗ slots (sp - 88) 4 -∗ osIs os1 -∗
       sinkAt os1 Gr[7]! (acc ++ fdPfx0 left zero width pre zeros body)
         (r - (fdPfx0 left zero width pre zeros body).length) -∗
@@ -224,7 +224,7 @@ theorem fd_B (hpr' : pm'.r = true) (hpm : pm.r = true) (hpb : pb.r = true) (hpn 
       fdK E Φ sp ra dq' pm' Gr os acc r left zero width dqp pp pre zeros dqb pb body dqn pn -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #Ht #Hro HF Hs Hra H120 Hbuf Hos Hk HU Hr K
-  iapply (fd_fill (E := E) (Φ := Φ) zer16_bytes (pc := 0x40e4fa#64) (.inl rfl) hcfg hrip h4 hal hx) $$ Hc Hbuf
+  iapply (fd_fill (E := E) (Φ := Φ) zer16_bytes (pc := 0x408b5a#64) (.inl rfl) hcfg hrip h4 hal hx) $$ Hc Hbuf
   iintro %f1 %⟨hcfg2, hrip2, hgpr2, -⟩ Hbuf
   simp only [BitVec.reduceAdd] at hrip2
   generalize hG : f .GPR = G0 at *
@@ -289,16 +289,16 @@ theorem fd_w120 {sp : Addr} (a : BitVec 64) :
   · iexact Hw
 
 set_option maxHeartbeats 4000000 in
-/-- `field` from `0x40e4c5`: emit the prefix, then the zeros, the body and the right padding. -/
+/-- `field` from `0x408b25`: emit the prefix, then the zeros, the body and the right padding. -/
 theorem fd_M (hpr' : pm'.r = true) (hpm : pm.r = true) (hpp : pp.r = true) (hpb : pb.r = true)
     (hpn : pn.r = true) (hal : sp.toNat % 16 = 8) (hn : pre.length + zeros + body.length < 2 ^ 64)
     (hw : fieldFill width pre zeros body < 2 ^ 64)
     (hr : (fieldOut left zero width pre zeros body).length ≤ r) (hp : Gr[1]! = BitVec.ofNat 64 pre.length)
-    {os1 : OS} (hs : SameFds os os1) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40e4c5#64)
+    {os1 : OS} (hs : SameFds os os1) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x408b25#64)
     (h4 : (f .GPR)[4]! = sp - 136) (h3 : (f .GPR)[3]! = Gr[7]!)
     (h5 : (f .GPR)[5]! = BitVec.ofNat 64 (fieldFill width pre zeros body))
     (h13 : (f .GPR)[13]! = BitVec.ofNat 64 zeros) :
-    ⊢ codeAt 0x40e480#64 fieldCode -∗ textCode -∗ □ padRo pm -∗ fdFr sp Gr -∗ slots (sp - 256) 14 -∗
+    ⊢ codeAt 0x408ae0#64 fieldCode -∗ textCode -∗ □ padRo pm -∗ fdFr sp Gr -∗ slots (sp - 256) 14 -∗
       word8 (sp - 144) -∗ ptsN (sp - 120) (.own 1) rwPerm 8 Gr[2]! -∗ word8 (sp - 112) -∗
       slots (sp - 88) 4 -∗ osIs os1 -∗
       sinkAt os1 Gr[7]! (acc ++ padIf (left = 0 ∧ zero = 0) (fieldFill width pre zeros body) 32)
@@ -336,7 +336,7 @@ theorem fd_M (hpr' : pm'.r = true) (hpm : pm.r = true) (hpp : pp.r = true) (hpb 
   generalize hG1 : f .GPR = G1 at *
   ihave ⟨%w0, H0⟩ := Hra
   rw [ptsN_eq_bytes 8 (sp - 144) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40e4d7#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x408b37#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try rw [k4, show sp - 136 - 8 = sp - 144 by bv_omega]
   all_goals try (subst hra1; mside)
@@ -359,7 +359,7 @@ theorem fd_M (hpr' : pm'.r = true) (hpm : pm.r = true) (hpp : pp.r = true) (hpb 
   obtain ⟨hcfg', hrip', h4', hcs'⟩ := hx
   clear hcfg hrip
   have hcfg := hcfg'
-  have hrip : f' .RIP = 0x40e4d7#64 := by rw [hrip', hra1]
+  have hrip : f' .RIP = 0x408b37#64 := by rw [hrip', hra1]
   clear hgpr hzmm
   generalize hG2 : f' .GPR = G2 at *
   rw [ptsN_eq_bytes 8 (sp - 128) _]
@@ -445,7 +445,7 @@ theorem fd_M (hpr' : pm'.r = true) (hpm : pm.r = true) (hpp : pp.r = true) (hpb 
         unfold padIf; exact if_pos ⟨hl0, hz0⟩
       have hBl := congrArg List.length hB
       simp only [List.length_replicate] at hBl
-      iapply (fd_fill (E := E) (Φ := Φ) zer16_bytes (pc := 0x40e607#64) (.inr (.inr (.inr rfl))) hcfg hrip
+      iapply (fd_fill (E := E) (Φ := Φ) zer16_bytes (pc := 0x408c67#64) (.inr (.inr (.inr rfl))) hcfg hrip
         (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact e4) hal
         (by rw [hzmm]; exact hx0)) $$ Hc Hbuf
       iintro %f2 %⟨hcfg2, hrip2, hgpr2, hzmm2⟩ Hbuf
@@ -592,7 +592,7 @@ theorem fd_join0 (l z : BitVec 32) :
 
 set_option maxHeartbeats 8000000 in
 spec_holds field_spec := by
-  replace hrip : f .RIP = 0x40e480#64 := hrip
+  replace hrip : f .RIP = 0x408ae0#64 := hrip
   generalize hG : f .GPR = Gr at *
   generalize hsp : Gr[4]! = sp at *
   iintro #Ht #Hro Hs Hos Hk ⟨Hl, Hz, Hwd⟩ Hpre Hbody Hnb Hr K
@@ -733,7 +733,7 @@ spec_holds field_spec := by
       xstep Hc
       have hx : ((f .ZMM)[0]!).extractLsb' 0 128 = spc16 := by rw [hzmm]; exact xmm0_lo _ (by decide) _
       clear hzmm
-      iapply (fd_fill (E := E) (Φ := Φ) spc16_bytes (pc := 0x40e582#64) (.inr (.inl rfl)) hcfg hrip
+      iapply (fd_fill (E := E) (Φ := Φ) spc16_bytes (pc := 0x408be2#64) (.inr (.inl rfl)) hcfg hrip
         (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]; rw [hsp]; bv_omega) hal hx) $$ Hc Hbuf
       iintro %f2 %⟨hcfg2, hrip2, hgpr2, -⟩ Hbuf
       rw [hgpr] at hgpr2

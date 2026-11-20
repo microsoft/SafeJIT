@@ -1,5 +1,5 @@
 /-
-`canon_nan.constprop.0` (`0x4090f0`, `src/x86_64/jit.c`): the proof of `canon_nan_spec`.
+`canon_nan.constprop.0` (`0x40c5f0`, `src/x86_64/jit.c`): the proof of `canon_nan_spec`.
 -/
 import SafeJITX86.Jit.XCnTail
 import SafeJITX86.Jit.XCnMid
@@ -16,7 +16,7 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-theorem xcn_code' {pm : Perm} [G : EngineGS] : rtCtx pm ⊢ codeAt 0x4090f0#64 xcnCode :=
+theorem xcn_code' {pm : Perm} [G : EngineGS] : rtCtx pm ⊢ codeAt 0x40c5f0#64 xcnCode :=
   rtCtx_text.trans xcn_code
 
 variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
@@ -25,7 +25,7 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.li_spec.Stmt]
 
 set_option maxHeartbeats 8000000 in
 spec_holds canon_nan_spec := by
-  replace hrip : f .RIP = 0x4090f0#64 := hrip
+  replace hrip : f .RIP = 0x40c5f0#64 := hrip
   generalize hG : f .GPR = Gr at *
   obtain ⟨sp, hsp⟩ : ∃ sp, Gr[4]! = sp := ⟨_, rfl⟩
   rw [hsp] at hal hsl ⊢
@@ -84,7 +84,7 @@ spec_holds canon_nan_spec := by
   all_goals try mside
   have h4e : (f .GPR)[4]! = sp - 40 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, h4d]; bv_omega
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x409115#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40c615#64 := ⟨_, rfl⟩
   xstep Hc with Pra writes (bytesOf 8 ra1)
   all_goals try (rw [h4e, show sp - 40 - 8 = sp - 48 by bv_omega])
   all_goals try (rw [show sp - 8 - 8 - 8 - 8 - 8 - 8 = sp - 48 by bv_omega])
@@ -120,7 +120,7 @@ spec_holds canon_nan_spec := by
   ihave Pra := xeb_slot $$ Pra
   ihave Hs := slots_cat 28 1 (by bv_omega) $$ Hs Pra
   clear hgpr hcfg hrip
-  have hrip : f2 .RIP = 0x409115#64 := hrip2
+  have hrip : f2 .RIP = 0x40c615#64 := hrip2
   have hcfg := hcfg2
   rw [hG1] at hk2
   generalize hG2 : f2 .GPR = G2 at *

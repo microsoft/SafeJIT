@@ -15,7 +15,7 @@ variable [G : EngineGS]
 abbrev btS : Addr := stackTop - 24
 
 theorem bt_top {p : Perm} {L : List Byte} (hL : BtL L) {X : Nat} (h : X = 0x4026278) :
-    bytesAt (s3Base + BitVec.ofNat 64 X) p (L.drop X) ⊢ bytesAt btS p (qword 0x41121b#64) := by
+    bytesAt (s3Base + BitVec.ofNat 64 X) p (L.drop X) ⊢ bytesAt btS p (qword 0x40b87b#64) := by
   subst h
   rw [hL.top, show s3Base + BitVec.ofNat 64 0x4026278 = btS from rfl]
   iintro H
@@ -37,7 +37,7 @@ theorem bt_seg3_boot {L : List Byte} (hL : BtL L) (fs : List Byte → Option (Li
       dbgRo ∗ optSt ∗ optRest ∗ stdStreams (initOS fs) ∗ fileAt fopenSlot 0 0 0 0 ∗ word8 gcLimitA ∗
       cpVars ∗ cdIs 0 ∗ vmVars ∗ globalsInv ∗ joinSt 0 ∗ allocInv ∗ errno ∗ bnAt &x#64 ∗
       anyBytes &edig#64 780 ∗ sdWorld ∗ btGcBss ∗
-      slots (btS - BitVec.ofNat 64 (8 * (mW + 6))) (mW + 6) ∗ bytesAt btS rwPerm (qword 0x41121b#64) := by
+      slots (btS - BitVec.ofNat 64 (8 * (mW + 6))) (mW + 6) ∗ bytesAt btS rwPerm (qword 0x40b87b#64) := by
   iintro H HSh HLn
   ihave H := bt_carve0 $$ H
   -- `.data`

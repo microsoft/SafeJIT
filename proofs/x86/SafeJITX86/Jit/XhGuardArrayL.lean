@@ -1,5 +1,5 @@
 /-
-`guard_array`: the inlined `put32(j, 0xfffc)` loop (`0x409d54`–`0x409d7b`).
+`guard_array`: the inlined `put32(j, 0xfffc)` loop (`0x40d254`–`0x40d27b`).
 -/
 import SafeJITX86.Jit.XhGuardArrayC
 
@@ -17,17 +17,17 @@ variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS] {E : CoPset} {�
 variable [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt]
 
 set_option maxHeartbeats 8000000 in
-/-- The `xrealloc` tail of the loop's growth path (`0x409dc5`; the buffer is already in `rdi`). -/
+/-- The `xrealloc` tail of the loop's growth path (`0x40d2c5`; the buffer is already in `rdi`). -/
 theorem xga_xr2 {f : Regs} {pm : Perm} {sp j b : Addr} {os : OS} {code : List Byte} {nc : Nat} {wc : BitVec 32}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x409dc5#64) (h4 : (f .GPR)[4]! = sp - 40) (hsl : 344 ≤ sp.toNat)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40d2c5#64) (h4 : (f .GPR)[4]! = sp - 40) (hsl : 344 ≤ sp.toNat)
     (h3 : (f .GPR)[3]! = j) (h7 : (f .GPR)[7]! = b)
     (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofNat 32 nc) (h6 : (f .GPR)[6]! = BitVec.ofNat 64 nc)
     (hn : code.length < nc) (hn1 : nc < 2 ^ 31) :
-    ⊢ codeAt 0x409c60#64 xgaCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 336) 37 -∗ xjOs os -∗
+    ⊢ codeAt 0x40d160#64 xgaCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 336) 37 -∗ xjOs os -∗
       ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 code.length) -∗
       ptsN (j + 20#64) (.own 1) rwPerm 4 wc -∗ gbuf b code.length code -∗
-      (∀ f' (b' : Addr), ⌜Cfg f' ∧ f' .RIP = 0x409d69#64 ∧ (f' .GPR)[4]! = sp - 40 ∧ (f' .GPR)[7]! = b' ∧
+      (∀ f' (b' : Addr), ⌜Cfg f' ∧ f' .RIP = 0x40d269#64 ∧ (f' .GPR)[4]! = sp - 40 ∧ (f' .GPR)[7]! = b' ∧
           (f' .GPR)[2]! = BitVec.ofNat 64 code.length ∧ ∀ i ∈ calleeSaved, (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
         slots (sp - 336) 37 -∗ xjOs os -∗
         ptsN (j + 8#64) (.own 1) rwPerm 8 b' -∗
@@ -43,7 +43,7 @@ theorem xga_xr2 {f : Regs} {pm : Perm} {sp j b : Addr} {os : OS} {code : List By
   rw [ptsN_eq_bytes 4 (j + 20#64) wc, ptsN_eq_bytes 8 (j + 8#64) b,
     ptsN_eq_bytes 4 (j + 16#64) (BitVec.ofNat 32 code.length), ptsN_eq_bytes 8 (sp - 48) w1]
   have hx : gpr32 f 2 = BitVec.ofNat 32 nc := by simp only [gpr32, hG]; exact h2
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x409dcd#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40d2cd#64 := ⟨_, rfl⟩
   (
   xstep Hc with Hcap writes (bytesOf 4 (BitVec.ofNat 32 nc))
   all_goals try (rw [h3])
@@ -103,9 +103,9 @@ theorem xga_xr2 {f : Regs} {pm : Perm} {sp j b : Addr} {os : OS} {code : List By
         simp (disch := decide) only [vector_set!_getElem!_ne] <;> simp_all⟩
     Hs HW Hpb Hlen Hcap Bc)
 
-/-- The loop head after `n` bytes of `put32(j, 0xfffc)` (`0x409d54`, or the exit `0x409d7b`). -/
+/-- The loop head after `n` bytes of `put32(j, 0xfffc)` (`0x40d254`, or the exit `0x40d27b`). -/
 def xgaLN (sp j : Addr) (G0 : Vector (BitVec 64) 16) (n : Nat) (f : Regs) : Prop :=
-  Cfg f ∧ f .RIP = (if n = 4 then 0x409d7b#64 else 0x409d54#64) ∧ (f .GPR)[4]! = sp - 40 ∧
+  Cfg f ∧ f .RIP = (if n = 4 then 0x40d27b#64 else 0x40d254#64) ∧ (f .GPR)[4]! = sp - 40 ∧
     (f .GPR)[3]! = j ∧ (f .GPR)[5]! = BitVec.ofNat 64 (8 * n) ∧ (f .GPR)[14]! = 0xfffc#64 ∧
     (f .GPR)[12]! = G0[12]! ∧ (f .GPR)[15]! = G0[15]!
 
@@ -116,13 +116,13 @@ theorem xga_lb_le32 : [xgaLB 0, xgaLB 1, xgaLB 2, xgaLB 3] = Jit.le32 (BitVec.of
 
 set_option maxHeartbeats 4000000 in
 theorem xga_jl {G0 : Vector (BitVec 64) 16} {f : Regs} {sp j b : Addr} {cap n : Nat} {code : List Byte}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x409d69#64) (h4 : (f .GPR)[4]! = sp - 40) (h3 : (f .GPR)[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40d269#64) (h4 : (f .GPR)[4]! = sp - 40) (h3 : (f .GPR)[3]! = j)
     (h7 : (f .GPR)[7]! = b) (h2 : (f .GPR)[2]! = BitVec.ofNat 64 code.length)
     (h5 : (f .GPR)[5]! = BitVec.ofNat 64 (8 * n)) (h14 : (f .GPR)[14]! = 0xfffc#64)
     (h12 : (f .GPR)[12]! = G0[12]!) (h15 : (f .GPR)[15]! = G0[15]!)
     (h13 : (f .GPR)[13]!.setWidth 8 = xgaLB n) (hn : n < 4)
     (hlt : code.length < cap) (hc : cap < 2 ^ 31) :
-    ⊢ codeAt 0x409c60#64 xgaCode -∗
+    ⊢ codeAt 0x40d160#64 xgaCode -∗
       ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 code.length) -∗ gbuf b cap code -∗
       (∀ f', ⌜xgaLN sp j G0 (n + 1) f'⌝ -∗
         ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 (code.length + 1)) -∗
@@ -163,7 +163,7 @@ theorem xga_jl {G0 : Vector (BitVec 64) 16} {f : Regs} {sp j b : Addr} {cap n : 
   xstep Hc
   rw [hb7] at hzf
   xstep Hc
-  have hr : f .RIP = (if n + 1 = 4 then 0x409d7b#64 else 0x409d54#64) := by
+  have hr : f .RIP = (if n + 1 = 4 then 0x40d27b#64 else 0x40d254#64) := by
     rw [hrip]; rcases (by omega : n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3) with rfl | rfl | rfl | rfl <;> rfl
   have hJ : xgaLN sp j G0 (n + 1) f := by
     refine ⟨hcfg, hr, ?_, ?_, ?_, ?_, ?_, ?_⟩

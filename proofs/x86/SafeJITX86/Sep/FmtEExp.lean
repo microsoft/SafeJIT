@@ -1,5 +1,5 @@
 /-
-`fmt_e`: the exponent tail (`0x40e8ed`) and the zero value (`0x40e98e`).
+`fmt_e`: the exponent tail (`0x408f4d`) and the zero value (`0x408fee`).
 -/
 import SafeJITX86.Sep.FmtELen
 
@@ -42,14 +42,14 @@ theorem EW.of_set {P : EP} {nt a s : Nat} {w0 : List Byte} {c d : Byte} (hw0 : w
     exact h8 h
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40e8ed`: the first digit (in `dl`) and the exponent (in `eax`), then the length check. -/
+/-- `0x408f4d`: the first digit (in `dl`) and the exponent (in `eax`), then the length check. -/
 theorem e_exp {P : EP} (hP : EOk P) {Pn neg nd : Nat} {up : BitVec 32} {f : Regs}
-    {os : OS} {acc : List Byte} {r B : Nat} {zero : BitVec 32} (hcfg : Cfg f) (hrip : f .RIP = 0x40e8ed#64)
+    {os : OS} {acc : List Byte} {r B : Nat} {zero : BitVec 32} (hcfg : Cfg f) (hrip : f .RIP = 0x408f4d#64)
     (h4 : (f .GPR)[4]! = P.S) (h15 : (f .GPR)[15]! = P.o) (h14 : (f .GPR)[14]! = P.spc)
     (h12 : (f .GPR)[12]! = BitVec.ofNat 64 Pn) (h13 : (f .GPR)[13]!.setWidth 32 = BitVec.ofNat 32 nd)
     (hW : P.W → up = 0) (hneg : neg ≤ 1) (hnd : nd ≤ 780) (hPn : Pn < 2 ^ 31)
     (hB : neg + Pn + 7 ≤ B) (hBw : P.width.toNat ≤ B) (hBr : B ≤ r) (hr : r < 2 ^ 64) :
-    ⊢ codeAt 0x40e730#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"."#64 .discard P.pm [46] -∗
+    ⊢ codeAt 0x408d90#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"."#64 .discard P.pm [46] -∗
       □ bytesQ &"--"+0x1#64 .discard P.pm [45] -∗ eMR P Pn neg up -∗ osIs os -∗
       sinkAt os P.o acc r -∗ specAt P.spc P.left zero P.width -∗ eEnd P B P.W os acc r -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
@@ -179,14 +179,14 @@ theorem e_exp {P : EP} (hP : EOk P) {Pn neg nd : Nat} {up : BitVec 32} {f : Regs
     · unfold eOR; iframe
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40e98e`: the value zero, `0e+00`, then the length check. -/
+/-- `0x408fee`: the value zero, `0e+00`, then the length check. -/
 theorem e_zero {P : EP} (hP : EOk P) {Pn neg : Nat} {up : BitVec 32} {f : Regs}
-    {os : OS} {acc : List Byte} {r B : Nat} {zero : BitVec 32} (hcfg : Cfg f) (hrip : f .RIP = 0x40e98e#64)
+    {os : OS} {acc : List Byte} {r B : Nat} {zero : BitVec 32} (hcfg : Cfg f) (hrip : f .RIP = 0x408fee#64)
     (h4 : (f .GPR)[4]! = P.S) (h15 : (f .GPR)[15]! = P.o) (h14 : (f .GPR)[14]! = P.spc)
     (h12 : (f .GPR)[12]! = BitVec.ofNat 64 Pn) (h13 : (f .GPR)[13]!.setWidth 32 = 0)
     (hW : P.W → up = 0) (hneg : neg ≤ 1) (hPn : Pn < 2 ^ 31)
     (hB : neg + Pn + 7 ≤ B) (hBw : P.width.toNat ≤ B) (hBr : B ≤ r) (hr : r < 2 ^ 64) :
-    ⊢ codeAt 0x40e730#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"."#64 .discard P.pm [46] -∗
+    ⊢ codeAt 0x408d90#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"."#64 .discard P.pm [46] -∗
       □ bytesQ &"--"+0x1#64 .discard P.pm [45] -∗ eMR P Pn neg up -∗ osIs os -∗
       sinkAt os P.o acc r -∗ specAt P.spc P.left zero P.width -∗ eEnd P B P.W os acc r -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by

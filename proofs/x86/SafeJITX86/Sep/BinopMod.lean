@@ -21,9 +21,9 @@ set_option maxHeartbeats 4000000 in
 /-- `fmod_spec` with its NaN constant read through any readable permission (the runtime's
 read-only image). -/
 theorem bo_fmod {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
-    {pm : Perm} (hpm : pm.r = true) (hcfg : Cfg f) (hrip : f .RIP = 0x40fb90#64)
+    {pm : Perm} (hpm : pm.r = true) (hcfg : Cfg f) (hrip : f .RIP = 0x40a1f0#64)
     (hpr' : pm'.r = true) :
-    ⊢ textCode -∗ bytesQ 0x413610#64 .discard pm (bytesOf 8 0x7ff8000000000000#64) -∗
+    ⊢ textCode -∗ bytesQ 0x419510#64 .discard pm (bytesOf 8 0x7ff8000000000000#64) -∗
       bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun _ => emp) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -33,9 +33,9 @@ theorem bo_fmod {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' :
   iintro #Ht #Hn Hr K
   ihave #Hc := fmod_code $$ Ht
   repeat' first
-    | mjump 0x40fc28#64 (fmod_l1 hpr')
-    | mjump 0x40fc3d#64 (fmod_j2 hpr')
-    | (guard_hyp hrip : f .RIP = 0x40fcc0#64
+    | mjump 0x40a288#64 (fmod_l1 hpr')
+    | mjump 0x40a29d#64 (fmod_j2 hpr')
+    | (guard_hyp hrip : f .RIP = 0x40a320#64
        xstep Hc with Hn (b := (0 : BitVec 8) + (0x0d : BitVec 8))
          (d := (0 : BitVec 32) + (0x3948 : BitVec 32))
          (v := leBytes 8 fun j => (bytesOf 8 (0x7ff8000000000000#64 : BitVec 64)).getD j 0)
@@ -104,7 +104,7 @@ theorem bo_modfin {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, hs8]
     ihave %hpm := rtCtx_pm $$ HC
     ihave #Ht := rtCtx_text $$ HC
-    have Hn0 : rtCtx pm ⊢ bytesQ 0x413610#64 .discard pm (qword 0x7ff8000000000000#64) :=
+    have Hn0 : rtCtx pm ⊢ bytesQ 0x419510#64 .discard pm (qword 0x7ff8000000000000#64) :=
       rtCtx_ro.trans (roImg_bytes (by decide +kernel))
     rw [← bytesOf_qword] at Hn0
     ihave #Hn := Hn0 $$ HC

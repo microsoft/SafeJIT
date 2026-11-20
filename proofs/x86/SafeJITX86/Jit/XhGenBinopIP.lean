@@ -1,6 +1,6 @@
 /-
 `gen_binop`, integer path: the operand loads `LOAD RAX, [rbx + (nl + d - 2) * 8]` and
-`LOAD RCX, [rbx + (nl + d - 1) * 8]` (`0x40a610` to the second `call emit` at `0x40a666`).
+`LOAD RCX, [rbx + (nl + d - 1) * 8]` (`0x40db10` to the second `call emit` at `0x40db66`).
 -/
 import SafeJITX86.Jit.XhGenBinopN
 import SafeJITX86.Jit.Intf.XGen
@@ -18,14 +18,14 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS] {E : CoPset} {Φ : Byte → IP}
 
 set_option maxHeartbeats 8000000 in
-/-- The first operand load, `0x40a610` up to `call emit` (`0x40a635`). -/
+/-- The first operand load, `0x40db10` up to `call emit` (`0x40db35`). -/
 theorem xgbi15_la {f : Regs} {sp j p pmp : Addr} {dq : DFrac} {os : OS} {s : Jit.JS} {nl k : Nat}
-    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40a610#64) (h8 : (f .GPR)[8]! = p)
+    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40db10#64) (h8 : (f .GPR)[8]! = p)
     (h12 : (f .GPR)[12]!.setWidth 32 = BitVec.ofNat 32 k)
     (hnl : nl + k < 2 ^ 20) (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ ptsN (p + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 nl) -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ ptsN (p + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 nl) -∗
       xgboF sp j p pmp dq os [] s -∗
-      (∀ f' w, ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40a635#64 ∧ (∀ i ∈ calleeSaved, (f' .GPR)[i]! = (f .GPR)[i]!) ∧
+      (∀ f' w, ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40db35#64 ∧ (∀ i ∈ calleeSaved, (f' .GPR)[i]! = (f .GPR)[i]!) ∧
           (f' .GPR)[7]! = j ∧ (f' .GPR)[6]!.setWidth 32 = 0#32 ∧ (f' .GPR)[2]!.setWidth 32 = 1#32 ∧
           (f' .GPR)[1]!.setWidth 32 = 0x8b#32 ∧ (f' .GPR)[8]!.setWidth 32 = 0#32 ∧
           (f' .GPR)[9]!.setWidth 8 = 1#8 ∧ w.setWidth 32 = BitVec.ofNat 32 ((nl + k) * 8)⌝ -∗
@@ -112,14 +112,14 @@ theorem xgbi15_la {f : Regs} {sp j p pmp : Addr} {dq : DFrac} {os : OS} {s : Jit
   iframe
 
 set_option maxHeartbeats 8000000 in
-/-- The second operand load, `0x40a63a` up to `call emit` (`0x40a666`). -/
+/-- The second operand load, `0x40db3a` up to `call emit` (`0x40db66`). -/
 theorem xgbi15_lb {f : Regs} {sp j p pmp : Addr} {dq : DFrac} {os : OS} {s : Jit.JS} {nl k : Nat}
     {va vd : BitVec 64}
-    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40a63a#64) (h15 : (f .GPR)[15]!.setWidth 32 = BitVec.ofNat 32 k)
+    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40db3a#64) (h15 : (f .GPR)[15]!.setWidth 32 = BitVec.ofNat 32 k)
     (hnl : nl + k < 2 ^ 20) (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ ptsN (p + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 nl) -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ ptsN (p + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 nl) -∗
       xgboF sp j p pmp dq os [va, vd] s -∗
-      (∀ f' w, ⌜xgboR sp j 4 f' ∧ f' .RIP = 0x40a666#64 ∧ (∀ i ∈ calleeSaved, (f' .GPR)[i]! = (f .GPR)[i]!) ∧
+      (∀ f' w, ⌜xgboR sp j 4 f' ∧ f' .RIP = 0x40db66#64 ∧ (∀ i ∈ calleeSaved, (f' .GPR)[i]! = (f .GPR)[i]!) ∧
           (f' .GPR)[7]! = j ∧ (f' .GPR)[6]!.setWidth 32 = 0#32 ∧ (f' .GPR)[2]!.setWidth 32 = 1#32 ∧
           (f' .GPR)[1]!.setWidth 32 = 0x8b#32 ∧ (f' .GPR)[8]!.setWidth 32 = 1#32 ∧
           (f' .GPR)[9]!.setWidth 8 = 1#8 ∧ w.setWidth 32 = BitVec.ofNat 32 ((nl + k) * 8)⌝ -∗
@@ -229,17 +229,17 @@ section gi
 variable [SafeJIT.Holds xh_guard_int_spec.Stmt]
 
 set_option maxHeartbeats 8000000 in
-/-- `add rsp, 0x20` and the two `guard_int` calls (`0x40a66b` to `0x40a68c`). -/
+/-- `add rsp, 0x20` and the two `guard_int` calls (`0x40db6b` to `0x40db8c`). -/
 theorem xgbi15_gi {f : Regs} {pm : Perm} {sp j p pmp : Addr} {dq : DFrac} {os : OS} {i : Jit.JIn} {s : Jit.JS}
     {k1 k2 : Nat} {a b c e : BitVec 64}
-    (hR : xgboR sp j 4 f) (hrip : f .RIP = 0x40a66b#64)
+    (hR : xgboR sp j 4 f) (hrip : f .RIP = 0x40db6b#64)
     (h12 : (f .GPR)[12]!.setWidth 32 = BitVec.ofNat 32 k1) (h15 : (f .GPR)[15]!.setWidth 32 = BitVec.ofNat 32 k2)
     (hk1 : k1 < s.stype.length) (hk2 : k2 < (Jit.jexec (Jit.guardInt 0 (k1 : Int)) i s).2.stype.length)
     (hl1 : s.buf.length + 1024 < 2 ^ 29)
     (hl2 : (Jit.jexec (Jit.guardInt 0 (k1 : Int)) i s).2.buf.length + 1024 < 2 ^ 29)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [a, b, c, e] s -∗
-      (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40a68c#64 ∧ (∀ i ∈ calleeSaved, (f' .GPR)[i]! = (f .GPR)[i]!)⌝ -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [a, b, c, e] s -∗
+      (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40db8c#64 ∧ (∀ i ∈ calleeSaved, (f' .GPR)[i]! = (f .GPR)[i]!)⌝ -∗
         xgboF sp j p pmp dq os []
           (Jit.jexec (Jit.guardInt 1 (k2 : Int)) i (Jit.jexec (Jit.guardInt 0 (k1 : Int)) i s).2).2 -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -276,11 +276,11 @@ theorem xgbi15_gi {f : Regs} {pm : Perm} {sp j p pmp : Addr} {dq : DFrac} {os : 
   have g2 : G1[2]!.setWidth 32 = BitVec.ofNat 32 k1 := by
     rw [e1]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
     exact xgbi15_w32h _
-  iapply xgbo_cl (l := []) (a := 0x40a677#64) (t := 0x409550#64) 44 (by simp [xgboCS])
+  iapply xgbo_cl (l := []) (a := 0x40db77#64) (t := 0x40ca50#64) 44 (by simp [xgboCS])
     ⟨hcfg, by rw [hG1, g4]; simp, by rw [hG1, g3]⟩ hrip (by simp) $$ Hc Hp
   iintro %f2 %⟨hcfg2, hrip2, h42, hk2'⟩ Hs Hra Kp
   simp only [List.length_nil, Nat.zero_add, Nat.mul_one, BitVec.ofNat_eq_ofNat] at h42
-  have M := xh_guard_int_spec (E := E) (Φ := Φ) (ra := 0x40a677#64 + 5#64) (dq' := .own 1) (pm' := rwPerm)
+  have M := xh_guard_int_spec (E := E) (Φ := Φ) (ra := 0x40db77#64 + 5#64) (dq' := .own 1) (pm' := rwPerm)
     (os := os) (pm := pm) (j := j) (pmp := pmp) (i := i) (s := s) (r := 0) (k := k1) hcfg2 hrip2 rfl
     (by rw [h42]; bv_omega) (by rw [h42]; bv_omega)
     (by rw [hk2' 7 (by decide), hG1, g7]) (by rw [hk2' 6 (by decide), hG1, g6])
@@ -319,11 +319,11 @@ theorem xgbi15_gi {f : Regs} {pm : Perm} {sp j p pmp : Addr} {dq : DFrac} {os : 
   have g2' : G4[2]!.setWidth 32 = BitVec.ofNat 32 k2 := by
     rw [e4]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
     exact xgbi15_w32h _
-  iapply xgbo_cl (l := []) (a := 0x40a687#64) (t := 0x409550#64) 44 (by simp [xgboCS])
+  iapply xgbo_cl (l := []) (a := 0x40db87#64) (t := 0x40ca50#64) 44 (by simp [xgboCS])
     ⟨hcfg, by rw [hG4, g4']; simp, by rw [hG4, g3']⟩ hrip (by simp) $$ Hc Hp
   iintro %f5 %⟨hcfg5, hrip5, h45, hk5⟩ Hs Hra Kp
   simp only [List.length_nil, Nat.zero_add, Nat.mul_one, BitVec.ofNat_eq_ofNat] at h45
-  have M := xh_guard_int_spec (E := E) (Φ := Φ) (ra := 0x40a687#64 + 5#64) (dq' := .own 1) (pm' := rwPerm)
+  have M := xh_guard_int_spec (E := E) (Φ := Φ) (ra := 0x40db87#64 + 5#64) (dq' := .own 1) (pm' := rwPerm)
     (os := os) (pm := pm) (j := j) (pmp := pmp) (i := i) (s := (Jit.jexec (Jit.guardInt 0 (k1 : Int)) i s).2)
     (r := 1) (k := k2) hcfg5 hrip5 rfl
     (by rw [h45]; bv_omega) (by rw [h45]; bv_omega)

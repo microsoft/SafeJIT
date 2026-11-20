@@ -1,5 +1,5 @@
 /-
-`guard_array.constprop.0(j, k)` (`0x409c60`): `xh_guard_array_spec`.
+`guard_array.constprop.0(j, k)` (`0x40d160`): `xh_guard_array_spec`.
 -/
 import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XhGuardArrayP
@@ -65,9 +65,9 @@ theorem xga_hb_eq (bs : List Byte) :
 set_option maxHeartbeats 8000000 in
 theorem xga_fin {Gr : Vector (BitVec 64) 16} {f : Regs} {sp j pmp ra : Addr} {dq' : DFrac} {pm' : Perm}
     {os : OS} {s : Jit.JS}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x409d0e#64 ∨ f .RIP = 0x409e99#64) (h4 : (f .GPR)[4]! = sp - 40)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40d20e#64 ∨ f .RIP = 0x40d399#64) (h4 : (f .GPR)[4]! = sp - 40)
     (h15 : (f .GPR)[15]! = Gr[15]!) (hpr' : pm'.r = true) :
-    ⊢ codeAt 0x409c60#64 xgaCode -∗
+    ⊢ codeAt 0x40d160#64 xgaCode -∗
       bytesAt (sp - 40) rwPerm (bytesOf 8 Gr[3]!) -∗ bytesAt (sp - 32) rwPerm (bytesOf 8 Gr[5]!) -∗
       bytesAt (sp - 24) rwPerm (bytesOf 8 Gr[12]!) -∗ bytesAt (sp - 16) rwPerm (bytesOf 8 Gr[13]!) -∗
       bytesAt (sp - 8) rwPerm (bytesOf 8 Gr[14]!) -∗ bytesQ sp dq' pm' (qword ra) -∗
@@ -88,7 +88,7 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.tag_of_spec.Stmt] [SafeJIT.Holds SafeJIT
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 8000000 in
 spec_holds xh_guard_array_spec := by
-  replace hrip : f .RIP = 0x409c60#64 := hrip
+  replace hrip : f .RIP = 0x40d160#64 := hrip
   generalize hG : f .GPR = Gr at *
   generalize hsp : Gr[4]! = sp at *
   rw [xga_jexec]

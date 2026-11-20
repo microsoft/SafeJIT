@@ -19,12 +19,12 @@ variable [HG : HeapGS] [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.xh_jump_to_pc_if_spec.Stmt]
 
 set_option maxHeartbeats 8000000 in
-/-- The shared `emit(j, 0, w, opc, reg, 0, 7, 0)` with pushed arguments at `0x40d29f`, then the
+/-- The shared `emit(j, 0, w, opc, reg, 0, 7, 0)` with pushed arguments at `0x41079f`, then the
 final jump. -/
 theorem xjo14_cjE {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : Perm}
     {S p pmp : Addr} {fi : FnInfo} {fb : List Byte} {pc op t w opc reg : Nat} {s : Jit.JS}
     (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40d29f#64) (h4 : (g .GPR)[4]! = S - 16#64) (h14 : (g .GPR)[14]! = p)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x41079f#64) (h4 : (g .GPR)[4]! = S - 16#64) (h14 : (g .GPR)[14]! = p)
     (h13 : (g .GPR)[13]! = BitVec.ofNat 64 pc) (h3 : (g .GPR)[3]! = BitVec.ofNat 64 (pc + 1))
     (h12 : (g .GPR)[12]! = BitVec.ofNat 64 (pc + opSize op)) (h15 : (g .GPR)[15]! = BitVec.ofNat 64 t)
     (h1 : (g .GPR)[1]!.setWidth 32 = BitVec.ofNat 32 opc) (h2 : (g .GPR)[2]!.setWidth 32 = BitVec.ofNat 32 w)
@@ -56,7 +56,7 @@ theorem xjo14_cjE {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : 
   have hsp : (f .GPR)[4]! = S - 16#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h4]
   generalize hF1 : f .GPR = F1 at *
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40d2ab#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x4107ab#64 := ⟨_, rfl⟩
   xstep Hc with Ha writes (bytesOf 8 ra1)
   all_goals try (rw [hsp, show S - 16#64 - 8 = S - 24#64 by bv_omega]; subst hra1; mside)
   have h4c : (f .GPR)[4]! = S - 24#64 := by

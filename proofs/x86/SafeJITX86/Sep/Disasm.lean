@@ -78,32 +78,32 @@ def dfCode : List Byte :=
 
 /-- `"%-13s"` -/
 def fA2 : List Byte := [37, 45, 49, 51, 115]
-/-- `"%5d  %-13s"` (`0x412153`) -/
+/-- `"%5d  %-13s"` (`0x418153`) -/
 def fA : List Byte := 37 :: 53 :: 100 :: 32 :: 32 :: fA2
-/-- `"#%-5d ; "` (`0x41215e`) -/
+/-- `"#%-5d ; "` (`0x41815e`) -/
 def dsFK : List Byte := [35, 37, 45, 53, 100, 32, 59, 32]
 /-- `"%s"` -/
 def fS : List Byte := [37, 115]
-/-- `"%-6d ; %s"` (`0x412167`) -/
+/-- `"%-6d ; %s"` (`0x418167`) -/
 def fG : List Byte := 37 :: 45 :: 54 :: 100 :: 32 :: 59 :: 32 :: fS
-/-- `"%-6d ; .%s"` (`0x412171`) -/
+/-- `"%-6d ; .%s"` (`0x418171`) -/
 def fP : List Byte := 37 :: 45 :: 54 :: 100 :: 32 :: 59 :: 32 :: 46 :: fS
-/-- `"%d"` (`0x412361`) -/
+/-- `"%d"` (`0x418363`) -/
 def fD : List Byte := [37, 100]
 def fH4 : List Byte := [41, 32, 61, 61, 10]
 def fH3 : List Byte := 37 :: 100 :: fH4
 def fH2 : List Byte := 37 :: 100 :: [32, 115, 116, 97, 99, 107, 61] ++ fH3
 def fH1 : List Byte := 37 :: 100 :: [32, 108, 111, 99, 97, 108, 115, 61] ++ fH2
 def fH0 : List Byte := 37 :: 115 :: [32, 40, 112, 97, 114, 97, 109, 115, 61] ++ fH1
-/-- `"== bytecode for %s (params=%d locals=%d stack=%d) ==\n"` (`0x4127d0`) -/
+/-- `"== bytecode for %s (params=%d locals=%d stack=%d) ==\n"` (`0x418760`) -/
 def fH : List Byte := [61, 61, 32, 98, 121, 116, 101, 99, 111, 100, 101, 32, 102, 111, 114, 32] ++ fH0
 
-theorem fA_ro : RoHas 0x412153#64 (fA ++ [0]) := by decide +kernel
-theorem dsFK_ro : RoHas 0x41215e#64 (dsFK ++ [0]) := by decide +kernel
-theorem fG_ro : RoHas 0x412167#64 (fG ++ [0]) := by decide +kernel
-theorem fP_ro : RoHas 0x412171#64 (fP ++ [0]) := by decide +kernel
-theorem fD_ro : RoHas 0x412361#64 (fD ++ [0]) := by decide +kernel
-theorem fH_ro : RoHas 0x4127d0#64 (fH ++ [0]) := by decide +kernel
+theorem fA_ro : RoHas 0x418153#64 (fA ++ [0]) := by decide +kernel
+theorem dsFK_ro : RoHas 0x41815e#64 (dsFK ++ [0]) := by decide +kernel
+theorem fG_ro : RoHas 0x418167#64 (fG ++ [0]) := by decide +kernel
+theorem fP_ro : RoHas 0x418171#64 (fP ++ [0]) := by decide +kernel
+theorem fD_ro : RoHas 0x418363#64 (fD ++ [0]) := by decide +kernel
+theorem fH_ro : RoHas 0x418760#64 (fH ++ [0]) := by decide +kernel
 
 theorem ds_lits {t : List Byte} {args : List (BitVec 64)} {ss : List StrR} {m : Nat} :
     ∀ l : List Byte, 37 ∉ l → FmtS t args ss m → FmtS (l ++ t) args ss (l.length + m)
@@ -1429,7 +1429,7 @@ theorem di_c36 {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
   have h7c : (f .GPR)[7]! = pe := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne,
       e1, e2, e3, e4, e5, h13]
-  have h6c : (f .GPR)[6]! = 0x412361#64 := by
+  have h6c : (f .GPR)[6]! = 0x418363#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne,
       e1, e2, e3, e4, e5]
   have h2c : (f .GPR)[2]! = BitVec.setWidth 64 (fi.fc.code.getD (pc + 1) 0) := by
@@ -1458,7 +1458,7 @@ theorem di_c36 {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
 
 
 theorem ds_ab_addr64 {k : Nat} (hk : k < 45) :
-    BitVec.ofNat 64 k <<< 2#2 + 4272544#64 = BitVec.ofNat 64 (0x4131a0 + 4 * k) := by
+    BitVec.ofNat 64 k <<< 2#2 + 4272544#64 = BitVec.ofNat 64 (0x4190a0 + 4 * k) := by
   have key : ∀ x : BitVec 64, x <<< 2#2 + 4272544#64 = 4272544#64 + x * 4#64 := by intro x; bv_decide
   rw [key, BitVec.ofNat_add]
   congr 1
@@ -1494,7 +1494,7 @@ theorem di_def {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
   generalize hop' : fi.fc.byte pc = op at *
   replace hop : op < 45 := hop
   ihave #Tb := vb_ab (pm := pm) hop $$ HC
-  have ea : (f .GPR)[15]! <<< 2#2 + 4272544#64 = BitVec.ofNat 64 (0x4131a0 + 4 * op) := by
+  have ea : (f .GPR)[15]! <<< 2#2 + 4272544#64 = BitVec.ofNat 64 (0x4190a0 + 4 * op) := by
     rw [h15]; exact ds_ab_addr64 hop
   generalize hF : f .GPR = F at *
   xstep Hc with Tb (v := BitVec.ofNat 32 (opArgBytes op))
@@ -1552,7 +1552,7 @@ theorem di_def {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
     have h7c : (f .GPR)[7]! = pe := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne,
         e3, e4, e5, e6, h13]
-    have h6c : (f .GPR)[6]! = 0x412361#64 := by
+    have h6c : (f .GPR)[6]! = 0x418363#64 := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne,
         e3, e4, e5, e6]
     have h2c : (f .GPR)[2]! = BitVec.setWidth 64 (BitVec.ofNat 16 (fi.fc.u16 (pc + 1))) := by
@@ -1662,7 +1662,7 @@ theorem di_glob {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
   have h7c : (f .GPR)[7]! = pe := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne,
       e1, e2, e3, e4, e5, e6, h13]
-  have h6c : (f .GPR)[6]! = 0x412167#64 := by
+  have h6c : (f .GPR)[6]! = 0x418167#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne,
       e1, e2, e3, e4, e5, e6]
   have h2c : (f .GPR)[2]! = BitVec.setWidth 64 (BitVec.ofNat 16 u) := by
@@ -1690,7 +1690,7 @@ theorem di_glob {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
   generalize hop' : fi.fc.byte pc = op at *
   have hop45 : op < 45 := by omega
   ihave #Tb := vb_ab (pm := pm) hop45 $$ HC
-  have ea : (f3 .GPR)[15]! <<< 2#2 + 4272544#64 = BitVec.ofNat 64 (0x4131a0 + 4 * op) := by
+  have ea : (f3 .GPR)[15]! <<< 2#2 + 4272544#64 = BitVec.ofNat 64 (0x4190a0 + 4 * op) := by
     rw [hk3 15 (by decide), g 15 (by decide), k15]; exact ds_ab_addr64 hop45
   generalize hF3 : f3 .GPR = F3 at *
   xstep Hc with Tb (v := BitVec.ofNat 32 (opArgBytes op))
@@ -1830,7 +1830,7 @@ theorem di_prop {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
   have h7c : (f .GPR)[7]! = pe := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne,
       e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, h13]
-  have h6c : (f .GPR)[6]! = 0x412171#64 := by
+  have h6c : (f .GPR)[6]! = 0x418171#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne,
       e1, e2, e3, e4, e5, e6, e7, e8, e9, e10]
   have h2c : (f .GPR)[2]! = BitVec.setWidth 64 (BitVec.ofNat 16 u) := by
@@ -1858,7 +1858,7 @@ theorem di_prop {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
   generalize hop' : fi.fc.byte pc = op at *
   have hop45 : op < 45 := by omega
   ihave #Tb := vb_ab (pm := pm) hop45 $$ HC
-  have ea : (f3 .GPR)[15]! <<< 2#2 + 4272544#64 = BitVec.ofNat 64 (0x4131a0 + 4 * op) := by
+  have ea : (f3 .GPR)[15]! <<< 2#2 + 4272544#64 = BitVec.ofNat 64 (0x4190a0 + 4 * op) := by
     rw [hk3 15 (by decide), g 15 (by decide), k15]; exact ds_ab_addr64 hop45
   generalize hF3 : f3 .GPR = F3 at *
   xstep Hc with Tb (v := BitVec.ofNat 32 (opArgBytes op))
@@ -1951,7 +1951,7 @@ theorem di_const {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {p
   have h7c : (f .GPR)[7]! = pe := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne,
       e1, e2, e3, e4, e5, h13]
-  have h6c : (f .GPR)[6]! = 0x41215e#64 := by
+  have h6c : (f .GPR)[6]! = 0x41815e#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne,
       e1, e2, e3, e4, e5]
   have h2c : (f .GPR)[2]! = BitVec.setWidth 64 (BitVec.ofNat 16 u) := by
@@ -2056,11 +2056,11 @@ theorem di_const {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {p
     (by omega) (by omega)) $$ HC R HW HG HJ T
 
 theorem ds_on_addr (b : BitVec 8) :
-    BitVec.setWidth 64 b <<< 3#2 + 4288512#64 = &op_names#64 + BitVec.ofNat 64 (8 * b.toNat) := by
-  have key : ∀ x : BitVec 8, BitVec.setWidth 64 x <<< 3#2 + 4288512#64 =
-      4288512#64 + BitVec.setWidth 64 x * 8#64 := by intro x; bv_decide
+    BitVec.setWidth 64 b <<< 3#2 + 4333568#64 = &op_names#64 + BitVec.ofNat 64 (8 * b.toNat) := by
+  have key : ∀ x : BitVec 8, BitVec.setWidth 64 x <<< 3#2 + 4333568#64 =
+      4333568#64 + BitVec.setWidth 64 x * 8#64 := by intro x; bv_decide
   rw [key]
-  show _ = 4288512#64 + _
+  show _ = 4333568#64 + _
   congr 1
   apply BitVec.eq_of_toNat_eq
   have := b.isLt
@@ -2236,7 +2236,7 @@ spec_holds disasm_insn_spec := by
   have h7c : (f .GPR)[7]! = pe := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne,
       e1, e2, e3, e4, e5, h7]
-  have h6c : (f .GPR)[6]! = 0x412153#64 := by
+  have h6c : (f .GPR)[6]! = 0x418153#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne,
       e1, e2, e3, e4, e5]
   have h2c : (f .GPR)[2]! = F0[2]! := by
@@ -2935,7 +2935,7 @@ spec_holds disasm_function_spec := by
   all_goals nat_noniris (try (subst hra1; mside))
   rw [bytesOf_qword ra1]
   have h4c : (f .GPR)[4]! = sp - 32 := by dfrfact [hs8, hs8']
-  have h6c : (f .GPR)[6]! = 0x4127d0#64 := by dfrfact [e5]
+  have h6c : (f .GPR)[6]! = 0x418760#64 := by dfrfact [e5]
   have h7c : (f .GPR)[7]! = pe := by dfrfact [e5, e4, e3, e2, e1, h7]
   have h2c : (f .GPR)[2]! = nm := by dfrfact [e5, e4, e3, e2]
   have g : ∀ i ∈ calleeSaved, (f .GPR)[i]! = F1[i]! := by

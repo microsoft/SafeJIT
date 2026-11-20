@@ -169,7 +169,7 @@ theorem tn_887 {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
   ihave #HF := roImg_fmt $$ Hro
   ihave #HSr := (show roImg pm ⊢ sprRo pm from by
     unfold sprRo; exact roImg_bytes (by decide +kernel)) $$ Hro
-  ihave #Hfs := (show roImg pm ⊢ bytesQ 0x412426#64 .discard pm ([101, 37, 99, 37, 100] ++ [0]) from
+  ihave #Hfs := (show roImg pm ⊢ bytesQ 0x418428#64 .discard pm ([101, 37, 99, 37, 100] ++ [0]) from
     roImg_bytes (by decide +kernel)) $$ Hro
   ihave ⟨⟨%w0, Hr⟩, -⟩ := slots_succ.1 $$ Hr
   rw [ptsN_eq_bytes 8 (sp - 224) w0]
@@ -178,7 +178,7 @@ theorem tn_887 {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
   have e5 : (f .GPR)[5]! = sp - 120 := by tsrfact [h5]
   have e7 : (f .GPR)[7]! = sp - 120 + BitVec.ofNat 64 o := by tsrfact [h12]
   have e12 : (f .GPR)[12]! = sp - 120 + BitVec.ofNat 64 o := by tsrfact [h12]
-  have e6 : (f .GPR)[6]! = 0x412426#64 := by tsrfact []
+  have e6 : (f .GPR)[6]! = 0x418428#64 := by tsrfact []
   clear hgpr
   generalize hG1 : f .GPR = G1 at *
   obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x4068ab#64 := ⟨_, rfl⟩
@@ -190,7 +190,7 @@ theorem tn_887 {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
   have f5 : (f .GPR)[5]! = sp - 120 := by tsrfact [e5]
   have f7 : (f .GPR)[7]! = sp - 120 + BitVec.ofNat 64 o := by tsrfact [e7]
   have f12 : (f .GPR)[12]! = sp - 120 + BitVec.ofNat 64 o := by tsrfact [e12]
-  have f6 : (f .GPR)[6]! = 0x412426#64 := by tsrfact [e6]
+  have f6 : (f .GPR)[6]! = 0x418428#64 := by tsrfact [e6]
   clear hgpr
   have hW := tsWx_ge nj
   ihave ⟨Hd, HkB⟩ := tsn_sub B o 29 (by omega) $$ Hb

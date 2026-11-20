@@ -35,7 +35,7 @@ theorem sp_oom {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {pm : Perm} 
   xstep Hc
   xstep Hc
   xstep Hc
-  have h7 : (f .GPR)[7]! = 0x4123ea#64 := by
+  have h7 : (f .GPR)[7]! = 0x4183ec#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
   have h2 : (f .GPR)[2]! = 14#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]

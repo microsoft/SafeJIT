@@ -2,7 +2,7 @@ import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XJcIterOpW7C0
 import SafeJITX86.Jit.XJcIterOpGlob
 
-/-! # `xji_case` for `CALL` (`0x40c0eb`), part 1: `emit`, two `LI`s and `CALL_M`
+/-! # `xji_case` for `CALL` (`0x40f5eb`), part 1: `emit`, two `LI`s and `CALL_M`
 
 `MOV RDI R_FRAME`, `LI RSI (nlocals + k)`, `LI RDX argc`, `CALL_M R_HELPERS H_CALL` where
 `k = d - 1 - argc`. -/
@@ -34,13 +34,13 @@ set_option maxHeartbeats 8000000 in
 theorem xjo7_call1 {E : CoPset} {Φ : Byte → IP} {g : Regs} {os : OS} {pm : Perm}
     {S p pmp : Addr} {fi : FnInfo} {fb : List Byte} {pc d : Nat} {s : Jit.JS}
     (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40c0eb#64) (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x40f5eb#64) (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p)
     (h5 : (g .GPR)[5]! = BitVec.ofNat 64 d) (h11 : (g .GPR)[11]! = fi.codeP + BitVec.ofNat 64 (pc + 1))
     (hpc : pc + 1 < fi.fc.len) (hA : fi.fc.byte (pc + 1) + 1 ≤ d) (hd2 : d ≤ 30001)
     (hnl : fi.fc.nlocals ≤ 65535) (hl : s.buf.length + 64 < 2 ^ 29) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ fnRo p fi -∗ slots (S - 328#64) 41 -∗ xjOs os -∗
       xjSt (S + 0x60#64) pmp s -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40c154#64 ∧ (f' .GPR)[4]! = S - 16#64 ∧
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40f654#64 ∧ (f' .GPR)[4]! = S - 16#64 ∧
           (f' .GPR)[5]! = BitVec.ofNat 64 (d - 1 - fi.fc.byte (pc + 1)) ∧
           ∀ i ∈ [3, 12, 13, 14], (f' .GPR)[i]! = (g .GPR)[i]!⌝ -∗
         slots (S - 328#64) 41 -∗ xjOs os -∗
@@ -96,7 +96,7 @@ theorem xjo7_call1 {E : CoPset} {Φ : Byte → IP} {g : Regs} {os : OS} {pm : Pe
   have e7 := hgpr
   have f5 : F1[5]! = BitVec.ofNat 64 d := by rw [hk0 5 (by decide), h5]
   have f0 : F1[0]! = BitVec.ofNat 64 A := q0
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40c11a#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40f61a#64 := ⟨_, rfl⟩
   xstep Hc with Ha writes (bytesOf 8 ra1)
   all_goals try (rw [hsp, show S - 8 - 8 - 8 = S - 24#64 by bv_omega]; subst hra1; mside)
   have h4c : (f .GPR)[4]! = S - 24#64 := by
@@ -169,7 +169,7 @@ theorem xjo7_call1 {E : CoPset} {Φ : Byte → IP} {g : Regs} {os : OS} {pm : Pe
   have e3 := hgpr
   xstep Hc
   have e4 := hgpr
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40c132#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40f632#64 := ⟨_, rfl⟩
   xstep Hc with Ha writes (bytesOf 8 ra2)
   all_goals try (rw [g4, show S - 16#64 - 8 = S - 24#64 by bv_omega]; subst hra2; mside)
   have h4c : (f .GPR)[4]! = S - 24#64 := by
@@ -218,7 +218,7 @@ theorem xjo7_call1 {E : CoPset} {Φ : Byte → IP} {g : Regs} {os : OS} {pm : Pe
   have e1 := hgpr
   xstep Hc
   have e2 := hgpr
-  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x40c145#64 := ⟨_, rfl⟩
+  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x40f645#64 := ⟨_, rfl⟩
   xstep Hc with Ha writes (bytesOf 8 ra3)
   all_goals try (rw [g4', show S - 16#64 - 8 = S - 24#64 by bv_omega]; subst hra3; mside)
   have h4c : (f .GPR)[4]! = S - 24#64 := by
@@ -264,7 +264,7 @@ theorem xjo7_call1 {E : CoPset} {Φ : Byte → IP} {g : Regs} {os : OS} {pm : Pe
   generalize hG4 : f4 .GPR = G4 at *
   xstep Hc
   xstep Hc
-  obtain ⟨ra4, hra4⟩ : ∃ v : BitVec 64, v = 0x40c154#64 := ⟨_, rfl⟩
+  obtain ⟨ra4, hra4⟩ : ∃ v : BitVec 64, v = 0x40f654#64 := ⟨_, rfl⟩
   xstep Hc with Ha writes (bytesOf 8 ra4)
   all_goals try (rw [g4'', show S - 16#64 - 8 = S - 24#64 by bv_omega]; subst hra4; mside)
   have h4c : (f .GPR)[4]! = S - 24#64 := by

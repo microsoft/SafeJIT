@@ -138,7 +138,7 @@ theorem xpp_p2 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {fa : Addr} {
     (h0 : (f .GPR)[0]! = BitVec.ofNat 64 l) (hr : ∀ i ∈ [13, 14, 15], (f .GPR)[i]! = Gr[i]!)
     (hal : sp.toNat % 16 = 8) (hsl : 1880 ≤ sp.toNat) (hs1 : 1 ≤ e.sp)
     (hI : e.Inv opn) (hl : e.lastOp = (l : Int)) (hn1 : ¬ e.P1) :
-    ⊢ codeAt 0x402010#64 popCode -∗ codeAt 0x410690#64 mmoveCode -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗
+    ⊢ codeAt 0x402010#64 popCode -∗ codeAt 0x40acf0#64 mmoveCode -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗
       cpVarsF fa -∗ slots (sp - 1872) 231 -∗
       rtWorld -∗ ptsN (sp - 24) (.own 1) rwPerm 8 Gr[3]! -∗
       ptsN (sp - 16) (.own 1) rwPerm 8 Gr[5]! -∗ ptsN (sp - 8) (.own 1) rwPerm 8 Gr[12]! -∗
@@ -324,7 +324,7 @@ theorem xpp_m3 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {fa : Addr} {
     (hal : sp.toNat % 16 = 8) (hsl : 1880 ≤ sp.toNat) (hs1 : 1 ≤ e.sp)
     (hI : e.Inv opn) (hok : emOk e cap) (hl : e.lastOp = (l : Int)) (hl16 : l < 2 ^ 16)
     (hl2 : 2 < l) (hbl : e.barrier < l - 2) :
-    ⊢ codeAt 0x402010#64 popCode -∗ codeAt 0x410690#64 mmoveCode -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗
+    ⊢ codeAt 0x402010#64 popCode -∗ codeAt 0x40acf0#64 mmoveCode -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗
       cpVarsF fa -∗ slots (sp - 1872) 231 -∗ rtWorld -∗ ptsN (sp - 24) (.own 1) rwPerm 8 Gr[3]! -∗
       ptsN (sp - 16) (.own 1) rwPerm 8 Gr[5]! -∗ ptsN (sp - 8) (.own 1) rwPerm 8 Gr[12]! -∗
       ptsN (c + 128#64) (.own 1) rwPerm 8 s -∗ emAtU s e pc pd pt cap -∗ bytesQ sp dq' pm' (qword ra) -∗

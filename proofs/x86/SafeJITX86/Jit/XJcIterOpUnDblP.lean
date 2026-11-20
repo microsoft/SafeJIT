@@ -2,7 +2,7 @@ import SafeJITX86.Jit.XJcIterOpUnDblM
 import SafeJITX86.Jit.XJcIterOpEm
 
 /-! # `xji_case`, unary operators with double feedback: the inlined `put8(j, 63)` of `NEG`'s `BTC`
-(`0x40dba6`, grow path `0x40dbdf`) -/
+(`0x4110a6`, grow path `0x4110df`) -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -20,20 +20,20 @@ variable [G : EngineGS]
 def xjo15Kp (Gr : Vector (BitVec 64) 16) (f : Regs) : Prop :=
   ∀ i, (i = 3 ∨ i = 5 ∨ i = 12 ∨ i = 13 ∨ i = 14) → (f .GPR)[i]! = Gr[i]!
 
-/-- After the inlined `put8`: at the shared tail `0x40daaa` with `rsp = S`. -/
+/-- After the inlined `put8`: at the shared tail `0x410faa` with `rsp = S`. -/
 def xjo15PPost (Gr : Vector (BitVec 64) 16) (S : Addr) (f : Regs) : Prop :=
-  Cfg f ∧ f .RIP = 0x40daaa#64 ∧ (f .GPR)[4]! = S ∧ xjo15Kp Gr f
+  Cfg f ∧ f .RIP = 0x410faa#64 ∧ (f .GPR)[4]! = S ∧ xjo15Kp Gr f
 
 section
 variable [HG : HeapGS] {E : CoPset} {Φ : Byte → IP}
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40dbbe`: `buf[len] = 0x3f; len++`, then the jump to the tail. -/
+/-- `0x4110be`: `buf[len] = 0x3f; len++`, then the jump to the tail. -/
 theorem xjo15_pT {Gr : Vector (BitVec 64) 16} {f : Regs} {S b : Addr} {cap : Nat} {code : List Byte}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40dbbe#64) (h4 : (f .GPR)[4]! = S)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x4110be#64) (h4 : (f .GPR)[4]! = S)
     (h0 : (f .GPR)[0]! = b) (h15 : (f .GPR)[15]! = BitVec.ofNat 64 code.length)
     (hr : xjo15Kp Gr f) (hlt : code.length < cap) (hl : code.length < 2 ^ 31) :
-    ⊢ codeAt 0x40d9c9#64 xjo15DbCode -∗
+    ⊢ codeAt 0x410ec9#64 xjo15DbCode -∗
       ptsN (S + 0x60#64 + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 code.length) -∗ gbuf b cap code -∗
       (∀ f', ⌜xjo15PPost Gr S f'⌝ -∗
         ptsN (S + 0x60#64 + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 (code.length + 1)) -∗
@@ -84,14 +84,14 @@ section g
 variable [HG : HeapGS] [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt] {E : CoPset} {Φ : Byte → IP}
 
 set_option maxHeartbeats 8000000 in
-/-- The grow path `0x40dbdf` (`r15 = len = cap ≠ 0`): `cap = 2 len; buf = xrealloc(buf, 2 len)`, then
-the append at `0x40dbbe`. -/
+/-- The grow path `0x4110df` (`r15 = len = cap ≠ 0`): `cap = 2 len; buf = xrealloc(buf, 2 len)`, then
+the append at `0x4110be`. -/
 theorem xjo15_pG {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {os : OS}
     {S b : Addr} {code : List Byte} {wc : BitVec 32}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40dbdf#64) (h4 : (f .GPR)[4]! = S)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x4110df#64) (h4 : (f .GPR)[4]! = S)
     (h15 : (f .GPR)[15]! = BitVec.ofNat 64 code.length)
     (hr : xjo15Kp Gr f) (hn0 : 0 < code.length) (hn1 : code.length < 2 ^ 29) :
-    ⊢ codeAt 0x40d9c9#64 xjo15DbCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗
+    ⊢ codeAt 0x410ec9#64 xjo15DbCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗
       slots (S - 152#64) 19 -∗ xjOs os -∗
       ptsN (S + 0x60#64 + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (S + 0x60#64 + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 code.length) -∗
@@ -158,7 +158,7 @@ theorem xjo15_pG {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {os : OS}
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, hsp2]; rfl
   have e4 := hgpr
   generalize hG3 : f .GPR = G3 at *
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40dbff#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x4110ff#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (rw [hs8])
   all_goals try (subst hra1; mside)
@@ -220,11 +220,11 @@ theorem xjo15_closeB {j b : Addr} {bs : List Byte} {y : Byte} {cap : Nat}
   iframe Hpb Hlen Hcap Bc
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40dba6` → `0x40daaa`: `put8(j, 63)` (the `BTC` immediate), including the grow path. -/
+/-- `0x4110a6` → `0x410faa`: `put8(j, 63)` (the `BTC` immediate), including the grow path. -/
 theorem xjo15_pP {f : Regs} {pm : Perm} {os : OS} {S pmp : Addr} {s : Jit.JS}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40dba6#64) (h4 : (f .GPR)[4]! = S - 32#64)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x4110a6#64) (h4 : (f .GPR)[4]! = S - 32#64)
     (hn0 : 0 < s.buf.length) (hl : s.buf.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x40d9c9#64 xjo15DbCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗
+    ⊢ codeAt 0x410ec9#64 xjo15DbCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗
       slots (S - 152#64) 19 -∗ xjOs os -∗ xjSt (S + 0x60#64) pmp s -∗
       (∀ f', ⌜xjo15PPost (f .GPR) S f'⌝ -∗ slots (S - 152#64) 19 -∗ xjOs os -∗
         xjSt (S + 0x60#64) pmp { s with buf := s.buf ++ [0x3f#8] } -∗

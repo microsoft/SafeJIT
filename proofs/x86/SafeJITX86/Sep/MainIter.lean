@@ -203,7 +203,7 @@ theorem mn_it4 {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra : Addr} {dq' : D
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, a5]
   have k7 : (f .GPR)[7]! = e1 := by
     rw [hgpr, e1']; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, hg.2.1]
-  have k6 : (f .GPR)[6]! = 0x4123d7#64 := by
+  have k6 : (f .GPR)[6]! = 0x4183d9#64 := by
     rw [hgpr, e1']; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
   ihave H0 : bytesQ (S - 48) (.own 1) rwPerm (qword ra1) $$ [Hr]
   · rw [← bytesOf_qword]; iexact Hr
@@ -301,7 +301,7 @@ theorem mn_it3 {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra : Addr} {dq' : D
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, a5]
   have k7 : (f .GPR)[7]! = e1 := by
     rw [hgpr, e1']; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, hg.2.1]
-  have k6 : (f .GPR)[6]! = 0x4123cc#64 := by
+  have k6 : (f .GPR)[6]! = 0x4183ce#64 := by
     rw [hgpr, e1']; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
   ihave H0 : bytesQ (S - 48) (.own 1) rwPerm (qword ra1) $$ [Hr]
   · rw [← bytesOf_qword]; iexact Hr
@@ -400,7 +400,7 @@ theorem mn_it2 {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra : Addr} {dq' : D
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, a5]
   have k7 : (f .GPR)[7]! = e1 := by
     rw [hgpr, e1']; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, hg.2.1]
-  have k6 : (f .GPR)[6]! = 0x4123c0#64 := by
+  have k6 : (f .GPR)[6]! = 0x4183c2#64 := by
     rw [hgpr, e1']; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
   ihave H0 : bytesQ (S - 48) (.own 1) rwPerm (qword ra1) $$ [Hr]
   · rw [← bytesOf_qword]; iexact Hr

@@ -1,6 +1,6 @@
 import SafeJITX86.Jit.Xh14IcC1
 
-/-! `gen_ic_check.constprop.0` (`0x409950`): from `0x409a4f` to `0x409aab`. -/
+/-! `gen_ic_check.constprop.0` (`0x40ce50`): from `0x40cf4f` to `0x40cfab`. -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -20,12 +20,12 @@ variable {E : CoPset} {Φ : Byte → IP}
 
 set_option maxHeartbeats 16000000 in
 theorem xic_c2 {V : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Addr} {bs : List Byte}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x409a4f#64) (h4 : (f .GPR)[4]! = s - 16) (hj : V[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40cf4f#64) (h4 : (f .GPR)[4]! = s - 16) (hj : V[3]! = j)
     (hr : xpK V f) (hal : s.toNat % 16 = 0) (hsl : 296 ≤ s.toNat)
     (hl : bs.length + 64 < 2 ^ 29) :
-    ⊢ codeAt 0x409950#64 xicCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 296) 37 -∗ xjOs os -∗
+    ⊢ codeAt 0x40ce50#64 xicCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 296) 37 -∗ xjOs os -∗
       xjBuf j bs -∗
-      (∀ f', ⌜xpPost V (s - 32) (fun r => r = 0x409aab#64) f'⌝ -∗ slots (s - 296) 37 -∗ xjOs os -∗
+      (∀ f', ⌜xpPost V (s - 32) (fun r => r = 0x40cfab#64) f'⌝ -∗ slots (s - 296) 37 -∗ xjOs os -∗
         xjBuf j (((bs ++ [0x10]) ++ Jit.emitB 0 0 0x8b 10 true 11 0) ++ Jit.emitB 0 0 0x83 7 false 10 0) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -96,7 +96,7 @@ theorem xic_c2 {V : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Addr} {
   all_goals try (rw [h45])
   all_goals try (subst hzb2; xq)
   ihave ⟨Hs, %q10, S10⟩ := x14_top 34 (b := s - 24) (by bv_omega) $$ Hs
-  obtain ⟨ra4, hra4⟩ : ∃ v : BitVec 64, v = 0x409a8d#64 := ⟨_, rfl⟩
+  obtain ⟨ra4, hra4⟩ : ∃ v : BitVec 64, v = 0x40cf8d#64 := ⟨_, rfl⟩
   xstep Hc with S10 writes (bytesOf 8 ra4)
   all_goals try (rw [h45])
   all_goals try (subst hra4; xq)
@@ -140,7 +140,7 @@ theorem xic_c2 {V : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Addr} {
   xstep Hc
   xstep Hc
   ihave ⟨Hs, %q7, S7⟩ := x14_top 32 (b := s - 40) (by bv_omega) $$ Hs
-  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x409aab#64 := ⟨_, rfl⟩
+  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x40cfab#64 := ⟨_, rfl⟩
   xstep Hc with S7 writes (bytesOf 8 ra3)
   all_goals try (rw [h46])
   all_goals try (subst hra3; xq)

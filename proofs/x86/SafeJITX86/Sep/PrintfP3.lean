@@ -1,5 +1,5 @@
 /-
-`__fmt`: the precision digits (`0x40f068`).
+`__fmt`: the precision digits (`0x4096c8`).
 -/
 import SafeJITX86.Sep.PrintfP2
 
@@ -63,23 +63,23 @@ theorem jbe_dig (b : BitVec 8) :
     intro b; bv_decide
   apply propext; rw [k, BitVec.le_def, BitVec.le_def]; simp
 
-/-- The continuation at `0x40f07c`: `r13` at the digit `q`, `edx = w`. -/
+/-- The continuation at `0x4096dc`: `r13` at the digit `q`, `edx = w`. -/
 def fPK (P : FP) (i k : Nat) (out : List Byte) (c : VaCur) (os' : OS) (Pv : BitVec 32) (q w : Nat) : Prop :=
-  ∀ f : Regs, Cfg f → f .RIP = 0x40f07c#64 → FR P (f .GPR) → (f .GPR)[7]! = P.fmt + BitVec.ofNat 64 i →
+  ∀ f : Regs, Cfg f → f .RIP = 0x4096dc#64 → FR P (f .GPR) → (f .GPR)[7]! = P.fmt + BitVec.ofNat 64 i →
     (f .GPR)[13]! = P.fmt + BitVec.ofNat 64 q → (f .GPR)[2]!.setWidth 32 = BitVec.ofNat 32 w →
-    ⊢ textCode -∗ codeAt 0x40ee80#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
+    ⊢ textCode -∗ codeAt 0x4094e0#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
       fPR P i k out c os' Pv -∗ WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }}
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40f068`: one precision digit. -/
+/-- `0x4096c8`: one precision digit. -/
 theorem f_pbody {P : FP} {i k : Nat} {out : List Byte} {c : VaCur} {os' : OS} {Pv : BitVec 32} {q v : Nat}
     (hK : fPK P i k out c os' Pv q
       (if v < 214748354 then v * 10 + (((P.fs ++ [0]).getD q 0).toNat - 48) else v))
-    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40f068#64) (hF : FR P (f .GPR))
+    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x4096c8#64) (hF : FR P (f .GPR))
     (h7 : (f .GPR)[7]! = P.fmt + BitVec.ofNat 64 i) (h13 : (f .GPR)[13]! = P.fmt + BitVec.ofNat 64 q)
     (h0 : (f .GPR)[0]! = BitVec.setWidth 64 ((P.fs ++ [0]).getD q 0)) (hdg : IsDig ((P.fs ++ [0]).getD q 0))
     (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofNat 32 v) (hv : v < 2 ^ 31) :
-    ⊢ textCode -∗ codeAt 0x40ee80#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
+    ⊢ textCode -∗ codeAt 0x4094e0#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
       fPR P i k out c os' Pv -∗ WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
   generalize hG : f .GPR = G1 at *
   have g2 : gpr32 f 2 = BitVec.ofNat 32 v := by unfold gpr32; rw [hG]; exact h2
@@ -108,7 +108,7 @@ theorem f_pbody {P : FP} {i k : Nat} {out : List Byte} {c : VaCur} {os' : OS} {P
       (by rw [hgpr, if_neg hs]; exact h2)) $$ Ht Hc HR HB Hres
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40f07c`: the precision digit loop. -/
+/-- `0x4096dc`: the precision digit loop. -/
 theorem f_ploop {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {out : List Byte} {c c' : VaCur}
     {s1 ss' : List StrR} {b m' : Nat} {os' : OS} (hD : DS P i k js out c c' s1 ss' b m')
     (hos : SameFds P.os os') {Pv : BitVec 32} : ∀ (d q w : Nat), P.fs.length - q = d → q < P.fs.length →

@@ -19,12 +19,12 @@ variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS] {E : CoPset} {�
 variable [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
-/-- `0x40aa18` → `call emit` at `0x40aa34` → `0x40aa39`. -/
+/-- `0x40df18` → `call emit` at `0x40df34` → `0x40df39`. -/
 theorem xgbi10_eA {f : Regs} {pm : Perm} {sp j p pmp : Addr} {dq : DFrac} {os : OS} {s : Jit.JS}
-    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40aa18#64)
+    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40df18#64)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hl : s.buf.length + 16 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [] s -∗
-      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40aa39#64 ∧ ∀ k ∈ calleeSaved, (f' .GPR)[k]! = (f .GPR)[k]!⌝ -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [] s -∗
+      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40df39#64 ∧ ∀ k ∈ calleeSaved, (f' .GPR)[k]! = (f .GPR)[k]!⌝ -∗
         xgboF sp j p pmp dq os (1#64 :: 0#64 :: []) { s with buf := s.buf ++ Jit.emitB 0 1 0x85 1 false 1 0 } -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -102,12 +102,12 @@ theorem xgbi10_eA {f : Regs} {pm : Perm} {sp j p pmp : Addr} {dq : DFrac} {os : 
   iframe
 
 set_option maxHeartbeats 16000000 in
-/-- `0x40aa6e` → `call emit` at `0x40aa87` → `0x40aa8c`. -/
+/-- `0x40df6e` → `call emit` at `0x40df87` → `0x40df8c`. -/
 theorem xgbi10_eB1 {f : Regs} {pm : Perm} {sp j p pmp : Addr} {dq : DFrac} {os : OS} {s : Jit.JS}
-    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40aa6e#64)
+    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40df6e#64)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hl : s.buf.length + 16 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [] s -∗
-      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40aa8c#64 ∧ ∀ k ∈ calleeSaved, (f' .GPR)[k]! = (f .GPR)[k]!⌝ -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [] s -∗
+      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40df8c#64 ∧ ∀ k ∈ calleeSaved, (f' .GPR)[k]! = (f .GPR)[k]!⌝ -∗
         xgboF sp j p pmp dq os (0#64 :: 0#64 :: []) { s with buf := s.buf ++ Jit.emitB 0 1 0x85 0 false 0 0 } -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -185,12 +185,12 @@ theorem xgbi10_eB1 {f : Regs} {pm : Perm} {sp j p pmp : Addr} {dq : DFrac} {os :
   iframe
 
 set_option maxHeartbeats 16000000 in
-/-- `0x40ab8f` → `call emit` at `0x40abab` → `0x40abb0`. -/
+/-- `0x40e08f` → `call emit` at `0x40e0ab` → `0x40e0b0`. -/
 theorem xgbi10_eF {f : Regs} {pm : Perm} {sp j p pmp : Addr} {dq : DFrac} {os : OS} {s : Jit.JS}
-    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40ab8f#64)
+    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40e08f#64)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hl : s.buf.length + 16 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [1#64, 0#64] s -∗
-      (∀ f', ⌜xgboR sp j 4 f' ∧ f' .RIP = 0x40abb0#64 ∧ ∀ k ∈ calleeSaved, (f' .GPR)[k]! = (f .GPR)[k]!⌝ -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [1#64, 0#64] s -∗
+      (∀ f', ⌜xgboR sp j 4 f' ∧ f' .RIP = 0x40e0b0#64 ∧ ∀ k ∈ calleeSaved, (f' .GPR)[k]! = (f .GPR)[k]!⌝ -∗
         xgboF sp j p pmp dq os (2#64 :: 0#64 :: [1#64, 0#64]) { s with buf := s.buf ++ Jit.emitB 0 1 0x85 2 false 2 0 } -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -268,12 +268,12 @@ theorem xgbi10_eF {f : Regs} {pm : Perm} {sp j p pmp : Addr} {dq : DFrac} {os : 
   iframe
 
 set_option maxHeartbeats 16000000 in
-/-- `0x40abe5` → `call emit` at `0x40ac01` → `0x40ac06`. -/
+/-- `0x40e0e5` → `call emit` at `0x40e101` → `0x40e106`. -/
 theorem xgbi10_eG1 {f : Regs} {pm : Perm} {sp j p pmp : Addr} {dq : DFrac} {os : OS} {s : Jit.JS}
-    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40abe5#64)
+    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40e0e5#64)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hl : s.buf.length + 16 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [] s -∗
-      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40ac06#64 ∧ ∀ k ∈ calleeSaved, (f' .GPR)[k]! = (f .GPR)[k]!⌝ -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [] s -∗
+      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40e106#64 ∧ ∀ k ∈ calleeSaved, (f' .GPR)[k]! = (f .GPR)[k]!⌝ -∗
         xgboF sp j p pmp dq os (0#64 :: 0#64 :: []) { s with buf := s.buf ++ Jit.emitB 0 1 0x63 11 false 0 0 } -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -351,12 +351,12 @@ theorem xgbi10_eG1 {f : Regs} {pm : Perm} {sp j p pmp : Addr} {dq : DFrac} {os :
   iframe
 
 set_option maxHeartbeats 16000000 in
-/-- `0x40ac06` → `call emit` at `0x40ac1f` → `0x40ac24`. -/
+/-- `0x40e106` → `call emit` at `0x40e11f` → `0x40e124`. -/
 theorem xgbi10_eG2 {f : Regs} {pm : Perm} {sp j p pmp : Addr} {dq : DFrac} {os : OS} {s : Jit.JS}
-    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40ac06#64)
+    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40e106#64)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hl : s.buf.length + 16 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [0#64, 0#64] s -∗
-      (∀ f', ⌜xgboR sp j 4 f' ∧ f' .RIP = 0x40ac24#64 ∧ ∀ k ∈ calleeSaved, (f' .GPR)[k]! = (f .GPR)[k]!⌝ -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [0#64, 0#64] s -∗
+      (∀ f', ⌜xgboR sp j 4 f' ∧ f' .RIP = 0x40e124#64 ∧ ∀ k ∈ calleeSaved, (f' .GPR)[k]! = (f .GPR)[k]!⌝ -∗
         xgboF sp j p pmp dq os (0xb#64 :: 0#64 :: [0#64, 0#64]) { s with buf := s.buf ++ Jit.emitB 0 1 0x39 0 false 0xb 0 } -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by

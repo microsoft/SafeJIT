@@ -26,16 +26,16 @@ set_option hygiene false in
 macro "sd_q" h:term : tactic => `(tactic| first | (sd_r; done) | (sd_r; exact $h) | (rw [hgpr]; exact $h) | exact $h)
 
 set_option maxHeartbeats 8000000 in
-/-- `0x410a4e`: `"infinity"` matched; `*end = s + i + 8`, then the tail call. -/
+/-- `0x40b0ae`: `"infinity"` matched; `*end = s + i + 8`, then the tail call. -/
 theorem sd_a4e (hpr' : pm'.r = true) {ds : List Byte} (hl : ds.length = 801)
-    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x410a4e#64) {i : Nat} (hi : i + 8 ≤ str.length)
+    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40b0ae#64) {i : Nat} (hi : i + 8 ≤ str.length)
     (h0 : (f .GPR)[0]! = s + BitVec.ofNat 64 i) (h8 : (f .GPR)[8]! = e)
     (h4 : (f .GPR)[4]! = sp - 40) (h15 : (f .GPR)[15]! = Gr[15]!) :
-    ⊢ codeAt 0x4109e0#64 strtodCode -∗ textCode -∗
+    ⊢ codeAt 0x40b040#64 strtodCode -∗ textCode -∗
       sdFr sp Gr -∗ slots (sp - 80) 5 -∗
       bytesQ sp dq' pm' (qword ra) -∗ bytesQ s dq ps (str ++ [0]) -∗ endOut e -∗
-      bytesAt 0x43cf60#64 rwPerm ds -∗ errno -∗ bnAt 0x43cd40#64 -∗
-      bnAt 0x43cb20#64 -∗ sdK E Φ sp ra dq' pm' Gr s e dq ps str -∗
+      bytesAt 0x447f60#64 rwPerm ds -∗ errno -∗ bnAt 0x447d40#64 -∗
+      bnAt 0x447b20#64 -∗ sdK E Φ sp ra dq' pm' Gr s e dq ps str -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   generalize hG : f .GPR = G0 at *
   iintro #Hc #Ht HF Hs Hr HS HE Hd He HN HM K
@@ -82,18 +82,18 @@ abbrev sdPreL (E : CoPset) (Φ : Byte → IP) (sp ra : Addr) (dq' : DFrac) (pm' 
   ∀ f : Regs, Cfg f → f .RIP = pc →
     (f .GPR)[0]! = s + BitVec.ofNat 64 i → (f .GPR)[7]! = s → (f .GPR)[8]! = e →
     (f .GPR)[4]! = sp - 40 → (f .GPR)[15]! = Gr[15]! →
-    ⊢ codeAt 0x4109e0#64 strtodCode -∗ textCode -∗
+    ⊢ codeAt 0x40b040#64 strtodCode -∗ textCode -∗
       sdFr sp Gr -∗ slots (sp - 80) 5 -∗
       bytesQ sp dq' pm' (qword ra) -∗ bytesQ s dq ps (str ++ [0]) -∗ endOut e -∗
-      bytesAt 0x43cf60#64 rwPerm ds -∗ errno -∗ bnAt 0x43cd40#64 -∗
-      bnAt 0x43cb20#64 -∗ sdK E Φ sp ra dq' pm' Gr s e dq ps str -∗
+      bytesAt 0x447f60#64 rwPerm ds -∗ errno -∗ bnAt 0x447d40#64 -∗
+      bnAt 0x447b20#64 -∗ sdK E Φ sp ra dq' pm' Gr s e dq ps str -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
 set_option maxHeartbeats 8000000 in
-/-- `0x410a81`: start the decimal loop. -/
+/-- `0x40b0e1`: start the decimal loop. -/
 theorem sd_a81 (hpr' : pm'.r = true) (hr : ps.r = true) {ds : List Byte} (hl : ds.length = 801)
     {i : Nat} (hi : i ≤ str.length) :
-    sdPreL E Φ sp ra dq' pm' Gr s e dq ps str ds 0x410a81#64 i := by
+    sdPreL E Φ sp ra dq' pm' Gr s e dq ps str ds 0x40b0e1#64 i := by
   intro f hcfg hrip h0 h7 h8 h4 h15
   generalize hG : f .GPR = G0 at *
   iintro #Hc #Ht HF Hs Hr HS HE Hd He HN HM K
@@ -104,10 +104,10 @@ theorem sd_a81 (hpr' : pm'.r = true) (hr : ps.r = true) {ds : List Byte} (hl : d
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-/-- `0x410a78`: `'0'` and the hex prefix check. -/
+/-- `0x40b0d8`: `'0'` and the hex prefix check. -/
 theorem sd_a78 (hpr' : pm'.r = true) (hr : ps.r = true) {ds : List Byte} (hl : ds.length = 801)
     {i : Nat} (hi : i ≤ str.length) :
-    sdPreL E Φ sp ra dq' pm' Gr s e dq ps str ds 0x410a78#64 i := by
+    sdPreL E Φ sp ra dq' pm' Gr s e dq ps str ds 0x40b0d8#64 i := by
   intro f hcfg hrip h0 h7 h8 h4 h15
   generalize hG : f .GPR = G0 at *
   iintro #Hc #Ht HF Hs Hr HS HE Hd He HN HM K
@@ -164,19 +164,19 @@ theorem sd_a78 (hpr' : pm'.r = true) (hr : ps.r = true) {ds : List Byte} (hl : d
 theorem sd_ro_nz : ∀ d, d < 8 → ([73, 110, 102, 105, 110, 105, 116, 121] : List Byte).getD d 0 ≠ 0 := by
   decide
 
-/-- The `"infinity"` compare loop at `0x410a38`, `rdx = d`. -/
+/-- The `"infinity"` compare loop at `0x40b098`, `rdx = d`. -/
 abbrev sdInfL (E : CoPset) (Φ : Byte → IP) (sp ra : Addr) (dq' : DFrac) (pm' : Perm)
     (Gr : Vector (BitVec 64) 16) (s e : Addr) (dq : DFrac) (ps pm : Perm) (str : List Byte)
     (ds : List Byte) (i d : Nat) : Prop :=
-  ∀ f : Regs, Cfg f → f .RIP = 0x410a38#64 →
+  ∀ f : Regs, Cfg f → f .RIP = 0x40b098#64 →
     (f .GPR)[0]! = s + BitVec.ofNat 64 i → (f .GPR)[2]! = BitVec.ofNat 64 d →
     (f .GPR)[7]! = s → (f .GPR)[8]! = e →
     (f .GPR)[4]! = sp - 40 → (f .GPR)[15]! = Gr[15]! →
-    ⊢ □ sdRo pm -∗ codeAt 0x4109e0#64 strtodCode -∗ textCode -∗
+    ⊢ □ sdRo pm -∗ codeAt 0x40b040#64 strtodCode -∗ textCode -∗
       sdFr sp Gr -∗ slots (sp - 80) 5 -∗
       bytesQ sp dq' pm' (qword ra) -∗ bytesQ s dq ps (str ++ [0]) -∗ endOut e -∗
-      bytesAt 0x43cf60#64 rwPerm ds -∗ errno -∗ bnAt 0x43cd40#64 -∗
-      bnAt 0x43cb20#64 -∗ sdK E Φ sp ra dq' pm' Gr s e dq ps str -∗
+      bytesAt 0x447f60#64 rwPerm ds -∗ errno -∗ bnAt 0x447d40#64 -∗
+      bnAt 0x447b20#64 -∗ sdK E Φ sp ra dq' pm' Gr s e dq ps str -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
 set_option maxHeartbeats 16000000 in
@@ -188,7 +188,7 @@ theorem sd_inf (hpr' : pm'.r = true) (hr : ps.r = true) {pm : Perm} (hpm : pm.r 
     intro f hcfg hrip h0 h2 h7 h8 h4 h15
     generalize hG : f .GPR = G0 at *
     iintro #HR #Hc #Ht HF Hs Hr HS HE Hd He HN HM K
-    have ha : G0[2]! + 0x412408#64 = &"-Infinity"+0x1#64 + BitVec.ofNat 64 d := by
+    have ha : G0[2]! + 0x41840a#64 = &"-Infinity"+0x1#64 + BitVec.ofNat 64 d := by
       rw [h2, BitVec.add_comm]
     xstep Hc with HR (v := ([73, 110, 102, 105, 110, 105, 116, 121] : List Byte).getD d 0)
     all_goals try rw [ha]
@@ -244,18 +244,18 @@ abbrev sdWsL (E : CoPset) (Φ : Byte → IP) (sp ra : Addr) (dq' : DFrac) (pm' :
   ∀ f : Regs, Cfg f → f .RIP = pc →
     (f .GPR)[0]! = s + BitVec.ofNat 64 i → (f .GPR)[7]! = s → (f .GPR)[8]! = e →
     (f .GPR)[4]! = sp - 40 → (f .GPR)[15]! = Gr[15]! →
-    ⊢ □ sdRo pm -∗ codeAt 0x4109e0#64 strtodCode -∗ textCode -∗
+    ⊢ □ sdRo pm -∗ codeAt 0x40b040#64 strtodCode -∗ textCode -∗
       sdFr sp Gr -∗ slots (sp - 80) 5 -∗
       bytesQ sp dq' pm' (qword ra) -∗ bytesQ s dq ps (str ++ [0]) -∗ endOut e -∗
-      bytesAt 0x43cf60#64 rwPerm ds -∗ errno -∗ bnAt 0x43cd40#64 -∗
-      bnAt 0x43cb20#64 -∗ sdK E Φ sp ra dq' pm' Gr s e dq ps str -∗
+      bytesAt 0x447f60#64 rwPerm ds -∗ errno -∗ bnAt 0x447d40#64 -∗
+      bnAt 0x447b20#64 -∗ sdK E Φ sp ra dq' pm' Gr s e dq ps str -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
 set_option maxHeartbeats 8000000 in
-/-- `0x410a30`: start the `"infinity"` compare. -/
+/-- `0x40b090`: start the `"infinity"` compare. -/
 theorem sd_a30 (hpr' : pm'.r = true) (hr : ps.r = true) {pm : Perm} (hpm : pm.r = true)
     {ds : List Byte} (hl : ds.length = 801) {i : Nat} (hi : i ≤ str.length) :
-    sdWsL E Φ sp ra dq' pm' Gr s e dq ps pm str ds 0x410a30#64 i := by
+    sdWsL E Φ sp ra dq' pm' Gr s e dq ps pm str ds 0x40b090#64 i := by
   intro f hcfg hrip h0 h7 h8 h4 h15
   generalize hG : f .GPR = G0 at *
   iintro #HR #Hc #Ht HF Hs Hr HS HE Hd He HN HM K
@@ -267,19 +267,19 @@ theorem sd_a30 (hpr' : pm'.r = true) (hr : ps.r = true) {pm : Perm} (hpm : pm.r 
 
 set_option maxHeartbeats 8000000 in
 set_option maxRecDepth 20000 in
-/-- `0x410a12`: `' '` and the sign; `rcx` holds the current character. -/
+/-- `0x40b072`: `' '` and the sign; `rcx` holds the current character. -/
 theorem sd_a12 (hpr' : pm'.r = true) (hr : ps.r = true) {pm : Perm} (hpm : pm.r = true)
     {ds : List Byte} (hl : ds.length = 801) {i : Nat} (hi : i ≤ str.length)
-    (IH : i < str.length → sdWsL E Φ sp ra dq' pm' Gr s e dq ps pm str ds 0x410a00#64 i)
-    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x410a12#64)
+    (IH : i < str.length → sdWsL E Φ sp ra dq' pm' Gr s e dq ps pm str ds 0x40b060#64 i)
+    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40b072#64)
     (h0 : (f .GPR)[0]! = s + BitVec.ofNat 64 i) (h7 : (f .GPR)[7]! = s) (h8 : (f .GPR)[8]! = e)
     (h1 : (f .GPR)[1]! = BitVec.setWidth 64 ((str ++ [0]).getD i 0))
     (h4 : (f .GPR)[4]! = sp - 40) (h15 : (f .GPR)[15]! = Gr[15]!) :
-    ⊢ □ sdRo pm -∗ codeAt 0x4109e0#64 strtodCode -∗ textCode -∗
+    ⊢ □ sdRo pm -∗ codeAt 0x40b040#64 strtodCode -∗ textCode -∗
       sdFr sp Gr -∗ slots (sp - 80) 5 -∗
       bytesQ sp dq' pm' (qword ra) -∗ bytesQ s dq ps (str ++ [0]) -∗ endOut e -∗
-      bytesAt 0x43cf60#64 rwPerm ds -∗ errno -∗ bnAt 0x43cd40#64 -∗
-      bnAt 0x43cb20#64 -∗ sdK E Φ sp ra dq' pm' Gr s e dq ps str -∗
+      bytesAt 0x447f60#64 rwPerm ds -∗ errno -∗ bnAt 0x447d40#64 -∗
+      bnAt 0x447b20#64 -∗ sdK E Φ sp ra dq' pm' Gr s e dq ps str -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   generalize hG : f .GPR = G0 at *
   iintro #HR #Hc #Ht HF Hs Hr HS HE Hd He HN HM K
@@ -314,10 +314,10 @@ theorem sd_a12 (hpr' : pm'.r = true) (hr : ps.r = true) {pm : Perm} (hpm : pm.r 
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-/-- The whitespace loop at `0x410a00`, after a whitespace character at `i`. -/
+/-- The whitespace loop at `0x40b060`, after a whitespace character at `i`. -/
 theorem sd_a00 (hpr' : pm'.r = true) (hr : ps.r = true) {pm : Perm} (hpm : pm.r = true)
     {ds : List Byte} (hl : ds.length = 801) :
-    ∀ i, i < str.length → sdWsL E Φ sp ra dq' pm' Gr s e dq ps pm str ds 0x410a00#64 i
+    ∀ i, i < str.length → sdWsL E Φ sp ra dq' pm' Gr s e dq ps pm str ds 0x40b060#64 i
   | i, hi => by
     intro f hcfg hrip h0 h7 h8 h4 h15
     generalize hG : f .GPR = G0 at *

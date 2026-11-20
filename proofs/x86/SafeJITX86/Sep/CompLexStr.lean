@@ -19,7 +19,7 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 def usA : List Byte := cMsg "unterminated string"
 
-theorem us_ro : RoHas 0x41201a#64 (usA ++ [0]) := by decide +kernel
+theorem us_ro : RoHas 0x41801a#64 (usA ++ [0]) := by decide +kernel
 
 theorem lx_sext {c : Nat} (h : c < 2 ^ 31) : (BitVec.ofNat 32 c).signExtend 64 = BitVec.ofNat 64 c := by
   rw [BitVec.signExtend_eq_setWidth_of_msb_false]
@@ -83,7 +83,7 @@ theorem lx_us {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x4018ad#64) (hP : LInv
   all_goals try (subst hra1; pside hs)
   have c4 : (f .GPR)[4]! = G0[4]! - 96 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self] <;> rw [h4] <;> bv_omega
-  have c7 : (f .GPR)[7]! = 0x41201a#64 := by
+  have c7 : (f .GPR)[7]! = 0x41801a#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
   have M := syntax_error_spec (E := E) (Φ := Φ) (pm := pm) (pf := pm) (dqf := .discard)
     (fs := usA) (args := []) (ss := []) (fa := fa) (fn := fn) hcfg hrip

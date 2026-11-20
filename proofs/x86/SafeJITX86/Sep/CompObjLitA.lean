@@ -45,10 +45,10 @@ def olCode : List Byte :=
    0xff, 0xff, 0x48, 0x83, 0xc4, 0x38, 0x48, 0x89, 0xdf, 0xbe, 0x47, 0x24, 0x41, 0x00, 0x5b, 0x5d,
    0x41, 0x5c, 0x41, 0x5d, 0xe9, 0x63, 0xea, 0xff, 0xff]
 
-theorem ol_rbrace : RoHas 0x412447#64 ([125] ++ [0]) := by decide +kernel
-theorem ol_colon : RoHas 0x412151#64 ([58] ++ [0]) := by decide +kernel
-theorem ol_comma : RoHas 0x412119#64 ([44] ++ [0]) := by decide +kernel
-theorem ol_msg : RoHas 0x4127a8#64 (cMsg "property name contains a NUL character" ++ [0]) := by
+theorem ol_rbrace : RoHas 0x418449#64 ([125] ++ [0]) := by decide +kernel
+theorem ol_colon : RoHas 0x418151#64 ([58] ++ [0]) := by decide +kernel
+theorem ol_comma : RoHas 0x418119#64 ([44] ++ [0]) := by decide +kernel
+theorem ol_msg : RoHas 0x418738#64 (cMsg "property name contains a NUL character" ++ [0]) := by
   decide +kernel
 
 /-! ## Emitted code (as on RV64, `SafeJIT.Sep.Intf.CompPPLoop`) -/
@@ -224,7 +224,7 @@ theorem ol_end (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
     constructor <;> rw [hgpr] <;> simp (disch := decide) only [vector_set!_getElem!_ne]
     · exact hG.2.2.1
     · exact hG.2.2.2
-  have g6 : (f .GPR)[6]! = 0x412447#64 := by
+  have g6 : (f .GPR)[6]! = 0x418449#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
   clear hgpr
   generalize hG1 : f .GPR = G1 at *
@@ -242,7 +242,7 @@ theorem ol_end (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
     bv_omega
   have d7 : (f .GPR)[7]! = G0[7]! := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, g7]
-  have d6 : (f .GPR)[6]! = 0x412447#64 := by
+  have d6 : (f .GPR)[6]! = 0x418449#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, g6]
   have dk : ∀ j ∈ calleeSaved, (f .GPR)[j]! = G0[j]! := by
     simp only [calleeSaved, List.mem_cons, List.mem_nil_iff, _root_.or_false]

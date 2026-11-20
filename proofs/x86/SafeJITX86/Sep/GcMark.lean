@@ -33,9 +33,9 @@ variable [G : EngineGS]
 
 theorem gc_mark_code : textCode ⊢ codeAt 0x404e70#64 gcMarkCode := textCode_code (by decide +kernel)
 
-theorem gcNA_x86 : (gcNA : Addr) = 0x4222e0#64 := rfl
-theorem gcCapA_x86 : (gcCapA : Addr) = 0x4222d8#64 := rfl
-theorem gcStkA_x86 : (gcStkA : Addr) = 0x4222e8#64 := rfl
+theorem gcNA_x86 : (gcNA : Addr) = 0x42d2e0#64 := rfl
+theorem gcCapA_x86 : (gcCapA : Addr) = 0x42d2d8#64 := rfl
+theorem gcStkA_x86 : (gcStkA : Addr) = 0x42d2e8#64 := rfl
 
 set_option hygiene false in
 /-- A register fact from the `set!` chain in `hgpr`. -/

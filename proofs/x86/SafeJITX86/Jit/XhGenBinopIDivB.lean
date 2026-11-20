@@ -1,5 +1,5 @@
 /-
-`gen_binop`, integer path, DIV: `branch_fwd(j, CC_NE)` at `0x40aa94` and the set-up of the following
+`gen_binop`, integer path, DIV: `branch_fwd(j, CC_NE)` at `0x40df94` and the set-up of the following
 `emit` (`mov ebp, eax`).
 -/
 import SafeJITX86.SpecParam
@@ -19,13 +19,13 @@ variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS] {E : CoPset} {�
 variable [SafeJIT.Holds SafeJIT.X86.Sep.branch_fwd_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
-/-- `mov esi, 5; mov rdi, rbx; call branch_fwd` (`0x40aa8c` → `0x40aa99`). -/
+/-- `mov esi, 5; mov rdi, rbx; call branch_fwd` (`0x40df8c` → `0x40df99`). -/
 theorem xgbi10_bf {f : Regs} {pm : Perm} {sp j p pmp : Addr} {dq : DFrac} {os : OS} {s : Jit.JS}
     {v1 v2 : BitVec 64}
-    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40aa8c#64)
+    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40df8c#64)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hl : s.buf.length + 16 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [v1, v2] s -∗
-      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40aa99#64 ∧ (∀ k ∈ calleeSaved, (f' .GPR)[k]! = (f .GPR)[k]!) ∧
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [v1, v2] s -∗
+      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40df99#64 ∧ (∀ k ∈ calleeSaved, (f' .GPR)[k]! = (f .GPR)[k]!) ∧
           (f' .GPR)[0]!.setWidth 32 = BitVec.ofNat 32 (s.buf.length + 2)⌝ -∗
         xgboF sp j p pmp dq os [v1, v2] { s with buf := s.buf ++ Jit.branchFwdB (some 5) } -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -41,13 +41,13 @@ theorem xgbi10_bf {f : Regs} {pm : Perm} {sp j p pmp : Addr} {dq : DFrac} {os : 
   generalize hG1 : f .GPR = G1 at *
   have hg1 : ∀ k, k ≠ 6 → k ≠ 7 → G1[k]! = G0[k]! := by
     intro k h6 h7; rw [e1]; simp (disch := omega) only [vector_set!_getElem!_ne]
-  iapply xgbo_cl (l := [v1, v2]) (a := 0x40aa94#64) (t := 0x408550#64) 24 (by simp [xgboCS])
+  iapply xgbo_cl (l := [v1, v2]) (a := 0x40df94#64) (t := 0x40ba50#64) 24 (by simp [xgboCS])
     ⟨hcfg, by rw [hG1, hg1 4 (by decide) (by decide), h4]; rfl, by rw [hG1, hg1 3 (by decide) (by decide), h3]⟩
     hrip (by simp) $$ Hc Hp
   iintro %f2 %⟨hcfg2, hrip2, h42, hk2⟩ Hs Hra Kp
   simp only [List.length_cons, List.length_nil, Nat.zero_add, Nat.reduceAdd, Nat.reduceMul,
     BitVec.ofNat_eq_ofNat] at h42
-  have M := branch_fwd_spec (E := E) (Φ := Φ) (ra := 0x40aa94#64 + 5#64) (dq' := .own 1) (pm' := rwPerm) (os := os)
+  have M := branch_fwd_spec (E := E) (Φ := Φ) (ra := 0x40df94#64 + 5#64) (dq' := .own 1) (pm' := rwPerm) (os := os)
     (pm := pm) (j := j) (bs := s.buf) (cc := some 5) hcfg2 hrip2 rfl (by rw [h42]; bv_omega) (by rw [h42]; bv_omega)
     (by rw [hk2 7 (by decide), hG1, e1]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, h3])
     (by rw [hk2 6 (by decide), hG1, e1]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]; rfl)
@@ -74,13 +74,13 @@ section
 variable [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
-/-- `0x40aa99` → `call emit` at `0x40aab7` → `0x40aabc`. -/
+/-- `0x40df99` → `call emit` at `0x40dfb7` → `0x40dfbc`. -/
 theorem xgbi10_eB2 {f : Regs} {pm : Perm} {sp j p pmp : Addr} {dq : DFrac} {os : OS} {s : Jit.JS}
-    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40aa99#64) {nz : Nat}
+    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40df99#64) {nz : Nat}
     (h0 : (f .GPR)[0]!.setWidth 32 = BitVec.ofNat 32 nz)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hl : s.buf.length + 16 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [0#64, 0#64] s -∗
-      (∀ f', ⌜xgboR sp j 4 f' ∧ f' .RIP = 0x40aabc#64 ∧ (∀ k ∈ calleeSaved, k ≠ 5 → (f' .GPR)[k]! = (f .GPR)[k]!) ∧
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [0#64, 0#64] s -∗
+      (∀ f', ⌜xgboR sp j 4 f' ∧ f' .RIP = 0x40dfbc#64 ∧ (∀ k ∈ calleeSaved, k ≠ 5 → (f' .GPR)[k]! = (f .GPR)[k]!) ∧
           (f' .GPR)[5]!.setWidth 32 = BitVec.ofNat 32 nz⌝ -∗
         xgboF sp j p pmp dq os (1#64 :: 0#64 :: [0#64, 0#64]) { s with buf := s.buf ++ Jit.emitB 0 1 0x85 1 false 1 0 } -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗

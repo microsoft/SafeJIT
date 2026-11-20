@@ -27,8 +27,8 @@ def piCode : List Byte :=
 
 variable [G : EngineGS]
 
-theorem npropsA_x86 : (npropsA : Addr) = 0x43a360#64 := rfl
-theorem propNamesA_x86 : (propNamesA : Addr) = 0x432340#64 := rfl
+theorem npropsA_x86 : (npropsA : Addr) = 0x445360#64 := rfl
+theorem propNamesA_x86 : (propNamesA : Addr) = 0x43d340#64 := rfl
 
 theorem pi_code : textCode ⊢ codeAt 0x407f90#64 piCode := textCode_code (by decide +kernel)
 
@@ -167,7 +167,7 @@ theorem pi_add {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
     iexact Hfr
 
 theorem pi_msg {pm : Perm} :
-    rtCtx pm ⊢ bytesQ 0x4124b6#64 .discard pm (sb "too many property names" ++ [0]) :=
+    rtCtx pm ⊢ bytesQ 0x4184b8#64 .discard pm (sb "too many property names" ++ [0]) :=
   rtCtx_ro.trans (roImg_bytes (by decide +kernel))
 
 set_option maxHeartbeats 8000000 in
@@ -210,7 +210,7 @@ theorem pi_miss {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
     rw [bytesOf_qword ra1]
     have h4c : (f .GPR)[4]! = sp - 48 := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, hs48]
-    have h7c : (f .GPR)[7]! = 0x4124b6#64 := by
+    have h7c : (f .GPR)[7]! = 0x4184b8#64 := by
       rw [hgpr, e1]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
     ihave #Hm := pi_msg $$ HC
     unfold rtWorld
@@ -524,7 +524,7 @@ def viCode : List Byte :=
 
 theorem vi_code : textCode ⊢ codeAt 0x405330#64 viCode := textCode_code (by decide +kernel)
 
-theorem vi_len {pm : Perm} : rtCtx pm ⊢ bytesQ 0x412375#64 .discard pm (sb "length" ++ [0]) :=
+theorem vi_len {pm : Perm} : rtCtx pm ⊢ bytesQ 0x418377#64 .discard pm (sb "length" ++ [0]) :=
   rtCtx_ro.trans (roImg_bytes (by decide +kernel))
 
 section vi
@@ -579,7 +579,7 @@ spec_holds vm_init_spec := by
   rw [bytesOf_qword ra1]
   have h4c : (f .GPR)[4]! = sp - 16 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, hs16]
-  have h7c : (f .GPR)[7]! = 0x800000#64 := by
+  have h7c : (f .GPR)[7]! = 0x80b000#64 := by
     rw [hgpr, e1]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
     try rfl
   have hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = Gr[i]! := by
@@ -603,7 +603,7 @@ spec_holds vm_init_spec := by
   have hk' : ∀ i ∈ calleeSaved, (f2 .GPR)[i]! = Gr[i]! := fun i hi => (hk2 i hi).trans (hk i hi)
   clear hk hk2
   generalize hF2 : f2 .GPR = F2 at *
-  rw [show xmSize 0x800000#64 = 0x800000 from rfl]
+  rw [show xmSize 0x80b000#64 = 0x80b000 from rfl]
   unfold vmVars
   icases HV with ⟨%a0, %b0, Hv0, Hv1⟩
   rw [ptsN_eq_bytes 8 (&vm_stack#64), ptsN_eq_bytes 8 (&vm_stack_end#64)]
@@ -611,7 +611,7 @@ spec_holds vm_init_spec := by
   all_goals unless_iris (try (simp only [hp] at hdat hfit huser ⊢))
   all_goals unless_iris (try mside)
   xstep Hc
-  have hrax : (f2 .GPR)[0]! = p + 0x800000#64 := by
+  have hrax : (f2 .GPR)[0]! = p + 0x80b000#64 := by
     rw [hgpr]; first
       | (simp (disch := decide) only [vector_set!_getElem!_self]; rw [← hp]; rfl)
       | (rw [← hp]; exact vector_set!_getElem!_self _ _ _ (by decide))
@@ -665,7 +665,7 @@ spec_holds vm_init_spec := by
   have h4e : (f3 .GPR)[4]! = sp := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, h43]
     bv_omega
-  have h7e : (f3 .GPR)[7]! = 0x412375#64 := by
+  have h7e : (f3 .GPR)[7]! = 0x418377#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
     try rfl
   have hk6 : ∀ i ∈ calleeSaved, (f3 .GPR)[i]! = Gr[i]! := by

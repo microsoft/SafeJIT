@@ -1,4 +1,4 @@
-/- `strtod`'s `__make_double` (`0x40e2b0`): a normalising loop (by Löb induction) and the
+/- `strtod`'s `__make_double` (`0x408910`): a normalising loop (by Löb induction) and the
 rounding code, whose join points are separate lemmas. -/
 import SafeJITX86.SpecParam
 import SafeJITX86.Sep.MathBase
@@ -34,53 +34,53 @@ def makeDoubleCode : List Byte :=
    0xba, 0x3f, 0x00, 0x00, 0x00, 0x48, 0x81, 0xfe, 0xd0, 0x07, 0x00, 0x00, 0x0f, 0x8e, 0x05, 0xff,
    0xff, 0xff, 0xeb, 0x84]
 
-theorem make_double_code : textCode ⊢ codeAt 0x40e2b0#64 makeDoubleCode :=
+theorem make_double_code : textCode ⊢ codeAt 0x408910#64 makeDoubleCode :=
   textCode_code (by decide +kernel)
 
 set_option hygiene false in
 /-- `__make_double`'s SSE moves and returns. -/
 macro "md_sse" : tactic => `(tactic| first
-  | (guard_hyp hrip : f .RIP = 0x40e385#64; msse 0xc0)
-  | (guard_hyp hrip : f .RIP = 0x40e390#64; msse 0xc0)
-  | (guard_hyp hrip : f .RIP = 0x40e3d0#64; msse 0xc0)
-  | (guard_hyp hrip : f .RIP = 0x40e38a#64; mexit)
-  | (guard_hyp hrip : f .RIP = 0x40e395#64; mexit)
-  | (guard_hyp hrip : f .RIP = 0x40e3d5#64; mexit))
+  | (guard_hyp hrip : f .RIP = 0x4089e5#64; msse 0xc0)
+  | (guard_hyp hrip : f .RIP = 0x4089f0#64; msse 0xc0)
+  | (guard_hyp hrip : f .RIP = 0x408a30#64; msse 0xc0)
+  | (guard_hyp hrip : f .RIP = 0x4089ea#64; mexit)
+  | (guard_hyp hrip : f .RIP = 0x4089f5#64; mexit)
+  | (guard_hyp hrip : f .RIP = 0x408a35#64; mexit))
 
 section
 variable {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm}
   {Gr : Vector (BitVec 64) 16}
 
 set_option maxHeartbeats 4000000 in
-/-- `0x40e3a8`: the rounded mantissa; assembling the result. -/
+/-- `0x408a08`: the rounded mantissa; assembling the result. -/
 theorem md_j3a8 (hpr' : pm'.r = true) :
-    codeAt 0x40e2b0#64 makeDoubleCode ⊢ mathAt E Φ ra dq' pm' Gr 0x40e3a8#64 := by
+    codeAt 0x408910#64 makeDoubleCode ⊢ mathAt E Φ ra dq' pm' Gr 0x408a08#64 := by
   iintro #Hc %f %⟨hcfg, hrip, hI⟩ Hr K
   repeat' first
     | md_sse
     | mstep
 
 set_option maxHeartbeats 4000000 in
-/-- `0x40e2f7`: the mantissa normalised; rounding. -/
+/-- `0x408957`: the mantissa normalised; rounding. -/
 theorem md_j2f7 (hpr' : pm'.r = true) :
-    codeAt 0x40e2b0#64 makeDoubleCode ⊢ mathAt E Φ ra dq' pm' Gr 0x40e2f7#64 := by
+    codeAt 0x408910#64 makeDoubleCode ⊢ mathAt E Φ ra dq' pm' Gr 0x408957#64 := by
   iintro #Hc %f %⟨hcfg, hrip, hI⟩ Hr K
   repeat' first
-    | mjump 0x40e3a8#64 (md_j3a8 hpr')
+    | mjump 0x408a08#64 (md_j3a8 hpr')
     | md_sse
     | mstep
 
 set_option maxHeartbeats 4000000 in
-/-- The loop at `0x40e2d0` finding the top bit of the mantissa. -/
+/-- The loop at `0x408930` finding the top bit of the mantissa. -/
 theorem md_l2d0 (hpr' : pm'.r = true) :
-    codeAt 0x40e2b0#64 makeDoubleCode ⊢ mathAt E Φ ra dq' pm' Gr 0x40e2d0#64 := by
+    codeAt 0x408910#64 makeDoubleCode ⊢ mathAt E Φ ra dq' pm' Gr 0x408930#64 := by
   iintro #Hc
   iloeb as IH
   iintro %f %⟨hcfg, hrip, hI⟩ Hr K
   mstep
   repeat' first
-    | mloop 0x40e2d0#64
-    | mjump 0x40e2f7#64 (md_j2f7 hpr')
+    | mloop 0x408930#64
+    | mjump 0x408957#64 (md_j2f7 hpr')
     | md_sse
     | mstep
 
@@ -88,14 +88,14 @@ end
 
 set_option maxHeartbeats 4000000 in
 spec_holds make_double_spec := by
-  replace hrip : f .RIP = 0x40e2b0#64 := hrip
+  replace hrip : f .RIP = 0x408910#64 := hrip
   generalize hG : f .GPR = Gr at *
   have hI : MInv Gr (f .GPR) := hG ▸ MInv.rfl' Gr
   clear hG
   iintro #Ht Hr K
   ihave #Hc := make_double_code $$ Ht
   repeat' first
-    | mjump 0x40e2d0#64 (md_l2d0 hpr')
+    | mjump 0x408930#64 (md_l2d0 hpr')
     | md_sse
     | mstep
 

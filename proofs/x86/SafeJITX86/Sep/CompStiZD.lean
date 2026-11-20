@@ -47,23 +47,23 @@ set_option maxHeartbeats 64000000 in
 fall-through). -/
 theorem xst_accb (hx : XsE pm' G0 src bs n tb) {f : Regs} (hcfg : Cfg f) {a r jt jf : Addr}
     {str : List Byte} (hro : RoHas a (str ++ [0])) (h0 : 0 ∉ str)
-    (hrip : (f .RIP = 0x404180#64 ∧ a = 0x41251e#64 ∧ r = 0x40418d#64 ∧ jt = 0x404165#64 ∧
+    (hrip : (f .RIP = 0x404180#64 ∧ a = 0x4198a2#64 ∧ r = 0x40418d#64 ∧ jt = 0x404165#64 ∧
           jf = 0x404191#64 ∨
-        f .RIP = 0x404191#64 ∧ a = 0x412082#64 ∧ r = 0x40419e#64 ∧ jt = 0x4041d0#64 ∧
+        f .RIP = 0x404191#64 ∧ a = 0x418082#64 ∧ r = 0x40419e#64 ∧ jt = 0x4041d0#64 ∧
           jf = 0x4041a2#64 ∨
-        f .RIP = 0x4041d0#64 ∧ a = 0x41217c#64 ∧ r = 0x4041dd#64 ∧ jt = 0x404220#64 ∧
+        f .RIP = 0x4041d0#64 ∧ a = 0x41817e#64 ∧ r = 0x4041dd#64 ∧ jt = 0x404220#64 ∧
           jf = 0x4041e1#64 ∨
-        f .RIP = 0x4041e1#64 ∧ a = 0x412180#64 ∧ r = 0x4041ee#64 ∧ jt = 0x404220#64 ∧
+        f .RIP = 0x4041e1#64 ∧ a = 0x418182#64 ∧ r = 0x4041ee#64 ∧ jt = 0x404220#64 ∧
           jf = 0x4041f2#64 ∨
-        f .RIP = 0x4041f2#64 ∧ a = 0x41211d#64 ∧ r = 0x4041ff#64 ∧ jt = 0x40422c#64 ∧
+        f .RIP = 0x4041f2#64 ∧ a = 0x41811d#64 ∧ r = 0x4041ff#64 ∧ jt = 0x40422c#64 ∧
           jf = 0x404203#64 ∨
-        f .RIP = 0x40422c#64 ∧ a = 0x412186#64 ∧ r = 0x404239#64 ∧ jt = 0x404297#64 ∧
+        f .RIP = 0x40422c#64 ∧ a = 0x418188#64 ∧ r = 0x404239#64 ∧ jt = 0x404297#64 ∧
           jf = 0x40423d#64 ∨
-        f .RIP = 0x404297#64 ∧ a = 0x41218d#64 ∧ r = 0x4042a4#64 ∧ jt = 0x404411#64 ∧
+        f .RIP = 0x404297#64 ∧ a = 0x41818f#64 ∧ r = 0x4042a4#64 ∧ jt = 0x404411#64 ∧
           jf = 0x4042ac#64 ∨
-        f .RIP = 0x404411#64 ∧ a = 0x412195#64 ∧ r = 0x40441e#64 ∧ jt = 0x40451d#64 ∧
+        f .RIP = 0x404411#64 ∧ a = 0x418197#64 ∧ r = 0x40441e#64 ∧ jt = 0x40451d#64 ∧
           jf = 0x404426#64) ∨
-      f .RIP = 0x40451d#64 ∧ a = 0x4121a8#64 ∧ r = 0x40452a#64 ∧ jt = 0x404a7c#64 ∧
+      f .RIP = 0x40451d#64 ∧ a = 0x4181aa#64 ∧ r = 0x40452a#64 ∧ jt = 0x404a7c#64 ∧
           jf = 0x404532#64)
     (hG : XsG G0 (f .GPR)) :
     ⊢ □ cCtx pm fa fn -∗ □ Φ 1 -∗ □ cstrQ src .discard rwPerm bs -∗ xstLo G0 n tb -∗

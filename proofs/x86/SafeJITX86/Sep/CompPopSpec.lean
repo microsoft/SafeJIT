@@ -23,7 +23,7 @@ set_option maxHeartbeats 8000000 in
 spec_holds emit_pop_spec := by
   replace hrip : f .RIP = 0x402010#64 := hrip
   have hTC : cCtx pm fa fn ⊢ codeAt 0x402010#64 popCode := cCtx_rt.trans (rtCtx_text.trans pop_code)
-  have hTM : cCtx pm fa fn ⊢ codeAt 0x410690#64 mmoveCode := cCtx_rt.trans (rtCtx_text.trans mmove_code)
+  have hTM : cCtx pm fa fn ⊢ codeAt 0x40acf0#64 mmoveCode := cCtx_rt.trans (rtCtx_text.trans mmove_code)
   generalize hG : f .GPR = Gr at *
   obtain ⟨sp, hsp⟩ : ∃ sp, Gr[4]! = sp := ⟨_, rfl⟩
   obtain ⟨c, hc⟩ : ∃ c, Gr[7]! = c := ⟨_, rfl⟩

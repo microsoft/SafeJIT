@@ -1,5 +1,5 @@
 /-
-`strcmp` (at `0x410790`, `src/libc/string.c`) in the separation logic: it reads the
+`strcmp` (at `0x40adf0`, `src/libc/string.c`) in the separation logic: it reads the
 two C strings and returns zero only if they are equal.
 
     410790: movzbl (%rdi),%edx
@@ -37,7 +37,7 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-/-- The bytes of `strcmp`, `0x410790`–`0x4107ce`. -/
+/-- The bytes of `strcmp`, `0x40adf0`–`0x40ae2e`. -/
 def strcmpCode : List Byte :=
   [0x0f, 0xb6, 0x17, 0x31, 0xc0, 0x84, 0xd2, 0x75, 0x13, 0xeb, 0x2e, 0x0f, 0x1f, 0x44, 0x00, 0x00,
    0x48, 0x83, 0xc0, 0x01, 0x0f, 0xb6, 0x14, 0x07, 0x84, 0xd2, 0x74, 0x14, 0x0f, 0xb6, 0x0c, 0x06,
@@ -46,7 +46,7 @@ def strcmpCode : List Byte :=
 
 variable [G : EngineGS]
 
-theorem strcmp_code : textCode ⊢ codeAt 0x410790#64 strcmpCode := textCode_code (by decide +kernel)
+theorem strcmp_code : textCode ⊢ codeAt 0x40adf0#64 strcmpCode := textCode_code (by decide +kernel)
 
 omit G in
 theorem neg_byte_eq_zero {b : BitVec 8}
@@ -65,9 +65,9 @@ variable {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {sa sb : List Byte} {dqa
   {pa pb pm' : Perm} {Gr : Vector (BitVec 64) 16}
 
 theorem strcmp_exit (hsp : Gr[4]! = sp) (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f)
-    (hrip : f .RIP = 0x4107b9#64 ∨ f .RIP = 0x4107c8#64) (r0 r1 r2 : BitVec 64)
+    (hrip : f .RIP = 0x40ae19#64 ∨ f .RIP = 0x40ae28#64) (r0 r1 r2 : BitVec 64)
     (hgpr : f .GPR = ((Gr.set! 0 r0).set! 1 r1).set! 2 r2) (hr : r0.setWidth 32 = 0 → sa = sb) :
-    ⊢ codeAt 0x410790#64 strcmpCode -∗ bytesQ Gr[7]! dqa pa (sa ++ [0]) -∗
+    ⊢ codeAt 0x40adf0#64 strcmpCode -∗ bytesQ Gr[7]! dqa pa (sa ++ [0]) -∗
       bytesQ Gr[6]! dqb pb (sb ++ [0]) -∗ bytesQ sp dq' pm' (qword ra) -∗
       strcmpK E Φ sp ra sa sb dqa dqb dq' pa pb pm' Gr -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -79,13 +79,13 @@ theorem strcmp_exit (hsp : Gr[4]! = sp) (hpr' : pm'.r = true) {f : Regs} (hcfg :
     · simpa using hdat.readable hfit hpr' (n := 8) (off := 0) (by simp [qword])
     iapply HK $$ %f %⟨hcfg, hrip, r0, r1, r2, hgpr, hr⟩ Ha Hb Hr
 
-/-- The loop at `0x4107ac`, at byte `i` (RDX holds `sa[i]`, not NUL). -/
+/-- The loop at `0x40ae0c`, at byte `i` (RDX holds `sa[i]`, not NUL). -/
 abbrev strcmpLoop (E : CoPset) (Φ : Byte → IP) (sp ra : Addr) (sa sb : List Byte)
     (dqa dqb dq' : DFrac) (pa pb pm' : Perm) (Gr : Vector (BitVec 64) 16) (i : Nat) : Prop :=
-  ∀ f : Regs, Cfg f → f .RIP = 0x4107ac#64 → ∀ r1 : BitVec 64,
+  ∀ f : Regs, Cfg f → f .RIP = 0x40ae0c#64 → ∀ r1 : BitVec 64,
     f .GPR = ((Gr.set! 0 (BitVec.ofNat 64 i)).set! 1 r1).set! 2
       (BitVec.setWidth 64 ((sa ++ [0]).getD i 0)) → sa.take i = sb.take i →
-    ⊢ codeAt 0x410790#64 strcmpCode -∗ bytesQ Gr[7]! dqa pa (sa ++ [0]) -∗
+    ⊢ codeAt 0x40adf0#64 strcmpCode -∗ bytesQ Gr[7]! dqa pa (sa ++ [0]) -∗
       bytesQ Gr[6]! dqb pb (sb ++ [0]) -∗ bytesQ sp dq' pm' (qword ra) -∗
       strcmpK E Φ sp ra sa sb dqa dqb dq' pa pb pm' Gr -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
@@ -168,7 +168,7 @@ theorem strcmp_loop (h0a : (0 : Byte) ∉ sa) (h0b : (0 : Byte) ∉ sb) (hsp : G
 end
 
 spec_holds strcmp_spec := by
-  replace hrip : f .RIP = 0x410790#64 := hrip
+  replace hrip : f .RIP = 0x40adf0#64 := hrip
   generalize hG : f .GPR = Gr at *
   have hloop := strcmp_loop (E := E) (Φ := Φ) (ra := ra) (dqa := dqa) (dqb := dqb) (dq' := dq')
     h0a h0b (rfl : Gr[4]! = _) hra hrb hpr'

@@ -514,7 +514,7 @@ set_option maxHeartbeats 16000000 in
 /-- A call `strlen(p)` from the body, `p` a C string in `.rodata`. -/
 theorem pk_strlen {pw : Addr} {ps : List Byte} (hro : RoHas pw (ps ++ [0])) (hp0 : 0 ∉ ps)
     (hn : n ≤ 1000) (hsl : 8 * ppS n + 8 ≤ G0[4]!.toNat) {a : Addr}
-    (hc : (a, 0x410760#64) ∈ pkCalls) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = a)
+    (hc : (a, 0x40adc0#64) ∈ pkCalls) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = a)
     (h4 : (f .GPR)[4]! = G0[4]! - 120) (h7 : (f .GPR)[7]! = pw) :
     ⊢ codeAt 0x402e50#64 pkCode -∗ □ cCtx pm fa fn -∗ pkLo G0 n -∗
       (∀ f2, ⌜ppRet f f2 a G0 ∧ (f2 .GPR)[0]! = BitVec.ofNat 64 ps.length⌝ -∗ pkLo G0 n -∗
@@ -546,7 +546,7 @@ set_option maxHeartbeats 16000000 in
 theorem pk_strncmp {pw : Addr} {ps : List Byte} (hro : RoHas pw (ps ++ [0])) (hp0 : 0 ∉ ps)
     {off len : Nat} (hoff : off ≤ bs.length)
     (hn : n ≤ 1000) (hsl : 8 * ppS n + 8 ≤ G0[4]!.toNat) {a : Addr}
-    (hc : (a, 0x4107d0#64) ∈ pkCalls) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = a)
+    (hc : (a, 0x40ae30#64) ∈ pkCalls) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = a)
     (h4 : (f .GPR)[4]! = G0[4]! - 120) (h7 : (f .GPR)[7]! = src + BitVec.ofNat 64 off)
     (h6 : (f .GPR)[6]! = pw) (h2 : (f .GPR)[2]!.toNat = len) :
     ⊢ codeAt 0x402e50#64 pkCode -∗ □ cCtx pm fa fn -∗ □ cstrQ src .discard rwPerm bs -∗

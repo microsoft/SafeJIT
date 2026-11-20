@@ -1,7 +1,7 @@
 import SafeJITX86.Jit.XJcIterOpUn
 import SafeJITX86.Jit.XJcIterOpSst
 
-/-! # `xji_case` for the unary operators with int feedback (`S_INT`, `0x40d7a2`): code, and the
+/-! # `xji_case` for the unary operators with int feedback (`S_INT`, `0x410ca2`): code, and the
 type-array tails `stype[k] = AT_INT/AT_BOOL; ssrc[k] = -1` -/
 
 set_option linter.unusedSectionVars false
@@ -16,7 +16,7 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
 
-/-- `0x40d7a2` … `0x40d892`: the int path's prefix and the `NOT` path. -/
+/-- `0x410ca2` … `0x410d92`: the int path's prefix and the `NOT` path. -/
 def xjo14UiCode : List Byte :=
   [0x41, 0x8b, 0x40, 0x14, 0x44, 0x89, 0x54, 0x24, 0x10, 0x45, 0x31, 0xc0, 0x31, 0xf6, 0x41, 0xb9,
    0x01, 0x00, 0x00, 0x00, 0xb9, 0x8b, 0x00, 0x00, 0x00, 0xba, 0x01, 0x00, 0x00, 0x00, 0x44, 0x01,
@@ -34,7 +34,7 @@ def xjo14UiCode : List Byte :=
    0x03, 0x48, 0x8b, 0x84, 0x24, 0xc8, 0x01, 0x00, 0x00, 0xc7, 0x04, 0xa8, 0xff, 0xff, 0xff, 0xff,
    0x8b, 0x84, 0x24, 0xb8, 0x01, 0x00, 0x00, 0x48, 0x83, 0xc4, 0x20, 0xe9, 0x8e, 0xde, 0xff, 0xff]
 
-/-- `0x40dc13` … `0x40ddaf`: `NEG`, `BNOT`, `INC`/`DEC`, the guards and the shared tail. -/
+/-- `0x411113` … `0x4112af`: `NEG`, `BNOT`, `INC`/`DEC`, the guards and the shared tail. -/
 def xjo14UiTCode : List Byte :=
   [0x6a, 0x00, 0xb9, 0x85, 0x00, 0x00, 0x00, 0x31, 0xf6, 0x45, 0x31, 0xc9, 0x6a, 0x00, 0x45, 0x31,
    0xc0, 0x31, 0xd2, 0x48, 0x8d, 0x7c, 0x24, 0x70, 0xe8, 0x90, 0xac, 0xff, 0xff, 0x4c, 0x63, 0xbc,
@@ -63,8 +63,8 @@ def xjo14UiTCode : List Byte :=
    0x24, 0x70, 0xe8, 0x26, 0xab, 0xff, 0xff, 0x41, 0x5f, 0x58, 0xe9, 0x27, 0xff, 0xff, 0xff, 0xc6,
    0x84, 0x24, 0xb8, 0x01, 0x00, 0x00, 0x01, 0xe9, 0xbf, 0xfe, 0xff, 0xff]
 
-theorem xjo14_ui_code : textCode ⊢ codeAt 0x40d7a2#64 xjo14UiCode := textCode_code (by decide +kernel)
-theorem xjo14_uit_code : textCode ⊢ codeAt 0x40dc13#64 xjo14UiTCode := textCode_code (by decide +kernel)
+theorem xjo14_ui_code : textCode ⊢ codeAt 0x410ca2#64 xjo14UiCode := textCode_code (by decide +kernel)
+theorem xjo14_uit_code : textCode ⊢ codeAt 0x411113#64 xjo14UiTCode := textCode_code (by decide +kernel)
 
 variable [HG : HeapGS]
 
@@ -129,12 +129,12 @@ theorem xjo14_ty_open {j pmp : Addr} {s : Jit.JS} {k : Nat} (t : Nat) (hk : k < 
   ipureintro; exact ⟨hmq.1, hmq.2.1, hmq.2.2.1, by rw [hI]; simp⟩
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40d867`: `stype[k] = AT_BOOL; ssrc[k] = -1; eax = nguards; rsp += 32` → loop tail. -/
+/-- `0x410d67`: `stype[k] = AT_BOOL; ssrc[k] = -1; eax = nguards; rsp += 32` → loop tail. -/
 theorem xjo14_ui_stB {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {S pmp : Addr} {s : Jit.JS} {d : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40d867#64) (h4 : (f .GPR)[4]! = S - 32#64)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x410d67#64) (h4 : (f .GPR)[4]! = S - 32#64)
     (h5 : (f .GPR)[5]! = BitVec.ofNat 64 d) (hk : d < s.stype.length) :
     ⊢ □ rtCtx pm -∗ xjSt (S + 0x60#64) pmp s -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40b720#64 ∧ (f' .GPR)[4]! = S ∧
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40ec20#64 ∧ (f' .GPR)[4]! = S ∧
           gpr32 f' 0 = BitVec.ofNat 32 s.guards.length ∧
           ∀ i, i ≠ 0 → i ≠ 4 → (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
         xjSt (S + 0x60#64) pmp { s with stype := s.stype.set d 3, ssrc := s.ssrc.set d (-1) } -∗
@@ -197,14 +197,14 @@ theorem xjo14_ui_stB {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {S p
 
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40dd06`: `stype[k] = AT_INT; ssrc[k] = -1; eax = nguards; pop r11; pop rbp` → loop tail. -/
+/-- `0x411206`: `stype[k] = AT_INT; ssrc[k] = -1; eax = nguards; pop r11; pop rbp` → loop tail. -/
 theorem xjo14_ui_stI {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {S pmp : Addr} {s : Jit.JS} {d : Nat}
     {wb wc : BitVec 64}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40dd06#64) (h4 : (f .GPR)[4]! = S - 16#64)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x411206#64) (h4 : (f .GPR)[4]! = S - 16#64)
     (h5 : (f .GPR)[5]! = BitVec.ofNat 64 d) (hk : d < s.stype.length) :
     ⊢ □ rtCtx pm -∗ xjSt (S + 0x60#64) pmp s -∗
       bytesAt (S - 16#64) rwPerm (bytesOf 8 wb) -∗ bytesAt (S - 8#64) rwPerm (bytesOf 8 wc) -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40b720#64 ∧ (f' .GPR)[4]! = S ∧
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40ec20#64 ∧ (f' .GPR)[4]! = S ∧
           gpr32 f' 0 = BitVec.ofNat 32 s.guards.length ∧
           ∀ i, i ≠ 0 → i ≠ 4 → i ≠ 5 → i ≠ 11 → (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
         xjSt (S + 0x60#64) pmp { s with stype := s.stype.set d 1, ssrc := s.ssrc.set d (-1) } -∗

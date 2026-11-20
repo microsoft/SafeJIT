@@ -7,9 +7,9 @@ import SafeJITX86.Sep.Intf.Disasm
 
 The interface of `SafeJITX86.Jit.XJcDbg`, as on RV64 (`SafeJIT.Jit.Intf.JcDbg`):
 
-* `xjc_ftr` (`0x40b826` → `0x40b833`): a failed compilation's `trace_jit` line
+* `xjc_ftr` (`0x40ed26` → `0x40ed33`): a failed compilation's `trace_jit` line
   `[jit] failed to compile %s`;
-* `xjc_dbg` (`0x40caa1` → `0x40b836`): a successful compilation's `trace_jit` line and the
+* `xjc_dbg` (`0x40ffa1` → `0x40ed36`): a successful compilation's `trace_jit` line and the
   `dump_jit` listing (`dump_jit` in `src/x86_64/jit.c`, inlined): the header, then for every
   instruction start the bytes of its machine code (16 per line), the instruction
   (`disasm_insn`), its type feedback and code-generation strategy (`strategy_names`), and
@@ -43,25 +43,25 @@ def XjdK (G0 G1 : Vector (BitVec 64) 16) : Prop :=
 
 variable [HG : HeapGS]
 
-/-- `0x40b826` → `0x40b833`: if `opt.trace_jit`, print `[jit] failed to compile <name>` to
+/-- `0x40ed26` → `0x40ed33`: if `opt.trace_jit`, print `[jit] failed to compile <name>` to
 `stderr`; `rsp = S` (16-aligned), `r14 = fn`. -/
 spec_theorem xjc_ftr {E : CoPset} {Φ : Byte → IP} {g : Regs} {pm : Perm} {Ee : Addr} {ob : List Byte}
     {S p : Addr} {fi : FnInfo}
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40b826#64) (hS : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x40ed26#64) (hS : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p)
     (hal : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat) :
     ⊢ □ rtCtx pm -∗ □ vmRo Ee ob -∗ □ objAt p (.fn fi) -∗ slots (S - 2056#64) 257 -∗ rtWorld -∗
-      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40b833#64 ∧ XjdK (g .GPR) (g' .GPR)⌝ -∗
+      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40ed33#64 ∧ XjdK (g .GPR) (g' .GPR)⌝ -∗
         slots (S - 2056#64) 257 -∗ rtWorld -∗ WP (AExpr.run g') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }}
 
-/-- `0x40caa1` → `0x40b836`: `opt.trace_jit`'s line and `opt.dump_jit`'s listing of the
+/-- `0x40ffa1` → `0x40ed36`: `opt.trace_jit`'s line and `opt.dump_jit`'s listing of the
 compiled function `p`, whose machine code `C` is mapped at `v` (`*R = v`) and whose `pc_map`
 `P` is at `pmp`; `rsp = S`, `rbp = pmp`, `r10d = 0`, `r12 = R`, `r14 = fn`. The `K` words of
 native stack below `S` cover `disasm_insn`'s. -/
 spec_theorem xjc_dbg {E : CoPset} {Φ : Byte → IP} {g : Regs} {pm : Perm} {Ee : Addr} {ob : List Byte}
     {S p pmp R v : Addr} {fi : FnInfo} {pc : Perm} {C : List Byte} {P : List Int} {gt : BitVec 32}
     {nj K : Nat}
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40caa1#64) (hS : (g .GPR)[4]! = S) (h5 : (g .GPR)[5]! = pmp)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x40ffa1#64) (hS : (g .GPR)[4]! = S) (h5 : (g .GPR)[5]! = pmp)
     (h10 : (g .GPR)[10]!.setWidth 32 = 0#32) (h12 : (g .GPR)[12]! = R) (h14 : (g .GPR)[14]! = p)
     (hal : S.toNat % 16 = 0) (hK : 8 * K ≤ S.toNat) (hKd : diWx nj + 1 ≤ K) (hK1 : 197 ≤ K)
     (hpc : pc.r = true) (hC : C.length < 2 ^ 29) (hP : P.length = fi.fc.len) (hL : fi.fc.len ≤ 65535)
@@ -71,7 +71,7 @@ spec_theorem xjc_dbg {E : CoPset} {Φ : Byte → IP} {g : Regs} {pm : Perm} {Ee 
       □ bytesQ v .discard pc C -∗ bytesAt pmp rwPerm (xjI32 (P.map (BitVec.ofInt 32))) -∗
       xjdFr S p C.length gt -∗ slots (S - BitVec.ofNat 64 (8 * K)) K -∗ rtWorld -∗ globalsInv -∗
       joinSt nj -∗
-      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40b836#64 ∧ XjdK (g .GPR) (g' .GPR)⌝ -∗
+      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40ed36#64 ∧ XjdK (g .GPR) (g' .GPR)⌝ -∗
         bytesAt pmp rwPerm (xjI32 (P.map (BitVec.ofInt 32))) -∗ xjdFr S p C.length gt -∗
         slots (S - BitVec.ofNat 64 (8 * K)) K -∗ rtWorld -∗ globalsInv -∗ joinSt nj -∗
         WP (AExpr.run g') @ Stuckness.NotStuck; E {{ Φ }}) -∗

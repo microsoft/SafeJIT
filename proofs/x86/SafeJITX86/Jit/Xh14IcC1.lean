@@ -1,7 +1,7 @@
 import SafeJITX86.Jit.Xh14IcLoop
 import SafeJITX86.Jit.Xh14Tac
 
-/-! `gen_ic_check.constprop.0` (`0x409950`): from the end of the `put32` loop to `0x409a4f`. -/
+/-! `gen_ic_check.constprop.0` (`0x40ce50`): from the end of the `put32` loop to `0x40cf4f`. -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -39,12 +39,12 @@ theorem x14_close1 {j b : Addr} {cap : Nat} {bs : List Byte} {y : Byte}
 set_option maxHeartbeats 16000000 in
 theorem xic_c1 {V : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j m : Addr} {bs : List Byte}
     {w0 : BitVec 32}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x4099bc#64) (h4 : (f .GPR)[4]! = s) (hj : V[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40cebc#64) (h4 : (f .GPR)[4]! = s) (hj : V[3]! = j)
     (hm : V[12]! = m) (hr : xpK V f) (hal : s.toNat % 16 = 0) (hsl : 296 ≤ s.toNat)
     (hl : bs.length + 64 < 2 ^ 29) :
-    ⊢ codeAt 0x409950#64 xicCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 296) 37 -∗ xjOs os -∗
+    ⊢ codeAt 0x40ce50#64 xicCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 296) 37 -∗ xjOs os -∗
       xjBuf j bs -∗ ptsN m (.own 1) rwPerm 4 w0 -∗
-      (∀ f', ⌜xpPost V (s - 16) (fun r => r = 0x409a4f#64) f'⌝ -∗ slots (s - 296) 37 -∗ xjOs os -∗
+      (∀ f', ⌜xpPost V (s - 16) (fun r => r = 0x40cf4f#64) f'⌝ -∗ slots (s - 296) 37 -∗ xjOs os -∗
         xjBuf j (((((bs ++ Jit.branchFwdB (some 5)) ++ Jit.emitB 0 1 0x89 7 false 11 0) ++
           Jit.emitB 0 1 0xc1 4 false 11 0) ++ [0x10]) ++ Jit.emitB 0 1 0xc1 5 false 11 0) -∗
         ptsN m (.own 1) rwPerm 4 (BitVec.ofNat 32 ((bs ++ Jit.branchFwdB (some 5)).length - 4)) -∗
@@ -62,7 +62,7 @@ theorem xic_c1 {V : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j m : Addr}
   xstep Hc
   ihave ⟨Hs, %q1, S1⟩ := x14_top 36 (b := s - 8) (by bv_omega) $$ Hs
   have hs8 : (f .GPR)[4]! - 8 = s - 8 := by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h4]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x4099c9#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40cec9#64 := ⟨_, rfl⟩
   xstep Hc with S1 writes (bytesOf 8 ra1)
   all_goals try (rw [hs8])
   all_goals try (rw [h4])
@@ -112,7 +112,7 @@ theorem xic_c1 {V : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j m : Addr}
   all_goals try (rw [h42])
   all_goals try (subst hzb; xq)
   ihave ⟨Hs, %q4, S4⟩ := x14_top 34 (b := s - 24) (by bv_omega) $$ Hs
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x4099ee#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40ceee#64 := ⟨_, rfl⟩
   xstep Hc with S4 writes (bytesOf 8 ra2)
   all_goals try (rw [h42])
   all_goals try (subst hra2; xq)
@@ -151,7 +151,7 @@ theorem xic_c1 {V : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j m : Addr}
   xstep Hc
   xstep Hc
   ihave ⟨Hs, %q7, S7⟩ := x14_top 32 (b := s - 40) (by bv_omega) $$ Hs
-  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x409a0f#64 := ⟨_, rfl⟩
+  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x40cf0f#64 := ⟨_, rfl⟩
   xstep Hc with S7 writes (bytesOf 8 ra3)
   all_goals try (rw [h43])
   all_goals try (subst hra3; xq)
@@ -235,7 +235,7 @@ theorem xic_c1 {V : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j m : Addr}
   all_goals try (rw [h45])
   all_goals try (subst hzb2; xq)
   ihave ⟨Hs, %q10, S10⟩ := x14_top 34 (b := s - 24) (by bv_omega) $$ Hs
-  obtain ⟨ra4, hra4⟩ : ∃ v : BitVec 64, v = 0x409a4f#64 := ⟨_, rfl⟩
+  obtain ⟨ra4, hra4⟩ : ∃ v : BitVec 64, v = 0x40cf4f#64 := ⟨_, rfl⟩
   xstep Hc with S10 writes (bytesOf 8 ra4)
   all_goals try (rw [h45])
   all_goals try (subst hra4; xq)

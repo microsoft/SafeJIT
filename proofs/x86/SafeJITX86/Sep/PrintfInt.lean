@@ -1,5 +1,5 @@
 /-
-`__fmt`: the integer conversions' call of `fmt_int` (`0x40f11a`, `0x40f3bd`).
+`__fmt`: the integer conversions' call of `fmt_int` (`0x40977a`, `0x409a1d`).
 -/
 import SafeJITX86.Sep.PrintfDef
 
@@ -27,9 +27,9 @@ abbrev fIntRes (P : FP) (i k : Nat) (out : List Byte) (c' : VaCur) (os' : OS) : 
       ((parseDir (P.fs.drop (i + 1))).precVA (P.args.drop k)) ∗ fRes P out c' os')
 
 set_option maxHeartbeats 8000000 in
-/-- The `call fmt_int` at `pc` (`0x40f13e` or `0x40f3df`) and the jump back to the loop. -/
+/-- The `call fmt_int` at `pc` (`0x40979e` or `0x409a3f`) and the jump back to the loop. -/
 theorem f_icall {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : VaCur} {s1 ss' : List StrR}
-    {b m' : Nat} {os' : OS} {f : Regs} {pc : BitVec 64} (hpc : pc = 0x40f13e#64 ∨ pc = 0x40f3df#64)
+    {b m' : Nat} {os' : OS} {f : Regs} {pc : BitVec 64} (hpc : pc = 0x40979e#64 ∨ pc = 0x409a3f#64)
     (hD : DS P i k js out c c' s1 ss' b m') (hos : SameFds P.os os')
     (hIH : fIH P i) (hcfg : Cfg f) (hrip : f .RIP = pc) (hF : FR P (f .GPR))
     (h13 : (f .GPR)[13]! = P.fmt + BitVec.ofNat 64 (nxt P i))
@@ -37,7 +37,7 @@ theorem f_icall {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : V
     (h7 : (f .GPR)[7]! = P.o) (h6 : (f .GPR)[6]! = P.sp - 72)
     (hneg : (f .GPR)[1]!.setWidth 32 = 0 ∨ (f .GPR)[1]!.setWidth 32 = 1)
     (hb1 : 0 < ((f .GPR)[8]!.setWidth 32).toNat) (hb2 : ((f .GPR)[8]!.setWidth 32).toNat ≤ 16) :
-    ⊢ textCode -∗ codeAt 0x40ee80#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
+    ⊢ textCode -∗ codeAt 0x4094e0#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
       fIntRes P i k out c' os' -∗ WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
   have hb : intMax ((parseDir (P.fs.drop (i + 1))).widthA (P.args.drop k))
       ((parseDir (P.fs.drop (i + 1))).precVA (P.args.drop k)) ≤ b := hD.dirS.2.1 hint
@@ -107,14 +107,14 @@ theorem f_icall {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : V
     iframe Hva Hkp
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40f11a`: `%u`/`%x`/`%X` with the value in RDX. -/
+/-- `0x40977a`: `%u`/`%x`/`%X` with the value in RDX. -/
 theorem f_ucall {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : VaCur} {s1 ss' : List StrR}
     {b m' : Nat} {os' : OS} {f : Regs}
     (hD : DS P i k js out c c' s1 ss' b m') (hos : SameFds P.os os')
-    (hIH : fIH P i) (hcfg : Cfg f) (hrip : f .RIP = 0x40f11a#64) (hF : FR P (f .GPR))
+    (hIH : fIH P i) (hcfg : Cfg f) (hrip : f .RIP = 0x40977a#64) (hF : FR P (f .GPR))
     (h13 : (f .GPR)[13]! = P.fmt + BitVec.ofNat 64 (nxt P i))
     (hint : (parseDir (P.fs.drop (i + 1))).isInt = true) :
-    ⊢ textCode -∗ codeAt 0x40ee80#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
+    ⊢ textCode -∗ codeAt 0x4094e0#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
       fIntRes P i k out c' os' -∗ WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
   generalize hG : f .GPR = G1 at *
   iintro #Ht #Hc #HR HB Hres
@@ -129,14 +129,14 @@ theorem f_ucall {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : V
     (by pfxreg; split <;> simp) (by pfxreg; split <;> simp)) $$ Ht Hc HR HB Hres
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40f3bd`: `%d`/`%i` with the value in RDX and its sign in RCX. -/
+/-- `0x409a1d`: `%d`/`%i` with the value in RDX and its sign in RCX. -/
 theorem f_scall {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : VaCur} {s1 ss' : List StrR}
     {b m' : Nat} {os' : OS} {f : Regs}
     (hD : DS P i k js out c c' s1 ss' b m') (hos : SameFds P.os os')
-    (hIH : fIH P i) (hcfg : Cfg f) (hrip : f .RIP = 0x40f3bd#64) (hF : FR P (f .GPR))
+    (hIH : fIH P i) (hcfg : Cfg f) (hrip : f .RIP = 0x409a1d#64) (hF : FR P (f .GPR))
     (h13 : (f .GPR)[13]! = P.fmt + BitVec.ofNat 64 (nxt P i))
     (hint : (parseDir (P.fs.drop (i + 1))).isInt = true) :
-    ⊢ textCode -∗ codeAt 0x40ee80#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
+    ⊢ textCode -∗ codeAt 0x4094e0#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
       fIntRes P i k out c' os' -∗ WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
   generalize hG : f .GPR = G1 at *
   iintro #Ht #Hc #HR HB Hres

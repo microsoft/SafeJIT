@@ -1,6 +1,6 @@
 /-
 `gen_binop`, integer path, DIV (`op = 11`): the model `Jit.genIntArith 11` as a composition of
-the states after the code segments of `0x40aa18`–`0x40ac59`.
+the states after the code segments of `0x40df18`–`0x40e159`.
 -/
 import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XhGenBinopIH
@@ -16,11 +16,11 @@ open SafeJIT.X86
 /-- `test r, r` (64-bit). -/
 abbrev xgbi10T (r : Nat) : List Byte := Jit.emitB 0 1 0x85 r false r 0
 
-/-- After `TEST rcx, rcx; deoptIf E` (`0x40aa18` → `0x40aa6e`). -/
+/-- After `TEST rcx, rcx; deoptIf E` (`0x40df18` → `0x40df6e`). -/
 def xgbi10sA (i : Jit.JIn) (s : Jit.JS) : Jit.JS :=
   (Jit.jexec (Jit.deoptIf (some 4)) i { s with buf := s.buf ++ xgbi10T 1 }).2
 
-/-- After `TEST rax, rax; nonzero ← branchFwd NE; TEST rcx, rcx; deoptIf S` (`0x40aa6e` → `0x40aaf4`). -/
+/-- After `TEST rax, rax; nonzero ← branchFwd NE; TEST rcx, rcx; deoptIf S` (`0x40df6e` → `0x40dff4`). -/
 def xgbi10sB (i : Jit.JIn) (s : Jit.JS) : Jit.JS :=
   (Jit.jexec (Jit.deoptIf (some 8)) i
     { s with buf := s.buf ++ xgbi10T 0 ++ Jit.branchFwdB (some 5) ++ xgbi10T 1 }).2
@@ -30,16 +30,16 @@ def xgbi10Set4 (bs : List Byte) (a : Nat) (w : BitVec 32) : List Byte :=
   (((bs.set a (w.extractLsb' 0 8)).set (a + 1) (w.extractLsb' 8 8)).set (a + 2) (w.extractLsb' 16 8)).set
     (a + 3) (w.extractLsb' 24 8)
 
-/-- `patchHere nz` (`0x40aaf4` → `0x40ab19`). -/
+/-- `patchHere nz` (`0x40dff4` → `0x40e019`). -/
 def xgbi10sC (nz : Nat) (s : Jit.JS) : Jit.JS :=
   { s with buf := xgbi10Set4 s.buf nz (Jit.relTo nz s.buf.length) }
 
-/-- After `CQO; IDIV rcx; TEST rdx, rdx; deoptIf NE` (`0x40ab19` → `0x40abe5`). -/
+/-- After `CQO; IDIV rcx; TEST rdx, rdx; deoptIf NE` (`0x40e019` → `0x40e0e5`). -/
 def xgbi10sF (i : Jit.JIn) (s : Jit.JS) : Jit.JS :=
   (Jit.jexec (Jit.deoptIf (some 5)) i
     { s with buf := s.buf ++ [0x48] ++ [0x99] ++ Jit.emitB 0 1 0xf7 7 false 1 0 ++ xgbi10T 2 }).2
 
-/-- After `MOVSXD T0, rax; CMP T0, rax; deoptIf NE` (`0x40abe5` → `0x40a791`). -/
+/-- After `MOVSXD T0, rax; CMP T0, rax; deoptIf NE` (`0x40e0e5` → `0x40dc91`). -/
 def xgbi10sG (i : Jit.JIn) (s : Jit.JS) : Jit.JS :=
   (Jit.jexec (Jit.deoptIf (some 5)) i
     { s with buf := s.buf ++ Jit.emitB 0 1 0x63 11 false 0 0 ++ Jit.emitB 0 1 0x39 0 false 11 0 }).2

@@ -20,7 +20,7 @@ abbrev xjd7Pro : List Byte :=
   (Jit.savedRegs.map Jit.xjPushB).flatten ++ Jit.emitB 0 1 0x83 5 false 4 0 ++
     [8] ++ Jit.emitB 0 1 0x89 7 false 5 0 ++ Jit.emitB 0 1 0x8b 3 true 7 8 ++
     Jit.liB 14 (0xfff9000000000000#64).toInt ++ Jit.liB 15 (0xfffa000000000000#64).toInt ++
-    Jit.liB 13 0x413a20 ++ Jit.liB 12 0x42a320 ++ Jit.emitB 0 0 0xff 4 false 6 0
+    Jit.liB 13 0x419c80 ++ Jit.liB 12 0x435320 ++ Jit.emitB 0 0 0xff 4 false 6 0
 
 /-- … then the deopt exit. -/
 abbrev xjd7Deo : List Byte :=

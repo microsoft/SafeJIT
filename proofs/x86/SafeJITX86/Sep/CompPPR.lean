@@ -71,10 +71,10 @@ theorem ppr_etail {off : Nat} (hoff : off ≤ bs.length) (hbs : bs.length ≤ 2 
     have s2 := hgpr
     xstep Hc
     have c4 : (f .GPR)[4]! = G0[4]! - 120 := by ppk h4
-    have c7 : (f .GPR)[7]! = 0x4120b3#64 := by
+    have c7 : (f .GPR)[7]! = 0x4180b3#64 := by
       simp (disch := decide) only [hgpr, s2, s1, vector_set!_getElem!_ne, vector_set!_getElem!_self]
       try rfl
-    have c6 : (f .GPR)[6]! = 0x412598#64 := by
+    have c6 : (f .GPR)[6]! = 0x418529#64 := by
       simp (disch := decide) only [hgpr, s2, s1, vector_set!_getElem!_ne, vector_set!_getElem!_self]
       try rfl
     have c1 : (f .GPR)[1]! = src + BitVec.ofNat 64 off := by
@@ -108,10 +108,10 @@ theorem ppr_etail {off : Nat} (hoff : off ≤ bs.length) (hbs : bs.length ≤ 2 
     have s2 := hgpr
     xstep Hc
     have c4 : (f .GPR)[4]! = G0[4]! - 120 := by ppk h4
-    have c7 : (f .GPR)[7]! = 0x4120b3#64 := by
+    have c7 : (f .GPR)[7]! = 0x4180b3#64 := by
       simp (disch := decide) only [hgpr, s2, s1, vector_set!_getElem!_ne, vector_set!_getElem!_self]
       try rfl
-    have c6 : (f .GPR)[6]! = 0x41241f#64 := by
+    have c6 : (f .GPR)[6]! = 0x418421#64 := by
       simp (disch := decide) only [hgpr, s2, s1, vector_set!_getElem!_ne, vector_set!_getElem!_self]
       try rfl
     have c1 : (f .GPR)[1]! = src + BitVec.ofNat 64 off := by

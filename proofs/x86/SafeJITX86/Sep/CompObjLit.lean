@@ -68,7 +68,7 @@ theorem ol_head (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   have hG1 : OlG G0 (f .GPR) := by olg
   have c4 : (f .GPR)[4]! = G0[4]! - 96 := by oreg; exact hs96
   have c7 : (f .GPR)[7]! = G0[7]! + 32#64 := by oreg; exact hG.2.1
-  have c6 : (f .GPR)[6]! = 0x412447#64 := by oreg
+  have c6 : (f .GPR)[6]! = 0x418449#64 := by oreg
   have M := tok_is_x (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) (src := src)
     (bs := bs) (t := t1) (p := pm) (s := [125]) hcfg hrip rfl hpm
   rw [c4, c7, c6] at M

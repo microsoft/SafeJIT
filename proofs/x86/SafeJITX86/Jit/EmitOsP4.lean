@@ -1,6 +1,6 @@
 import SafeJITX86.Jit.EmitOsP3
 
-/-! `emit` (`0x4088c0`): the opcode-escape and prefix bytes. -/
+/-! `emit` (`0x40bdc0`): the opcode-escape and prefix bytes. -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -57,10 +57,10 @@ def xeoK2 (E : CoPset) (Φ : Byte → IP) (os : OS) (s j : Addr) (bs : List Byte
     xeoK E Φ os s j bs)
 
 set_option maxHeartbeats 8000000 in
-/-- The opcode escape byte (`0x408a94`). -/
+/-- The opcode escape byte (`0x40bf94`). -/
 theorem xeo12_pH {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Addr} {bs : List Byte}
     {opc reg rm : Nat} {disp : Int} {mem : Bool} {a8 a12 : BitVec 32}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x408a94#64) (h4 : (f .GPR)[4]! = s)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40bf94#64) (h4 : (f .GPR)[4]! = s)
     (hj : Gr[3]! = j) (hr : xpK Gr f)
     (h5 : Gr[5]!.setWidth 32 = BitVec.ofNat 32 reg) (hreg : reg < 16)
     (h13 : Gr[13]!.setWidth 32 = BitVec.ofNat 32 rm) (hrm : rm < 16)
@@ -68,7 +68,7 @@ theorem xeo12_pH {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Addr
     (h14 : Gr[14]!.setWidth 8 = if mem then 1#8 else 0#8)
     (h15 : Gr[15]!.setWidth 32 = BitVec.ofNat 32 opc) (hopc : opc < 65536)
     (hl : bs.length + 8 < 2 ^ 29) :
-    ⊢ codeAt 0x4088c0#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗
+    ⊢ codeAt 0x40bdc0#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗
       ptsN (s + 8#64) (.own 1) rwPerm 4 a8 -∗ ptsN (s + 12#64) (.own 1) rwPerm 4 a12 -∗ xjBuf j bs -∗
       xeoK2 E Φ os s j (bs ++ BitVec.ofNat 8 (opc / 256) :: xeoPO opc reg rm mem disp) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -122,10 +122,10 @@ def xeoPA (opc reg rm : Nat) (mem : Bool) (disp : Int) : List Byte :=
   (if opc > 0xff then [BitVec.ofNat 8 (opc / 256)] else []) ++ xeoPO opc reg rm mem disp
 
 set_option maxHeartbeats 8000000 in
-/-- The opcode test (`0x408907` / `0x408a87`): `cmp r15d, 0xff`. -/
+/-- The opcode test (`0x40be07` / `0x40bf87`): `cmp r15d, 0xff`. -/
 theorem xeo12_pA {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Addr} {bs : List Byte}
     {opc reg rm : Nat} {disp : Int} {mem : Bool} {a8 a12 : BitVec 32}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x408907#64 ∨ f .RIP = 0x408a87#64) (h4 : (f .GPR)[4]! = s)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40be07#64 ∨ f .RIP = 0x40bf87#64) (h4 : (f .GPR)[4]! = s)
     (hj : Gr[3]! = j) (hr : xpK Gr f)
     (h5 : Gr[5]!.setWidth 32 = BitVec.ofNat 32 reg) (hreg : reg < 16)
     (h13 : Gr[13]!.setWidth 32 = BitVec.ofNat 32 rm) (hrm : rm < 16)
@@ -133,7 +133,7 @@ theorem xeo12_pA {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Addr
     (h14 : Gr[14]!.setWidth 8 = if mem then 1#8 else 0#8)
     (h15 : Gr[15]!.setWidth 32 = BitVec.ofNat 32 opc) (hopc : opc < 65536)
     (hl : bs.length + 8 < 2 ^ 29) :
-    ⊢ codeAt 0x4088c0#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗
+    ⊢ codeAt 0x40bdc0#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗
       ptsN (s + 8#64) (.own 1) rwPerm 4 a8 -∗ ptsN (s + 12#64) (.own 1) rwPerm 4 a12 -∗ xjBuf j bs -∗
       xeoK2 E Φ os s j (bs ++ xeoPA opc reg rm mem disp) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -142,8 +142,8 @@ theorem xeo12_pA {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Addr
   by_cases ho : 255 < opc
   · rw [show xeoPA opc reg rm mem disp = BitVec.ofNat 8 (opc / 256) :: xeoPO opc reg rm mem disp by
       simp [xeoPA, ho]]
-    have hgo : ∀ f1 : Regs, Cfg f1 → f1 .RIP = 0x408a94#64 → f1 .GPR = f .GPR →
-        ⊢ codeAt 0x4088c0#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗
+    have hgo : ∀ f1 : Regs, Cfg f1 → f1 .RIP = 0x40bf94#64 → f1 .GPR = f .GPR →
+        ⊢ codeAt 0x40bdc0#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗
           ptsN (s + 8#64) (.own 1) rwPerm 4 a8 -∗ ptsN (s + 12#64) (.own 1) rwPerm 4 a12 -∗ xjBuf j bs -∗
           xeoK2 E Φ os s j (bs ++ BitVec.ofNat 8 (opc / 256) :: xeoPO opc reg rm mem disp) -∗
           WP (AExpr.run f1) @ Stuckness.NotStuck; E {{ Φ }} := fun f1 hc1 hr1 hg1 =>
@@ -162,8 +162,8 @@ theorem xeo12_pA {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Addr
       iapply hgo f hcfg hrip (by rw [hgpr]) $$ Hc HR HΦ Hs HW H8 H12 HB K
   · rw [show xeoPA opc reg rm mem disp = xeoPO opc reg rm mem disp by simp [xeoPA, ho]]
     unfold xeoK2
-    have hgo : ∀ f1 : Regs, Cfg f1 → f1 .RIP = 0x408914#64 → f1 .GPR = f .GPR →
-        ⊢ codeAt 0x4088c0#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
+    have hgo : ∀ f1 : Regs, Cfg f1 → f1 .RIP = 0x40be14#64 → f1 .GPR = f .GPR →
+        ⊢ codeAt 0x40bdc0#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
           xeoK E Φ os s j (bs ++ xeoPO opc reg rm mem disp) -∗
           WP (AExpr.run f1) @ Stuckness.NotStuck; E {{ Φ }} := fun f1 hc1 hr1 hg1 =>
       xeo12_pO hc1 (Or.inl hr1) (by rw [hg1]; exact h4) hj (fun i hi => by rw [hg1]; exact hr i hi)

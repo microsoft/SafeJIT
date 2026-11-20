@@ -40,7 +40,7 @@ theorem gcx_jbe (h : BitVec 64) : (BitVec.ofBool (h.usubOverflow 1#64) = 1#1 ∨
   bv_decide
 
 /-- After `call free` from `gc` (whose `RSP` is `sp - 40`). -/
-theorem gc_free_call {f : Regs} {ra : Addr} (hcfg : Cfg f) (hrip : f .RIP = 0x40f9d0#64)
+theorem gc_free_call {f : Regs} {ra : Addr} (hcfg : Cfg f) (hrip : f .RIP = 0x40a030#64)
     (h4 : (f .GPR)[4]! = sp - 48) :
     ⊢ □ rtCtx pm -∗ allocW -∗ freeable (f .GPR)[7]! -∗ bytesAt (sp - 48) rwPerm (qword ra) -∗
       (∀ f', ⌜Cfg f' ∧ f' .RIP = ra ∧ (f' .GPR)[4]! = sp - 40 ∧

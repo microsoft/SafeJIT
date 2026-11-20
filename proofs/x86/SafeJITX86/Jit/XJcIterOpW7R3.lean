@@ -2,7 +2,7 @@ import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XJcIterOpW7R1
 import SafeJITX86.Jit.XJcIterOpW7R2
 
-/-! # `xji_case` for `RETURN` (`0x40c02d`) -/
+/-! # `xji_case` for `RETURN` (`0x40f52d`) -/
 
 set_option linter.unusedSectionVars false
 
@@ -37,7 +37,7 @@ theorem xjo7_op37 {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : 
   have hb5 : (Jit.branchFwdB none).length = 5 := by simp [Jit.branchFwdB]; rfl
   rw [hb5] at hbuf
   obtain ⟨hcfg, hrip, h4, h14, h13, h3, h12, h5, h0, h1, h6, h10, h15, -⟩ := hg
-  replace hrip : g .RIP = 0x40c02d#64 := hrip
+  replace hrip : g .RIP = 0x40f52d#64 := hrip
   unfold xjoGoal
   iintro #HR #HΦ #Hfn Hpc Hfr Hos Hfb Hst K
   ihave %⟨hwf, -⟩ := xjo5_fnro $$ Hfn

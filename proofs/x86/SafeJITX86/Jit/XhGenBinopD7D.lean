@@ -16,11 +16,11 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS] {E : CoPset} {Φ : Byte → IP}
 set_option maxHeartbeats 8000000 in
-/-- `add rsp, 0x20` at `0x40af2f` (or `0x40afe0; jmp 0x40af33`). -/
+/-- `add rsp, 0x20` at `0x40e42f` (or `0x40e4e0; jmp 0x40e433`). -/
 theorem xgbd7_add {f : Regs} {sp j : Addr} {V : Vector (BitVec 64) 16} {wa wb wc wd : BitVec 64}
-    (hR : xgboR sp j 4 f) (hrip : f .RIP = 0x40af2f#64 ∨ f .RIP = 0x40afe0#64) (hV : xgbd7V V f) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ xgboPool sp [wa, wb, wc, wd] -∗
-      (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40af33#64 ∧ xgbd7V V f'⌝ -∗ xgboPool sp [] -∗
+    (hR : xgboR sp j 4 f) (hrip : f .RIP = 0x40e42f#64 ∨ f .RIP = 0x40e4e0#64) (hV : xgbd7V V f) :
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ xgboPool sp [wa, wb, wc, wd] -∗
+      (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40e433#64 ∧ xgbd7V V f'⌝ -∗ xgboPool sp [] -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   obtain ⟨hcfg, h4, h3⟩ := hR
@@ -42,12 +42,12 @@ theorem xgbd7_add {f : Regs} {sp j : Addr} {V : Vector (BitVec 64) 16} {wa wb wc
     iexact Hp
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40af4e`: `pop rax; pop rdx; cmp r13d, -1; je 0x40b0b0`. -/
+/-- `0x40e44e`: `pop rax; pop rdx; cmp r13d, -1; je 0x40e5b0`. -/
 theorem xgbd7_p1 {f : Regs} {sp j : Addr} {V : Vector (BitVec 64) 16} {va vd : BitVec 64}
-    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40af4e#64) (hV : xgbd7V V f) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ xgboPool sp [va, vd] -∗
+    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40e44e#64) (hV : xgbd7V V f) :
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ xgboPool sp [va, vd] -∗
       (∀ f', ⌜xgboR sp j 0 f' ∧
-          f' .RIP = (if V[13]!.setWidth 32 = 0xffffffff#32 then 0x40b0b0#64 else 0x40af5a#64) ∧
+          f' .RIP = (if V[13]!.setWidth 32 = 0xffffffff#32 then 0x40e5b0#64 else 0x40e45a#64) ∧
           xgbd7V V f'⌝ -∗ xgboPool sp [] -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -91,16 +91,16 @@ theorem xgbd7_p1 {f : Regs} {sp j : Addr} {V : Vector (BitVec 64) 16} {va vd : B
   iexact Hp
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40b085`: `pop r9; pop r10; cmp r13d, -1; jne 0x40af5a; cmp r15d, 0x18; jne 0x40b0b0`, then the
-set-up of `ALUI(j, OR, 0, RAX, 1)` up to its call at `0x40b0ab`. -/
+/-- `0x40e585`: `pop r9; pop r10; cmp r13d, -1; jne 0x40e45a; cmp r15d, 0x18; jne 0x40e5b0`, then the
+set-up of `ALUI(j, OR, 0, RAX, 1)` up to its call at `0x40e5ab`. -/
 theorem xgbd7_p2 {f : Regs} {sp j : Addr} {V : Vector (BitVec 64) 16} {va vd : BitVec 64}
-    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40b085#64) (hV : xgbd7V V f) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ xgboPool sp [va, vd] -∗
+    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40e585#64) (hV : xgbd7V V f) :
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ xgboPool sp [va, vd] -∗
       (∀ f', ⌜xgboR sp j 0 f' ∧
           f' .RIP = (if V[13]!.setWidth 32 = 0xffffffff#32 then
-            (if V[15]!.setWidth 32 = 0x18#32 then 0x40b0ab#64 else 0x40b0b0#64) else 0x40af5a#64) ∧
+            (if V[15]!.setWidth 32 = 0x18#32 then 0x40e5ab#64 else 0x40e5b0#64) else 0x40e45a#64) ∧
           xgbd7V V f' ∧
-          (f' .RIP = 0x40b0ab#64 → (f' .GPR)[7]! = j ∧ (f' .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 6 ∧
+          (f' .RIP = 0x40e5ab#64 → (f' .GPR)[7]! = j ∧ (f' .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 6 ∧
             (f' .GPR)[2]!.setWidth 32 = BitVec.ofNat 32 0 ∧ (f' .GPR)[1]!.setWidth 32 = BitVec.ofNat 32 0 ∧
             (f' .GPR)[8]!.setWidth 32 = BitVec.ofInt 32 1)⌝ -∗ xgboPool sp [] -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -174,15 +174,15 @@ theorem xgbd7_p2 {f : Regs} {sp j : Addr} {V : Vector (BitVec 64) 16} {va vd : B
   iexact Hp
 
 set_option maxHeartbeats 8000000 in
-/-- The fused tail `0x40af75`: `cmp r13d, 0x23; sete dl; cmp r15d, 0x18; sete al; cmp al, dl;
-setne sil; jmp 0x40a719; movzx esi, sil; mov edx, r14d; mov rdi, rbx; add rsp, 0x18; add esi, 4`. -/
+/-- The fused tail `0x40e475`: `cmp r13d, 0x23; sete dl; cmp r15d, 0x18; sete al; cmp al, dl;
+setne sil; jmp 0x40dc19; movzx esi, sil; mov edx, r14d; mov rdi, rbx; add rsp, 0x18; add esi, 4`. -/
 theorem xgbd7_fb {f : Regs} {sp j : Addr} {V : Vector (BitVec 64) 16} {va vd : BitVec 64} {o t : Nat} {ng : Prop}
     [Decidable ng]
-    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40af75#64) (hV : xgbd7V V f)
+    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40e475#64) (hV : xgbd7V V f)
     (h13 : V[13]!.setWidth 32 = BitVec.ofNat 32 o) (ho : o = 34 ∨ o = 35)
     (h14 : V[14]!.setWidth 32 = BitVec.ofNat 32 t) (hng : V[15]!.setWidth 32 = 0x18#32 ↔ ng) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ xgboPool sp [va, vd] -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40a72a#64 ∧ (f' .GPR)[4]! = sp - 48 ∧ (f' .GPR)[7]! = j ∧
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ xgboPool sp [va, vd] -∗
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40dc2a#64 ∧ (f' .GPR)[4]! = sp - 48 ∧ (f' .GPR)[7]! = j ∧
           (f' .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 (if (o = 35) ≠ ng then 5 else 4) ∧
           (f' .GPR)[2]!.setWidth 32 = BitVec.ofNat 32 t⌝ -∗
         xgboPool sp [] -∗

@@ -165,12 +165,12 @@ def pkCode : List Byte :=
 
 def pkCalls : List (Addr × Addr) :=
   [(0x402e69#64, 0x402180#64), (0x402e7e#64, 0x402180#64), (0x402e93#64, 0x402180#64),
-   (0x402ea8#64, 0x402180#64), (0x402ec7#64, 0x402620#64), (0x402f26#64, 0x410760#64),
-   (0x402f3f#64, 0x4107d0#64), (0x402f91#64, 0x401430#64), (0x402fe4#64, 0x4023e0#64),
+   (0x402ea8#64, 0x402180#64), (0x402ec7#64, 0x402620#64), (0x402f26#64, 0x40adc0#64),
+   (0x402f3f#64, 0x40ae30#64), (0x402f91#64, 0x401430#64), (0x402fe4#64, 0x4023e0#64),
    (0x40300b#64, 0x402e50#64), (0x40301d#64, 0x401b00#64), (0x40305e#64, 0x402e50#64),
    (0x40307c#64, 0x401a80#64), (0x4030e9#64, 0x402e50#64), (0x403107#64, 0x401a80#64),
    (0x403140#64, 0x402e50#64), (0x40315e#64, 0x401a80#64), (0x403172#64, 0x4023e0#64),
-   (0x403190#64, 0x410760#64), (0x4031c1#64, 0x410760#64), (0x4031d6#64, 0x4107d0#64),
+   (0x403190#64, 0x40adc0#64), (0x4031c1#64, 0x40adc0#64), (0x4031d6#64, 0x40ae30#64),
    (0x40321b#64, 0x401430#64), (0x40327c#64, 0x402e50#64), (0x403290#64, 0x401b00#64),
    (0x4032b2#64, 0x401a80#64), (0x4032c6#64, 0x401b00#64), (0x4032d7#64, 0x4019c0#64),
    (0x4032e8#64, 0x4019c0#64), (0x403306#64, 0x401a80#64), (0x40332b#64, 0x402e50#64),
@@ -183,18 +183,18 @@ def pkCalls : List (Addr × Addr) :=
    (0x403667#64, 0x4061e0#64), (0x403672#64, 0x401f20#64), (0x4036cc#64, 0x401430#64),
    (0x403704#64, 0x4024d0#64), (0x403733#64, 0x401350#64)]
 
-theorem pk_bang_ro : RoHas 0x41214d#64 ([33] ++ [0]) := by decide +kernel
-theorem pk_tilde_ro : RoHas 0x41214f#64 ([126] ++ [0]) := by decide +kernel
-theorem pk_plus_ro : RoHas 0x412228#64 ([43] ++ [0]) := by decide +kernel
-theorem pk_minus_ro : RoHas 0x41222b#64 ([45] ++ [0]) := by decide +kernel
-theorem pk_colon_ro : RoHas 0x412151#64 ([58] ++ [0]) := by decide +kernel
+theorem pk_bang_ro : RoHas 0x41814d#64 ([33] ++ [0]) := by decide +kernel
+theorem pk_tilde_ro : RoHas 0x41814f#64 ([126] ++ [0]) := by decide +kernel
+theorem pk_plus_ro : RoHas 0x41822a#64 ([43] ++ [0]) := by decide +kernel
+theorem pk_minus_ro : RoHas 0x41822d#64 ([45] ++ [0]) := by decide +kernel
+theorem pk_colon_ro : RoHas 0x418151#64 ([58] ++ [0]) := by decide +kernel
 
-/-! ## The binary operator table `binops` (`0x412e00`: `{name, prec, op}`, 16 bytes each) -/
+/-! ## The binary operator table `binops` (`0x418d00`: `{name, prec, op}`, 16 bytes each) -/
 
 def pkBL : List (BitVec 64) :=
-  [0x41214b, 0x412207, 0x41220a, 0x412208, 0x41220d, 0x41220b, 0x412217, 0x41220f, 0x412212,
-   0x412216, 0x41221b, 0x412204, 0x41221f, 0x412017, 0x41221a, 0x41221e, 0x41221d, 0x412228,
-   0x41222b, 0x412221, 0x412223, 0x412225, 0]
+  [0x41814b, 0x418209, 0x41820c, 0x41820a, 0x41820f, 0x41820d, 0x418219, 0x418211, 0x418214,
+   0x418218, 0x41821d, 0x418206, 0x418221, 0x418017, 0x41821c, 0x418220, 0x41821f, 0x41822a,
+   0x41822d, 0x418223, 0x418225, 0x418227, 0]
 
 def pkBPL : List Nat := [2, 3, 4, 5, 6, 7, 8, 8, 8, 8, 9, 9, 9, 9, 10, 10, 10, 11, 11, 12, 12, 12]
 def pkBOL : List Nat :=
@@ -211,14 +211,14 @@ def pkBP (i : Nat) : Nat := pkBPL.getD i 0
 def pkBO (i : Nat) : BitVec 32 := if i < 3 then 0xffffffff#32 else BitVec.ofNat 32 (pkBOL.getD i 0)
 def pkBS (i : Nat) : List Byte := pkBSL.getD i []
 
-theorem pk_bw : ∀ i < 23, RoHas (0x412e00#64 + BitVec.ofNat 64 (16 * i)) (bytesOf 8 (pkBW i)) := by
+theorem pk_bw : ∀ i < 23, RoHas (0x418d00#64 + BitVec.ofNat 64 (16 * i)) (bytesOf 8 (pkBW i)) := by
   decide +kernel
 
-theorem pk_bp : ∀ i < 22, RoHas (0x412e00#64 + BitVec.ofNat 64 (16 * i) + 8#64)
+theorem pk_bp : ∀ i < 22, RoHas (0x418d00#64 + BitVec.ofNat 64 (16 * i) + 8#64)
     (bytesOf 4 (BitVec.ofNat 32 (pkBP i))) := by
   decide +kernel
 
-theorem pk_bo : ∀ i < 22, RoHas (0x412e00#64 + BitVec.ofNat 64 (16 * i) + 12#64)
+theorem pk_bo : ∀ i < 22, RoHas (0x418d00#64 + BitVec.ofNat 64 (16 * i) + 12#64)
     (bytesOf 4 (pkBO i)) := by
   decide +kernel
 
@@ -232,11 +232,11 @@ theorem pk_bprec : ∀ i < 22, (i = 0 ∧ pkBP i = 2) ∨ (i = 1 ∧ pkBP i = 3)
     (3 ≤ i ∧ 5 ≤ pkBP i ∧ pkBP i ≤ 12 ∧ 8 ≤ (pkBO i).toNat ∧ (pkBO i).toNat ≤ 26) := by
   decide +kernel
 
-/-! ## The assignment operator table (`0x412d20`: `{name, op}`, 16 bytes each) -/
+/-! ## The assignment operator table (`0x418c20`: `{name, op}`, 16 bytes each) -/
 
 def pkAL : List (BitVec 64) :=
-  [0x412210, 0x4121eb, 0x4121ee, 0x4121f1, 0x4121f4, 0x4121f7, 0x4121fa, 0x4121fd, 0x412200,
-   0x412203, 0x412016, 0x412015, 0]
+  [0x418212, 0x4181ed, 0x4181f0, 0x4181f3, 0x4181f6, 0x4181f9, 0x4181fc, 0x4181ff, 0x418202,
+   0x418205, 0x418016, 0x418015, 0]
 
 def pkASL : List (List Byte) :=
   [cMsg "=", cMsg "+=", cMsg "-=", cMsg "*=", cMsg "/=", cMsg "%=", cMsg "&=", cMsg "|=", cMsg "^=",
@@ -247,10 +247,10 @@ def pkAW (j : Nat) : BitVec 64 := pkAL.getD j 0
 def pkAO (j : Nat) : BitVec 32 := if j = 0 then 0xffffffff#32 else BitVec.ofNat 32 (j + 7)
 def pkAS (j : Nat) : List Byte := pkASL.getD j []
 
-theorem pk_aw : ∀ j < 13, RoHas (0x412d20#64 + BitVec.ofNat 64 (16 * j)) (bytesOf 8 (pkAW j)) := by
+theorem pk_aw : ∀ j < 13, RoHas (0x418c20#64 + BitVec.ofNat 64 (16 * j)) (bytesOf 8 (pkAW j)) := by
   decide +kernel
 
-theorem pk_ao : ∀ j < 12, RoHas (0x412d20#64 + BitVec.ofNat 64 (16 * j) + 8#64) (bytesOf 4 (pkAO j)) := by
+theorem pk_ao : ∀ j < 12, RoHas (0x418c20#64 + BitVec.ofNat 64 (16 * j) + 8#64) (bytesOf 4 (pkAO j)) := by
   decide +kernel
 
 theorem pk_as : ∀ j < 12, pkAW j ≠ 0 ∧ RoHas (pkAW j) (pkAS j ++ [0]) ∧ 0 ∉ pkAS j := by
@@ -269,7 +269,7 @@ variable [G : EngineGS]
 theorem pk_code : textCode ⊢ codeAt 0x402e50#64 pkCode := textCode_code (by decide +kernel)
 
 theorem pk_sign {pm : Perm} :
-    rtCtx pm ⊢ bytesQ 0x413260#64 .discard pm (bytesOf 16 0x8000000000000000#128) :=
+    rtCtx pm ⊢ bytesQ 0x419160#64 .discard pm (bytesOf 16 0x8000000000000000#128) :=
   rtCtx_ro.trans (roImg_bytes (by decide +kernel))
 
 

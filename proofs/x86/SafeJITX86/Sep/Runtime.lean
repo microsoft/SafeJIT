@@ -128,7 +128,7 @@ spec_holds mk_number_spec := by
   ihave #Hc := mk_number_code $$ Ht
   have hI := MInv.rfl' (f .GPR)
   generalize hG : f .GPR = Gr at *
-  rw [ptsN_eq_bytes 8 0x4135e0#64, ptsN_eq_bytes 8 0x4135e8#64]
+  rw [ptsN_eq_bytes 8 0x4194e0#64, ptsN_eq_bytes 8 0x4194e8#64]
   xstep Hc with Hm0 (b := (0 : BitVec 8) + (0x05 : BitVec 8))
     (d := (0 : BitVec 32) + (0xd3f8 : BitVec 32))
     (v := leBytes 8 fun j => (bytesOf 8 (0xc1e0000000000000#64 : BitVec (8 * 8))).getD j 0)
@@ -250,7 +250,7 @@ set_option maxHeartbeats 4000000 in
 RSP 8 below the caller's `sp`. -/
 theorem oom_tail {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {pm : Perm} {sp : Addr}
     (hcfg : Cfg f) (hpc : f .RIP = 0x405f05#64 ∨ f .RIP = 0x40618e#64)
-    (h7 : (f .GPR)[7]! = 0x4123ea#64) (h2 : (f .GPR)[2]! = 14#64) (h6 : (f .GPR)[6]! = 1#64)
+    (h7 : (f .GPR)[7]! = 0x4183ec#64) (h2 : (f .GPR)[2]! = 14#64) (h6 : (f .GPR)[6]! = 1#64)
     (h4 : (f .GPR)[4]! = sp - 8) (hpm : pm.r = true) :
     ⊢ textCode -∗ □ rtRo pm -∗ slots (sp - 128) 16 -∗ osIs os -∗ stdStreams os -∗ Φ 1 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by

@@ -4,7 +4,7 @@ import SafeJITX86.Jit.XJcIterHd2
 import SafeJITX86.Jit.XJcIterClr
 import SafeJITX86.Sep.InterpCode
 
-/-! # `xji_case` for the binary operators `ADD` … `SNE` (`0x40ce40`): `gen_binop`, fused with a
+/-! # `xji_case` for the binary operators `ADD` … `SNE` (`0x410340`): `gen_binop`, fused with a
 following conditional jump for the comparisons. -/
 
 set_option linter.unusedSectionVars false
@@ -65,19 +65,19 @@ def xjo14BinFCode : List Byte :=
    0x8b, 0x04, 0x85, 0xa0, 0x31, 0x41, 0x00, 0x45, 0x8d, 0x64, 0x04, 0x01, 0x8b, 0x84, 0x24, 0x98,
    0x01, 0x00, 0x00, 0xe9, 0x7e, 0xdf, 0xff, 0xff]
 
-theorem xjo14_bin_code : textCode ⊢ codeAt 0x40ce40#64 xjo14BinCode := textCode_code (by decide +kernel)
-theorem xjo14_binf_code : textCode ⊢ codeAt 0x40d75a#64 xjo14BinFCode := textCode_code (by decide +kernel)
+theorem xjo14_bin_code : textCode ⊢ codeAt 0x410340#64 xjo14BinCode := textCode_code (by decide +kernel)
+theorem xjo14_binf_code : textCode ⊢ codeAt 0x410c5a#64 xjo14BinFCode := textCode_code (by decide +kernel)
 
 section
 variable [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.xh_gen_binop_spec.Stmt]
 
 set_option maxHeartbeats 8000000 in
-/-- The unfused case (`0x40ce7c`): `gen_binop(j, pc, op, d, -1, 0)`. -/
+/-- The unfused case (`0x41037c`): `gen_binop(j, pc, op, d, -1, 0)`. -/
 theorem xjo14_bin_nf {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : Perm}
     {S p pmp : Addr} {fi : FnInfo} {fb : List Byte} {pc op d : Nat} {s : Jit.JS}
     (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40ce7c#64) (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x41037c#64) (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p)
     (h13 : (g .GPR)[13]! = BitVec.ofNat 64 pc) (h3 : (g .GPR)[3]! = BitVec.ofNat 64 (pc + 1))
     (h12 : (g .GPR)[12]! = BitVec.ofNat 64 (pc + opSize op)) (h5 : (g .GPR)[5]! = BitVec.ofNat 64 d)
     (h10 : (g .GPR)[10]! = BitVec.ofNat 64 op) (hop : Jit.isBinop op = true)
@@ -118,7 +118,7 @@ theorem xjo14_bin_nf {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm
   have hs8 : (f .GPR)[4]! - 8 = S - 8#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h4]; rfl
   generalize hG1 : f .GPR = G1 at *
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40ce97#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x410397#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (rw [hs8])
   all_goals try (subst hra1; mside)
@@ -234,7 +234,7 @@ theorem xjo14_ea (a : BitVec 64) {k : Nat} (_hk : k < 2 ^ 31) :
   simp [BitVec.toNat_shiftLeft, Nat.shiftLeft_eq]; omega
 
 theorem xjo14_eb {k : Nat} (hk : k < 45) :
-    BitVec.signExtend 64 (BitVec.ofNat 32 k) <<< 2#2 + 4272544#64 = BitVec.ofNat 64 (0x4131a0 + 4 * k) := by
+    BitVec.signExtend 64 (BitVec.ofNat 32 k) <<< 2#2 + 4272544#64 = BitVec.ofNat 64 (0x4190a0 + 4 * k) := by
   rw [cs_sext_ofNat (by omega)]
   have key : ∀ x : BitVec 64, x <<< 2#2 + 4272544#64 = 4272544#64 + x * 4#64 := by
     intro x; bv_decide
@@ -245,12 +245,12 @@ theorem xjo14_eb {k : Nat} (hk : k < 45) :
   omega
 
 set_option maxHeartbeats 8000000 in
-/-- The fused case (`0x40d75a`): `gen_binop(j, pc, op, d, nop, t)`, `pc_map[pc + 1] = -1` and
+/-- The fused case (`0x410c5a`): `gen_binop(j, pc, op, d, nop, t)`, `pc_map[pc + 1] = -1` and
 skipping the conditional jump. -/
 theorem xjo14_bin_fu {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : Perm}
     {S p pmp : Addr} {fi : FnInfo} {fb : List Byte} {pc op d nop : Nat} {s : Jit.JS}
     (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40d75a#64) (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x410c5a#64) (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p)
     (h13 : (g .GPR)[13]! = BitVec.ofNat 64 pc) (h3 : (g .GPR)[3]! = BitVec.ofNat 64 (pc + 1))
     (h12 : (g .GPR)[12]! = BitVec.ofNat 64 (pc + 1)) (h5 : (g .GPR)[5]! = BitVec.ofNat 64 d)
     (h10 : (g .GPR)[10]! = BitVec.ofNat 64 op) (h6 : (g .GPR)[6]! = fi.codeP)
@@ -312,7 +312,7 @@ theorem xjo14_bin_fu {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm
   have hs8 : (f .GPR)[4]! - 8 = S - 8#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h4]; rfl
   generalize hG1 : f .GPR = G1 at *
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40d777#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x410c77#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (rw [hs8])
   all_goals try (subst hra1; mside)

@@ -1,5 +1,5 @@
 /-
-`__fmt`: the `%e`/`%E` directive (`0x40f509`).
+`__fmt`: the `%e`/`%E` directive (`0x409b69`).
 -/
 import SafeJITX86.Sep.PrintfDef
 import SafeJITX86.Sep.Intf.FmtE
@@ -27,15 +27,15 @@ theorem xmm0_d {n : Nat} (z : Vector (BitVec 512) n) (hn : 0 < n) (v : BitVec 64
   bv_decide
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40f527`: with the double's address in RDX, call `fmt_e`. -/
+/-- `0x409b87`: with the double's address in RDX, call `fmt_e`. -/
 theorem f_e_tail {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : VaCur} {s1 ss' : List StrR}
     {b m' : Nat} {os' : OS} {f : Regs} (hD : DS P i k js out c c' s1 ss' b m') (hos : SameFds P.os os')
-    (hIH : fIH P i) (hcfg : Cfg f) (hrip : f .RIP = 0x40f527#64) (hF : FR P (f .GPR))
+    (hIH : fIH P i) (hcfg : Cfg f) (hrip : f .RIP = 0x409b87#64) (hF : FR P (f .GPR))
     (h13 : (f .GPR)[13]! = P.fmt + BitVec.ofNat 64 (nxt P i))
     (hce : (parseDir (P.fs.drop (i + 1))).conv = 101 ∨ (parseDir (P.fs.drop (i + 1))).conv = 69)
     (h1 : (f .GPR)[1]!.setWidth 32 = if (parseDir (P.fs.drop (i + 1))).conv = 69 then 1#32 else 0#32)
     {a : Addr} {dq : DFrac} {p : Perm} (h2 : (f .GPR)[2]! = a) (hp : p.r = true) :
-    ⊢ textCode -∗ codeAt 0x40ee80#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
+    ⊢ textCode -∗ codeAt 0x4094e0#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
       fFr P.sp ((parseDir (P.fs.drop (i + 1))).widthA (P.args.drop k))
         ((parseDir (P.fs.drop (i + 1))).precVA (P.args.drop k)) -∗
       slots (P.sp - 1296) 151 -∗ osIs os' -∗ sinkAt os' P.o (P.acc ++ out) (P.r - out.length) -∗
@@ -68,7 +68,7 @@ theorem f_e_tail {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : 
   ihave ⟨Hs, Hs2⟩ := (slots_split (b := P.sp - 96) 150 1 (by bv_omega)).1 $$ Hs
   ihave ⟨%w, Hra⟩ := slots1_word _ $$ Hs2
   rw [ptsN_eq_bytes 8 (P.sp - 96) w]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40f53a#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x409b9a#64 := ⟨_, rfl⟩
   xstep Hc with Hra writes (bytesOf 8 ra1)
   all_goals try rw [hF.s, show P.sp - 88 - 8 = P.sp - 96 by bv_omega]
   all_goals try (subst hra1; mside)
@@ -129,14 +129,14 @@ theorem f_e_tail {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : 
   iexact HfK
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40f509`: `%e`/`%E` fetches a double and calls `fmt_e`. -/
+/-- `0x409b69`: `%e`/`%E` fetches a double and calls `fmt_e`. -/
 theorem f_e {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : VaCur} {s1 ss' : List StrR}
     {b m' : Nat} {os' : OS} {f : Regs} (hD : DS P i k js out c c' s1 ss' b m') (hos : SameFds P.os os')
-    (hIH : fIH P i) (hcfg : Cfg f) (hrip : f .RIP = 0x40f509#64) (hF : FR P (f .GPR))
+    (hIH : fIH P i) (hcfg : Cfg f) (hrip : f .RIP = 0x409b69#64) (hF : FR P (f .GPR))
     (h13 : (f .GPR)[13]! = P.fmt + BitVec.ofNat 64 (nxt P i))
     (hce : (parseDir (P.fs.drop (i + 1))).conv = 101 ∨ (parseDir (P.fs.drop (i + 1))).conv = 69)
     (h1 : (f .GPR)[1]!.setWidth 8 = if (parseDir (P.fs.drop (i + 1))).conv = 69 then 1#8 else 0#8) :
-    ⊢ textCode -∗ codeAt 0x40ee80#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
+    ⊢ textCode -∗ codeAt 0x4094e0#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
       fDirRes P i k out c os' -∗ WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
   have hha : (parseDir (P.fs.drop (i + 1))).hasArg = true := by
     rcases hce with hc | hc <;> simp [Dir.hasArg, hc]

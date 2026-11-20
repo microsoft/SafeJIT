@@ -1,6 +1,6 @@
 import SafeJITX86.Jit.XJcIterOpBin
 
-/-! # `xji_case` for the binary operators `ADD` … `SNE` (`0x40ce40`): the fusion test, choosing
+/-! # `xji_case` for the binary operators `ADD` … `SNE` (`0x410340`): the fusion test, choosing
 between the unfused (`xjo14_bin_nf`) and fused (`xjo14_bin_fu`) tails. -/
 
 set_option linter.unusedSectionVars false
@@ -31,7 +31,7 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
 
-theorem xjo14_jt : ∀ o, 8 ≤ o → o ≤ 32 → xjiTgt o = 0x40ce40#64
+theorem xjo14_jt : ∀ o, 8 ≤ o → o ≤ 32 → xjiTgt o = 0x410340#64
   | 0, h, _ => absurd h (by decide)
   | 1, h, _ => absurd h (by decide)
   | 2, h, _ => absurd h (by decide)
@@ -161,7 +161,7 @@ variable [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.xh_gen_binop_spec.Stmt]
 
 set_option maxHeartbeats 8000000 in
-/-- **`ADD` … `SNE`** (`0x40ce40`): `gen_binop`, fused with a following `JMP_IF_FALSE/TRUE` for the
+/-- **`ADD` … `SNE`** (`0x410340`): `gen_binop`, fused with a following `JMP_IF_FALSE/TRUE` for the
 comparisons if that is no jump target. -/
 theorem xjo14_bin {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : Perm}
     {S p pmp : Addr} {fi : FnInfo} {fb : List Byte} {n pc op d : Nat}
@@ -189,7 +189,7 @@ theorem xjo14_bin {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : 
   simp only [show (xjcIn fi fb).fc = fi.fc from rfl, show (xjcIn fi fb).tgts = fi.tgts from rfl] at *
   obtain ⟨hcfg, hrip, h4, h14, h13, h3, h12, h5, h0, h1, h6, h10, h15, hlo⟩ := hg
   obtain ⟨h11, h2, h7⟩ := hlo (by omega)
-  replace hrip : g .RIP = 0x40ce40#64 := by
+  replace hrip : g .RIP = 0x410340#64 := by
     rw [hrip, xjo14_jt op (by omega) (by omega)]
   have hs1 : opSize op = 1 := by
     simp only [opSize, opArgBytes]; rw [if_neg (by omega), if_neg (by omega)]
@@ -215,7 +215,7 @@ theorem xjo14_bin {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : 
     exact xjo14_ga op (by omega)
   xstep Hc
   xstep Hc
-  have hr : f .RIP = 0x40ce4d#64 := by
+  have hr : f .RIP = 0x41034d#64 := by
     rw [hrip, ga, if_neg]; exact xjo14_ja18 op hb
   have hlen := hwf.2.1
   have g12 : gpr32 f 12 = BitVec.ofNat 32 (pc + 1) := by
@@ -231,7 +231,7 @@ theorem xjo14_bin {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : 
   have hk0 : ∀ k, k ≠ 0 → (f .GPR)[k]! = G0[k]! := by
     intro k hk; rw [hgpr, vector_set!_getElem!_ne _ _ _ _ (Ne.symm hk)]
   by_cases hle : fi.fc.len ≤ pc + 1
-  · have hr : f .RIP = 0x40ce7c#64 := by
+  · have hr : f .RIP = 0x41037c#64 := by
       rw [hrip, g12, if_pos ((xjo14_jlen _ _ (by omega) (by omega)).2 hle)]
     rw [if_neg (by omega)]
     have N := xjo14_bin_nf (E := E) (Φ := Φ) (fr := fr) (os := os) (pm := pm) (pmp := pmp) (fb := fb)
@@ -243,7 +243,7 @@ theorem xjo14_bin {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : 
       (by omega) (by omega)
     unfold xjoGoal at N
     iapply N $$ HR HΦ Hfn Hpc Hfr Hos Hfb Hst K
-  have hr : f .RIP = 0x40ce53#64 := by
+  have hr : f .RIP = 0x410353#64 := by
     rw [hrip, g12, if_neg (fun h => hle ((xjo14_jlen _ _ (by omega) (by omega)).1 h))]
   xstep Hc
   have gb : gpr32 f 0 = BitVec.ofNat 32 op - 19#32 := by
@@ -254,7 +254,7 @@ theorem xjo14_bin {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : 
   have hk1 : ∀ k, k ≠ 0 → (f .GPR)[k]! = G0[k]! := by
     intro k hk; rw [hgpr]; simp (disch := omega) only [vector_set!_getElem!_ne]
   by_cases hc : Jit.isCompare op = false
-  · have hr : f .RIP = 0x40ce7c#64 := by
+  · have hr : f .RIP = 0x41037c#64 := by
       rw [hrip, gb, if_pos ((xjo14_jcmp op hb).2 hc)]
     rw [if_neg (by simp [hc])]
     have N := xjo14_bin_nf (E := E) (Φ := Φ) (fr := fr) (os := os) (pm := pm) (pmp := pmp) (fb := fb)
@@ -266,7 +266,7 @@ theorem xjo14_bin {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : 
       (by omega) (by omega)
     unfold xjoGoal at N
     iapply N $$ HR HΦ Hfn Hpc Hfr Hos Hfb Hst K
-  have hr : f .RIP = 0x40ce5c#64 := by
+  have hr : f .RIP = 0x41035c#64 := by
     rw [hrip, gb, if_neg (fun h => hc ((xjo14_jcmp op hb).1 h))]
   replace hc : Jit.isCompare op = true := by simpa using hc
   have g12b : gpr32 f 12 = BitVec.ofNat 32 (pc + 1) := by
@@ -295,7 +295,7 @@ theorem xjo14_bin {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : 
   have hk2 : ∀ k, k ≠ 0 → k ≠ 8 → k ≠ 15 → (f .GPR)[k]! = G0[k]! := by
     intro k _ _ _; rw [hgpr]; simp (disch := omega) only [vector_set!_getElem!_ne]
   by_cases hj : ¬ (fi.fc.byte (pc + 1) = 34 ∨ fi.fc.byte (pc + 1) = 35)
-  · have hr : f .RIP = 0x40ce7c#64 := by
+  · have hr : f .RIP = 0x41037c#64 := by
       rw [hrip, gc, if_pos ((xjo14_j34 _ hb8).2 hj)]
     rw [if_neg (fun h => hj h.2.2.1)]
     have N := xjo14_bin_nf (E := E) (Φ := Φ) (fr := fr) (os := os) (pm := pm) (pmp := pmp) (fb := fb)
@@ -311,7 +311,7 @@ theorem xjo14_bin {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : 
       (by omega) (by omega)
     unfold xjoGoal at N
     iapply N $$ HR HΦ Hfn Hpc Hfr Hos Hfb Hst K
-  have hr : f .RIP = 0x40ce6d#64 := by
+  have hr : f .RIP = 0x41036d#64 := by
     rw [hrip, gc, if_neg (fun h => hj ((xjo14_j34 _ hb8).1 h))]
   replace hj := Decidable.of_not_not hj
   ihave ⟨%htl2, #Htp, #Htg⟩ := xjo14_fn_tg $$ Hfn
@@ -327,7 +327,7 @@ theorem xjo14_bin {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : 
   have hk3 : ∀ k, k ≠ 0 → k ≠ 8 → k ≠ 15 → (f .GPR)[k]! = G0[k]! := by
     intro k _ _ _; rw [hgpr]; simp (disch := omega) only [vector_set!_getElem!_ne]
   by_cases ht0 : fi.tgts.getD (pc + 1) 0 = 0
-  · have hr : f .RIP = 0x40d75a#64 := by rw [hrip, ht0]; rfl
+  · have hr : f .RIP = 0x410c5a#64 := by rw [hrip, ht0]; rfl
     rw [if_pos ⟨hc, by omega, hj, ht0⟩]
     have hdn := hnx (by omega)
     have hi2 := hwf.2.2.2.2.2 (pc + 1) hdn
@@ -356,7 +356,7 @@ theorem xjo14_bin {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : 
       (by omega) (by omega) hpmlF (by omega) (by omega)
     unfold xjoGoal at N
     iapply N $$ HR HΦ Hfn Hpc Hfr Hos Hfb Hst K
-  have hr : f .RIP = 0x40ce7c#64 := by
+  have hr : f .RIP = 0x41037c#64 := by
     have : (fi.tgts.getD (pc + 1) 0 == 0) = false := by simpa using ht0
     rw [hrip, this]; rfl
   rw [if_neg (fun h => ht0 h.2.2.2)]

@@ -1,6 +1,6 @@
 import SafeJITX86.Jit.XJcIterOpCond5
 
-/-! # `xji_case` for the unary operators `NEG` … `DEC` (27–32, `0x40ce40` → `0x40d0ca`): `genUnop`
+/-! # `xji_case` for the unary operators `NEG` … `DEC` (27–32, `0x410340` → `0x4105ca`): `genUnop`
 
 The common prefix (the `strategy` call and the four-way split) is proved here; the four strategy
 branches are stated as `xjo14UnInt`, `xjo14UnBool`, `xjo14UnDbl` and `xjo14UnGen` and taken as
@@ -51,7 +51,7 @@ def xjo14UnCode : List Byte :=
    0xa4, 0x06, 0x00, 0x00, 0x83, 0xf8, 0x03, 0x0f, 0x84, 0xba, 0x07, 0x00, 0x00, 0x83, 0xf8, 0x02,
    0x0f, 0x85, 0x5a, 0x05, 0x00, 0x00]
 
-theorem xjo14_un_code : textCode ⊢ codeAt 0x40d0ca#64 xjo14UnCode := textCode_code (by decide +kernel)
+theorem xjo14_un_code : textCode ⊢ codeAt 0x4105ca#64 xjo14UnCode := textCode_code (by decide +kernel)
 
 theorem xjo14_ja26 (op : Nat) (h : 27 ≤ op ∧ op ≤ 32) :
     BitVec.ofBool ((BitVec.ofNat 32 (op - 8)).usubOverflow 18#32) = 0#1 ∧
@@ -101,19 +101,19 @@ def xjo14UnBr (tgt : BitVec 64) (P : Nat → Prop) : Prop :=
       (0, (Jit.jexec (Jit.genUnop pc op d) (xjcIn fi fb)
         (Jit.xjPreInsn pc (xjcIn fi fb) (Jit.xjTraj (xjcIn fi fb) n).2)).2)
 
-/-- `S_INT` (`0x40d7a2`). -/
-def xjo14UnInt : Prop := xjo14UnBr 0x40d7a2#64 (· = 1)
-/-- `S_BOOL` (`0x40d8c1`). -/
-def xjo14UnBool : Prop := xjo14UnBr 0x40d8c1#64 (· = 3)
-/-- `S_DOUBLE` (`0x40d110`). -/
-def xjo14UnDbl : Prop := xjo14UnBr 0x40d110#64 (· = 2)
-/-- Any other strategy (`0x40d66a`): the `H_UNOP` helper call. -/
-def xjo14UnGen : Prop := xjo14UnBr 0x40d66a#64 (fun s => s ≠ 1 ∧ s ≠ 3 ∧ s ≠ 2)
+/-- `S_INT` (`0x410ca2`). -/
+def xjo14UnInt : Prop := xjo14UnBr 0x410ca2#64 (· = 1)
+/-- `S_BOOL` (`0x410dc1`). -/
+def xjo14UnBool : Prop := xjo14UnBr 0x410dc1#64 (· = 3)
+/-- `S_DOUBLE` (`0x410610`). -/
+def xjo14UnDbl : Prop := xjo14UnBr 0x410610#64 (· = 2)
+/-- Any other strategy (`0x410b6a`): the `H_UNOP` helper call. -/
+def xjo14UnGen : Prop := xjo14UnBr 0x410b6a#64 (fun s => s ≠ 1 ∧ s ≠ 3 ∧ s ≠ 2)
 
 variable [SafeJIT.Holds SafeJIT.X86.Sep.xh_strategy_spec.Stmt]
 
 set_option maxHeartbeats 8000000 in
-/-- **`NEG` … `DEC`** (`0x40ce40` → `0x40d0ca`): `genUnop`, from its four strategy branches. -/
+/-- **`NEG` … `DEC`** (`0x410340` → `0x4105ca`): `genUnop`, from its four strategy branches. -/
 theorem xjo14_un {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : Perm}
     {S p pmp : Addr} {fi : FnInfo} {fb : List Byte} {n pc op d : Nat}
     (HI : xjo14UnInt) (HB : xjo14UnBool) (HD : xjo14UnDbl) (HG : xjo14UnGen)
@@ -136,7 +136,7 @@ theorem xjo14_un {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : P
   simp only at hbuf
   obtain ⟨hcfg, hrip, h4, h14, h13, h3, h12, h5, h0, h1, h6, h10, h15, hlo⟩ := hg
   obtain ⟨h11, h2, h7⟩ := hlo (by omega)
-  replace hrip : g .RIP = 0x40ce40#64 := by
+  replace hrip : g .RIP = 0x410340#64 := by
     rw [hrip, xjo14_jt op (by omega) (by omega)]
   have hs1 : opSize op = 1 := by
     simp only [opSize, opArgBytes]; rw [if_neg (by omega), if_neg (by omega)]
@@ -175,7 +175,7 @@ theorem xjo14_un {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : P
     exact xjo14_ga op (by omega)
   xstep Hc
   xstep Hc
-  have hr : f .RIP = 0x40d0ca#64 := by
+  have hr : f .RIP = 0x4105ca#64 := by
     rw [hrip, ga, if_pos (xjo14_ja26 op hb)]
   have hk0 : ∀ k, k ≠ 0 → (f .GPR)[k]! = G0[k]! := by
     intro k hk; rw [hgpr]; simp (disch := omega) only [vector_set!_getElem!_ne]
@@ -230,7 +230,7 @@ theorem xjo14_un {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : P
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, q4]
   have hs8 : (f .GPR)[4]! - 8 = S - 8#64 := by rw [h4s]; rfl
   generalize hG2 : f .GPR = G2 at *
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40d0f0#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x4105f0#64 := ⟨_, rfl⟩
   xstep Hc2 with Hcc writes (bytesOf 8 ra1)
   all_goals try (rw [hs8])
   all_goals try (subst hra1; mside)

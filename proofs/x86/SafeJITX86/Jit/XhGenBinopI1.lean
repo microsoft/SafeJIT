@@ -1,6 +1,6 @@
 /-
 `gen_binop`, integer path: the arithmetic tail `box_int(j, RAX); storeStack RAX (d-2) AT_INT`
-(`0x40a791` to the epilogue).
+(`0x40dc91` to the epilogue).
 -/
 import SafeJITX86.Jit.XhGenBinopN
 
@@ -17,11 +17,11 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS] {E : CoPset} {Φ : Byte → IP}
 
 set_option maxHeartbeats 8000000 in
-/-- `pop r12; pop r13; jmp 0x40a50f` (`0x40a7e5`). -/
+/-- `pop r12; pop r13; jmp 0x40da0f` (`0x40dce5`). -/
 theorem xgbi15_pp {f : Regs} {sp j : Addr} {va vd : BitVec 64}
-    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40a7e5#64) (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ xgboPool sp [va, vd] -∗
-      (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40a50f#64⌝ -∗ xgboPool sp [] -∗
+    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40dce5#64) (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) :
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ xgboPool sp [va, vd] -∗
+      (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40da0f#64⌝ -∗ xgboPool sp [] -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   obtain ⟨hcfg, h4, h3⟩ := hR
@@ -61,14 +61,14 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt] [SafeJIT.Holds SafeJI
 
 set_option maxHeartbeats 80000000 in
 set_option maxRecDepth 100000 in
-/-- The arithmetic tail `box_int(j, RAX); storeStack RAX k AT_INT` and the epilogue (`0x40a791`). -/
+/-- The arithmetic tail `box_int(j, RAX); storeStack RAX k AT_INT` and the epilogue (`0x40dc91`). -/
 theorem xgbi15_tl {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp ra j p pmp : Addr} {dq dq' : DFrac}
     {pm' : Perm} {os : OS} {s : Jit.JS} {nl k : Nat}
-    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40a791#64)
+    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40dc91#64)
     (h12 : (f .GPR)[12]!.setWidth 32 = BitVec.ofNat 32 k)
     (hnl : nl + k < 2 ^ 20) (hk : k < s.stype.length)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hpr' : pm'.r = true) (hl : s.buf.length + 64 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗
       □ ptsN (p + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 nl) -∗ xgboF sp j p pmp dq os [] s -∗
       xgboFr sp Gr ra dq' pm' -∗
       xgboK E Φ sp ra dq' pm' Gr j p dq os pmp
@@ -89,12 +89,12 @@ theorem xgbi15_tl {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp ra j p
   have g4 : G1[4]! = sp - 56 := by rw [hg1 4 (by decide), h4]; rfl
   have g3 : G1[3]! = j := by rw [hg1 3 (by decide), h3]
   have g7 : G1[7]! = j := by rw [e1]; simp (disch := decide) only [vector_set!_getElem!_self]; exact h3
-  iapply xgbo_cl (l := []) (a := 0x40a794#64) (t := 0x40a200#64) 22 (by simp [xgboCS])
+  iapply xgbo_cl (l := []) (a := 0x40dc94#64) (t := 0x40d700#64) 22 (by simp [xgboCS])
     ⟨hcfg, by rw [hG1, g4]; simp, by rw [hG1, g3]⟩ hrip (by simp) $$ Hc Hp
   iintro %f2 %⟨hcfg2, hrip2, h42, hk2⟩ Hs Hra Kp
   simp only [List.length_nil, Nat.zero_add, Nat.mul_one, BitVec.ofNat_eq_ofNat] at h42
   ihave ⟨HB, Kb⟩ := xgbo_xjB $$ HS
-  have M := box_int_spec (E := E) (Φ := Φ) (ra := 0x40a794#64 + 5#64) (dq' := .own 1) (pm' := rwPerm) (os := os)
+  have M := box_int_spec (E := E) (Φ := Φ) (ra := 0x40dc94#64 + 5#64) (dq' := .own 1) (pm' := rwPerm) (os := os)
     (pm := pm) (j := j) (bs := s.buf) hcfg2 hrip2 rfl (by rw [h42]; bv_omega) (by rw [h42]; bv_omega)
     (by rw [hk2 7 (by decide), hG1, g7]) (by omega)
   rw [show BitVec.ofNat 64 (8 * 22) = 176#64 by rfl]
@@ -217,7 +217,7 @@ theorem xgbi15_tl {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp ra j p
   unfold xgboF
   icases HF with ⟨Hp, Pj, Hos, HS⟩
   obtain ⟨hcfg7, h47, h37⟩ := hR7
-  iapply xgbo_ty (a := 0x40a7ca#64) (T := 1) (dl := 0) (k := k) hcfg7 (by rw [hrip7]; rfl)
+  iapply xgbo_ty (a := 0x40dcca#64) (T := 1) (dl := 0) (k := k) hcfg7 (by rw [hrip7]; rfl)
     (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl, rfl⟩))) h37
     (by rw [hc7 12 (by decide)]; exact r12) (by simpa using hk) (by decide) $$ Hc HS
   iintro %f8 %⟨hcfg8, hrip8, h48, hc8⟩ HS

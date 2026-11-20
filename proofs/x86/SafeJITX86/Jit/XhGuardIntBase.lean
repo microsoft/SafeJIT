@@ -1,5 +1,5 @@
 /-
-`guard_int` (`0x409550`, `src/x86_64/jit.c` `guard_int(j, r, k)`): shared definitions, the
+`guard_int` (`0x40ca50`, `src/x86_64/jit.c` `guard_int(j, r, k)`): shared definitions, the
 model equation, and byte/word access to the `struct J` arrays.
 
 The body lemmas are stated for `sp = rsp₀ - 16` (`rsp₀` the entry `rsp`), so that the body's
@@ -20,7 +20,7 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
 
-/-- The bytes of `guard_int`, `0x409550`–`0x4096a1`. -/
+/-- The bytes of `guard_int`, `0x40ca50`–`0x40cba1`. -/
 def xgiCode : List Byte :=
   [0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x4c, 0x63, 0xea, 0x41, 0x54, 0x41, 0x89, 0xf4, 0x55, 0x53,
    0x48, 0x89, 0xfb, 0x48, 0x83, 0xec, 0x08, 0x48, 0x8b, 0x87, 0x40, 0x01, 0x00, 0x00, 0x42, 0x80,
@@ -45,7 +45,7 @@ def xgiCode : List Byte :=
    0x00, 0x00, 0xeb, 0xd5, 0x0f, 0x1f, 0x40, 0x00, 0xc6, 0x83, 0x58, 0x01, 0x00, 0x00, 0x01, 0xeb,
    0x8c]
 
-theorem xgi_code : textCode ⊢ codeAt 0x409550#64 xgiCode := textCode_code (by decide +kernel)
+theorem xgi_code : textCode ⊢ codeAt 0x40ca50#64 xgiCode := textCode_code (by decide +kernel)
 
 theorem xgi_bytesOf1 (b : BitVec 8) : bytesOf 1 (b : BitVec (8 * 1)) = [b] := by
   simp [bytesOf]

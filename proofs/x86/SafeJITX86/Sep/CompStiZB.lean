@@ -40,7 +40,7 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.free_rt.Stmt]
   [SafeJIT.Holds SafeJIT.X86.Sep.lex_spec.Stmt]
   [SafeJIT.Holds SafeJIT.X86.Sep.syntax_error_lit.Stmt]
 
-theorem xblk_rb_ro : RoHas 0x412447#64 ([125] ++ [0]) := by decide +kernel
+theorem xblk_rb_ro : RoHas 0x418449#64 ([125] ++ [0]) := by decide +kernel
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 64000000 in
@@ -273,7 +273,7 @@ theorem xblk_close (hx : XsE pm' G0 src bs n tb) {e1 : Em} {ls1 : List Loc} {L1 
   have c7 : (f .GPR)[7]! = G0[7]! := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, s6]
     exact h13
-  have c6 : (f .GPR)[6]! = 0x412447#64 := by
+  have c6 : (f .GPR)[6]! = 0x418449#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, s6]
   have r13 : (f .GPR)[13]! = G0[7]! := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, s6]; exact h13

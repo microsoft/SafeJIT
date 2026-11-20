@@ -26,7 +26,7 @@ theorem sh_inc {m : Nat} (h : m < 128) :
 
 set_option maxHeartbeats 8000000 in
 spec_holds bn_shl_spec := by
-  replace hrip : f .RIP = 0x40df70#64 := hrip
+  replace hrip : f .RIP = 0x4085d0#64 := hrip
   generalize hG : f .GPR = Gr at *
   iintro #Ht ⟨%ha, HL, ⟨%k, %hk, HN⟩⟩ Hs Hr K
   ihave #Hc := bn_shl_code $$ Ht

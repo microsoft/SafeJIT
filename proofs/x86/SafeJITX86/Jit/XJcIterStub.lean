@@ -2,7 +2,7 @@ import SafeJITX86.Jit.XJcIterStub3
 
 /-! # One iteration of `jit_compile`'s main loop: the deopt stub
 
-`0x40bce0` → `0x40b72d`: `genStub pc`, composed from its three parts. -/
+`0x40f1e0` → `0x40ec2d`: `genStub pc`, composed from its three parts. -/
 
 namespace SafeJIT.X86.Jit
 open SafeJIT.Sep
@@ -64,16 +64,16 @@ section
 variable [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.branch_fwd_spec.Stmt] [SafeJIT.Holds SafeJIT.X86.Sep.li_spec.Stmt]
 
-/-- **The deopt stub** (`0x40bce0` → `0x40b72d`): `genStub pc` with pending guards. -/
+/-- **The deopt stub** (`0x40f1e0` → `0x40ec2d`): `genStub pc` with pending guards. -/
 theorem xji_stub {E : CoPset} {Φ : Byte → IP} {g : Regs} {os : OS} {pm : Perm} {S p pmp : Addr}
     {fi : FnInfo} {fb : List Byte} {s : Jit.JS} {pc : Nat}
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40bce0#64) (h4 : (g .GPR)[4]! = S) (hS : S.toNat % 16 = 0)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x40f1e0#64) (h4 : (g .GPR)[4]! = S) (hS : S.toNat % 16 = 0)
     (hsl : 2056 ≤ S.toNat) (h13 : (g .GPR)[13]! = BitVec.ofNat 64 pc) (h14 : (g .GPR)[14]! = p)
     (hpc : pc < fi.fc.len) (hgs : s.guards ≠ []) (hb : ∀ x ∈ s.guards, x + 4 ≤ s.buf.length)
     (hl : s.buf.length < 2 ^ 27) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ fnRo p fi -∗ codeAt 0x40bce0#64 xjiStCode -∗ slots (S - 312#64) 39 -∗
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ fnRo p fi -∗ codeAt 0x40f1e0#64 xjiStCode -∗ slots (S - 312#64) 39 -∗
       xjOs os -∗ xjSt (S + 0x60#64) pmp s -∗
-      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40b72d#64 ∧ (g' .GPR)[4]! = S ∧ (g' .GPR)[1]! = pmp ∧
+      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40ec2d#64 ∧ (g' .GPR)[4]! = S ∧ (g' .GPR)[1]! = pmp ∧
           ∀ i ∈ calleeSaved, i ≠ 5 → i ≠ 13 → (g' .GPR)[i]! = (g .GPR)[i]!⌝ -∗
         slots (S - 312#64) 39 -∗ xjOs os -∗
         xjSt (S + 0x60#64) pmp (Jit.jexec (Jit.genStub pc) (xjcIn fi fb) s).2 -∗

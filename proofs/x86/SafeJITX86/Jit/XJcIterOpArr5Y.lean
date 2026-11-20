@@ -3,7 +3,7 @@ import SafeJITX86.Jit.XJcIterOpArr5W
 import SafeJITX86.Jit.XJcIterOpUn
 import SafeJITX86.Jit.XJcIterOpCase
 
-/-! # `xji_case` for `SET_ELEM` (40), from `0x40c2fa` (after the second `loadStack`): the third
+/-! # `xji_case` for `SET_ELEM` (40), from `0x40f7fa` (after the second `loadStack`): the third
 `loadStack` (`RDX`), the strategy test, then the array branch (`xjo5a_a40`) or the helper call
 (`xjo5a_g40`). -/
 
@@ -28,7 +28,7 @@ set_option maxHeartbeats 8000000 in
 theorem xjo5x_C {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : Perm}
     {S p pmp : Addr} {fi : FnInfo} {fb : List Byte} {pc d : Nat} {s st : Jit.JS}
     (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40c2fa#64) (h4 : (g .GPR)[4]! = S - 32#64)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x40f7fa#64) (h4 : (g .GPR)[4]! = S - 32#64)
     (h5 : (g .GPR)[5]! = BitVec.ofNat 64 (d - 1)) (h15 : (g .GPR)[15]! = BitVec.ofNat 64 (d - 3))
     (h14 : (g .GPR)[14]! = p) (h13 : (g .GPR)[13]! = BitVec.ofNat 64 pc)
     (h3 : (g .GPR)[3]! = BitVec.ofNat 64 (pc + 1)) (h12 : (g .GPR)[12]! = BitVec.ofNat 64 (pc + 1))
@@ -167,7 +167,7 @@ theorem xjo5x_C {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : Pe
   xstep Hc with Hb writes (bytesOf 8 (3#64))
   all_goals try (rw [v4, show S - 8 - 8 = S - 16#64 by bv_omega]; mside)
   xstep Hc
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40c335#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40f835#64 := ⟨_, rfl⟩
   xstep Hc with Ha writes (bytesOf 8 ra2)
   all_goals try (rw [v4, show S - 8 - 8 - 8 = S - 24#64 by bv_omega]; subst hra2; mside)
   have h4c : (f .GPR)[4]! = S - 24#64 := by
@@ -282,7 +282,7 @@ theorem xjo5x_C {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : Pe
   clear hgpr
   have hs8 : (f .GPR)[4]! - 8 = S - 24#64 := by rw [y4]; bv_omega
   generalize hG4 : f .GPR = G4 at *
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40c357#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40f857#64 := ⟨_, rfl⟩
   xstep Hc with Ha writes (bytesOf 8 ra1)
   all_goals try (rw [hs8])
   all_goals try (subst hra1; mside)

@@ -170,7 +170,7 @@ macro "cside" : tactic => `(tactic| first
   | exact hdat.store (by simp) (by decide) _
   | exact hdat.store (n := 4) (by simp [bytesOf]) (by decide) _)
 
-theorem lx_curl : (&cur_line#64 : Addr) = 0x4222c0#64 := rfl
+theorem lx_curl : (&cur_line#64 : Addr) = 0x42d2c0#64 := rfl
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 8000000 in

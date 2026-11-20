@@ -2,7 +2,7 @@ import SafeJITX86.Jit.XJcIterTail
 
 /-! # One iteration of `jit_compile`'s main loop: an unreachable instruction
 
-`0x40b890` → `0x40b78c` (`depth[pc] < 0`): clear the pc map entries of the instruction's other
+`0x40ed90` → `0x40ec8c` (`depth[pc] < 0`): clear the pc map entries of the instruction's other
 bytes and `pc += size`. -/
 
 namespace SafeJIT.X86.Sep
@@ -15,12 +15,12 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : EngineGS]
 
 set_option maxHeartbeats 4000000 in
-/-- `0x40b8d6`: `pc += k`. -/
+/-- `0x40edd6`: `pc += k`. -/
 theorem xji_dn_end {E : CoPset} {Φ : Byte → IP} {S : Addr} {pc k : Nat} (_hpk : pc + k < 2 ^ 31)
-    (f : Regs) (hcfg : Cfg f) (hrip : f .RIP = 0x40b8d6#64) (h4 : (f .GPR)[4]! = S)
+    (f : Regs) (hcfg : Cfg f) (hrip : f .RIP = 0x40edd6#64) (h4 : (f .GPR)[4]! = S)
     (h12 : (f .GPR)[12]! = BitVec.ofNat 64 k) :
-    ⊢ codeAt 0x40b890#64 xjiDnCode -∗ xjcPc S pc -∗
-      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40b78c#64 ∧ g' .GPR = f .GPR⌝ -∗ xjcPc S (pc + k) -∗
+    ⊢ codeAt 0x40ed90#64 xjiDnCode -∗ xjcPc S pc -∗
+      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40ec8c#64 ∧ g' .GPR = f .GPR⌝ -∗ xjcPc S (pc + k) -∗
         WP (AExpr.run g') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc Hpc K
@@ -52,16 +52,16 @@ theorem xji_dn_d (pmp : Addr) (a b : Nat) (_h : a + b < 2 ^ 31) :
   apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_sub, BitVec.toNat_add]; omega
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40b890` → `0x40b78c` for an instruction of `k` bytes. -/
+/-- `0x40ed90` → `0x40ec8c` for an instruction of `k` bytes. -/
 theorem xji_dn {E : CoPset} {Φ : Byte → IP} {S pmp : Addr} {P : List Int} {pc k : Nat}
     (hk1 : 1 ≤ k) (hk3 : k ≤ 3) (hnx : pc + k ≤ P.length) (hL : P.length < 2 ^ 30)
-    (g : Regs) (hcfg : Cfg g) (hrip : g .RIP = 0x40b890#64) (h4 : (g .GPR)[4]! = S)
+    (g : Regs) (hcfg : Cfg g) (hrip : g .RIP = 0x40ed90#64) (h4 : (g .GPR)[4]! = S)
     (h1 : (g .GPR)[1]! = pmp) (h3 : (g .GPR)[3]! = pmp + BitVec.ofNat 64 (4 * pc))
     (h2 : (g .GPR)[2]! = BitVec.ofNat 64 (k - 1)) (h12 : (g .GPR)[12]! = BitVec.ofNat 64 k)
     (h13 : (g .GPR)[13]! = BitVec.ofNat 64 pc) :
-    ⊢ codeAt 0x40b890#64 xjiDnCode -∗ xjcPc S pc -∗
+    ⊢ codeAt 0x40ed90#64 xjiDnCode -∗ xjcPc S pc -∗
       bytesAt pmp rwPerm (xjI32 (P.map (BitVec.ofInt 32))) -∗
-      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40b78c#64 ∧ ∀ i, i ≠ 0 → i ≠ 2 → i ≠ 6 → (g' .GPR)[i]! = (g .GPR)[i]!⌝ -∗
+      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40ec8c#64 ∧ ∀ i, i ≠ 0 → i ≠ 2 → i ≠ 6 → (g' .GPR)[i]! = (g .GPR)[i]!⌝ -∗
         xjcPc S (pc + k) -∗ bytesAt pmp rwPerm (xjI32 ((Jit.xjiClr P (pc + 1) (k - 1)).map (BitVec.ofInt 32))) -∗
         WP (AExpr.run g') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }} := by

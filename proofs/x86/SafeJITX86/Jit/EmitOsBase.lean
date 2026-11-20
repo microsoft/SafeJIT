@@ -1,5 +1,5 @@
 /-
-`emit` (`0x4088c0`, `src/x86_64/jit.c`): the bytes and shared definitions for the proof of
+`emit` (`0x40bdc0`, `src/x86_64/jit.c`): the bytes and shared definitions for the proof of
 `emit_os_spec` (`Jit/EmitOs*.lean`).
 -/
 import SafeJITX86.SpecParam
@@ -15,7 +15,7 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-/-- The bytes of `emit`, `0x4088c0`–`0x408d4f`. -/
+/-- The bytes of `emit`, `0x40bdc0`–`0x40c24f`. -/
 def xeo12Code : List Byte :=
   [0x41, 0x57, 0x41, 0x89, 0xcf, 0x41, 0x56, 0x45, 0x89, 0xce, 0x41, 0x55, 0x41, 0x54, 0x55, 0x44,
    0x89, 0xc5, 0x53, 0x48, 0x89, 0xfb, 0x48, 0x83, 0xec, 0x18, 0x44, 0x8b, 0x6c, 0x24, 0x50, 0x44,
@@ -93,6 +93,6 @@ def xeo12Code : List Byte :=
 
 variable [G : EngineGS]
 
-theorem xeo12_code : textCode ⊢ codeAt 0x4088c0#64 xeo12Code := textCode_code (by decide +kernel)
+theorem xeo12_code : textCode ⊢ codeAt 0x40bdc0#64 xeo12Code := textCode_code (by decide +kernel)
 
 end SafeJIT.X86.Sep

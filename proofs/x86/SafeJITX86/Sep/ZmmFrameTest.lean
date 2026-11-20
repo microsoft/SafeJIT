@@ -16,8 +16,8 @@ variable [G : EngineGS]
 
 /-- Starting from a named vector register file `Z`. -/
 example {E : CoPset} {Φ : Byte → IP} {f : Regs} {Z} (hcfg : Cfg f)
-    (hrip : f .RIP = 0x410767#64) (hzmm : f .ZMM = Z) :
-    ⊢ codeAt 0x410760#64 strlenCode -∗
+    (hrip : f .RIP = 0x40adc7#64) (hzmm : f .ZMM = Z) :
+    ⊢ codeAt 0x40adc0#64 strlenCode -∗
       (∀ f', ⌜f' .ZMM = Z⌝ -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc K
@@ -26,8 +26,8 @@ example {E : CoPset} {Φ : Byte → IP} {f : Regs} {Z} (hcfg : Cfg f)
   iapply K $$ %f %hzmm
 
 /-- Relative to the initial state, which the steps shadow. -/
-example {E : CoPset} {Φ : Byte → IP} {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x410767#64) :
-    ⊢ codeAt 0x410760#64 strlenCode -∗
+example {E : CoPset} {Φ : Byte → IP} {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40adc7#64) :
+    ⊢ codeAt 0x40adc0#64 strlenCode -∗
       (∀ f', ⌜f' .ZMM = f .ZMM⌝ -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc K

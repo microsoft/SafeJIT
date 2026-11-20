@@ -1,7 +1,7 @@
 import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XJcIterOpSst
 
-/-! # `xji_case` for `CONST`: the tail after `emit` (`0x40c99b`)
+/-! # `xji_case` for `CONST`: the tail after `emit` (`0x40fe9b`)
 
 `j->stype[d] = t; j->ssrc[d] = -1;` (the type `t` in `r15b`), the two stack arguments popped,
 then the loop's tail with `eax = nguards`. -/
@@ -24,7 +24,7 @@ def xjoCstTCode : List Byte :=
    0xff, 0xff, 0xff, 0x8b, 0x84, 0x24, 0xa8, 0x01, 0x00, 0x00, 0x41, 0x59, 0x41, 0x5a, 0xe9, 0x52,
    0xed, 0xff, 0xff]
 
-theorem xjo5_cstt_code : textCode ⊢ codeAt 0x40c99b#64 xjoCstTCode := textCode_code (by decide +kernel)
+theorem xjo5_cstt_code : textCode ⊢ codeAt 0x40fe9b#64 xjoCstTCode := textCode_code (by decide +kernel)
 
 variable [HG : HeapGS]
 
@@ -41,12 +41,12 @@ theorem xjo5_sx16w (d : Nat) (h : d < 2 ^ 15) :
 set_option maxHeartbeats 8000000 in
 theorem xjo5_cstt {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {S pmp : Addr} {s : Jit.JS} {d t : Nat}
     {w1 w2 : BitVec 64}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40c99b#64) (h4 : (f .GPR)[4]! = S - 16#64)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40fe9b#64) (h4 : (f .GPR)[4]! = S - 16#64)
     (h15 : (f .GPR)[15]!.setWidth 8 = BitVec.ofNat 8 t) (ht : t < 256)
     (hd : d < 2 ^ 15) (hk : d < s.stype.length) :
     ⊢ □ rtCtx pm -∗ xjSt (S + 0x60#64) pmp s -∗ bytesAt (S + 8#64) rwPerm (bytesOf 4 (BitVec.ofNat 32 d)) -∗
       bytesAt (S - 16#64) rwPerm (bytesOf 8 w1) -∗ bytesAt (S - 8#64) rwPerm (bytesOf 8 w2) -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40b720#64 ∧ (f' .GPR)[4]! = S ∧
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40ec20#64 ∧ (f' .GPR)[4]! = S ∧
           gpr32 f' 0 = BitVec.ofNat 32 s.guards.length ∧
           ∀ i, i ≠ 0 → i ≠ 2 → i ≠ 4 → i ≠ 9 → i ≠ 10 → (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
         xjSt (S + 0x60#64) pmp { s with stype := s.stype.set d t, ssrc := s.ssrc.set d (-1) } -∗

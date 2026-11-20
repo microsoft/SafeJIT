@@ -1,7 +1,7 @@
 import SafeJITX86.Jit.XJcIterOpUnIF
 import SafeJITX86.Jit.XBinUn
 
-/-! # `xji_case`, unary operators with int feedback: `BNOT` (`0x40dd7a`), `TONUM`/`INC`/`DEC` (`0x40dd30`) -/
+/-! # `xji_case`, unary operators with int feedback: `BNOT` (`0x41127a`), `TONUM`/`INC`/`DEC` (`0x411230`) -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -20,11 +20,11 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.box_int_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
-/-- `0x40dd7a`: `BNOT`, `emit(j, 0, 0, 0xf7, 2, false, 0, 0)`, then the shared tail. -/
+/-- `0x41127a`: `BNOT`, `emit(j, 0, 0, 0xf7, 2, false, 0, 0)`, then the shared tail. -/
 theorem xjo14_ui_bn {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : Perm}
     {S p pmp : Addr} {fi : FnInfo} {fb : List Byte} {pc op k : Nat} {s : Jit.JS}
     (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40dd7a#64) (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x41127a#64) (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p)
     (h13 : (g .GPR)[13]! = BitVec.ofNat 64 pc) (h3 : (g .GPR)[3]! = BitVec.ofNat 64 (pc + 1))
     (h12 : (g .GPR)[12]! = BitVec.ofNat 64 (pc + opSize op))
     (h5 : (g .GPR)[5]! = BitVec.ofNat 64 k) (hk : k < s.stype.length) (hkn : fi.fc.nlocals + k < 2 ^ 20)
@@ -56,7 +56,7 @@ theorem xjo14_ui_bn {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm 
   xstep Hc
   xstep Hc
   xstep Hc
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40dd9a#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x41129a#64 := ⟨_, rfl⟩
   xstep Hc with Ha writes (bytesOf 8 ra2)
   all_goals try (rw [hsp, show S - 8#64 - 8 - 8 = S - 24#64 by bv_omega]; subst hra2; mside)
   have h4c : (f .GPR)[4]! = S - 24#64 := by
@@ -142,12 +142,12 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.aluI8_os_spec.Stmt]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.branch_fwd_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
-/-- `0x40dd30`: `TONUM` goes straight to the shared tail; `INC`/`DEC` emit `ALUI(j, ADD/SUB, 0, RAX, 1)`
+/-- `0x411230`: `TONUM` goes straight to the shared tail; `INC`/`DEC` emit `ALUI(j, ADD/SUB, 0, RAX, 1)`
 and `deopt_if(j, CC_O)`. -/
 theorem xjo14_ui_id {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : Perm}
     {S p pmp : Addr} {fi : FnInfo} {fb : List Byte} {pc op k : Nat} {s : Jit.JS}
     (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40dd30#64) (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x411230#64) (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p)
     (h13 : (g .GPR)[13]! = BitVec.ofNat 64 pc) (h3 : (g .GPR)[3]! = BitVec.ofNat 64 (pc + 1))
     (h12 : (g .GPR)[12]! = BitVec.ofNat 64 (pc + opSize op))
     (h5 : (g .GPR)[5]! = BitVec.ofNat 64 k) (h15 : (g .GPR)[15]!.setWidth 32 = BitVec.ofNat 32 op)
@@ -211,7 +211,7 @@ theorem xjo14_ui_id {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm 
   xstep Hc
   xstep Hc
   xstep Hc
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40dd5b#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x41125b#64 := ⟨_, rfl⟩
   have e2 := hgpr
   generalize hGc : f .GPR = Gc at *
   xstep Hc with H0 writes (bytesOf 8 ra1)

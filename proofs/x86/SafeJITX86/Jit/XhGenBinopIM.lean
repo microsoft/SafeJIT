@@ -1,5 +1,5 @@
 /-
-`gen_binop`, integer path (`0x40a610`): the two guarded operand loads, then the compare ops
+`gen_binop`, integer path (`0x40db10`): the two guarded operand loads, then the compare ops
 (`xgbi_cmp_spec`) or the arithmetic ops (`xgbi_ar_spec`); proves `xgbo_int_spec`.
 -/
 import SafeJITX86.Jit.XhGenBinop

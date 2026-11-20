@@ -1,6 +1,6 @@
 /-
 `gen_binop`, `S_DOUBLE` path, arithmetic: `canon_nan`, the result store and the epilogue
-(`0x40a5a7` to `0x40a5ff`), and the whole arithmetic branch from `0x40a53d`.
+(`0x40daa7` to `0x40daff`), and the whole arithmetic branch from `0x40da3d`.
 -/
 import SafeJITX86.Jit.XhGenBinopDA
 
@@ -17,13 +17,13 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS] {E : CoPset} {Φ : Byte → IP}
 
 set_option maxHeartbeats 8000000 in
-/-- `mov rdi, rbx; call canon_nan` (`0x40a5a7` to `0x40a5af`), two qwords pushed. -/
+/-- `mov rdi, rbx; call canon_nan` (`0x40daa7` to `0x40daaf`), two qwords pushed. -/
 theorem xgbd_ar_cn [SafeJIT.Holds canon_nan_spec.Stmt] {f : Regs} {pm : Perm} {sp j p pmp : Addr}
     {dq : DFrac} {os : OS} {s : Jit.JS}
-    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40a5a7#64)
+    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40daa7#64)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hl : s.buf.length + 64 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [0#64, 0#64] s -∗
-      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40a5af#64 ∧ ∀ i ∈ calleeSaved, (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [0#64, 0#64] s -∗
+      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40daaf#64 ∧ ∀ i ∈ calleeSaved, (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
         xgboF sp j p pmp dq os [0#64, 0#64] { s with buf := s.buf ++ Jit.canonNanB Jit.RAX } -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -36,12 +36,12 @@ theorem xgbd_ar_cn [SafeJIT.Holds canon_nan_spec.Stmt] {f : Regs} {pm : Perm} {s
   generalize hG1 : f .GPR = G1 at *
   have hg : ∀ i, i ≠ 7 → G1[i]! = G0[i]! := by
     intro i h7; rw [e1]; simp (disch := omega) only [vector_set!_getElem!_ne]
-  iapply xgbo_cl (l := [0#64, 0#64]) (a := 0x40a5aa#64) (t := 0x4090f0#64) 42 (by simp [xgboCS])
+  iapply xgbo_cl (l := [0#64, 0#64]) (a := 0x40daaa#64) (t := 0x40c5f0#64) 42 (by simp [xgboCS])
     ⟨hcfg, by rw [hG1, hg 4 (by decide), h4]; rfl, by rw [hG1, hg 3 (by decide), h3]⟩ hrip (by simp) $$ Hc Hp
   iintro %f2 %⟨hcfg2, hrip2, h42, hk2⟩ Hs Hra Kp
   simp only [List.length_cons, List.length_nil] at h42
   ihave ⟨HB, Kb⟩ := xgbo_xjB $$ HS
-  have M := canon_nan_spec (os := os) (E := E) (Φ := Φ) (ra := 0x40a5aa#64 + 5#64) (dq' := .own 1)
+  have M := canon_nan_spec (os := os) (E := E) (Φ := Φ) (ra := 0x40daaa#64 + 5#64) (dq' := .own 1)
     (pm' := rwPerm) (pm := pm) (j := j) (bs := s.buf)
     hcfg2 hrip2 rfl (by rw [h42]; bv_omega) (by rw [h42]; bv_omega)
     (by rw [hk2 7 (by decide), hG1, e1]; simp (disch := decide) only [vector_set!_getElem!_self]; exact h3) hl
@@ -60,14 +60,14 @@ theorem xgbd_ar_cn [SafeJIT.Holds canon_nan_spec.Stmt] {f : Regs} {pm : Perm} {s
   iframe
 
 set_option maxHeartbeats 8000000 in
-/-- The result store's set-up `mov rax, [rbx]; …; push rax; push 3` (`0x40a5af` to `call emit`
-at `0x40a5db`), two qwords pushed. -/
+/-- The result store's set-up `mov rax, [rbx]; …; push rax; push 3` (`0x40daaf` to `call emit`
+at `0x40dadb`), two qwords pushed. -/
 theorem xgbd_ar_st {f : Regs} {sp j p pmp : Addr} {dq : DFrac} {os : OS} {s : Jit.JS} {nl k : Nat}
-    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40a5af#64) (h12 : (f .GPR)[12]!.setWidth 32 = BitVec.ofNat 32 k)
+    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40daaf#64) (h12 : (f .GPR)[12]!.setWidth 32 = BitVec.ofNat 32 k)
     (hnl : nl + k < 2 ^ 20) (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ ptsN (p + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 nl) -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ ptsN (p + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 nl) -∗
       xgboF sp j p pmp dq os [0#64, 0#64] s -∗
-      (∀ f' w, ⌜xgboR sp j 4 f' ∧ f' .RIP = 0x40a5db#64 ∧ (f' .GPR)[3]! = j ∧
+      (∀ f' w, ⌜xgboR sp j 4 f' ∧ f' .RIP = 0x40dadb#64 ∧ (f' .GPR)[3]! = j ∧
           (f' .GPR)[7]! = j ∧ (f' .GPR)[6]!.setWidth 32 = 0#32 ∧ (f' .GPR)[2]!.setWidth 32 = 1#32 ∧
           (f' .GPR)[1]!.setWidth 32 = 0x89#32 ∧ (f' .GPR)[8]!.setWidth 32 = 0#32 ∧
           (f' .GPR)[9]!.setWidth 8 = 1#8 ∧ w.setWidth 32 = BitVec.ofNat 32 ((nl + k) * 8) ∧
@@ -181,16 +181,16 @@ theorem xgbd_canonNanB_len : (Jit.canonNanB Jit.RAX).length ≤ 40 := by
   omega
 
 set_option maxHeartbeats 8000000 in
-/-- The arithmetic branch of the double path: from the dispatch at `0x40a53d` (both operands
+/-- The arithmetic branch of the double path: from the dispatch at `0x40da3d` (both operands
 loaded) to the epilogue. -/
 theorem xgbd_ar [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt] [SafeJIT.Holds canon_nan_spec.Stmt]
     {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp ra j p pmp : Addr} {dq dq' : DFrac} {pm' : Perm}
     {os : OS} {s : Jit.JS} {op nl k : Nat}
-    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40a53d#64) (h5 : (f .GPR)[5]!.setWidth 32 = BitVec.ofNat 32 op)
+    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40da3d#64) (h5 : (f .GPR)[5]!.setWidth 32 = BitVec.ofNat 32 op)
     (h12 : (f .GPR)[12]!.setWidth 32 = BitVec.ofNat 32 k) (hop : op = 8 ∨ op = 9 ∨ op = 10 ∨ op = 11)
     (hnl : nl + k < 2 ^ 20) (hk : k < s.stype.length)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hpr' : pm'.r = true) (hl : s.buf.length + 128 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗
       □ ptsN (p + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 nl) -∗ xgboF sp j p pmp dq os [] s -∗
       xgboFr sp Gr ra dq' pm' -∗
       xgboK E Φ sp ra dq' pm' Gr j p dq os pmp
@@ -219,7 +219,7 @@ theorem xgbd_ar [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt] [SafeJIT.Holds
   iintro %f5 %⟨⟨hcfg5, h45, h35⟩, hrip5, hc5⟩ HF
   unfold xgboF
   icases HF with ⟨Hp, Pj, Hos, HS⟩
-  iapply xgbo_ty (a := 0x40a5e0#64) (T := 2) (dl := 32) (k := k) hcfg5 (by rw [hrip5]; rfl)
+  iapply xgbo_ty (a := 0x40dae0#64) (T := 2) (dl := 32) (k := k) hcfg5 (by rw [hrip5]; rfl)
     (Or.inr (Or.inl ⟨rfl, rfl, rfl, rfl⟩)) h35 (by rw [hc5 12 (by decide)]; exact r12) (by simpa using hk)
     (by decide) $$ Hc HS
   iintro %f6 %⟨hcfg6, hrip6, h46, hc6⟩ HS

@@ -48,7 +48,7 @@ theorem bo_open {sp : Addr} {nj : Nat} :
 /-- `"internal error: bad binop %d"`. -/
 def badBinFs : List Byte := sb "internal error: bad binop " ++ [37, 100]
 
-theorem bo_badMsg {pm : Perm} : rtCtx pm ⊢ bytesQ 0x41245f#64 .discard pm (badBinFs ++ [0]) :=
+theorem bo_badMsg {pm : Perm} : rtCtx pm ⊢ bytesQ 0x418461#64 .discard pm (badBinFs ++ [0]) :=
   rtCtx_ro.trans (roImg_bytes (by decide +kernel))
 
 theorem bo_vaF_lits {R O : List (BitVec 64)} {t : List Byte} {c : VaCur} {args : List (BitVec 64)} :
@@ -133,7 +133,7 @@ theorem bo_cmp {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
   iapply (bo_cmpnum hpr' hsl hal hcfg hrip q4 q3 q5) $$ HC HΦ Hc Ha Hb Fr HW HJ Hra K
 
 set_option hygiene false in
-/-- One jump-table entry: load the target from the table at `0x4134a0`. -/
+/-- One jump-table entry: load the target from the table at `0x4193a0`. -/
 macro "bo_jt " k:num addr:num tgt:num : tactic => `(tactic| (
   ihave #T := (rtCtx_ro.trans (roImg_bytes (by decide +kernel)) :
     rtCtx pm ⊢ bytesQ (BitVec.ofNat 64 $addr) .discard pm (qword (BitVec.ofNat 64 $tgt))) $$ HC
@@ -239,7 +239,7 @@ spec_holds rt_binop_spec := by
     rw [bytesOf_qword ra1]
     have h4c : (f .GPR)[4]! = sp - 96 := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, hs96]
-    have h7c : (f .GPR)[7]! = 0x41245f#64 := by
+    have h7c : (f .GPR)[7]! = 0x418461#64 := by
       rw [hgpr, e1]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
     ihave #Hm := bo_badMsg $$ HC
     unfold rtWorld

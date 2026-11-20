@@ -1,5 +1,5 @@
 /-
-`__fmt`: the `field` call of `%c`/`%s` (`0x40f1e4`) and the `%c` directive (`0x40f1b0`).
+`__fmt`: the `field` call of `%c`/`%s` (`0x409844`) and the `%c` directive (`0x409810`).
 -/
 import SafeJITX86.Sep.PrintfIntF
 
@@ -18,19 +18,19 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.out_spec.Stmt]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.field_spec.Stmt]
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40f1e4`: `field(o, spec, "", 0, 0, body, nbody)` with `body` at R9 and `nbody` pushed; RSP is
+/-- `0x409844`: `field(o, spec, "", 0, 0, body, nbody)` with `body` at R9 and `nbody` pushed; RSP is
 `sp - 104`.  `Q` is what `body` was taken from. -/
 theorem f_fcall {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : VaCur} {s1 ss' : List StrR}
     {b m' : Nat} {os' : OS} {f : Regs}
     (hD : DS P i k js out c c' s1 ss' b m') (hos : SameFds P.os os')
-    (hIH : fIH P i) (hcfg : Cfg f) (hrip : f .RIP = 0x40f1e4#64)
+    (hIH : fIH P i) (hcfg : Cfg f) (hrip : f .RIP = 0x409844#64)
     (h3 : (f .GPR)[3]! = P.o) (h4 : (f .GPR)[4]! = P.sp - 104) (h5 : (f .GPR)[5]! = 0)
     (h12 : (f .GPR)[12]! = P.ap) (h14 : (f .GPR)[14]! = P.Gr[14]!) (h15 : (f .GPR)[15]! = P.Gr[15]!)
     (h13 : (f .GPR)[13]! = P.fmt + BitVec.ofNat 64 (nxt P i))
     (hne : (parseDir (P.fs.drop (i + 1))).conv ≠ 101)
     {dqb : DFrac} {pb : Perm} {body : List Byte} {Q : IP} (hpb : pb.r = true)
     (hbl : max ((parseDir (P.fs.drop (i + 1))).widthA (P.args.drop k)).toNat body.length ≤ b) :
-    ⊢ textCode -∗ codeAt 0x40ee80#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
+    ⊢ textCode -∗ codeAt 0x4094e0#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
       (∃ l z : BitVec 32, specAt (P.sp - 72) l z ((parseDir (P.fs.drop (i + 1))).widthA (P.args.drop k))) -∗
       ptsN (P.sp - 72 + 16) (.own 1) rwPerm 4 ((parseDir (P.fs.drop (i + 1))).precVA (P.args.drop k)) -∗
       (∃ j : BitVec 32, ptsN (P.sp - 72 + 16 + 4) (.own 1) rwPerm 4 j) -∗
@@ -53,7 +53,7 @@ theorem f_fcall {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : V
   ihave ⟨%w, Hra⟩ := slots1_word _ $$ Hs2
   xstep Hc; xstep Hc; xstep Hc; xstep Hc; xstep Hc
   rw [ptsN_eq_bytes 8 (P.sp - 112) w]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40f1fb#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40985b#64 := ⟨_, rfl⟩
   xstep Hc with Hra writes (bytesOf 8 ra1)
   all_goals try rw [h4, show P.sp - 104 - 8 = P.sp - 112 by bv_omega]
   all_goals try (subst hra1; mside)

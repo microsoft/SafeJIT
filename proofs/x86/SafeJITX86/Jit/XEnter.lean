@@ -6,8 +6,8 @@ import SafeJITX86.Sep.Text
 
 /-! # Entering x86 JIT code: `jit_has_entry` and `jit_enter`
 
-`jit_has_entry(jc, pc)` (`0x40ddb0`) tests the sign of `jc->pc_map[pc]`; `jit_enter(jc, fr, pc)`
-(`0x40ddc0`) tail-jumps to the prologue with `rdi = fr` and `rsi = jc->mem + jc->pc_map[pc]`. -/
+`jit_has_entry(jc, pc)` (`0x4112e0`) tests the sign of `jc->pc_map[pc]`; `jit_enter(jc, fr, pc)`
+(`0x4112f0`) tail-jumps to the prologue with `rdi = fr` and `rsi = jc->mem + jc->pc_map[pc]`. -/
 
 set_option linter.unusedSectionVars false
 
@@ -27,8 +27,8 @@ section
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : EngineGS]
 
-theorem xj_has_entry_code : textCode ⊢ codeAt 0x40ddb0#64 xjHasEntryCode := textCode_code (by decide +kernel)
-theorem xj_enter_code : textCode ⊢ codeAt 0x40ddc0#64 xjEnterCode := textCode_code (by decide +kernel)
+theorem xj_has_entry_code : textCode ⊢ codeAt 0x4112e0#64 xjHasEntryCode := textCode_code (by decide +kernel)
+theorem xj_enter_code : textCode ⊢ codeAt 0x4112f0#64 xjEnterCode := textCode_code (by decide +kernel)
 
 /-- The `pc_map` address of `pc` as `jit_has_entry`/`jit_enter` compute it. -/
 theorem xj_pm_addr (pmA : Addr) {pc : Nat} (h : pc < 2 ^ 31) :
@@ -45,7 +45,7 @@ set_option maxHeartbeats 4000000 in
 /-- **`jit_has_entry(jc, pc)`**, for any JIT model: nonzero in `al` only at an entry. -/
 theorem xjit_has_entry [J : JitModel] {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm}
     {f : Regs} {p : Addr} {fi : FnInfo} {pc : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40ddb0#64) (hpr' : pm'.r = true)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x4112e0#64) (hpr' : pm'.r = true)
     (hpc : (f .GPR)[6]! = BitVec.ofNat 64 pc) (hl : pc < fi.fc.len) (h31 : pc < 2 ^ 31) :
     ⊢ textCode -∗ jitCode p fi (f .GPR)[7]! -∗ bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun f' =>
@@ -194,7 +194,7 @@ code of `pc`. -/
 theorem xjit_enter {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm}
     {f : Regs} {nj d : Nat} {pm : Perm} {Ee : Addr} {ob : List Byte} {p : Addr} {fi : FnInfo}
     {a : Addr} {pc : Nat} {ls st : List (BitVec 64)} {n : Nat} {B : Addr} {rs : List (BitVec 64)}
-    (hrip : f .RIP = 0x40ddc0#64) (hpr' : pm'.r = true)
+    (hrip : f .RIP = 0x4112f0#64) (hpr' : pm'.r = true)
     (hpre : JePre f nj d Ee fi a pc ls st n B rs) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ vmRo Ee ob -∗ ▷ VC (G := G) (J := x86Jit) -∗ objAt p (.fn fi) -∗
       jitCode p fi (f .GPR)[7]! -∗

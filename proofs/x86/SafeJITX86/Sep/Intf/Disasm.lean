@@ -23,7 +23,7 @@ variable [G : EngineGS]
 
 /-- Opcode `i`'s name: the C string `op_names[i]` points to in `.rodata`. -/
 def opName (i : Nat) : List Byte :=
-  ((List.range 16).map fun k => roByte ((opPtrs.getD i 0).toNat - 0x412000 + k)).takeWhile (· ≠ 0)
+  ((List.range 16).map fun k => roByte ((opPtrs.getD i 0).toNat - 0x418000 + k)).takeWhile (· ≠ 0)
 
 omit G in
 theorem opNames_ok : ∀ i < 45, RoHas (opPtrs.getD i 0) (opName i ++ [0]) ∧ (opName i).length < 16 := by

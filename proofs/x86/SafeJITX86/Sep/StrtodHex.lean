@@ -1,5 +1,5 @@
 /-
-`strtod`'s hexadecimal mantissa loop (`0x410ba0`).
+`strtod`'s hexadecimal mantissa loop (`0x40b200`).
 -/
 import SafeJITX86.Sep.StrtodDec
 
@@ -26,16 +26,16 @@ abbrev sdHexL (E : CoPset) (Φ : Byte → IP) (sp ra : Addr) (dq' : DFrac) (pm' 
   ∀ f : Regs, Cfg f → f .RIP = pc →
     (f .GPR)[0]! = s + BitVec.ofNat 64 j → (f .GPR)[8]! = e →
     (f .GPR)[4]! = sp - 40 → (f .GPR)[15]! = Gr[15]! →
-    ⊢ codeAt 0x4109e0#64 strtodCode -∗ textCode -∗
+    ⊢ codeAt 0x40b040#64 strtodCode -∗ textCode -∗
       sdFr sp Gr -∗ slots (sp - 80) 5 -∗
       bytesQ sp dq' pm' (qword ra) -∗ bytesQ s dq ps (str ++ [0]) -∗ endOut e -∗
-      bytesAt 0x43cf60#64 rwPerm ds -∗ errno -∗ bnAt 0x43cd40#64 -∗
-      bnAt 0x43cb20#64 -∗ sdK E Φ sp ra dq' pm' Gr s e dq ps str -∗
+      bytesAt 0x447f60#64 rwPerm ds -∗ errno -∗ bnAt 0x447d40#64 -∗
+      bnAt 0x447b20#64 -∗ sdK E Φ sp ra dq' pm' Gr s e dq ps str -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
 theorem sd_bf8 {ds : List Byte} {j : Nat}
-    (IH : sdHexL E Φ sp ra dq' pm' Gr s e dq ps str ds 0x410ba0#64 (j + 1)) :
-    sdHexL E Φ sp ra dq' pm' Gr s e dq ps str ds 0x410bf8#64 j := by
+    (IH : sdHexL E Φ sp ra dq' pm' Gr s e dq ps str ds 0x40b200#64 (j + 1)) :
+    sdHexL E Φ sp ra dq' pm' Gr s e dq ps str ds 0x40b258#64 j := by
   intro f hcfg hrip h0 h8 h4 h15
   generalize hG : f .GPR = G0 at *
   iintro #Hc #Ht HF Hs Hr HS HE Hd He HN HM K
@@ -45,8 +45,8 @@ theorem sd_bf8 {ds : List Byte} {j : Nat}
     Hc Ht HF Hs Hr HS HE Hd He HN HM K
 
 theorem sd_bd2 {ds : List Byte} {j : Nat}
-    (IH : sdHexL E Φ sp ra dq' pm' Gr s e dq ps str ds 0x410ba0#64 (j + 1)) :
-    sdHexL E Φ sp ra dq' pm' Gr s e dq ps str ds 0x410bd2#64 j := by
+    (IH : sdHexL E Φ sp ra dq' pm' Gr s e dq ps str ds 0x40b200#64 (j + 1)) :
+    sdHexL E Φ sp ra dq' pm' Gr s e dq ps str ds 0x40b232#64 j := by
   intro f hcfg hrip h0 h8 h4 h15
   generalize hG : f .GPR = G0 at *
   iintro #Hc #Ht HF Hs Hr HS HE Hd He HN HM K
@@ -71,7 +71,7 @@ set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
 theorem sd_hex (hpr' : pm'.r = true) (hr : ps.r = true) :
     ∀ j, j ≤ str.length → ∀ (ds : List Byte), ds.length = 801 →
-      sdHexL E Φ sp ra dq' pm' Gr s e dq ps str ds 0x410ba0#64 j
+      sdHexL E Φ sp ra dq' pm' Gr s e dq ps str ds 0x40b200#64 j
   | j, hj => by
     intro ds hl f hcfg hrip h0 h8 h4 h15
     generalize hG : f .GPR = G0 at *

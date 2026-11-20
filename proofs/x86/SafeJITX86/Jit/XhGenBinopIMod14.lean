@@ -1,6 +1,6 @@
 /-
-`gen_binop`, integer path, MOD (`op = 12`): `spec_holds xgbi11_mod_spec`, from `0x40a873` to the
-shared tail `0x40a791`.
+`gen_binop`, integer path, MOD (`op = 12`): `spec_holds xgbi11_mod_spec`, from `0x40dd73` to the
+shared tail `0x40dc91`.
 -/
 import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XhGenBinopIMod14a
@@ -63,21 +63,21 @@ spec_holds xgbi11_mod_spec := by
     simp [xgbi11sC, xgbi11Set4]
   iintro #Hc #HR #HΦ HF K
   -- deoptIf S on `TEST RCX RCX`
-  iapply xgbi11_eb (E := E) (Φ := Φ) (pm := pm) (s := s) (l := []) (a := 0x40a873#64) (c := 0x40a88f#64)
+  iapply xgbi11_eb (E := E) (Φ := Φ) (pm := pm) (s := s) (l := []) (a := 0x40dd73#64) (c := 0x40dd8f#64)
     (rm := 1) (w := 1) (opc := 0x85) (reg := 1) (mb := false)
     (by simp [xgbi11EB]) hR hrip (by simp) hal hsl (by omega) $$ Hc HR HΦ HF
   iintro %f1 %⟨hR1, rip1, hk1, -⟩ HF
-  iapply xgbi11_gl (E := E) (Φ := Φ) (a := 0x40a894#64) (r := 5) (p1 := 7) (p2 := 8) (e := 0x40a89e#64)
+  iapply xgbi11_gl (E := E) (Φ := Φ) (a := 0x40dd94#64) (r := 5) (p1 := 7) (p2 := 8) (e := 0x40dd9e#64)
     (by simp [xgbi11GL]) hR1 (by rw [rip1]; rfl) hsl $$ Hc HF
   iintro %f2 %⟨hR2, rip2, hk2, h52⟩ HF
-  iapply xgbi15_dc (E := E) (Φ := Φ) (pm := pm) (i := i) (a0 := 0x40a894#64) (a := 0x40a89e#64) (r := 5)
-    (c := 4) (ca := 0x40a8b8#64) (e := 0x40a8c8#64) (by decide) hR2 rip2 h52 hal hsl
+  iapply xgbi15_dc (E := E) (Φ := Φ) (pm := pm) (i := i) (a0 := 0x40dd94#64) (a := 0x40dd9e#64) (r := 5)
+    (c := 4) (ca := 0x40ddb8#64) (e := 0x40ddc8#64) (by decide) hR2 rip2 h52 hal hsl
     (by simp only [List.length_append, l1]; omega) $$ Hc HR HΦ HF
   iintro %f3 %⟨hR3, rip3, hk3⟩ HF
   rw [show (Jit.jexec (Jit.deoptIf (some 4)) i { s with buf := s.buf ++ Jit.emitB 0 1 0x85 1 false 1 0 }).2 = sA by
     rw [← hsA]; rfl]
   -- `MOV R11 RAX`, `CQO`, `IDIV RCX`, `TEST RDX RDX`
-  iapply xgbi11_eb (E := E) (Φ := Φ) (pm := pm) (s := sA) (l := []) (a := 0x40a8c8#64) (c := 0x40a8e1#64)
+  iapply xgbi11_eb (E := E) (Φ := Φ) (pm := pm) (s := sA) (l := []) (a := 0x40ddc8#64) (c := 0x40dde1#64)
     (rm := 0xb) (w := 1) (opc := 0x89) (reg := 0) (mb := false)
     (by simp [xgbi11EB]) hR3 rip3 (by simp) hal hsl (by omega) $$ Hc HR HΦ HF
   iintro %f4 %⟨hR4, rip4, hk4, -⟩ HF
@@ -86,36 +86,36 @@ spec_holds xgbi11_mod_spec := by
   iintro %f5 %⟨hR5, rip5, hk5⟩ HF
   iapply xgbi11_eb (E := E) (Φ := Φ) (pm := pm)
     (s := { sA with buf := (sA.buf ++ Jit.emitB 0 1 0x89 0 false 0xb 0 ++ [0x48] ++ [0x99] ++
-        Jit.emitB 0 1 0xf7 7 false 1 0) }) (l := [1#64, 0#64]) (a := 0x40a93f#64) (c := 0x40a95b#64)
+        Jit.emitB 0 1 0xf7 7 false 1 0) }) (l := [1#64, 0#64]) (a := 0x40de3f#64) (c := 0x40de5b#64)
     (rm := 2) (w := 1) (opc := 0x85) (reg := 2) (mb := false)
     (by simp [xgbi11EB]) hR5 rip5 (by simp) hal hsl
     (by simp only [List.length_append, l2, l3, List.length_cons, List.length_nil]; omega) $$ Hc HR HΦ HF
   iintro %f6 %⟨hR6, rip6, hk6, -⟩ HF
-  iapply xgbi11_ad (E := E) (Φ := Φ) (s := { sA with buf := L1 }) (a := 0x40a960#64) (e := 0x40a964#64)
+  iapply xgbi11_ad (E := E) (Φ := Φ) (s := { sA with buf := L1 }) (a := 0x40de60#64) (e := 0x40de64#64)
     (by simp [xgbi11AD]) hR6 (by rw [rip6]; rfl) $$ Hc [HF]
   · rw [← hL1]; iexact HF
   iintro %f7 %⟨hR7, rip7, hk7⟩ HF
   -- `branchFwd NE`, `TEST R11 R11`, deoptIf S
-  iapply xgbi11_bf (E := E) (Φ := Φ) (pm := pm) (s := { sA with buf := L1 }) (l := []) (a := 0x40a964#64)
-    (c := 0x40a96c#64) (e := 0x40a971#64) (by simp [xgbi11BF]) hR7 rip7 (by simp) hal hsl
+  iapply xgbi11_bf (E := E) (Φ := Φ) (pm := pm) (s := { sA with buf := L1 }) (l := []) (a := 0x40de64#64)
+    (c := 0x40de6c#64) (e := 0x40de71#64) (by simp [xgbi11BF]) hR7 rip7 (by simp) hal hsl
     (by simp only [List.length_append]; omega) $$ Hc HR HΦ HF
   iintro %f8 %⟨hR8, rip8, hk8, h08⟩ HF
   iapply xgbi11_eb (E := E) (Φ := Φ) (pm := pm) (s := { sA with buf := L1 ++ Jit.branchFwdB (some 5) })
-    (l := []) (a := 0x40a971#64) (c := 0x40a98f#64)
+    (l := []) (a := 0x40de71#64) (c := 0x40de8f#64)
     (rm := 0xb) (w := 1) (opc := 0x85) (reg := 0xb) (mb := true) (by simp [xgbi11EB]) hR8 rip8 (by simp) hal hsl
     (by simp only [List.length_append, eBF]; omega) $$ Hc HR HΦ HF
   iintro %f9 %⟨hR9, rip9, hk9, h59⟩ HF
   simp only [↓reduceIte] at h59
-  iapply xgbi11_gl (E := E) (Φ := Φ) (a := 0x40a994#64) (r := 13) (p1 := 0) (p2 := 2) (e := 0x40a99d#64)
+  iapply xgbi11_gl (E := E) (Φ := Φ) (a := 0x40de94#64) (r := 13) (p1 := 0) (p2 := 2) (e := 0x40de9d#64)
     (by simp [xgbi11GL]) hR9 (by rw [rip9]; rfl) hsl $$ Hc HF
   iintro %f10 %⟨hR10, rip10, hk10, h1310⟩ HF
-  iapply xgbi15_dc (E := E) (Φ := Φ) (pm := pm) (i := i) (a0 := 0x40a994#64) (a := 0x40a99d#64) (r := 13)
-    (c := 8) (ca := 0x40a9b9#64) (e := 0x40a9ca#64) (by decide) hR10 rip10 h1310 hal hsl
+  iapply xgbi15_dc (E := E) (Φ := Φ) (pm := pm) (i := i) (a0 := 0x40de94#64) (a := 0x40de9d#64) (r := 13)
+    (c := 8) (ca := 0x40deb9#64) (e := 0x40deca#64) (by decide) hR10 rip10 h1310 hal hsl
     (by simp only [List.length_append, eBF, l5]; omega) $$ Hc HR HΦ HF
   iintro %f11 %⟨hR11, rip11, hk11⟩ HF
   -- patch the forward branch
-  iapply xgbi11_C (E := E) (Φ := Φ) (s := sB) (nz := L1.length + 2) (a0 := 0x40a9ca#64) (L := 0x40a9d7#64)
-    (e := 0x40a9ef#64) (by simp [xgbi11PL]) hR11 rip11
+  iapply xgbi11_C (E := E) (Φ := Φ) (s := sB) (nz := L1.length + 2) (a0 := 0x40deca#64) (L := 0x40ded7#64)
+    (e := 0x40deef#64) (by simp [xgbi11PL]) hR11 rip11
     (by rw [hk11 5 (by decide), hk10 5 (by decide) (by decide) (by decide) (by decide), h59, h08])
     (by omega) $$ Hc [HF]
   · rw [← hsB]; unfold xgbi11dB; iexact HF

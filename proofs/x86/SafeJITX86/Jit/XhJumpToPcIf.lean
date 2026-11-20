@@ -12,7 +12,7 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-/-- The bytes of `jump_to_pc_if`, `0x4086d0`–`0x408752`. -/
+/-- The bytes of `jump_to_pc_if`, `0x40bbd0`–`0x40bc52`. -/
 def xjpCode : List Byte :=
   [0x41, 0x55, 0x41, 0x54, 0x41, 0x89, 0xf4, 0x55, 0x89, 0xd5, 0x53, 0x48, 0x89, 0xfb, 0x48, 0x83,
    0xec, 0x08, 0x48, 0x63, 0x57, 0x28, 0x48, 0x8b, 0x7f, 0x20, 0x3b, 0x53, 0x2c, 0x74, 0x31, 0x4c,
@@ -26,7 +26,7 @@ def xjpCode : List Byte :=
 
 variable [G : EngineGS] {E : CoPset} {Φ : Byte → IP}
 
-theorem xjp_code : textCode ⊢ codeAt 0x4086d0#64 xjpCode := textCode_code (by decide +kernel)
+theorem xjp_code : textCode ⊢ codeAt 0x40bbd0#64 xjpCode := textCode_code (by decide +kernel)
 
 theorem xjp_jexec (cc : Option Nat) (t : Nat) (i : Jit.JIn) (s : Jit.JS) :
     (Jit.jexec (Jit.jumpToPcIf cc t) i s).2 = { s with
@@ -75,7 +75,7 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.branch_fwd_spec.Stmt]
 set_option maxHeartbeats 8000000 in
 theorem xjp_tail {G0 : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp j fp : Addr} {os : OS}
     {bs : List Byte} {F : List (Nat × Nat)} {cap : Nat} {cc : Option Nat} {t : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x4086ef#64) (h4 : (f .GPR)[4]! = sp - 40)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40bbef#64) (h4 : (f .GPR)[4]! = sp - 40)
     (hal : sp.toNat % 16 = 8) (hsl : 264 ≤ sp.toNat)
     (h3 : (f .GPR)[3]! = j) (h7 : (f .GPR)[7]! = fp) (h2 : (f .GPR)[2]! = BitVec.ofNat 64 F.length)
     (h12 : (f .GPR)[12]!.setWidth 32 = match cc with | none => 0xffffffff#32 | some c => BitVec.ofNat 32 c)
@@ -83,11 +83,11 @@ theorem xjp_tail {G0 : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp j fp : 
     (h14 : (f .GPR)[14]! = G0[14]!) (h15 : (f .GPR)[15]! = G0[15]!)
     (hcc : ∀ c, cc = some c → c < 16) (hF : F.length < cap) (hcap : cap < 2 ^ 28)
     (hl : bs.length + 1024 < 2 ^ 29) :
-    ⊢ codeAt 0x4086d0#64 xjpCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 240) 24 -∗ slots (sp - 48) 1 -∗
+    ⊢ codeAt 0x40bbd0#64 xjpCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 240) 24 -∗ slots (sp - 48) 1 -∗
       xjOs os -∗ xjBuf j bs -∗
       ptsN (j + 32#64) (.own 1) rwPerm 8 fp -∗ ptsN (j + 40#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 F.length) -∗
       ptsN (j + 44#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf fp (8 * cap) (xjI32 (xjFixW F)) -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x408714#64 ∧ (f' .GPR)[4]! = sp - 40 ∧ (f' .GPR)[14]! = G0[14]! ∧
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40bc14#64 ∧ (f' .GPR)[4]! = sp - 40 ∧ (f' .GPR)[14]! = G0[14]! ∧
           (f' .GPR)[15]! = G0[15]!⌝ -∗
         slots (sp - 240) 24 -∗ slots (sp - 48) 1 -∗ xjOs os -∗ xjBuf j (bs ++ Jit.branchFwdB cc) -∗
         ptsN (j + 32#64) (.own 1) rwPerm 8 fp -∗
@@ -107,7 +107,7 @@ theorem xjp_tail {G0 : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp j fp : 
   have e3 := hgpr
   ihave ⟨⟨%w0, H0⟩, -⟩ := slots_succ.1 $$ S48
   rw [ptsN_eq_bytes 8 (sp - 48) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x4086fe#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40bbfe#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (rw [show G1[4]! - 8 = sp - 48 by rw [h4]; bv_omega])
   all_goals try (subst hra1; mside)
@@ -218,14 +218,14 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt]
 set_option maxHeartbeats 8000000 in
 theorem xjp_g2 {f : Regs} {pm : Perm} {sp j fp : Addr} {os : OS} {F : List (Nat × Nat)} {c cap0 : Nat}
     {wc : BitVec 32}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40872e#64) (h4 : (f .GPR)[4]! = sp - 40)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40bc2e#64) (h4 : (f .GPR)[4]! = sp - 40)
     (h3 : (f .GPR)[3]! = j) (h7 : (f .GPR)[7]! = fp) (h2 : (f .GPR)[2]! = BitVec.ofNat 64 c)
     (h6 : (f .GPR)[6]! = BitVec.ofNat 64 (8 * c)) (hc : F.length ≤ c) (hc0 : 0 < c) (hc1 : c < 2 ^ 28) :
-    ⊢ codeAt 0x4086d0#64 xjpCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 192) 18 -∗ slots (sp - 48) 1 -∗
+    ⊢ codeAt 0x40bbd0#64 xjpCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 192) 18 -∗ slots (sp - 48) 1 -∗
       xjOs os -∗
       ptsN (j + 32#64) (.own 1) rwPerm 8 fp -∗ ptsN (j + 40#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 F.length) -∗
       ptsN (j + 44#64) (.own 1) rwPerm 4 wc -∗ gbuf fp cap0 (xjI32 (xjFixW F)) -∗
-      (∀ f' (fp' : Addr), ⌜Cfg f' ∧ f' .RIP = 0x4086ef#64 ∧ (f' .GPR)[4]! = sp - 40 ∧ (f' .GPR)[3]! = j ∧
+      (∀ f' (fp' : Addr), ⌜Cfg f' ∧ f' .RIP = 0x40bbef#64 ∧ (f' .GPR)[4]! = sp - 40 ∧ (f' .GPR)[3]! = j ∧
           (f' .GPR)[7]! = fp' ∧ (f' .GPR)[2]! = BitVec.ofNat 64 F.length ∧
           ∀ i ∈ [5, 12, 14, 15], (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
         slots (sp - 192) 18 -∗ slots (sp - 48) 1 -∗ xjOs os -∗
@@ -247,7 +247,7 @@ theorem xjp_g2 {f : Regs} {pm : Perm} {sp j fp : Addr} {os : OS} {F : List (Nat 
   all_goals try pside
   ihave ⟨⟨%w0, H0⟩, -⟩ := slots_succ.1 $$ S48
   rw [ptsN_eq_bytes 8 (sp - 48) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x408736#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40bc36#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (rw [show G1[4]! - 8 = sp - 48 by rw [h4]; bv_omega])
   all_goals try (subst hra1; mside)
@@ -287,7 +287,7 @@ theorem xjp_g2 {f : Regs} {pm : Perm} {sp j fp : Addr} {os : OS} {F : List (Nat 
   ihave Fc := ptsN_of_bytes $$ Fc
   subst hb2
   have hsx := cs_sext_ofNat (a := F.length) (by omega)
-  have hp : Cfg f ∧ f .RIP = 0x4086ef#64 ∧ (f .GPR)[4]! = sp - 40 ∧ (f .GPR)[3]! = j ∧
+  have hp : Cfg f ∧ f .RIP = 0x40bbef#64 ∧ (f .GPR)[4]! = sp - 40 ∧ (f .GPR)[3]! = j ∧
       (f .GPR)[7]! = G2[0]! ∧ (f .GPR)[2]! = BitVec.ofNat 64 F.length ∧
       ∀ i ∈ [5, 12, 14, 15], (f .GPR)[i]! = G1[i]! := by
     refine ⟨hcfg, hrip, ?_, ?_, ?_, ?_, ?_⟩
@@ -303,15 +303,15 @@ theorem xjp_g2 {f : Regs} {pm : Perm} {sp j fp : Addr} {os : OS} {F : List (Nat 
   iapply K $$ %f %(G2[0]!) %hp Hs H0 Hos Fp Fn Fc Fb
 set_option maxHeartbeats 8000000 in
 theorem xjp_grow {f : Regs} {pm : Perm} {sp j fp : Addr} {os : OS} {F : List (Nat × Nat)}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x408720#64) (h4 : (f .GPR)[4]! = sp - 40)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40bc20#64) (h4 : (f .GPR)[4]! = sp - 40)
     (h3 : (f .GPR)[3]! = j) (h7 : (f .GPR)[7]! = fp) (h2 : (f .GPR)[2]! = BitVec.ofNat 64 F.length)
     (hF : F.length < 2 ^ 27) :
-    ⊢ codeAt 0x4086d0#64 xjpCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 192) 18 -∗ slots (sp - 48) 1 -∗
+    ⊢ codeAt 0x40bbd0#64 xjpCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 192) 18 -∗ slots (sp - 48) 1 -∗
       xjOs os -∗
       ptsN (j + 32#64) (.own 1) rwPerm 8 fp -∗ ptsN (j + 40#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 F.length) -∗
       ptsN (j + 44#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 F.length) -∗
       gbuf fp (8 * F.length) (xjI32 (xjFixW F)) -∗
-      (∀ f' (fp' : Addr), ⌜Cfg f' ∧ f' .RIP = 0x4086ef#64 ∧ (f' .GPR)[4]! = sp - 40 ∧ (f' .GPR)[3]! = j ∧
+      (∀ f' (fp' : Addr), ⌜Cfg f' ∧ f' .RIP = 0x40bbef#64 ∧ (f' .GPR)[4]! = sp - 40 ∧ (f' .GPR)[3]! = j ∧
           (f' .GPR)[7]! = fp' ∧ (f' .GPR)[2]! = BitVec.ofNat 64 F.length ∧
           ∀ i ∈ [5, 12, 14, 15], (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
         slots (sp - 192) 18 -∗ slots (sp - 48) 1 -∗ xjOs os -∗
@@ -392,9 +392,9 @@ variable [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
 
 set_option maxHeartbeats 8000000 in
 theorem xjp_end {Gr : Vector (BitVec 64) 16} {f : Regs} {sp ra : Addr} {dq' : DFrac} {pm' : Perm}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x408714#64) (h4 : (f .GPR)[4]! = sp - 40)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40bc14#64) (h4 : (f .GPR)[4]! = sp - 40)
     (h14 : (f .GPR)[14]! = Gr[14]!) (h15 : (f .GPR)[15]! = Gr[15]!) (hpr' : pm'.r = true) :
-    ⊢ codeAt 0x4086d0#64 xjpCode -∗
+    ⊢ codeAt 0x40bbd0#64 xjpCode -∗
       bytesQ (sp - 32) (.own 1) rwPerm (bytesOf 8 Gr[3]!) -∗ bytesQ (sp - 24) (.own 1) rwPerm (bytesOf 8 Gr[5]!) -∗
       bytesQ (sp - 16) (.own 1) rwPerm (bytesOf 8 Gr[12]!) -∗ bytesQ (sp - 8) (.own 1) rwPerm (bytesOf 8 Gr[13]!) -∗
       bytesQ sp dq' pm' (qword ra) -∗
@@ -511,7 +511,7 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.branch_fwd_spec.Stmt]
 set_option maxHeartbeats 8000000 in
 theorem xjp_fin {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp j fp pmp ra : Addr} {os : OS}
     {dq' : DFrac} {pm' : Perm} {s : Jit.JS} {cap : Nat} {cc : Option Nat} {t : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x4086ef#64) (h4 : (f .GPR)[4]! = sp - 40)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40bbef#64) (h4 : (f .GPR)[4]! = sp - 40)
     (hal : sp.toNat % 16 = 8) (hsl : 264 ≤ sp.toNat) (hpr' : pm'.r = true)
     (h3 : (f .GPR)[3]! = j) (h7 : (f .GPR)[7]! = fp) (h2 : (f .GPR)[2]! = BitVec.ofNat 64 s.fix.length)
     (h12 : (f .GPR)[12]!.setWidth 32 = match cc with | none => 0xffffffff#32 | some c => BitVec.ofNat 32 c)
@@ -521,7 +521,7 @@ theorem xjp_fin {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp j fp pmp
     (hcapm : cap ≤ max 64 (2 * (s.fix.length + 1)))
     (hl : s.buf.length + 1024 < 2 ^ 29) (hpF : ∀ x ∈ s.fix, x.2 < s.pcMap.length) (ht : t < s.pcMap.length)
     (ht' : t < 2 ^ 31) (hF : s.fix.length + 1 < 2 ^ 27) (hf3 : ∀ f ∈ s.fix, f.1 < 2 ^ 31 ∧ f.2 < 2 ^ 31) :
-    ⊢ codeAt 0x4086d0#64 xjpCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 256) 26 -∗ slots (sp - 48) 1 -∗
+    ⊢ codeAt 0x40bbd0#64 xjpCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 256) 26 -∗ slots (sp - 48) 1 -∗
       slots (sp - 40) 1 -∗
       bytesQ (sp - 32) (.own 1) rwPerm (bytesOf 8 Gr[3]!) -∗ bytesQ (sp - 24) (.own 1) rwPerm (bytesOf 8 Gr[5]!) -∗
       bytesQ (sp - 16) (.own 1) rwPerm (bytesOf 8 Gr[12]!) -∗ bytesQ (sp - 8) (.own 1) rwPerm (bytesOf 8 Gr[13]!) -∗
@@ -570,7 +570,7 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt] [SafeJIT.Holds SafeJ
 
 set_option maxHeartbeats 8000000 in
 spec_holds xh_jump_to_pc_if_spec := by
-  replace hrip : f .RIP = 0x4086d0#64 := hrip
+  replace hrip : f .RIP = 0x40bbd0#64 := hrip
   generalize hG : f .GPR = Gr at *
   generalize hsp : Gr[4]! = sp at *
   iintro #HR #HΦ Hs Hos HS Hra K

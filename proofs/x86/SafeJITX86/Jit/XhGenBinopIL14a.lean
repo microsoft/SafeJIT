@@ -1,5 +1,5 @@
 /-
-`gen_binop`, integer path, `USHR` (`0x40ac5e`): the argument set-up of the two emits
+`gen_binop`, integer path, `USHR` (`0x40e15e`): the argument set-up of the two emits
 (`SHR eax, cl`; `TEST eax, eax`) and the `movslq nguards; add rsp, 0x20` before the inlined
 `deopt_if(S)`.
 -/
@@ -20,11 +20,11 @@ variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS] {E : CoPset} {�
 
 set_option maxHeartbeats 8000000 in
 /-- `push 0; xor r9d, r9d; mov r8d, 5; mov ecx, 0xd3; push 0; xor edx, edx; xor esi, esi; mov rdi, rbx`
-(`0x40ac5e` to the `call emit` at `0x40ac77`). -/
+(`0x40e15e` to the `call emit` at `0x40e177`). -/
 theorem xgbi14_a {f : Regs} {sp j : Addr}
-    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40ac5e#64) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ xgboPool sp [] -∗
-      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40ac77#64 ∧
+    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40e15e#64) :
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ xgboPool sp [] -∗
+      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40e177#64 ∧
           (∀ i ∈ calleeSaved, (f' .GPR)[i]! = (f .GPR)[i]!) ∧
           (f' .GPR)[7]! = j ∧ (f' .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 0 ∧
           (f' .GPR)[2]!.setWidth 32 = BitVec.ofNat 32 0 ∧
@@ -88,11 +88,11 @@ theorem xgbi14_a {f : Regs} {sp j : Addr}
 
 set_option maxHeartbeats 8000000 in
 /-- `push 0; xor r9d, r9d; xor r8d, r8d; push 0; mov ecx, 0x85; xor edx, edx; xor esi, esi; mov rdi, rbx`
-(`0x40ac7c` to the `call emit` at `0x40ac92`). -/
+(`0x40e17c` to the `call emit` at `0x40e192`). -/
 theorem xgbi14_b {f : Regs} {sp j : Addr}
-    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40ac7c#64) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ xgboPool sp [0#64, 0#64] -∗
-      (∀ f', ⌜xgboR sp j 4 f' ∧ f' .RIP = 0x40ac92#64 ∧
+    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40e17c#64) :
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ xgboPool sp [0#64, 0#64] -∗
+      (∀ f', ⌜xgboR sp j 4 f' ∧ f' .RIP = 0x40e192#64 ∧
           (∀ i ∈ calleeSaved, (f' .GPR)[i]! = (f .GPR)[i]!) ∧
           (f' .GPR)[7]! = j ∧ (f' .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 0 ∧
           (f' .GPR)[2]!.setWidth 32 = BitVec.ofNat 32 0 ∧
@@ -155,11 +155,11 @@ theorem xgbi14_b {f : Regs} {sp j : Addr}
   iframe
 
 set_option maxHeartbeats 8000000 in
-/-- `movslq rbp, [rbx + 0x138]; add rsp, 0x20` (`0x40ac97` to `0x40aca2`). -/
+/-- `movslq rbp, [rbx + 0x138]; add rsp, 0x20` (`0x40e197` to `0x40e1a2`). -/
 theorem xgbi14_c {f : Regs} {sp j p pmp : Addr} {dq : DFrac} {os : OS} {s : Jit.JS} {l : List (BitVec 64)}
-    (hR : xgboR sp j 4 f) (hrip : f .RIP = 0x40ac97#64) (hn : l.length = 4) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ xgboF sp j p pmp dq os l s -∗
-      (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40aca2#64 ∧ (f' .GPR)[5]! = BitVec.ofNat 64 s.guards.length ∧
+    (hR : xgboR sp j 4 f) (hrip : f .RIP = 0x40e197#64) (hn : l.length = 4) :
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ xgboF sp j p pmp dq os l s -∗
+      (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40e1a2#64 ∧ (f' .GPR)[5]! = BitVec.ofNat 64 s.guards.length ∧
           (∀ i ∈ calleeSaved, i ≠ 5 → (f' .GPR)[i]! = (f .GPR)[i]!)⌝ -∗
         xgboF sp j p pmp dq os [] s -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗

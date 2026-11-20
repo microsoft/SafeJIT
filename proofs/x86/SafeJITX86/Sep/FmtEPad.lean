@@ -33,7 +33,7 @@ theorem e_slots_out (P : EP) :
 
 /-- A call of `out` from `fmt_e`'s body (RSP `S - 8` after the call). -/
 theorem e_out {P : EP} {os : OS} {acc : List Byte} {r : Nat} {dq : DFrac} {p : Perm}
-    {bs : List Byte} {ra1 : Addr} {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40e400#64)
+    {bs : List Byte} {ra1 : Addr} {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x408a60#64)
     (h4 : (f .GPR)[4]! = P.S - 8) (h7 : (f .GPR)[7]! = P.o) (hlen : bs.length = (f .GPR)[2]!.toNat)
     (hpr : p.r = true) (hr : bs.length ≤ r) :
     ⊢ textCode -∗ slots (P.S - 280) 20 -∗ slots (P.S - 120) 14 -∗ bytesQ (P.S - 8) (.own 1) rwPerm (qword ra1) -∗
@@ -63,19 +63,19 @@ abbrev epK (P : EP) (X : Addr) (Ks : List Nat) (G0 : Vector (BitVec 64) 16) (os 
     bytesAt (P.S + 64) rwPerm (List.replicate 32 c) -∗ osIs os' -∗ sinkAt os' P.o (acc ++ List.replicate m c) (r - m) -∗
     WP (AExpr.run f') @ Stuckness.NotStuck; P.E {{ P.Φ }})
 
-/-- The pad loops at `0x40ed08` and `0x40ede0` (count in RCX, spilled around the call). -/
+/-- The pad loops at `0x409368` and `0x409440` (count in RCX, spilled around the call). -/
 def epadA (P : EP) (G0 : Vector (BitVec 64) 16) (c : Byte) (pc X : Addr) (m : Nat) : Prop :=
   ∀ (os : OS) (acc : List Byte) (r : Nat) (f : Regs), m ≤ r → Cfg f → f .RIP = pc →
     (f .GPR)[4]! = P.S → (f .GPR)[15]! = P.o → (f .GPR)[3]! = P.S + 64 →
     (f .GPR)[1]! = BitVec.ofNat 64 m → (∀ j ∈ [5, 12, 13, 14], (f .GPR)[j]! = G0[j]!) →
-    ⊢ codeAt 0x40e730#64 feCode -∗ textCode -∗ slots (P.S - 280) 35 -∗ word8 (P.S + 8) -∗ word8 (P.S + 16) -∗
+    ⊢ codeAt 0x408d90#64 feCode -∗ textCode -∗ slots (P.S - 280) 35 -∗ word8 (P.S + 8) -∗ word8 (P.S + 16) -∗
       bytesAt (P.S + 64) rwPerm (List.replicate 32 c) -∗ osIs os -∗ sinkAt os P.o acc r -∗
       epK P X [5, 12, 13, 14] G0 os acc r m c -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }}
 
 set_option maxHeartbeats 8000000 in
 theorem epadA_iter {P : EP} {G0 : Vector (BitVec 64) 16} {c : Byte} {pc X : Addr}
-    (hpc : (pc, X) = (0x40ed08#64, 0x40ea02#64) ∨ (pc, X) = (0x40ede0#64, 0x40ea27#64))
+    (hpc : (pc, X) = (0x409368#64, 0x409062#64) ∨ (pc, X) = (0x409440#64, 0x409087#64))
     (m : Nat) (hm0 : 0 < m) (hm : m < 2 ^ 64) (hnext : 32 < m → epadA P G0 c pc X (m - 32)) :
     epadA P G0 c pc X m := by
   intro os acc r f hr hcfg hrip h4 h15 h3 h1 hS
@@ -192,7 +192,7 @@ theorem epadA_iter {P : EP} {G0 : Vector (BitVec 64) 16} {c : Byte} {pc X : Addr
       rw [List.length_replicate, hn]; iexact Hk
 
 theorem epadA_all {P : EP} {G0 : Vector (BitVec 64) 16} {c : Byte} {pc X : Addr}
-    (hpc : (pc, X) = (0x40ed08#64, 0x40ea02#64) ∨ (pc, X) = (0x40ede0#64, 0x40ea27#64)) :
+    (hpc : (pc, X) = (0x409368#64, 0x409062#64) ∨ (pc, X) = (0x409440#64, 0x409087#64)) :
     ∀ k m, 0 < m → m ≤ 32 * k → m < 2 ^ 64 → epadA P G0 c pc X m := by
   intro k
   induction k with
@@ -207,21 +207,21 @@ macro "gfin" : tactic => `(tactic| (rw [hgpr]; simp (disch := decide) only [vect
   vector_set!_getElem!_self, gC, h4', h1, h3, h15]; first | done | bvo | exact hS _ (by decide) |
   (apply BitVec.eq_of_toNat_eq; simp; omega)))
 
-/-- The pad loops at `0x40ecb8` (count R12, chunk R13) and `0x40ed80` (count RBP, chunk R12). -/
+/-- The pad loops at `0x409318` (count R12, chunk R13) and `0x4093e0` (count RBP, chunk R12). -/
 def epadB (P : EP) (G0 : Vector (BitVec 64) 16) (c : Byte) (pc X : Addr) (cr : Nat) (Ks : List Nat) (m : Nat) :
     Prop :=
   ∀ (os : OS) (acc : List Byte) (r : Nat) (f : Regs), m ≤ r → Cfg f → f .RIP = pc →
     (f .GPR)[4]! = P.S → (f .GPR)[15]! = P.o → (f .GPR)[3]! = P.S + 64 →
     (f .GPR)[cr]! = BitVec.ofNat 64 m → (∀ j ∈ Ks, (f .GPR)[j]! = G0[j]!) →
-    ⊢ codeAt 0x40e730#64 feCode -∗ textCode -∗ slots (P.S - 280) 35 -∗ word8 (P.S + 8) -∗ word8 (P.S + 16) -∗
+    ⊢ codeAt 0x408d90#64 feCode -∗ textCode -∗ slots (P.S - 280) 35 -∗ word8 (P.S + 8) -∗ word8 (P.S + 16) -∗
       bytesAt (P.S + 64) rwPerm (List.replicate 32 c) -∗ osIs os -∗ sinkAt os P.o acc r -∗
       epK P X Ks G0 os acc r m c -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }}
 
 set_option maxHeartbeats 8000000 in
 theorem epadB_iter {P : EP} {G0 : Vector (BitVec 64) 16} {c : Byte} {pc X : Addr} {cr kr : Nat} {Ks : List Nat}
-    (hpc : (pc, X, cr, kr, Ks) = (0x40ecb8#64, 0x40ea60#64, 12, 13, [5, 14]) ∨
-      (pc, X, cr, kr, Ks) = (0x40ed80#64, 0x40ea7d#64, 5, 12, [13, 14]))
+    (hpc : (pc, X, cr, kr, Ks) = (0x409318#64, 0x4090c0#64, 12, 13, [5, 14]) ∨
+      (pc, X, cr, kr, Ks) = (0x4093e0#64, 0x4090dd#64, 5, 12, [13, 14]))
     (m : Nat) (hm0 : 0 < m) (hm : m < 2 ^ 64) (hnext : 32 < m → epadB P G0 c pc X cr Ks (m - 32)) :
     epadB P G0 c pc X cr Ks m := by
   intro os acc r f hr hcfg hrip h4 h15 h3 h1 hS
@@ -296,8 +296,8 @@ theorem epadB_iter {P : EP} {G0 : Vector (BitVec 64) 16} {c : Byte} {pc X : Addr
       rw [List.length_replicate, hn]; iexact Hk
 
 theorem epadB_all {P : EP} {G0 : Vector (BitVec 64) 16} {c : Byte} {pc X : Addr} {cr kr : Nat} {Ks : List Nat}
-    (hpc : (pc, X, cr, kr, Ks) = (0x40ecb8#64, 0x40ea60#64, 12, 13, [5, 14]) ∨
-      (pc, X, cr, kr, Ks) = (0x40ed80#64, 0x40ea7d#64, 5, 12, [13, 14])) :
+    (hpc : (pc, X, cr, kr, Ks) = (0x409318#64, 0x4090c0#64, 12, 13, [5, 14]) ∨
+      (pc, X, cr, kr, Ks) = (0x4093e0#64, 0x4090dd#64, 5, 12, [13, 14])) :
     ∀ k m, 0 < m → m ≤ 32 * k → m < 2 ^ 64 → epadB P G0 c pc X cr Ks m := by
   intro k
   induction k with

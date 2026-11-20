@@ -1,7 +1,7 @@
 import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XJcEntD7
 
-/-! # The entry of `jit_compile`, part D: the second `put(j, 8)` (`0x40b541`) and the `POP` loop -/
+/-! # The entry of `jit_compile`, part D: the second `put(j, 8)` (`0x40ea41`) and the `POP` loop -/
 
 namespace SafeJIT.X86.Sep
 open SafeJIT.Sep
@@ -18,9 +18,9 @@ variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS] {E : CoPset} {�
 variable [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt]
 
 set_option maxHeartbeats 2000000 in
-/-- `0x40b568`: store the `8` (`REX.W` of `add rsp, 8`), then the `POP` loop. -/
+/-- `0x40ea68`: store the `8` (`REX.W` of `add rsp, 8`), then the `POP` loop. -/
 theorem xjd7_sm2 {f : Regs} {pm : Perm} {S p b : Addr} {os : OS} {bs : List Byte} {cap : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40b568#64) (h4 : (f .GPR)[4]! = S) (h14 : (f .GPR)[14]! = p)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40ea68#64) (h4 : (f .GPR)[4]! = S) (h14 : (f .GPR)[14]! = p)
     (h3 : (f .GPR)[3]! = BitVec.ofNat 64 bs.length)
     (h15 : (f .GPR)[15]!.setWidth 32 = BitVec.ofNat 32 cap)
     (hsl : 2056 ≤ S.toNat) (hlt : bs.length < cap)
@@ -29,7 +29,7 @@ theorem xjd7_sm2 {f : Regs} {pm : Perm} {S p b : Addr} {os : OS} {bs : List Byte
       ptsN (S + 0x60#64 + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (S + 0x60#64 + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 bs.length) -∗
       ptsN (S + 0x60#64 + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf b cap bs -∗
-      (∀ f' b' cap', ⌜xjd7It S p 0x4139b0#64 (bs ++ [8] ++ xjd7Pops).length b' cap' f' ∧
+      (∀ f' b' cap', ⌜xjd7It S p 0x419bf0#64 (bs ++ [8] ++ xjd7Pops).length b' cap' f' ∧
           (bs ++ [8] ++ xjd7Pops).length ≤ cap' ∧ cap' ≤ max 4096 (2 * (bs ++ [8] ++ xjd7Pops).length)⌝ -∗
         slots (S - 2056#64) 257 -∗ xjOs os -∗ slots (S + 16#64) 1 -∗
         ptsN (S + 0x60#64 + 8#64) (.own 1) rwPerm 8 b' -∗

@@ -12,7 +12,7 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-/-- The bytes of `elem_addr`, `0x4096b0`–`0x40981f`. -/
+/-- The bytes of `elem_addr`, `0x40cbb0`–`0x40cd1f`. -/
 def xeaCode : List Byte :=
   [0x55, 0x41, 0xb9, 0x01, 0x00, 0x00, 0x00, 0x41, 0xb8, 0x0b, 0x00, 0x00, 0x00, 0x31, 0xd2, 0x53,
    0xb9, 0x8b, 0x00, 0x00, 0x00, 0x31, 0xf6, 0x48, 0x89, 0xfb, 0x48, 0x83, 0xec, 0x08, 0x6a, 0x04,
@@ -40,7 +40,7 @@ def xeaCode : List Byte :=
 
 variable [G : EngineGS] {E : CoPset} {Φ : Byte → IP}
 
-theorem xea_code : textCode ⊢ codeAt 0x4096b0#64 xeaCode := textCode_code (by decide +kernel)
+theorem xea_code : textCode ⊢ codeAt 0x40cbb0#64 xeaCode := textCode_code (by decide +kernel)
 
 /-- The model's `deoptIf (some c)`, on both paths. -/
 def xeaDeopt (c : Nat) (s : Jit.JS) : Jit.JS :=
@@ -170,12 +170,12 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.branch_fwd_spec.Stmt]
 
 set_option maxHeartbeats 8000000 in
 theorem xea_deopt {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp j : Addr} {os : OS} {s : Jit.JS}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40971a#64) (h4 : (f .GPR)[4]! = sp - 40) (h3 : (f .GPR)[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40cc1a#64) (h4 : (f .GPR)[4]! = sp - 40) (h3 : (f .GPR)[3]! = j)
     (hk : ∀ i ∈ [12, 13, 14, 15], (f .GPR)[i]! = Gr[i]!)
     (hal : sp.toNat % 16 = 8) (hsl : 328 ≤ sp.toNat) (hl : s.buf.length + 16 < 2 ^ 29) :
-    ⊢ codeAt 0x4096b0#64 xeaCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 224) 25 -∗ xjOs os -∗
+    ⊢ codeAt 0x40cbb0#64 xeaCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 224) 25 -∗ xjOs os -∗
       xjBuf j s.buf -∗ xjGuards j s.guards s.nguardsTotal -∗ xjFailed j s.failed -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40974d#64 ∧ (f' .GPR)[4]! = sp - 24 ∧ (f' .GPR)[3]! = j ∧
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40cc4d#64 ∧ (f' .GPR)[4]! = sp - 24 ∧ (f' .GPR)[3]! = j ∧
           ∀ i ∈ [12, 13, 14, 15], (f' .GPR)[i]! = Gr[i]!⌝ -∗
         slots (sp - 224) 25 -∗ xjOs os -∗ xjBuf j (xeaDeopt 3 s).buf -∗
         xjGuards j (xeaDeopt 3 s).guards (xeaDeopt 3 s).nguardsTotal -∗ xjFailed j (xeaDeopt 3 s).failed -∗
@@ -269,7 +269,7 @@ theorem xea_deopt {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp j : Ad
     all_goals try (rw [hx])
     all_goals try pside
     ihave Hn := ptsN_of_bytes $$ Hn
-    obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x409742#64 := ⟨_, rfl⟩
+    obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40cc42#64 := ⟨_, rfl⟩
     have h4b : (f .GPR)[4]! - 8 = sp - 32 := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, q4]; bv_omega
     have h4b' : (G1 : Vector (BitVec 64) 16)[4]! - 8 = sp - 32 := by rw [q4]; bv_omega
@@ -345,7 +345,7 @@ end deopt
 
 /-- The state after the `put8(3)` site (registers for the following `emit`). -/
 def xeaQ (Gr : Vector (BitVec 64) 16) (s : Addr) (f : Regs) : Prop :=
-  xpPost Gr s (· = 0x4097c0#64) f ∧ (f .GPR)[7]! = Gr[3]! ∧ (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 0 ∧
+  xpPost Gr s (· = 0x40ccc0#64) f ∧ (f .GPR)[7]! = Gr[3]! ∧ (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 0 ∧
     (f .GPR)[1]!.setWidth 32 = BitVec.ofNat 32 1 ∧ (f .GPR)[8]!.setWidth 32 = BitVec.ofNat 32 6 ∧
     (f .GPR)[9]!.setWidth 8 = 0#8
 
@@ -356,10 +356,10 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt] {os : OS}
 set_option maxHeartbeats 8000000 in
 theorem xea_t1 {Gr : Vector (BitVec 64) 16} {f : Regs} {s j b : Addr}
     {cap : Nat} {code : List Byte}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x4097a3#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40cca3#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
     (h0 : (f .GPR)[0]! = b) (h2 : (f .GPR)[2]! = BitVec.ofNat 64 code.length)
     (hr : xpK Gr f) (hlt : code.length < cap) :
-    ⊢ codeAt 0x4096b0#64 xeaCode -∗
+    ⊢ codeAt 0x40cbb0#64 xeaCode -∗
       ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 code.length) -∗ gbuf b cap code -∗
       (∀ f', ⌜xeaQ Gr s f'⌝ -∗
         ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 (code.length + 1)) -∗
@@ -410,10 +410,10 @@ theorem xea_t1 {Gr : Vector (BitVec 64) 16} {f : Regs} {s j b : Addr}
 set_option maxHeartbeats 8000000 in
 theorem xea_g1 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm}
     {s j b : Addr} {nc : Nat} {code : List Byte} {wc : BitVec 32}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x4097f6#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40ccf6#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
     (h2 : (f .GPR)[2]! = BitVec.ofNat 64 nc) (h6 : (f .GPR)[6]! = BitVec.ofNat 64 nc)
     (hr : xpK Gr f) (hn : code.length < nc) (hn1 : nc < 2 ^ 31) :
-    ⊢ codeAt 0x4096b0#64 xeaCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗
+    ⊢ codeAt 0x40cbb0#64 xeaCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗
       ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 code.length) -∗
       ptsN (j + 20#64) (.own 1) rwPerm 4 wc -∗ gbuf b code.length code -∗
@@ -445,7 +445,7 @@ theorem xea_g1 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm}
     first | (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h4]) | rw [h4]
   have e1 := hgpr
   generalize hG1 : f .GPR = G1 at *
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x409802#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40cd02#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (rw [hs8])
   all_goals try (subst hra1; mside)
@@ -501,9 +501,9 @@ theorem xea_g1 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm}
 
 set_option maxHeartbeats 8000000 in
 theorem xea_s1 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Addr} {bs : List Byte}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x409792#64) (h4 : (f .GPR)[4]! = s - 32) (hj : Gr[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40cc92#64) (h4 : (f .GPR)[4]! = s - 32) (hj : Gr[3]! = j)
     (hr : xpK Gr f) (hl : bs.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x4096b0#64 xeaCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
+    ⊢ codeAt 0x40cbb0#64 xeaCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
       (∀ f', ⌜xeaQ Gr s f'⌝ -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j (bs ++ [0x3#8]) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -628,8 +628,8 @@ set_option maxHeartbeats 8000000 in
 theorem xea_call {f : Regs} {pm : Perm} {c j a : Addr} {os : OS} {bs : List Byte} {va vd : BitVec 64}
     {pfx w opc reg rm : Nat} {mem : Bool} {disp : Int}
     (hcfg : Cfg f) (hrip : f .RIP = a)
-    (ha : a = 0x4096d2#64 ∨ a = 0x4096f0#64 ∨ a = 0x409715#64 ∨ a = 0x40976c#64 ∨ a = 0x40978d#64 ∨
-      a = 0x4097c9#64)
+    (ha : a = 0x40cbd2#64 ∨ a = 0x40cbf0#64 ∨ a = 0x40cc15#64 ∨ a = 0x40cc6c#64 ∨ a = 0x40cc8d#64 ∨
+      a = 0x40ccc9#64)
     (h4 : (f .GPR)[4]! = c) (hal : c.toNat % 16 = 0) (hsl : 272 ≤ c.toNat)
     (h7 : (f .GPR)[7]! = j) (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 pfx)
     (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofNat 32 w) (h1 : (f .GPR)[1]!.setWidth 32 = BitVec.ofNat 32 opc)
@@ -638,7 +638,7 @@ theorem xea_call {f : Regs} {pm : Perm} {c j a : Addr} {os : OS} {bs : List Byte
     (hva : va.setWidth 32 = BitVec.ofNat 32 rm) (hvd : vd.setWidth 32 = BitVec.ofInt 32 disp)
     (hpfx : pfx < 256) (hw : w < 2) (hopc : opc < 65536) (hreg : reg < 16) (hrm : rm < 16)
     (hd1 : -2 ^ 31 ≤ disp) (hd2 : disp < 2 ^ 31) (hl : bs.length + 16 < 2 ^ 29) :
-    ⊢ codeAt 0x4096b0#64 xeaCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (c - 232) 29 -∗ xjOs os -∗ xjBuf j bs -∗
+    ⊢ codeAt 0x40cbb0#64 xeaCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (c - 232) 29 -∗ xjOs os -∗ xjBuf j bs -∗
       ptsN c (.own 1) rwPerm 8 va -∗ ptsN (c + 8#64) (.own 1) rwPerm 8 vd -∗
       (∀ f', ⌜Cfg f' ∧ f' .RIP = a + 5#64 ∧ (f' .GPR)[4]! = c ∧ ∀ i ∈ calleeSaved, (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
         slots (c - 232) 29 -∗ xjOs os -∗ xjBuf j (bs ++ SafeJIT.X86.Jit.emitB pfx w opc reg mem rm disp) -∗
@@ -688,9 +688,9 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt] [SafeJIT.Holds SafeJI
 
 set_option maxHeartbeats 8000000 in
 theorem xea_r1 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp j : Addr} {os : OS} {bs : List Byte}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40974d#64) (h4 : (f .GPR)[4]! = sp - 24) (hj : Gr[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40cc4d#64) (h4 : (f .GPR)[4]! = sp - 24) (hj : Gr[3]! = j)
     (hr : xpK Gr f) (hal : sp.toNat % 16 = 8) (hsl : 328 ≤ sp.toNat) (hl : bs.length + 64 < 2 ^ 29) :
-    ⊢ codeAt 0x4096b0#64 xeaCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 320) 38 -∗ xjOs os -∗ xjBuf j bs -∗
+    ⊢ codeAt 0x40cbb0#64 xeaCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 320) 38 -∗ xjOs os -∗ xjBuf j bs -∗
       (∀ f', ⌜xeaQ Gr (sp - 24) f'⌝ -∗ slots (sp - 320) 38 -∗ xjOs os -∗
         xjBuf j (bs ++ xeaE4 ++ xeaE5 ++ [3#8]) -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -742,7 +742,7 @@ theorem xea_r1 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp j : Addr}
   have h31 : (f1 .GPR)[3]! = j := (hkB 3 (by decide)).trans hj
   clear hkA hk1
   clear hgpr
-  replace hr1 : f1 .RIP = 0x409771#64 := hr1
+  replace hr1 : f1 .RIP = 0x40cc71#64 := hr1
   unfold xpK at hkB
   generalize hG1 : f1 .GPR = G1 at *
   have h4w : (G1 : Vector (BitVec 64) 16)[4]! = sp - 40 := h41
@@ -820,14 +820,14 @@ theorem xea_r2 {Gr Gr0 : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp j ra 
     (hl : bs.length + 64 < 2 ^ 29) (hpr' : pm'.r = true)
     (h12 : Gr[12]! = Gr0[12]!) (h13 : Gr[13]! = Gr0[13]!) (h14 : Gr[14]! = Gr0[14]!)
     (h15 : Gr[15]! = Gr0[15]!) :
-    ⊢ codeAt 0x4096b0#64 xeaCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 320) 38 -∗ xjOs os -∗ xjBuf j bs -∗
+    ⊢ codeAt 0x40cbb0#64 xeaCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 320) 38 -∗ xjOs os -∗ xjBuf j bs -∗
       bytesQ (sp - 16) (.own 1) rwPerm (bytesOf 8 Gr0[3]!) -∗ bytesQ (sp - 8) (.own 1) rwPerm (bytesOf 8 Gr0[5]!) -∗
       bytesQ sp dq' pm' (qword ra) -∗
       (∀ f', ⌜XRet Gr0 sp ra f'⌝ -∗ slots (sp - 320) 40 -∗ xjOs os -∗ xjBuf j (bs ++ xeaE6) -∗
         bytesQ sp dq' pm' (qword ra) -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   obtain ⟨⟨hcfg, hrip, h4, hr⟩, h7, h6, h1, h8, h9⟩ := hq
-  replace hrip : f .RIP = 0x4097c0#64 := hrip
+  replace hrip : f .RIP = 0x40ccc0#64 := hrip
   unfold xpK at hr
   generalize hG : f .GPR = G0 at *
   have h4v : (G0 : Vector (BitVec 64) 16)[4]! = sp - 24 := h4
@@ -869,7 +869,7 @@ theorem xea_r2 {Gr Gr0 : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp j ra 
   iintro %f1 %⟨hc1, hr1, h41, hk1⟩ Hs Hos HB P40 P32
   have hkB : ∀ i ∈ calleeSaved, (f1 .GPR)[i]! = Gr[i]! := fun i hi => (hk1 i hi).trans (hkA i hi)
   clear hkA hk1 hgpr
-  replace hr1 : f1 .RIP = 0x4097ce#64 := hr1
+  replace hr1 : f1 .RIP = 0x40ccce#64 := hr1
   ihave P40 := slots_of_ptsN $$ P40
   ihave P32 := slots_of_ptsN $$ P32
   ihave Hs := slots_cat (b := sp - 272) 6 29 (by bv_omega) $$ Hs6 Hs
@@ -963,7 +963,7 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt] [SafeJIT.Holds SafeJI
 
 set_option maxHeartbeats 16000000 in
 spec_holds xh_elem_addr_spec := by
-  replace hrip : f .RIP = 0x4096b0#64 := hrip
+  replace hrip : f .RIP = 0x40cbb0#64 := hrip
   generalize hG : f .GPR = Gr at *
   generalize hsp : Gr[4]! = sp at *
   iintro #HR #HΦ Hs Hos HS Hra K
@@ -1040,7 +1040,7 @@ spec_holds xh_elem_addr_spec := by
       simp only [List.mem_cons, List.mem_nil_iff, _root_.or_false] at hi
       rcases hi with rfl | rfl | rfl | rfl <;> decide)).trans (k1.2 i hi)⟩
   clear k1 hk1 hgpr e1 ck c3 c4
-  replace hr1 : f1 .RIP = 0x4096d7#64 := hr1
+  replace hr1 : f1 .RIP = 0x40cbd7#64 := hr1
   generalize hG2 : f1 .GPR = G2 at *
   have g4 : (G2 : Vector (BitVec 64) 16)[4]! = sp - 40 := h41
   ihave Hs := slots_cat (b := sp - 272) 6 29 (by bv_omega) $$ Hs6 Hs
@@ -1091,7 +1091,7 @@ spec_holds xh_elem_addr_spec := by
       simp only [List.mem_cons, List.mem_nil_iff, _root_.or_false] at hi
       rcases hi with rfl | rfl | rfl | rfl <;> decide)).trans (k1.2 i hi)⟩
   clear k1 k2 hk2 hgpr
-  replace hr2 : f2 .RIP = 0x4096f5#64 := hr2
+  replace hr2 : f2 .RIP = 0x40cbf5#64 := hr2
   generalize hG3 : f2 .GPR = G3 at *
   have g4 : (G3 : Vector (BitVec 64) 16)[4]! = sp - 56 := h42
   ihave P56 := slots_of_ptsN $$ P56

@@ -63,28 +63,28 @@ def mnCode : List Byte :=
    0x6c, 0xec, 0x00, 0x00, 0xbf, 0x01, 0x00, 0x00, 0x00, 0xe8, 0x22, 0xff, 0x00, 0x00, 0x4c, 0x89,
    0xef, 0xe8, 0xba, 0xf2, 0x00, 0x00, 0xbf, 0x01, 0x00, 0x00, 0x00, 0xe8, 0x10, 0xff, 0x00, 0x00]
 
-/-- The bytes of `jit_supported` (`0x40b270`): `mov $1,%eax; ret`. -/
+/-- The bytes of `jit_supported` (`0x40e770`): `mov $1,%eax; ret`. -/
 def mnJsCode : List Byte := [0xb8, 0x01, 0x00, 0x00, 0x00, 0xc3]
 
 def mnNoJit : List Byte := sb "--no-jit"
 def mnThr : List Byte := sb "--jit-threshold="
 def mnMd : List Byte := sb "--max-deopts="
 
-theorem mn_ro_nojit : RoHas 0x412398#64 (mnNoJit ++ [0]) := by decide +kernel
-theorem mn_ro_thr : RoHas 0x4123a1#64 (mnThr ++ [0]) := by decide +kernel
-theorem mn_ro_md : RoHas 0x4123b2#64 (mnMd ++ [0]) := by decide +kernel
-theorem mn_ro_tr : RoHas 0x4123c0#64 (sTr ++ [0]) := by decide +kernel
-theorem mn_ro_dj : RoHas 0x4123cc#64 (sDj ++ [0]) := by decide +kernel
-theorem mn_ro_db : RoHas 0x4123d7#64 (sDb ++ [0]) := by decide +kernel
-theorem mn_ro_rb : RoHas 0x4123e7#64 (sb "rb" ++ [0]) := by decide +kernel
-theorem mn_ro_r : RoHas 0x412084#64 (sb "r" ++ [0]) := by decide +kernel
+theorem mn_ro_nojit : RoHas 0x41839a#64 (mnNoJit ++ [0]) := by decide +kernel
+theorem mn_ro_thr : RoHas 0x4183a3#64 (mnThr ++ [0]) := by decide +kernel
+theorem mn_ro_md : RoHas 0x4183b4#64 (mnMd ++ [0]) := by decide +kernel
+theorem mn_ro_tr : RoHas 0x4183c2#64 (sTr ++ [0]) := by decide +kernel
+theorem mn_ro_dj : RoHas 0x4183ce#64 (sDj ++ [0]) := by decide +kernel
+theorem mn_ro_db : RoHas 0x4183d9#64 (sDb ++ [0]) := by decide +kernel
+theorem mn_ro_rb : RoHas 0x4183e9#64 (sb "rb" ++ [0]) := by decide +kernel
+theorem mn_ro_r : RoHas 0x418084#64 (sb "r" ++ [0]) := by decide +kernel
 
 /-- `": not a regular file or too large\n"` -/
 def mnBigA : List Byte := sb ": not a regular file or too large\n"
-/-- The format string at `0x412a80`. -/
+/-- The format string at `0x418a10`. -/
 def mnBigF : List Byte := 37 :: 115 :: mnBigA
 
-theorem mn_ro_big : RoHas 0x412a80#64 (mnBigF ++ [0]) := by decide +kernel
+theorem mn_ro_big : RoHas 0x418a10#64 (mnBigF ++ [0]) := by decide +kernel
 
 theorem mn_big_fmt (a : Addr) (pf : Perm) (s : List Byte) (ha : a ≠ 0) (h0 : 0 ∉ s) (hpf : pf.r = true) :
     FmtS mnBigF [a] [⟨a, .discard, pf, s⟩] (max s.length 6 + (mnBigA.length + 0)) := by
@@ -137,7 +137,7 @@ theorem mn_outFd {os os' : OS} {fd g : BitVec 32} (h : OnlyFd os os' fd) (hn : �
 variable [G : EngineGS]
 
 theorem mn_code : textCode ⊢ codeAt 0x401030#64 mnCode := textCode_code (by decide +kernel)
-theorem mn_js_code : textCode ⊢ codeAt 0x40b270#64 mnJsCode := textCode_code (by decide +kernel)
+theorem mn_js_code : textCode ⊢ codeAt 0x40e770#64 mnJsCode := textCode_code (by decide +kernel)
 
 /-- Rebuild `stdStreams` after a change to a descriptor that is not an output stream. -/
 theorem mn_streams {os os' : OS} {fd : BitVec 32} (h : OnlyFd os os' fd) (hn : ¬ OutFd os fd) :
@@ -325,7 +325,7 @@ theorem mn_big {E : CoPset} {Φ : Byte → IP} {f : Regs} {S a : Addr} {pm pa : 
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, a5]
   have k7 : (f .GPR)[7]! = pe := by
     rw [hgpr, e6]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
-  have k6 : (f .GPR)[6]! = 0x412a80#64 := by
+  have k6 : (f .GPR)[6]! = 0x418a10#64 := by
     rw [hgpr, e6]
     simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
   have k2 : (f .GPR)[2]! = a := by

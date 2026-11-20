@@ -1,5 +1,5 @@
 /-
-`fmt_e`: the leading spaces (`0x40ecea`) and the length check (`0x40e9c6`).
+`fmt_e`: the leading spaces (`0x40934a`) and the length check (`0x409026`).
 -/
 import SafeJITX86.Sep.FmtESign
 
@@ -34,15 +34,15 @@ theorem fe_append_ne_zero {a b : BitVec 32} (h : ¬(a = 0 ∧ b = 0)) : BitVec.o
   rw [this]; rfl
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40ecea`: the leading spaces (`fl` of them), then the sign. -/
+/-- `0x40934a`: the leading spaces (`fl` of them), then the sign. -/
 theorem e_sp1 {P : EP} (hP : EOk P) {Pn neg nt fl nd : Nat} {w : List Byte} (hw : EW P nt w) {f : Regs}
-    {os : OS} {acc : List Byte} {r B : Nat} {zero : BitVec 32} (hcfg : Cfg f) (hrip : f .RIP = 0x40ecea#64)
+    {os : OS} {acc : List Byte} {r B : Nat} {zero : BitVec 32} (hcfg : Cfg f) (hrip : f .RIP = 0x40934a#64)
     (h4 : (f .GPR)[4]! = P.S) (h15 : (f .GPR)[15]! = P.o) (h14 : (f .GPR)[14]! = P.spc)
     (h12 : (f .GPR)[12]! = BitVec.ofNat 64 Pn) (h13 : (f .GPR)[13]!.setWidth 32 = BitVec.ofNat 32 nd)
     (h5 : (f .GPR)[5]! = BitVec.ofNat 64 fl) (hfl : 0 < fl) (hl : P.left = 0) (hz : zero = 0)
     (hneg : neg ≤ 1) (hnd : nd ≤ 780) (hPn : Pn < 2 ^ 31)
     (hB : fl + neg + eLen Pn nt ≤ B) (hBr : B ≤ r) (hr : r < 2 ^ 64) :
-    ⊢ codeAt 0x40e730#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"."#64 .discard P.pm [46] -∗
+    ⊢ codeAt 0x408d90#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"."#64 .discard P.pm [46] -∗
       □ bytesQ &"--"+0x1#64 .discard P.pm [45] -∗ eOR P Pn neg nt w -∗ osIs os -∗
       sinkAt os P.o acc r -∗ specAt P.spc P.left zero P.width -∗ eEnd P B P.W os acc r -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
@@ -59,7 +59,7 @@ theorem e_sp1 {P : EP} (hP : EOk P) {Pn neg nt fl nd : Nat} {w : List Byte} (hw 
   xstep Hc
   have hx : ((f .ZMM)[0]!).extractLsb' 0 128 = spc16 := by rw [hzmm]; exact xmm0_lo _ (by decide) _
   clear hzmm
-  iapply (e_fill hP spc16_bytes (pc := 0x40ecfa#64) (.inl rfl) hcfg hrip (by pfxreg; exact h4) hx)
+  iapply (e_fill hP spc16_bytes (pc := 0x40935a#64) (.inl rfl) hcfg hrip (by pfxreg; exact h4) hx)
     $$ Hc H64
   iintro %f2 %⟨hcfg2, hrip2, hgpr2⟩ Hbuf
   rw [hgpr] at hgpr2
@@ -87,19 +87,19 @@ theorem e_sp1 {P : EP} (hP : EOk P) {Pn neg nt fl nd : Nat} {w : List Byte} (hw 
   · unfold eOR; iframe
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40e9c6`: store the last exponent digits, compute the length and the padding, then the leading
+/-- `0x409026`: store the last exponent digits, compute the length and the padding, then the leading
 spaces or the sign. -/
 theorem e_len {P : EP} (hP : EOk P) {Pn neg nt nd a s : Nat} {c d : Byte} {w0 : List Byte}
     (hw : EW P nt ((w0.set (8 + a) c).set (8 + s) d)) (hw0 : w0.length = 16) (ha : a < 8) (hs : s < 8)
     {f : Regs} {os : OS} {acc : List Byte} {r B : Nat} {zero : BitVec 32} (hcfg : Cfg f)
-    (hrip : f .RIP = 0x40e9c6#64)
+    (hrip : f .RIP = 0x409026#64)
     (h4 : (f .GPR)[4]! = P.S) (h15 : (f .GPR)[15]! = P.o) (h14 : (f .GPR)[14]! = P.spc)
     (h12 : (f .GPR)[12]! = BitVec.ofNat 64 Pn) (h13 : (f .GPR)[13]!.setWidth 32 = BitVec.ofNat 32 nd)
     (h0 : (f .GPR)[0]! = BitVec.ofNat 64 a) (h6 : (f .GPR)[6]! = BitVec.ofNat 64 s)
     (h1 : (f .GPR)[1]!.setWidth 8 = c) (h2 : (f .GPR)[2]!.setWidth 8 = d)
     (hneg : neg ≤ 1) (hnd : nd ≤ 780) (hPn : Pn < 2 ^ 31)
     (hB : neg + eLen Pn nt ≤ B) (hBw : P.width.toNat ≤ B) (hBr : B ≤ r) (hr : r < 2 ^ 64) :
-    ⊢ codeAt 0x40e730#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"."#64 .discard P.pm [46] -∗
+    ⊢ codeAt 0x408d90#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"."#64 .discard P.pm [46] -∗
       □ bytesQ &"--"+0x1#64 .discard P.pm [45] -∗ eOR P Pn neg nt w0 -∗ osIs os -∗
       sinkAt os P.o acc r -∗ specAt P.spc P.left zero P.width -∗ eEnd P B P.W os acc r -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by

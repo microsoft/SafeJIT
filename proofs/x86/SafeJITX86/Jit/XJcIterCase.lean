@@ -4,7 +4,7 @@ import SafeJITX86.Jit.XJcIterBase
 
 /-! # One iteration of `jit_compile`'s main loop: the instructions' code
 
-`xjc_iter` (`0x40b650` → `0x40b78c`) is proved from the loop's head and tail
+`xjc_iter` (`0x40eb50` → `0x40ec8c`) is proved from the loop's head and tail
 (`XJcIterHead`, `XJcIterTail`) and `xji_case`: the `switch` on the opcode, i.e. the
 `genInsn` part of a step, from the jump table's target to the tail. -/
 
@@ -31,16 +31,16 @@ def XJiC (g : Regs) (S p pmp code : Addr) (pc op d : Nat) : Prop :=
 /-- The registers where an instruction's code rejoins the loop's tail, with the state `s` and the
 next `pc` `nx`: `rsp = S`, `r14 = fn`, `r13 = pc`, `rbx = pc + 1`, `r12 = nx`, at
 
-* `0x40b718` (`if (j->nguards)`, reloading `nguards`),
-* `0x40b720` with `eax = nguards`,
-* `0x40b728` or `0x40b72d` (with `rcx = pc_map`) if there are no guards,
-* `0x40bce0` (the deopt stub) if there are. -/
+* `0x40ec18` (`if (j->nguards)`, reloading `nguards`),
+* `0x40ec20` with `eax = nguards`,
+* `0x40ec28` or `0x40ec2d` (with `rcx = pc_map`) if there are no guards,
+* `0x40f1e0` (the deopt stub) if there are. -/
 def XJiT (g : Regs) (S p pmp : Addr) (pc nx : Nat) (s : Jit.JS) : Prop :=
   Cfg g ∧ (g .GPR)[4]! = S ∧ (g .GPR)[14]! = p ∧ (g .GPR)[13]! = BitVec.ofNat 64 pc ∧
   (g .GPR)[3]! = BitVec.ofNat 64 (pc + 1) ∧ (g .GPR)[12]! = BitVec.ofNat 64 nx ∧
-  (g .RIP = 0x40b718#64 ∨ (g .RIP = 0x40b720#64 ∧ gpr32 g 0 = BitVec.ofNat 32 s.guards.length) ∨
-    (g .RIP = 0x40b728#64 ∧ s.guards = []) ∨ (g .RIP = 0x40b72d#64 ∧ (g .GPR)[1]! = pmp ∧ s.guards = []) ∨
-    (g .RIP = 0x40bce0#64 ∧ s.guards ≠ []))
+  (g .RIP = 0x40ec18#64 ∨ (g .RIP = 0x40ec20#64 ∧ gpr32 g 0 = BitVec.ofNat 32 s.guards.length) ∨
+    (g .RIP = 0x40ec28#64 ∧ s.guards = []) ∨ (g .RIP = 0x40ec2d#64 ∧ (g .GPR)[1]! = pmp ∧ s.guards = []) ∨
+    (g .RIP = 0x40f1e0#64 ∧ s.guards ≠ []))
 
 variable [G : EngineGS] [HG : HeapGS]
 

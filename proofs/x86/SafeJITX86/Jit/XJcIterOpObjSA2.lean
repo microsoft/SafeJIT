@@ -1,7 +1,7 @@
 import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XJcIterOpObjSA
 
-/-! # `xji_case` for `SET_PROP`: `LI RSI ic` (`0x40b991`) -/
+/-! # `xji_case` for `SET_PROP`: `LI RSI ic` (`0x40ee91`) -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -20,23 +20,23 @@ def xjoSa2Code : List Byte :=
    0x8b, 0x50, 0x20, 0x48, 0x8b, 0x40, 0x78, 0x42, 0x0f, 0xb7, 0x54, 0x2a, 0x01, 0x48, 0x8d, 0x14,
    0x52, 0x48, 0x8d, 0x14, 0xd0, 0xe8, 0x15, 0xd4, 0xff, 0xff]
 
-theorem xjo10_sa2_code : textCode ⊢ codeAt 0x40b991#64 xjoSa2Code := textCode_code (by decide +kernel)
+theorem xjo10_sa2_code : textCode ⊢ codeAt 0x40ee91#64 xjoSa2Code := textCode_code (by decide +kernel)
 
 section
 variable [HG : HeapGS] [SafeJIT.Holds SafeJIT.X86.Sep.li_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
-/-- `0x40b991` → `0x40b9bb`: `LI RSI ic`. -/
+/-- `0x40ee91` → `0x40eebb`: `LI RSI ic`. -/
 theorem xjo10_spA2 {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {pm : Perm}
     {S p pmp : Addr} {fi : FnInfo} {fb : List Byte} {s : Jit.JS} {pc : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40b991#64) (h4 : (f .GPR)[4]! = S - 16#64)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40ee91#64) (h4 : (f .GPR)[4]! = S - 16#64)
     (h13 : (f .GPR)[13]! = BitVec.ofNat 64 pc)
     (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
     (hpc : pc + 2 < fi.fc.len) (hl : s.buf.length + 2048 < 2 ^ 29) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ fnRo p fi -∗ □ codeAt 0x40b991#64 xjoSa2Code -∗
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ fnRo p fi -∗ □ codeAt 0x40ee91#64 xjoSa2Code -∗
       bytesAt (S + 0x60#64) rwPerm (bytesOf 8 p) -∗ slots (S - 360#64) 45 -∗ xjOs os -∗
       xjSt (S + 0x60#64) pmp s -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40b9bb#64 ∧ (f' .GPR)[4]! = S - 16#64 ∧
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40eebb#64 ∧ (f' .GPR)[4]! = S - 16#64 ∧
           (∀ i ∈ calleeSaved, (f' .GPR)[i]! = (f .GPR)[i]!)⌝ -∗
         bytesAt (S + 0x60#64) rwPerm (bytesOf 8 p) -∗ slots (S - 360#64) 45 -∗ xjOs os -∗
         xjSt (S + 0x60#64) pmp { s with buf := s.buf ++ Jit.liB 6 (Jit.icAddr (xjcIn fi fb) pc) } -∗
@@ -91,7 +91,7 @@ theorem xjo10_spA2 {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {pm : Pe
       simp (disch := decide) only [vector_set!_getElem!_ne]
   clear eP eQ hgpr
   generalize hF5 : f .GPR = F5 at *
-  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x40b9bb#64 := ⟨_, rfl⟩
+  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x40eebb#64 := ⟨_, rfl⟩
   have hs8 : F5[4]! - 8 = S - 24#64 := by rw [hsp]; bv_omega
   xstep Hc with Ha writes (bytesOf 8 ra3)
   all_goals try (rw [hs8])

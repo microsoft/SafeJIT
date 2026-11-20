@@ -17,7 +17,7 @@ def spErrMid : List Byte := sb " (setting '"
 /-- The format string after its first `%s`. -/
 def spErrT : List Byte := spErrMid ++ 37 :: 115 :: geErrPost
 
-/-- The format string at `0x412c08`. -/
+/-- The format string at `0x418b98`. -/
 def spErrF : List Byte := seErrPre ++ 37 :: 115 :: spErrT
 
 /-- `spErrF` with a `%s` for a property name, which may be null (as on RV64). -/
@@ -68,11 +68,11 @@ theorem spErr_vaF {R : List (BitVec 64)} {a b : BitVec 64} (ha : R.getD 1 0 = a)
       rw [← List.append_nil geErrPost]
       exact pl_vaF_lits _ (by decide +kernel) (VaF.nil _ _)
 
-/-- `"TypeError: Cannot set properties of %s (setting '%s')"` at `0x412c08`. -/
-theorem spErr_msg {pm : Perm} : rtCtx pm ⊢ bytesQ 0x412c08#64 .discard pm (spErrF ++ [0]) :=
+/-- `"TypeError: Cannot set properties of %s (setting '%s')"` at `0x418b98`. -/
+theorem spErr_msg {pm : Perm} : rtCtx pm ⊢ bytesQ 0x418b98#64 .discard pm (spErrF ++ [0]) :=
   rtCtx_ro.trans (roImg_bytes (by decide +kernel))
 
-theorem sp_pna : (propNamesA : Addr) = 0x432340#64 := rfl
+theorem sp_pna : (propNamesA : Addr) = 0x43d340#64 := rfl
 
 theorem sp_shl3 (n : Nat) (h : n < 2 ^ 32) : BitVec.ofNat 64 n <<< 3#2 = BitVec.ofNat 64 (8 * n) := by
   apply BitVec.eq_of_toNat_eq
@@ -167,7 +167,7 @@ theorem sp_err {E : CoPset} {Φ : Byte → IP} {f : Regs} {S : Addr} {pm : Perm}
   rw [bytesOf_qword ra2]
   have h4c : (f .GPR)[4]! = S - 64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, hs64]
-  have h7c : (f .GPR)[7]! = 0x412c08#64 := by
+  have h7c : (f .GPR)[7]! = 0x418b98#64 := by
     simp (disch := decide) only [hgpr, e4, vector_set!_getElem!_ne, vector_set!_getElem!_self]
     try rfl
   have h6c : (f .GPR)[6]! = tynN G0[7]! := by

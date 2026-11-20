@@ -5,7 +5,7 @@ import SafeJITX86.Jit.XJcIterDn
 
 /-! # One iteration of `jit_compile`'s main loop (`xjc_iter`)
 
-`0x40b650` → `0x40b78c`: the head reads `depth[pc]` (`xji_hda`); an unreachable instruction
+`0x40eb50` → `0x40ec8c`: the head reads `depth[pc]` (`xji_hda`); an unreachable instruction
 only clears its pc map entries (`xji_dn`); a reachable one resets the abstract types at a jump
 target (`xji_hdb`), dispatches on the opcode (`xji_hdc`) to its code (`xji_case`, or an
 unconditional guard if it has no type feedback, `xji_hdg`) and runs the loop's tail (`xji_tail`). -/

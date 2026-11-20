@@ -1,5 +1,5 @@
 /-
-`fflush` (`0x40fe60`) and `exit` (`0x4111d0`, `src/libc/stdio.c`, `src/libc/exit.c`) in the
+`fflush` (`0x40a4c0`) and `exit` (`0x40b830`, `src/libc/stdio.c`, `src/libc/exit.c`) in the
 x86 separation logic.  `fflush(NULL)` flushes `stdout` and `stderr`; `exit` does that and
 then calls `_Exit`.
 -/
@@ -17,26 +17,26 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
 
-/-- The bytes of `fflush`, `0x40fe60`–`0x40fe9c`. -/
+/-- The bytes of `fflush`, `0x40a4c0`–`0x40a4fc`. -/
 def fflCode : List Byte :=
   [0x53, 0x48, 0x85, 0xff, 0x74, 0x1a, 0x48, 0x89, 0xfb, 0xe8, 0x02, 0xff, 0xff, 0xff, 0x8b, 0x43,
    0x0c, 0x5b, 0xf7, 0xd8, 0x19, 0xc0, 0xc3, 0x66, 0x0f, 0x1f, 0x84, 0x00, 0x00, 0x00, 0x00, 0x00,
    0x48, 0x8b, 0x3d, 0x01, 0x73, 0x00, 0x00, 0xe8, 0xe4, 0xfe, 0xff, 0xff, 0x48, 0x8b, 0x3d, 0xed,
    0x72, 0x00, 0x00, 0xe8, 0xd8, 0xfe, 0xff, 0xff, 0x31, 0xc0, 0x5b, 0xc3]
 
-/-- The bytes of `exit`, `0x4111d0`–`0x4111e1`. -/
+/-- The bytes of `exit`, `0x40b830`–`0x40b841`. -/
 def exCode : List Byte :=
   [0x53, 0x89, 0xfb, 0x31, 0xff, 0xe8, 0x86, 0xec, 0xff, 0xff, 0x89, 0xdf, 0xe8, 0xcf, 0xff, 0xff,
    0xff]
 
 variable [G : EngineGS]
 
-theorem ffl_code : textCode ⊢ codeAt 0x40fe60#64 fflCode := textCode_code (by decide +kernel)
-theorem ex_code : textCode ⊢ codeAt 0x4111d0#64 exCode := textCode_code (by decide +kernel)
+theorem ffl_code : textCode ⊢ codeAt 0x40a4c0#64 fflCode := textCode_code (by decide +kernel)
+theorem ex_code : textCode ⊢ codeAt 0x40b830#64 exCode := textCode_code (by decide +kernel)
 
 set_option maxHeartbeats 8000000 in
 spec_holds fflush_spec := by
-  replace hrip : f .RIP = 0x40fe60#64 := hrip
+  replace hrip : f .RIP = 0x40a4c0#64 := hrip
   generalize hG : f .GPR = Gr at *
   generalize hsp : Gr[4]! = sp at *
   iintro #Ht Hs Hos HFl Hr K
@@ -51,7 +51,7 @@ spec_holds fflush_spec := by
   xstep Hc
   rw [beq_eq_false_iff_ne.mpr hf, if_neg (by decide)] at hrip
   xstep Hc
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40fe6e#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40a4ce#64 := ⟨_, rfl⟩
   have a16 : Gr[4]! - 8 - 8 = sp - 16 := by rw [hsp]; bv_omega
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (rw [a16]; subst hra1; pside)
@@ -116,7 +116,7 @@ spec_holds fflush_spec := by
 set_option maxHeartbeats 16000000 in
 /-- `fflush(NULL)`: flush `stdout` and `stderr`. -/
 theorem ff_null {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
-    {os : OS} (hcfg : Cfg f) (hrip : f .RIP = 0x40fe60#64) (hpr' : pm'.r = true) (h7 : (f .GPR)[7]! = 0) :
+    {os : OS} (hcfg : Cfg f) (hrip : f .RIP = 0x40a4c0#64) (hpr' : pm'.r = true) (h7 : (f .GPR)[7]! = 0) :
     ⊢ textCode -∗ slots ((f .GPR)[4]! - 64) 8 -∗ osIs os -∗ stdStreams os -∗
       bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun _ => iprop(∃ os', slots ((f .GPR)[4]! - 64) 8 ∗
@@ -148,7 +148,7 @@ theorem ff_null {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' :
   clear hgpr
   generalize hG1 : f .GPR = G1 at *
   -- call flush_buf(stdout)
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40fe8c#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40a4ec#64 := ⟨_, rfl⟩
   have a16 : G1[4]! - 8 = sp - 16 := by rw [g4]; bv_omega
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (rw [a16]; subst hra1; pside)
@@ -176,7 +176,7 @@ theorem ff_null {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' :
   xstep Hc with Hpe (v := pe)
   all_goals try mside
   -- call flush_buf(stderr)
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40fe98#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40a4f8#64 := ⟨_, rfl⟩
   have b16 : G2[4]! - 8 = sp - 16 := by rw [c4]; bv_omega
   ihave H0 : bytesAt (sp - 16) rwPerm (bytesOf 8 ra1) $$ [H0]
   · rw [bytesOf_qword]; iexact H0
@@ -239,7 +239,7 @@ theorem ex_w8 (x : BitVec 64) :
 
 set_option maxHeartbeats 8000000 in
 spec_holds libc_exit_spec := by
-  replace hrip : f .RIP = 0x4111d0#64 := hrip
+  replace hrip : f .RIP = 0x40b830#64 := hrip
   generalize hG : f .GPR = Gr at *
   generalize hsp : Gr[4]! = sp at *
   iintro #Ht Hs Hos Hst HΦ
@@ -254,7 +254,7 @@ spec_holds libc_exit_spec := by
   xstep Hc
   simp (disch := decide) only [gpr32, e0, vector_set!_getElem!_ne] at hgpr
   xstep Hc
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x4111da#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40b83a#64 := ⟨_, rfl⟩
   have a16 : Gr[4]! - 8 - 8 = sp - 16 := by rw [hsp]; bv_omega
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (rw [a16]; subst hra1; pside)
@@ -277,7 +277,7 @@ spec_holds libc_exit_spec := by
   have e2 := hG2
   xstep Hc
   simp (disch := decide) only [gpr32, e2] at hgpr
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x4111e1#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40b841#64 := ⟨_, rfl⟩
   have b16 : G2[4]! - 8 = sp - 16 := by rw [c4]; bv_omega
   ihave H0 : bytesAt (sp - 16) rwPerm (bytesOf 8 ra1) $$ [H0]
   · rw [bytesOf_qword]; iexact H0

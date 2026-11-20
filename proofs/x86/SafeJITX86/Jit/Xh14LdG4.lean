@@ -1,7 +1,7 @@
 import SafeJITX86.Jit.Xh14LdG2
 import SafeJITX86.Jit.Xh14LdEpi
 
-/-! `load_double` (`0x409f90`): from `0x40a0f4` (after the deopt) to the return:
+/-! `load_double` (`0x40d490`): from `0x40d5f4` (after the deopt) to the return:
 `MOVQ_X_R x T1; patchHere done`, then the epilogue. -/
 
 set_option linter.unusedSectionVars false
@@ -21,12 +21,12 @@ variable {os : OS} {pm : Perm} {E : CoPset} {Φ : Byte → IP}
 set_option maxHeartbeats 16000000 in
 theorem xld_g4 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm' : Perm} {dq' : DFrac} {sp ra j : Addr} {x a : Nat}
     {bs : List Byte}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40a0f4#64) (h4 : (f .GPR)[4]! = sp - 40)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40d5f4#64) (h4 : (f .GPR)[4]! = sp - 40)
     (h3 : (f .GPR)[3]! = j) (h5 : (f .GPR)[5]!.setWidth 32 = BitVec.ofNat 32 x)
     (h13 : (f .GPR)[13]!.setWidth 32 = BitVec.ofNat 32 a)
     (h15 : (f .GPR)[15]! = Gr[15]!) (hpr' : pm'.r = true) (hx : x < 16) (ha : a + 4 ≤ bs.length)
     (hal : sp.toNat % 16 = 8) (hsl : 344 ≤ sp.toNat) (hl : bs.length + 16 < 2 ^ 29) :
-    ⊢ codeAt 0x409f90#64 xldCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 336) 37 -∗
+    ⊢ codeAt 0x40d490#64 xldCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 336) 37 -∗
       bytesAt (sp - 40) rwPerm (bytesOf 8 Gr[3]!) -∗ bytesAt (sp - 32) rwPerm (bytesOf 8 Gr[5]!) -∗
       bytesAt (sp - 24) rwPerm (bytesOf 8 Gr[12]!) -∗ bytesAt (sp - 16) rwPerm (bytesOf 8 Gr[13]!) -∗
       bytesAt (sp - 8) rwPerm (bytesOf 8 Gr[14]!) -∗ bytesQ sp dq' pm' (qword ra) -∗ xjOs os -∗ xjBuf j bs -∗
@@ -55,7 +55,7 @@ theorem xld_g4 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm' : Perm} {dq' : DFrac
   rw [hx5] at hgpr
   xstep Hc
   ihave ⟨Hs, %qd, Sd⟩ := x14_top 34 (b := sp - 64) (by bv_omega) $$ Hs
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40a115#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40d615#64 := ⟨_, rfl⟩
   xstep Hc with Sd writes (bytesOf 8 ra2)
   all_goals try (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, h4])
   all_goals try (subst hra2; xq)

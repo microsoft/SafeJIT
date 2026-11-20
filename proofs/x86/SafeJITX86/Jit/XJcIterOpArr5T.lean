@@ -15,14 +15,14 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : EngineGS] [HG : HeapGS]
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40c251`: `stype[k] = AT_UNKNOWN; ssrc[k] = -1; eax = nguards; pop r10; pop r11` → loop tail. -/
+/-- `0x40f751`: `stype[k] = AT_UNKNOWN; ssrc[k] = -1; eax = nguards; pop r10; pop r11` → loop tail. -/
 theorem xjo5a_t41G {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {S pmp : Addr} {s : Jit.JS} {k : Nat}
     {wb wc : BitVec 64}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40c251#64) (h4 : (f .GPR)[4]! = S - 16#64)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40f751#64) (h4 : (f .GPR)[4]! = S - 16#64)
     (h15 : (f .GPR)[15]! = BitVec.ofNat 64 k) (hk : k < s.stype.length) :
     ⊢ □ rtCtx pm -∗ xjSt (S + 0x60#64) pmp s -∗
       bytesAt (S - 16#64) rwPerm (bytesOf 8 wb) -∗ bytesAt (S - 8#64) rwPerm (bytesOf 8 wc) -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40b720#64 ∧ (f' .GPR)[4]! = S ∧
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40ec20#64 ∧ (f' .GPR)[4]! = S ∧
           gpr32 f' 0 = BitVec.ofNat 32 s.guards.length ∧
           ∀ i, i ≠ 0 → i ≠ 4 → i ≠ 10 → i ≠ 11 → (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
         xjSt (S + 0x60#64) pmp (Jit.xjo5aSst s k 0) -∗
@@ -93,12 +93,12 @@ theorem xjo5a_t41G {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {S pmp
       vector_set!_getElem!_ne _ _ _ _ (Ne.symm h0'), hG0e, vector_set!_getElem!_ne _ _ _ _ (Ne.symm h0')]
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40d09d`: `stype[k] = AT_INT; ssrc[k] = -1; eax = nguards; add rsp, 32` → loop tail. -/
+/-- `0x41059d`: `stype[k] = AT_INT; ssrc[k] = -1; eax = nguards; add rsp, 32` → loop tail. -/
 theorem xjo5a_t41A {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {S pmp : Addr} {s : Jit.JS} {k : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40d09d#64) (h4 : (f .GPR)[4]! = S - 32#64)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x41059d#64) (h4 : (f .GPR)[4]! = S - 32#64)
     (h15 : (f .GPR)[15]! = BitVec.ofNat 64 k) (hk : k < s.stype.length) :
     ⊢ □ rtCtx pm -∗ xjSt (S + 0x60#64) pmp s -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40b720#64 ∧ (f' .GPR)[4]! = S ∧
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40ec20#64 ∧ (f' .GPR)[4]! = S ∧
           gpr32 f' 0 = BitVec.ofNat 32 s.guards.length ∧
           ∀ i, i ≠ 0 → i ≠ 4 → (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
         xjSt (S + 0x60#64) pmp (Jit.xjo5aSst s k 1) -∗

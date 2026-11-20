@@ -1,6 +1,6 @@
 /-
-`gen_binop`, `S_INT` compare operators: the condition code (`0x40a68c`, from `CSWTCH_63` at
-`0x413960`) and the set-up of the `CMP rax, rcx` emit (to `call emit` at `0x40a6c2`), and the pops
+`gen_binop`, `S_INT` compare operators: the condition code (`0x40db8c`, from `CSWTCH_63` at
+`0x419b80`) and the set-up of the `CMP rax, rcx` emit (to `call emit` at `0x40dbc2`), and the pops
 after it.
 -/
 import SafeJITX86.Jit.XhGenBinopI
@@ -19,11 +19,11 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 def xgbic14Tab : List Nat := [0xc, 0xe, 0xf, 0xd, 4, 5, 4]
 
 theorem xgbic14_tab_has : ∀ a, a < 7 →
-    RoHas (BitVec.ofNat 64 (0x413960 + 4 * a)) (bytesOf 4 (BitVec.ofNat 32 (xgbic14Tab.getD a 0))) := by
+    RoHas (BitVec.ofNat 64 (0x419b80 + 4 * a)) (bytesOf 4 (BitVec.ofNat 32 (xgbic14Tab.getD a 0))) := by
   decide +kernel
 
 theorem xgbic14_tab {pm : Perm} {a : Nat} (h : a < 7) [G : EngineGS] :
-    rtCtx pm ⊢ bytesQ (BitVec.ofNat 64 (0x413960 + 4 * a)) .discard pm
+    rtCtx pm ⊢ bytesQ (BitVec.ofNat 64 (0x419b80 + 4 * a)) .discard pm
       (bytesOf 4 (BitVec.ofNat 32 (xgbic14Tab.getD a 0))) :=
   rtCtx_ro.trans (roImg_bytes (xgbic14_tab_has a h))
 
@@ -72,11 +72,11 @@ theorem xgbic14_ad (x : BitVec 64) (op : Nat) (h : x.setWidth 32 = BitVec.ofNat 
 
 set_option maxHeartbeats 8000000 in
 /-- `push 0; mov r8d, 1; mov rdi, rbx; xor r9d, r9d; push 0; mov ecx, 0x39; mov edx, 1; xor esi, esi`
-(`0x40a6a6` to `call emit` at `0x40a6c2`). -/
+(`0x40dba6` to `call emit` at `0x40dbc2`). -/
 theorem xgbic14_a2 {f : Regs} {sp j : Addr}
-    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40a6a6#64) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ xgboPool sp [] -∗
-      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40a6c2#64 ∧
+    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40dba6#64) :
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ xgboPool sp [] -∗
+      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40dbc2#64 ∧
           (∀ i ∈ [3, 5, 12, 13, 14, 15], (f' .GPR)[i]! = (f .GPR)[i]!) ∧
           (f' .GPR)[7]! = j ∧ (f' .GPR)[6]!.setWidth 32 = 0#32 ∧ (f' .GPR)[2]!.setWidth 32 = 1#32 ∧
           (f' .GPR)[1]!.setWidth 32 = 0x39#32 ∧ (f' .GPR)[8]!.setWidth 32 = 1#32 ∧
@@ -141,12 +141,12 @@ theorem xgbic14_a2 {f : Regs} {sp j : Addr}
 
 set_option maxHeartbeats 8000000 in
 /-- `lea eax, [rbp - 19]; cmp eax, 7; ja; mov ebp, 5; je; mov ebp, [CSWTCH_63 + 4 rax]; push 0; …;
-push 0; …` up to the `call emit` of `CMP rax, rcx` at `0x40a6c2`. -/
+push 0; …` up to the `call emit` of `CMP rax, rcx` at `0x40dbc2`. -/
 theorem xgbic14_a {f : Regs} {pm : Perm} {sp j : Addr} {op : Nat}
-    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40a68c#64) (h5 : (f .GPR)[5]!.setWidth 32 = BitVec.ofNat 32 op)
+    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40db8c#64) (h5 : (f .GPR)[5]!.setWidth 32 = BitVec.ofNat 32 op)
     (hc : Jit.isCompare op = true) (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ xgboPool sp [] -∗
-      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40a6c2#64 ∧
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ xgboPool sp [] -∗
+      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40dbc2#64 ∧
           (∀ i ∈ [3, 12, 13, 14, 15], (f' .GPR)[i]! = (f .GPR)[i]!) ∧
           (f' .GPR)[5]!.setWidth 32 = BitVec.ofNat 32 (Jit.compareCc op) ∧
           (f' .GPR)[7]! = j ∧ (f' .GPR)[6]!.setWidth 32 = 0#32 ∧ (f' .GPR)[2]!.setWidth 32 = 1#32 ∧
@@ -221,11 +221,11 @@ theorem xgbic14_cmov {o c : Nat} (ho : o = 34 ∨ o = 35) :
   · rw [if_neg (by decide), if_pos rfl]
 
 set_option maxHeartbeats 8000000 in
-/-- `pop rdi; pop r8` after the `CMP` emit (`0x40a6c7` to `0x40a6ca`). -/
+/-- `pop rdi; pop r8` after the `CMP` emit (`0x40dbc7` to `0x40dbca`). -/
 theorem xgbic14_pop {f : Regs} {sp j p pmp : Addr} {dq : DFrac} {os : OS} {s : Jit.JS} {va vd : BitVec 64}
-    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40a6c7#64) (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ xgboF sp j p pmp dq os [va, vd] s -∗
-      (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40a6ca#64 ∧ (∀ i ∈ calleeSaved, (f' .GPR)[i]! = (f .GPR)[i]!)⌝ -∗
+    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40dbc7#64) (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) :
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ xgboF sp j p pmp dq os [va, vd] s -∗
+      (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40dbca#64 ∧ (∀ i ∈ calleeSaved, (f' .GPR)[i]! = (f .GPR)[i]!)⌝ -∗
         xgboF sp j p pmp dq os [] s -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -261,13 +261,13 @@ theorem xgbic14_pop {f : Regs} {sp j p pmp : Addr} {dq : DFrac} {os : OS} {s : J
 
 set_option maxHeartbeats 8000000 in
 /-- The fused branch's set-up: `cmp r13d, -1; je …; mov eax, ebp; mov edx, r14d; mov rdi, rbx; xor eax, 1;
-cmp r13d, 0x23; cmovne ebp, eax; add rsp, 8; mov esi, ebp; jmp` (`0x40a6ca` to `0x40a72a`). -/
+cmp r13d, 0x23; cmovne ebp, eax; add rsp, 8; mov esi, ebp; jmp` (`0x40dbca` to `0x40dc2a`). -/
 theorem xgbic14_fb {f : Regs} {sp j : Addr} {o t c : Nat}
-    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40a6ca#64) (h13 : (f .GPR)[13]!.setWidth 32 = BitVec.ofNat 32 o)
+    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40dbca#64) (h13 : (f .GPR)[13]!.setWidth 32 = BitVec.ofNat 32 o)
     (ho : o = 34 ∨ o = 35) (h14 : (f .GPR)[14]!.setWidth 32 = BitVec.ofNat 32 t)
     (h5 : (f .GPR)[5]!.setWidth 32 = BitVec.ofNat 32 c) (hc : c < 16) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40a72a#64 ∧ (f' .GPR)[4]! = sp - 48 ∧ (f' .GPR)[7]! = j ∧
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40dc2a#64 ∧ (f' .GPR)[4]! = sp - 48 ∧ (f' .GPR)[7]! = j ∧
           (f' .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 (if o = 35 then c else c ^^^ 1) ∧
           (f' .GPR)[2]!.setWidth 32 = BitVec.ofNat 32 t⌝ -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗

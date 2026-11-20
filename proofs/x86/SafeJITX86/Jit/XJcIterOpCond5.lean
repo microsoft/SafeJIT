@@ -1,6 +1,6 @@
 import SafeJITX86.Jit.XJcIterOpCond4
 
-/-! # `xji_case` for `JMP_IF_FALSE`/`JMP_IF_TRUE` (`0x40be66`): `genCondJump` -/
+/-! # `xji_case` for `JMP_IF_FALSE`/`JMP_IF_TRUE` (`0x40f366`): `genCondJump` -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -111,7 +111,7 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.xh_guard_bool_spec.Stmt]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.xh_strategy_spec.Stmt]
 
 set_option maxHeartbeats 8000000 in
-/-- **`JMP_IF_FALSE`/`JMP_IF_TRUE`** (`0x40be66`): `genCondJump`. -/
+/-- **`JMP_IF_FALSE`/`JMP_IF_TRUE`** (`0x40f366`): `genCondJump`. -/
 theorem xjo14_cj {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : Perm}
     {S p pmp : Addr} {fi : FnInfo} {fb : List Byte} {n pc op d : Nat}
     (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat) (hfb : fb.length = fi.fc.len)
@@ -135,7 +135,7 @@ theorem xjo14_cj {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : P
   simp only [show (xjcIn fi fb).fc = fi.fc from rfl, show (xjcIn fi fb).tgts = fi.tgts from rfl] at *
   obtain ⟨hcfg, hrip, h4, h14, h13, h3, h12, h5, h0, h1, h6, h10, h15, hlo⟩ := hg
   obtain ⟨h11, h2, h7⟩ := hlo (by omega)
-  replace hrip : g .RIP = 0x40be66#64 := by rcases hb with rfl | rfl <;> rw [hrip] <;> rfl
+  replace hrip : g .RIP = 0x40f366#64 := by rcases hb with rfl | rfl <;> rw [hrip] <;> rfl
   have hs3 : opSize op = 3 := by rcases hb with rfl | rfl <;> rfl
   rw [hs3] at h12
   unfold xjoGoal
@@ -208,7 +208,7 @@ theorem xjo14_cj {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : P
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h4]
   have hs8 : (f .GPR)[4]! - 8 = S - 8#64 := by rw [h4s]; rfl
   generalize hG1 : f .GPR = G1 at *
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40be8d#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40f38d#64 := ⟨_, rfl⟩
   xstep Hc with Hcc writes (bytesOf 8 ra1)
   all_goals try (rw [hs8])
   all_goals try (subst hra1; mside)
@@ -306,7 +306,7 @@ theorem xjo14_cj {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : P
   xstep Hc with Hb writes (bytesOf 8 (3#64))
   all_goals try (rw [hsp, show S - 8 - 8 = S - 16#64 by bv_omega]; mside)
   xstep Hc
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40beb9#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40f3b9#64 := ⟨_, rfl⟩
   xstep Hc with Ha writes (bytesOf 8 ra2)
   all_goals try (rw [hsp, show S - 8 - 8 - 8 = S - 24#64 by bv_omega]; subst hra2; mside)
   have h4c : (f .GPR)[4]! = S - 24#64 := by

@@ -13,7 +13,7 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-/-- The bytes of `fmt_int`, `0x40e660`–`0x40e729`. -/
+/-- The bytes of `fmt_int`, `0x408cc0`–`0x408d89`. -/
 def fmtIntCode : List Byte :=
   [0x55, 0xb8, 0x61, 0x25, 0x41, 0x00, 0x49, 0x89, 0xfa, 0x49, 0x89, 0xf3, 0x53, 0xbb, 0x72, 0x25,
    0x41, 0x00, 0x48, 0x83, 0xec, 0x28, 0x45, 0x85, 0xc9, 0x48, 0x0f, 0x45, 0xd8, 0x48, 0x85, 0xd2,
@@ -31,7 +31,7 @@ def fmtIntCode : List Byte :=
 
 variable [G : EngineGS]
 
-theorem fmt_int_code : textCode ⊢ codeAt 0x40e660#64 fmtIntCode := textCode_code (by decide +kernel)
+theorem fmt_int_code : textCode ⊢ codeAt 0x408cc0#64 fmtIntCode := textCode_code (by decide +kernel)
 
 theorem fi_rem_lt (x : BitVec 128) (y : BitVec 64) (hy : y ≠ 0) :
     ((x % y.setWidth 128).setWidth 64).toNat < y.toNat := by
@@ -48,15 +48,15 @@ theorem fi_rem_lt (x : BitVec 128) (y : BitVec 64) (hy : y ≠ 0) :
 section
 variable {E : CoPset} {Φ : Byte → IP}
 
-/-- `fmt_int`'s digit loop at `0x40e698` with `n` digits written. -/
+/-- `fmt_int`'s digit loop at `0x408cf8` with `n` digits written. -/
 def fiLoop (E : CoPset) (Φ : Byte → IP) (sp T : Addr) (dT : List Byte) (pm : Perm)
     (G0 : Vector (BitVec 64) 16) (n : Nat) : Prop :=
-  ∀ (f : Regs) (bs : List Byte), bs.length = 24 → n < 24 → Cfg f → f .RIP = 0x40e698#64 →
+  ∀ (f : Regs) (bs : List Byte), bs.length = 24 → n < 24 → Cfg f → f .RIP = 0x408cf8#64 →
     (f .GPR)[4]! = sp - 56 → (f .GPR)[5]! = sp - 33 → (f .GPR)[3]! = T →
     (f .GPR)[6]! = BitVec.ofNat 64 n → 0 < (f .GPR)[8]!.toNat → (f .GPR)[8]!.toNat ≤ 16 →
     (∀ j ∈ [1, 10, 11, 12, 13, 14, 15], (f .GPR)[j]! = G0[j]!) →
-    ⊢ codeAt 0x40e660#64 fmtIntCode -∗ □ bytesQ T .discard pm dT -∗ bytesAt (sp - 56) rwPerm bs -∗
-      (∀ (f' : Regs) (n' : Nat) (bs' : List Byte), ⌜Cfg f' ∧ f' .RIP = 0x40e6c2#64 ∧ n' ≤ 24 ∧
+    ⊢ codeAt 0x408cc0#64 fmtIntCode -∗ □ bytesQ T .discard pm dT -∗ bytesAt (sp - 56) rwPerm bs -∗
+      (∀ (f' : Regs) (n' : Nat) (bs' : List Byte), ⌜Cfg f' ∧ f' .RIP = 0x408d22#64 ∧ n' ≤ 24 ∧
           bs'.length = 24 ∧ (f' .GPR)[4]! = sp - 56 ∧ (f' .GPR)[6]! = BitVec.ofNat 64 n' ∧
           (∀ j ∈ [1, 10, 11, 12, 13, 14, 15], (f' .GPR)[j]! = G0[j]!)⌝ -∗
         bytesAt (sp - 56) rwPerm bs' -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -167,19 +167,19 @@ abbrev fiPost (sp : Addr) (Gr : Vector (BitVec 64) 16) (os : OS) (acc : List Byt
     specAt Gr[6]! left zero' width ∗ ptsN (Gr[6]! + 16) (.own 1) rwPerm 4 prec)
 
 set_option maxHeartbeats 4000000 in
-/-- `fmt_int` from `0x40e6ec`: the call to `field` and the epilogue. -/
+/-- `fmt_int` from `0x408d4c`: the call to `field` and the epilogue. -/
 theorem fi_call {sp ra : Addr} {dq' : DFrac} {pm' pm : Perm} {Gr : Vector (BitVec 64) 16} {os : OS}
     {acc : List Byte} {r : Nat} {left zero' : BitVec 32} {width : BitVec 64} {prec : BitVec 32}
     {f : Regs} {n k zeros : Nat} {bs : List Byte}
     (hpr' : pm'.r = true) (hpm : pm.r = true) (hal : sp.toNat % 16 = 8) (hr : intMax width prec ≤ r)
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40e6ec#64) (hn : n ≤ 24) (hbl : bs.length = 24) (hk : k ≤ 1)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x408d4c#64) (hn : n ≤ 24) (hbl : bs.length = 24) (hk : k ≤ 1)
     (hz : k + zeros + n ≤ 26 + prec.toInt.toNat)
     (h4 : (f .GPR)[4]! = sp - 56) (h6 : (f .GPR)[6]! = BitVec.ofNat 64 n)
     (h2 : (f .GPR)[2]! = BitVec.ofNat 64 (24 - n)) (h8 : (f .GPR)[8]! = BitVec.ofNat 64 zeros)
     (h1 : (f .GPR)[1]!.setWidth 32 = BitVec.ofNat 32 k)
     (h10 : (f .GPR)[10]! = Gr[7]!) (h11 : (f .GPR)[11]! = Gr[6]!)
     (hS : ∀ j ∈ [12, 13, 14, 15], (f .GPR)[j]! = Gr[j]!) :
-    ⊢ textCode -∗ codeAt 0x40e660#64 fmtIntCode -∗ □ bytesQ &"--"+0x1#64 .discard pm [45] -∗ □ padRo pm -∗
+    ⊢ textCode -∗ codeAt 0x408cc0#64 fmtIntCode -∗ □ bytesQ &"--"+0x1#64 .discard pm [45] -∗ □ padRo pm -∗
       slots (sp - 336) 32 -∗ word8 (sp - 80) -∗ word8 (sp - 72) -∗ word8 (sp - 64) -∗
       bytesAt (sp - 56) rwPerm bs -∗ slots (sp - 32) 2 -∗ ptsN (sp - 16) (.own 1) rwPerm 8 Gr[3]! -∗
       ptsN (sp - 8) (.own 1) rwPerm 8 Gr[5]! -∗ osIs os -∗ sinkAt os Gr[7]! acc r -∗
@@ -204,7 +204,7 @@ theorem fi_call {sp ra : Addr} {dq' : DFrac} {pm' pm : Perm} {Gr : Vector (BitVe
   xstep Hc
   ihave ⟨%w, H80⟩ := H80
   rw [ptsN_eq_bytes 8 (sp - 80) w]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40e709#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x408d69#64 := ⟨_, rfl⟩
   xstep Hc with H80 writes (bytesOf 8 ra1)
   all_goals try rw [h4, show sp - 56 - 8#64 - 8 - 8 = sp - 80 by bv_omega]
   all_goals try (subst hra1; mside)
@@ -214,7 +214,7 @@ theorem fi_call {sp ra : Addr} {dq' : DFrac} {pm' pm : Perm} {Gr : Vector (BitVe
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]; exact h10
   have q6 : (f .GPR)[6]! = Gr[6]! := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]; exact h11
-  have q2 : (f .GPR)[2]! = 0x41222b#64 := by
+  have q2 : (f .GPR)[2]! = 0x41822d#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
   have q9 : (f .GPR)[9]! = sp - 56 + BitVec.ofNat 64 (24 - n) := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
@@ -245,7 +245,7 @@ theorem fi_call {sp ra : Addr} {dq' : DFrac} {pm' pm : Perm} {Gr : Vector (BitVe
   ihave ⟨Hb1, Hb2⟩ := Hb
   ihave H72 : ptsN (sp - 80 + 8) (.own 1) rwPerm 8 (BitVec.ofNat 64 (bs.drop (24 - n)).length) $$ [H72]
   · rw [hdl, ← h6, show sp - 80 + 8 = sp - 72 by bv_omega, ptsN_eq_bytes]; iexact H72
-  ihave Hpre : bytesQ (0x41222b#64) .discard pm (List.replicate k 45) $$ []
+  ihave Hpre : bytesQ (0x41822d#64) .discard pm (List.replicate k 45) $$ []
   · rcases (show k = 0 ∨ k = 1 by omega) with rfl | rfl
     · rw [List.replicate_zero, bytesQ_nil]; iempintro
     · rw [List.replicate_one]; iexact Hm
@@ -264,7 +264,7 @@ theorem fi_call {sp ra : Addr} {dq' : DFrac} {pm' pm : Perm} {Gr : Vector (BitVe
       (qS j hj)
   clear hcfg hrip
   have hcfg := hcfg'
-  have hrip : f' .RIP = 0x40e709#64 := by rw [hrip', hra1]
+  have hrip : f' .RIP = 0x408d69#64 := by rw [hrip', hra1]
   clear hgpr hzmm hcs' hrip' hcfg'
   generalize hG2 : f' .GPR = G2 at *
   xstep Hc
@@ -316,18 +316,18 @@ theorem fi_call {sp ra : Addr} {dq' : DFrac} {pm' pm : Perm} {Gr : Vector (BitVe
   iframe
 
 set_option maxHeartbeats 4000000 in
-/-- `fmt_int` from `0x40e6ca`: the zero count from the precision. -/
+/-- `fmt_int` from `0x408d2a`: the zero count from the precision. -/
 theorem fi_tail {sp ra : Addr} {dq' : DFrac} {pm' pm : Perm} {Gr : Vector (BitVec 64) 16} {os : OS}
     {acc : List Byte} {r : Nat} {left zero : BitVec 32} {width : BitVec 64} {prec : BitVec 32}
     {f : Regs} {n k : Nat} {bs : List Byte}
     (hpr' : pm'.r = true) (hpm : pm.r = true) (hal : sp.toNat % 16 = 8) (hr : intMax width prec ≤ r)
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40e6ca#64) (hn : n ≤ 24) (hbl : bs.length = 24) (hk : k ≤ 1)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x408d2a#64) (hn : n ≤ 24) (hbl : bs.length = 24) (hk : k ≤ 1)
     (h4 : (f .GPR)[4]! = sp - 56) (h6 : (f .GPR)[6]! = BitVec.ofNat 64 n)
     (h2 : (f .GPR)[2]! = BitVec.ofNat 64 (24 - n))
     (h1 : (f .GPR)[1]!.setWidth 32 = BitVec.ofNat 32 k)
     (h10 : (f .GPR)[10]! = Gr[7]!) (h11 : (f .GPR)[11]! = Gr[6]!)
     (hS : ∀ j ∈ [12, 13, 14, 15], (f .GPR)[j]! = Gr[j]!) :
-    ⊢ textCode -∗ codeAt 0x40e660#64 fmtIntCode -∗ □ bytesQ &"--"+0x1#64 .discard pm [45] -∗ □ padRo pm -∗
+    ⊢ textCode -∗ codeAt 0x408cc0#64 fmtIntCode -∗ □ bytesQ &"--"+0x1#64 .discard pm [45] -∗ □ padRo pm -∗
       slots (sp - 336) 32 -∗ word8 (sp - 80) -∗ word8 (sp - 72) -∗ word8 (sp - 64) -∗
       bytesAt (sp - 56) rwPerm bs -∗ slots (sp - 32) 2 -∗ ptsN (sp - 16) (.own 1) rwPerm 8 Gr[3]! -∗
       ptsN (sp - 8) (.own 1) rwPerm 8 Gr[5]! -∗ osIs os -∗ sinkAt os Gr[7]! acc r -∗
@@ -459,7 +459,7 @@ theorem fi_sx {x : BitVec 64} (h1 : 0 < (x.setWidth 32).toNat) (h2 : (x.setWidth
 
 set_option maxHeartbeats 4000000 in
 spec_holds fmt_int_spec := by
-  replace hrip : f .RIP = 0x40e660#64 := hrip
+  replace hrip : f .RIP = 0x408cc0#64 := hrip
   generalize hG : f .GPR = Gr at *
   generalize hsp : Gr[4]! = sp at *
   obtain ⟨k, hk, hk1⟩ : ∃ k, k ≤ 1 ∧ Gr[1]!.setWidth 32 = BitVec.ofNat 32 k := by

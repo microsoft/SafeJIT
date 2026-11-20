@@ -34,7 +34,7 @@ abbrev ppAL (E : CoPset) (Φ : Byte → IP) (ra : Addr) (dq' : DFrac) (pm' : Per
     cpVarsF fa -∗ pStX G0[7]! src bs s e ls -∗ nestAt G0[7]! n -∗
     WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }})
 
-theorem pp_comma_ro : RoHas 0x412119#64 ([44] ++ [0]) := by decide +kernel
+theorem pp_comma_ro : RoHas 0x418119#64 ([44] ++ [0]) := by decide +kernel
 
 theorem ppg_inc {x : BitVec 64} {m : Nat} (h : x.setWidth 32 = BitVec.ofNat 32 m) (hm : m ≤ 30000) :
     ((x.setWidth 32 + 1#32).setWidth 64).setWidth 32 = BitVec.ofNat 32 (m + 1) := by
@@ -113,7 +113,7 @@ theorem pp_arr_el (hal : G0[4]!.toNat % 16 = 8) (hn : n ≤ 1000)
   xstep Hc
   have s1 := hgpr
   xstep Hc
-  have c6 : (f5 .GPR)[6]! = 0x412119#64 := by
+  have c6 : (f5 .GPR)[6]! = 0x418119#64 := by
     simp (disch := decide) only [hgpr, s1, vector_set!_getElem!_ne, vector_set!_getElem!_self]; try rfl
   have c7 : (f5 .GPR)[7]! = G0[7]! := by
     simp (disch := decide) only [hgpr, s1, vector_set!_getElem!_ne, vector_set!_getElem!_self]; try exact g43
@@ -255,7 +255,7 @@ theorem pp_st_arr (hal : G0[4]!.toNat % 16 = 8) (hn : n ≤ 1000)
   xstep Hc
   have s2 := hgpr
   xstep Hc
-  have c6 : (f .GPR)[6]! = 0x412117#64 := by
+  have c6 : (f .GPR)[6]! = 0x418117#64 := by
     simp (disch := decide) only [hgpr, s2, s1, vector_set!_getElem!_ne, vector_set!_getElem!_self]; try rfl
   have c7 : (f .GPR)[7]! = G0[7]! := by
     simp (disch := decide) only [hgpr, s2, s1, vector_set!_getElem!_ne, vector_set!_getElem!_self]; try exact h3

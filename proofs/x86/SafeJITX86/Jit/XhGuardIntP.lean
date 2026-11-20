@@ -1,5 +1,5 @@
 /-
-`guard_int`: prologue with the `stype[k] == AT_INT` test (`0x409550`–`0x409573`).
+`guard_int`: prologue with the `stype[k] == AT_INT` test (`0x40ca50`–`0x40ca73`).
 -/
 import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XhGuardIntBase
@@ -21,11 +21,11 @@ macro "xgipv" : tactic => `(tactic| (simp (disch := decide) only [hgpr, vector_s
 
 set_option maxHeartbeats 8000000 in
 theorem xgi_pro {Gr : Vector (BitVec 64) 16} {f : Regs} {S j pmp : Addr} {k r : Nat} {s : Jit.JS}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x409550#64) (hG : f .GPR = Gr) (h4 : Gr[4]! = S) (h7 : Gr[7]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40ca50#64) (hG : f .GPR = Gr) (h4 : Gr[4]! = S) (h7 : Gr[7]! = j)
     (h6 : Gr[6]!.setWidth 32 = BitVec.ofNat 32 r) (h2 : Gr[2]!.setWidth 32 = BitVec.ofNat 32 k)
     (hr : r < 16) (hk : k < s.stype.length) :
-    ⊢ codeAt 0x409550#64 xgiCode -∗ slots (S - 48) 6 -∗ xjSt j pmp s -∗
-      (∀ f', ⌜f' .RIP = (if s.stype.getD k 0 = 1 then 0x409575#64 else 0x4095a8#64) ∧
+    ⊢ codeAt 0x40ca50#64 xgiCode -∗ slots (S - 48) 6 -∗ xjSt j pmp s -∗
+      (∀ f', ⌜f' .RIP = (if s.stype.getD k 0 = 1 then 0x40ca75#64 else 0x40caa8#64) ∧
           xgiR (S - 16) j k r f' ∧ (f' .GPR)[7]! = j ∧ (f' .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 r⌝ -∗
         bytesAt (S - 48) rwPerm (bytesOf 8 Gr[3]!) -∗ bytesAt (S - 40) rwPerm (bytesOf 8 Gr[5]!) -∗
         bytesAt (S - 32) rwPerm (bytesOf 8 Gr[12]!) -∗ bytesAt (S - 24) rwPerm (bytesOf 8 Gr[13]!) -∗
@@ -111,9 +111,9 @@ theorem xgi_pro {Gr : Vector (BitVec 64) 16} {f : Regs} {S j pmp : Addr} {k r : 
       rw [Nat.mod_eq_of_lt hT] at this; exact h this
   rw [hb, hq] at hzf
   xstep Hc
-  have hr' : f .RIP = (if s.stype.getD k 0 = 1 then 0x409575#64 else 0x4095a8#64) := by
+  have hr' : f .RIP = (if s.stype.getD k 0 = 1 then 0x40ca75#64 else 0x40caa8#64) := by
     rw [hrip]; by_cases h : s.stype.getD k 0 = 1 <;> simp only [h, decide_true, decide_false, ↓reduceIte] <;> decide
-  have hF : f .RIP = (if s.stype.getD k 0 = 1 then 0x409575#64 else 0x4095a8#64) ∧
+  have hF : f .RIP = (if s.stype.getD k 0 = 1 then 0x40ca75#64 else 0x40caa8#64) ∧
       xgiR (S - 16) j k r f ∧ (f .GPR)[7]! = j ∧ (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 r := by
     refine ⟨hr', ⟨hcfg, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩
     · xgipv; bv_omega

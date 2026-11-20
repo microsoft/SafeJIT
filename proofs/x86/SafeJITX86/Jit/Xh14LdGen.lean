@@ -2,7 +2,7 @@ import SafeJITX86.Jit.Xh14LdG1
 import SafeJITX86.Jit.Xh14LdG3
 import SafeJITX86.Jit.Xh14LdG4
 
-/-! `load_double` (`0x409f90`): the whole generic path from `0x409ff1` to the return. -/
+/-! `load_double` (`0x40d490`): the whole generic path from `0x40d4f1` to the return. -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -40,11 +40,11 @@ variable {os : OS} {pm : Perm} {E : CoPset} {Φ : Byte → IP}
 set_option maxHeartbeats 16000000 in
 theorem xld_gen {Gr : Vector (BitVec 64) 16} {f : Regs} {pm' : Perm} {dq' : DFrac} {sp ra j pmp : Addr} {x : Nat}
     {s1 : Jit.JS}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x409ff1#64) (h4 : (f .GPR)[4]! = sp - 40)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40d4f1#64) (h4 : (f .GPR)[4]! = sp - 40)
     (h3 : (f .GPR)[3]! = j) (h5 : (f .GPR)[5]!.setWidth 32 = BitVec.ofNat 32 x)
     (h15 : (f .GPR)[15]! = Gr[15]!) (hpr' : pm'.r = true) (hx : x < 16)
     (hal : sp.toNat % 16 = 8) (hsl : 344 ≤ sp.toNat) (hl : s1.buf.length + 512 < 2 ^ 29) :
-    ⊢ codeAt 0x409f90#64 xldCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 336) 37 -∗
+    ⊢ codeAt 0x40d490#64 xldCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 336) 37 -∗
       bytesAt (sp - 40) rwPerm (bytesOf 8 Gr[3]!) -∗ bytesAt (sp - 32) rwPerm (bytesOf 8 Gr[5]!) -∗
       bytesAt (sp - 24) rwPerm (bytesOf 8 Gr[12]!) -∗ bytesAt (sp - 16) rwPerm (bytesOf 8 Gr[13]!) -∗
       bytesAt (sp - 8) rwPerm (bytesOf 8 Gr[14]!) -∗ bytesQ sp dq' pm' (qword ra) -∗ xjOs os -∗ xjSt j pmp s1 -∗

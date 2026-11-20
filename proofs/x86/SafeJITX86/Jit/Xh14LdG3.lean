@@ -1,6 +1,6 @@
 import SafeJITX86.Jit.Xh14LdBase
 
-/-! `load_double` (`0x409f90`): the inlined `deopt_if(j, CC_AE)` from `0x40a0bf` to `0x40a0f4`. -/
+/-! `load_double` (`0x40d490`): the inlined `deopt_if(j, CC_AE)` from `0x40d5bf` to `0x40d5f4`. -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -74,10 +74,10 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.branch_fwd_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
 theorem xld_g3 {f : Regs} {s j pmp : Addr} {st : Jit.JS}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40a0bf#64) (h4 : (f .GPR)[4]! = s) (h3 : (f .GPR)[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40d5bf#64) (h4 : (f .GPR)[4]! = s) (h3 : (f .GPR)[3]! = j)
     (hal : s.toNat % 16 = 0) (hsl : 304 ≤ s.toNat) (hl : st.buf.length + 64 < 2 ^ 29) :
-    ⊢ codeAt 0x409f90#64 xldCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 296) 37 -∗ xjOs os -∗ xjSt j pmp st -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40a0f4#64 ∧ ∀ i ∈ [3, 4, 5, 13, 15], (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
+    ⊢ codeAt 0x40d490#64 xldCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 296) 37 -∗ xjOs os -∗ xjSt j pmp st -∗
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40d5f4#64 ∧ ∀ i ∈ [3, 4, 5, 13, 15], (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
         slots (s - 296) 37 -∗ xjOs os -∗ xjSt j pmp (xldDe st) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -140,7 +140,7 @@ theorem xld_g3 {f : Regs} {s j pmp : Addr} {st : Jit.JS}
     all_goals try (rw [hx0])
     all_goals try pside
     ihave ⟨Hs, %qa, Sa⟩ := x14_top 36 (b := s - 8) (by bv_omega) $$ Hs
-    obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40a0e8#64 := ⟨_, rfl⟩
+    obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40d5e8#64 := ⟨_, rfl⟩
     xstep Hc with Sa writes (bytesOf 8 ra1)
     all_goals try (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, h4])
     all_goals try (subst hra1; xq)

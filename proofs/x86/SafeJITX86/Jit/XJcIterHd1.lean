@@ -3,7 +3,7 @@ import SafeJITX86.Jit.XJcIterStub2
 
 /-! # One iteration of `jit_compile`'s main loop: the head
 
-`0x40b650` → the sign test of `depth[pc]`: read the instruction, `pc_map[pc] = -1`, its size
+`0x40eb50` → the sign test of `depth[pc]`: read the instruction, `pc_map[pc] = -1`, its size
 and its depth. -/
 
 set_option linter.unusedSectionVars false
@@ -70,7 +70,7 @@ theorem xji_hd_sh1 (a : Addr) (pc : Nat) (h : pc < 2 ^ 31) :
 
 omit G in
 theorem xji_hd_ab (b : BitVec 8) :
-    BitVec.setWidth 64 b <<< 2#2 + 4272544#64 = BitVec.ofNat 64 (0x4131a0 + 4 * b.toNat) := by
+    BitVec.setWidth 64 b <<< 2#2 + 4272544#64 = BitVec.ofNat 64 (0x4190a0 + 4 * b.toNat) := by
   have key : ∀ x : BitVec 64, x <<< 2#2 + 4272544#64 = 4272544#64 + x * 4#64 := by
     intro x; bv_decide
   rw [key, BitVec.ofNat_add]
@@ -120,13 +120,13 @@ theorem xji_hd_12 (a : Nat) (h : a < 3) :
   rw [cs_sext_ofNat (by omega)]; apply BitVec.eq_of_toNat_eq; simp; omega
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40b650` → the sign test of `depth[pc]` (`0x40b890` if negative, else `0x40b68d`). -/
+/-- `0x40eb50` → the sign test of `depth[pc]` (`0x40ed90` if negative, else `0x40eb8d`). -/
 theorem xji_hda {E : CoPset} {Φ : Byte → IP} {pm : Perm} {S p pmp : Addr} {fi : FnInfo} {P : List Int}
-    {pc : Nat} (g : Regs) (hcfg : Cfg g) (hrip : g .RIP = 0x40b650#64) (h4 : (g .GPR)[4]! = S)
+    {pc : Nat} (g : Regs) (hcfg : Cfg g) (hrip : g .RIP = 0x40eb50#64) (h4 : (g .GPR)[4]! = S)
     (h14 : (g .GPR)[14]! = p) (h1 : (g .GPR)[1]! = pmp)
     (hpc : pc < fi.fc.len) (hop : fi.fc.byte pc < 45) (hP : pc < P.length) :
     ⊢ □ rtCtx pm -∗ □ fnRo p fi -∗ xjcPc S pc -∗ bytesAt pmp rwPerm (xjI32 (P.map (BitVec.ofInt 32))) -∗
-      (∀ g', ⌜Cfg g' ∧ g' .RIP = (if fi.fc.depthAt pc < 0 then 0x40b890#64 else 0x40b68d#64) ∧
+      (∀ g', ⌜Cfg g' ∧ g' .RIP = (if fi.fc.depthAt pc < 0 then 0x40ed90#64 else 0x40eb8d#64) ∧
           (g' .GPR)[4]! = S ∧ (g' .GPR)[14]! = p ∧ (g' .GPR)[1]! = pmp ∧
           (g' .GPR)[13]! = BitVec.ofNat 64 pc ∧ (g' .GPR)[3]! = pmp + BitVec.ofNat 64 (4 * pc) ∧
           (g' .GPR)[6]! = fi.codeP ∧ (g' .GPR)[10]! = BitVec.ofNat 64 (fi.fc.byte pc) ∧
@@ -160,7 +160,7 @@ theorem xji_hda {E : CoPset} {Φ : Byte → IP} {pm : Perm} {S p pmp : Addr} {fi
   have ha : fi.depthP + BitVec.signExtend 64 (BitVec.ofNat 32 pc) <<< 1#2 = fi.depthP + BitVec.ofNat 64 (2 * pc) :=
     xji_hd_sh1 _ _ (by omega)
   have eb : BitVec.setWidth 64 (fi.fc.code.getD pc 0) <<< 2#2 + 4272544#64 =
-      BitVec.ofNat 64 (0x4131a0 + 4 * fi.fc.byte pc) := xji_hd_ab _
+      BitVec.ofNat 64 (0x4190a0 + 4 * fi.fc.byte pc) := xji_hd_ab _
   have sx : BitVec.signExtend 64 (BitVec.ofNat 32 pc) = BitVec.ofNat 64 pc := cs_sext_ofNat (by omega)
   generalize hG : g .GPR = G0 at *
   xstep Hc with Hpc (v := BitVec.ofNat 32 pc)
@@ -210,7 +210,7 @@ theorem xji_hda {E : CoPset} {Φ : Byte → IP} {pm : Perm} {S p pmp : Addr} {fi
     rw [hd]; exact xji_hd_msb _
   xstep Hc
   xstep Hc
-  have hr : f .RIP = if fi.fc.depthAt pc < 0 then 0x40b890#64 else 0x40b68d#64 := by
+  have hr : f .RIP = if fi.fc.depthAt pc < 0 then 0x40ed90#64 else 0x40eb8d#64 := by
     rw [hrip, m5]; by_cases h : fi.fc.depthAt pc < 0 <;> simp [h]
   have hab : opArgBytes (fi.fc.byte pc) < 3 := xji_ab_lt _
   iapply K $$ %f %⟨hcfg, hr, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ [Hpc Hpc4] [Kx Hx]

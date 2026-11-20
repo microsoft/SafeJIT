@@ -15,7 +15,7 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
 
-/-- The bytes of `__bn_mulpow`, `0x40ded0`–`0x40df62`. -/
+/-- The bytes of `__bn_mulpow`, `0x408530`–`0x4085c2`. -/
 def bnMulpowCode : List Byte :=
   [0x41, 0x54, 0xb8, 0x95, 0x73, 0xc2, 0x48, 0x41, 0x89, 0xf4, 0x41, 0x89, 0xd3, 0x55, 0xbd, 0x00,
    0xca, 0x9a, 0x3b, 0x53, 0x31, 0xdb, 0x83, 0xfe, 0x05, 0x0f, 0x94, 0xc3, 0x0f, 0x44, 0xe8, 0x8d,
@@ -32,7 +32,7 @@ def bnMulpowCode : List Byte :=
 variable [G : EngineGS]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.bn_muladd_spec.Stmt]
 
-theorem bn_mulpow_code : textCode ⊢ codeAt 0x40ded0#64 bnMulpowCode := textCode_code (by decide +kernel)
+theorem bn_mulpow_code : textCode ⊢ codeAt 0x408530#64 bnMulpowCode := textCode_code (by decide +kernel)
 
 section mulpow
 variable {E : CoPset} {Φ : Byte → IP} {sp ra a : Addr} {dq' : DFrac} {pm' : Perm}
@@ -56,11 +56,11 @@ theorem mp_pack : ⊢ mpFr sp Gr -∗ slots (sp - 32) 4 := by
   iapply (slots_cat 3 1 (by bv_omega)) $$ Hs H12
 
 set_option maxHeartbeats 4000000 in
-/-- `__bn_mulpow`'s tail (`0x40df50`): restore the registers and tail-call `__bn_muladd`. -/
-theorem mp_tail (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40df50#64)
+/-- `__bn_mulpow`'s tail (`0x4085b0`): restore the registers and tail-call `__bn_muladd`. -/
+theorem mp_tail (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x4085b0#64)
     (h4 : (f .GPR)[4]! = sp - 24) (h7 : (f .GPR)[7]! = a)
     (hk : ∀ i ∈ [13, 14, 15], (f .GPR)[i]! = Gr[i]!) :
-    ⊢ codeAt 0x40ded0#64 bnMulpowCode -∗ textCode -∗ bnAt a -∗ mpFr sp Gr -∗ bytesQ sp dq' pm' (qword ra) -∗
+    ⊢ codeAt 0x408530#64 bnMulpowCode -∗ textCode -∗ bnAt a -∗ mpFr sp Gr -∗ bytesQ sp dq' pm' (qword ra) -∗
       retK E Φ sp ra dq' pm' Gr (fun _ => iprop(bnAt a ∗ slots (sp - 32) 4)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #Ht HB ⟨Hs, H3, H5, H12⟩ Hr K
@@ -119,10 +119,10 @@ theorem MpI.keep {G : Vector (BitVec 64) 16} (h : MpI sp a Gr G) : ∀ i ∈ [13
   · exact h.2.2.2.2
 
 set_option maxHeartbeats 4000000 in
-/-- `__bn_mulpow`'s power loop (`0x40df40`): pure register arithmetic, then the tail. -/
+/-- `__bn_mulpow`'s power loop (`0x4085a0`): pure register arithmetic, then the tail. -/
 theorem mp_pow (hpr' : pm'.r = true) :
-    ⊢ codeAt 0x40ded0#64 bnMulpowCode -∗ textCode -∗
-      ∀ f, ⌜Cfg f ∧ f .RIP = 0x40df40#64 ∧ MpI sp a Gr (f .GPR)⌝ -∗
+    ⊢ codeAt 0x408530#64 bnMulpowCode -∗ textCode -∗
+      ∀ f, ⌜Cfg f ∧ f .RIP = 0x4085a0#64 ∧ MpI sp a Gr (f .GPR)⌝ -∗
       bnAt a -∗ mpFr sp Gr -∗ bytesQ sp dq' pm' (qword ra) -∗
       retK E Φ sp ra dq' pm' Gr (fun _ => iprop(bnAt a ∗ slots (sp - 32) 4)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -137,10 +137,10 @@ theorem mp_pow (hpr' : pm'.r = true) :
     iapply (mp_tail hpr' hcfg hrip hI'.1 hI'.2.1 hI'.keep) $$ Hc Ht HB HF Hr K
 
 set_option maxHeartbeats 4000000 in
-/-- `__bn_mulpow`'s small-power path (`0x40df20`): compute `base^k` in registers. -/
-theorem mp_small (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40df20#64)
+/-- `__bn_mulpow`'s small-power path (`0x408580`): compute `base^k` in registers. -/
+theorem mp_small (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x408580#64)
     (hI : MpI sp a Gr (f .GPR)) :
-    ⊢ codeAt 0x40ded0#64 bnMulpowCode -∗ textCode -∗
+    ⊢ codeAt 0x408530#64 bnMulpowCode -∗ textCode -∗
       bnAt a -∗ mpFr sp Gr -∗ bytesQ sp dq' pm' (qword ra) -∗
       retK E Φ sp ra dq' pm' Gr (fun _ => iprop(bnAt a ∗ slots (sp - 32) 4)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -162,10 +162,10 @@ theorem mp_small (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP 
         iapply (mp_pow hpr') $$ Hc Ht %f %⟨hcfg, hrip, by mpi⟩ HB HF Hr K
 
 set_option maxHeartbeats 4000000 in
-/-- `__bn_mulpow`'s overflow exit (`0x40df15`): restore the registers, return `-1`. -/
-theorem mp_fail (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40df15#64)
+/-- `__bn_mulpow`'s overflow exit (`0x408575`): restore the registers, return `-1`. -/
+theorem mp_fail (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x408575#64)
     (hI : MpI sp a Gr (f .GPR)) :
-    ⊢ codeAt 0x40ded0#64 bnMulpowCode -∗ bnAt a -∗ mpFr sp Gr -∗ bytesQ sp dq' pm' (qword ra) -∗
+    ⊢ codeAt 0x408530#64 bnMulpowCode -∗ bnAt a -∗ mpFr sp Gr -∗ bytesQ sp dq' pm' (qword ra) -∗
       retK E Φ sp ra dq' pm' Gr (fun _ => iprop(bnAt a ∗ slots (sp - 32) 4)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc HB ⟨Hs, H3, H5, H12⟩ Hr K
@@ -214,10 +214,10 @@ theorem mp_slot {b : Addr} {w : BitVec 64} : ⊢ bytesAt b rwPerm (qword w) -∗
   iapply slots_of_ptsN $$ H
 
 set_option maxHeartbeats 4000000 in
-/-- `__bn_mulpow`'s chunk loop (`0x40df08`): `__bn_muladd(a, mult, 0)` per chunk. -/
+/-- `__bn_mulpow`'s chunk loop (`0x408568`): `__bn_muladd(a, mult, 0)` per chunk. -/
 theorem mp_loop (hpr' : pm'.r = true) :
-    ⊢ codeAt 0x40ded0#64 bnMulpowCode -∗ textCode -∗
-      ∀ f, ⌜Cfg f ∧ f .RIP = 0x40df08#64 ∧ MpI sp a Gr (f .GPR)⌝ -∗
+    ⊢ codeAt 0x408530#64 bnMulpowCode -∗ textCode -∗
+      ∀ f, ⌜Cfg f ∧ f .RIP = 0x408568#64 ∧ MpI sp a Gr (f .GPR)⌝ -∗
       bnAt a -∗ mpFr sp Gr -∗ bytesQ sp dq' pm' (qword ra) -∗
       retK E Φ sp ra dq' pm' Gr (fun _ => iprop(bnAt a ∗ slots (sp - 32) 4)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -228,7 +228,7 @@ theorem mp_loop (hpr' : pm'.r = true) :
   xstep Hc; xstep Hc
   ihave ⟨⟨%w0, H0⟩, -⟩ := slots_succ.1 $$ Hs
   rw [ptsN_eq_bytes 8 (sp - 32) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40df11#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x408571#64 := ⟨_, rfl⟩
   have hI1 : MpI sp a Gr (f .GPR) := by mpi
   clear hI
   generalize hG1 : f .GPR = G1 at *
@@ -258,7 +258,7 @@ theorem mp_loop (hpr' : pm'.r = true) :
     · rw [hx.2.2.2 14 (by decide), ck 14 (by decide)]
     · rw [hx.2.2.2 15 (by decide), ck 15 (by decide)]
   have hcfg2 := hx.1
-  have hrip2 : f2 .RIP = 0x40df11#64 := by rw [hx.2.1, hra1]
+  have hrip2 : f2 .RIP = 0x408571#64 := by rw [hx.2.1, hra1]
   ihave Hs := mp_slot $$ H0
   clear hx hra1 c4 c7 ck M hgpr hrip hcfg hs32 hI1
   generalize hG2 : f2 .GPR = G2 at *
@@ -278,7 +278,7 @@ end mulpow
 
 set_option maxHeartbeats 4000000 in
 spec_holds bn_mulpow_spec := by
-  replace hrip : f .RIP = 0x40ded0#64 := hrip
+  replace hrip : f .RIP = 0x408530#64 := hrip
   generalize hG : f .GPR = Gr at *
   generalize hsp : Gr[4]! = sp
   generalize ha : Gr[7]! = a

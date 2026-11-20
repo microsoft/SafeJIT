@@ -1,4 +1,4 @@
-/- `fmod` (`0x40fb90`): four bit-at-a-time loops, by Löb induction. -/
+/- `fmod` (`0x40a1f0`): four bit-at-a-time loops, by Löb induction. -/
 import SafeJITX86.SpecParam
 import SafeJITX86.Sep.MathBase
 namespace SafeJIT.X86.Sep
@@ -44,123 +44,123 @@ def fmodCode : List Byte :=
    0x81, 0xc2, 0x32, 0x04, 0x00, 0x00, 0x48, 0xc1, 0xe2, 0x34, 0x48, 0x01, 0xd0, 0x4c, 0x09, 0xc0,
    0x66, 0x48, 0x0f, 0x6e, 0xc8, 0xe9, 0x37, 0xff, 0xff, 0xff]
 
-theorem fmod_code : textCode ⊢ codeAt 0x40fb90#64 fmodCode := textCode_code (by decide +kernel)
+theorem fmod_code : textCode ⊢ codeAt 0x40a1f0#64 fmodCode := textCode_code (by decide +kernel)
 
 set_option hygiene false in
 /-- `fmod`'s SSE moves and returns. -/
 macro "fmod_sse" : tactic => `(tactic| first
-  | (guard_hyp hrip : f .RIP = 0x40fb9a#64; msse 0xc0)
-  | (guard_hyp hrip : f .RIP = 0x40fbb8#64; msse 0xca)
-  | (guard_hyp hrip : f .RIP = 0x40fc9c#64; msse 0xc8)
-  | (guard_hyp hrip : f .RIP = 0x40fca1#64; msse 0xc1)
-  | (guard_hyp hrip : f .RIP = 0x40fcb0#64; msse 0xc8)
-  | (guard_hyp hrip : f .RIP = 0x40fcb4#64; msse 0xc1)
-  | (guard_hyp hrip : f .RIP = 0x40fcc8#64; msse 0xc1)
-  | (guard_hyp hrip : f .RIP = 0x40fd21#64; msse 0xc8)
-  | (guard_hyp hrip : f .RIP = 0x40fd60#64; msse 0xc8)
-  | (guard_hyp hrip : f .RIP = 0x40fca5#64; mexit)
-  | (guard_hyp hrip : f .RIP = 0x40fcb8#64; mexit)
-  | (guard_hyp hrip : f .RIP = 0x40fccc#64; mexit))
+  | (guard_hyp hrip : f .RIP = 0x40a1fa#64; msse 0xc0)
+  | (guard_hyp hrip : f .RIP = 0x40a218#64; msse 0xca)
+  | (guard_hyp hrip : f .RIP = 0x40a2fc#64; msse 0xc8)
+  | (guard_hyp hrip : f .RIP = 0x40a301#64; msse 0xc1)
+  | (guard_hyp hrip : f .RIP = 0x40a310#64; msse 0xc8)
+  | (guard_hyp hrip : f .RIP = 0x40a314#64; msse 0xc1)
+  | (guard_hyp hrip : f .RIP = 0x40a328#64; msse 0xc1)
+  | (guard_hyp hrip : f .RIP = 0x40a381#64; msse 0xc8)
+  | (guard_hyp hrip : f .RIP = 0x40a3c0#64; msse 0xc8)
+  | (guard_hyp hrip : f .RIP = 0x40a305#64; mexit)
+  | (guard_hyp hrip : f .RIP = 0x40a318#64; mexit)
+  | (guard_hyp hrip : f .RIP = 0x40a32c#64; mexit))
 
 section
 variable {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm}
   {Gr : Vector (BitVec 64) 16}
 
 set_option maxHeartbeats 4000000 in
-/-- `0x40fd0c`: assembling the result. -/
+/-- `0x40a36c`: assembling the result. -/
 theorem fmod_j6 (hpr' : pm'.r = true) :
-    codeAt 0x40fb90#64 fmodCode ⊢ mathAt E Φ ra dq' pm' Gr 0x40fd0c#64 := by
+    codeAt 0x40a1f0#64 fmodCode ⊢ mathAt E Φ ra dq' pm' Gr 0x40a36c#64 := by
   iintro #Hc %f %⟨hcfg, hrip, hI⟩ Hr K
   repeat' first
     | fmod_sse
     | mstep
 
 set_option maxHeartbeats 4000000 in
-/-- The renormalisation loop at `0x40fcfd`. -/
+/-- The renormalisation loop at `0x40a35d`. -/
 theorem fmod_l4 (hpr' : pm'.r = true) :
-    codeAt 0x40fb90#64 fmodCode ⊢ mathAt E Φ ra dq' pm' Gr 0x40fcfd#64 := by
+    codeAt 0x40a1f0#64 fmodCode ⊢ mathAt E Φ ra dq' pm' Gr 0x40a35d#64 := by
   iintro #Hc
   iloeb as IH
   iintro %f %⟨hcfg, hrip, hI⟩ Hr K
   mstep
   repeat' first
-    | mloop 0x40fcfd#64
-    | mjump 0x40fd0c#64 (fmod_j6 hpr')
+    | mloop 0x40a35d#64
+    | mjump 0x40a36c#64 (fmod_j6 hpr')
     | fmod_sse
     | mstep
 
 set_option maxHeartbeats 4000000 in
-/-- `0x40fcd0`: the last subtraction, then renormalising. -/
+/-- `0x40a330`: the last subtraction, then renormalising. -/
 theorem fmod_j4 (hpr' : pm'.r = true) :
-    codeAt 0x40fb90#64 fmodCode ⊢ mathAt E Φ ra dq' pm' Gr 0x40fcd0#64 := by
+    codeAt 0x40a1f0#64 fmodCode ⊢ mathAt E Φ ra dq' pm' Gr 0x40a330#64 := by
   iintro #Hc %f %⟨hcfg, hrip, hI⟩ Hr K
   repeat' first
-    | mjump 0x40fd0c#64 (fmod_j6 hpr')
-    | mjump 0x40fcfd#64 (fmod_l4 hpr')
+    | mjump 0x40a36c#64 (fmod_j6 hpr')
+    | mjump 0x40a35d#64 (fmod_l4 hpr')
     | fmod_sse
     | mstep
 
 set_option maxHeartbeats 4000000 in
-/-- The long division loop at `0x40fc8a`. -/
+/-- The long division loop at `0x40a2ea`. -/
 theorem fmod_l3 (hpr' : pm'.r = true) :
-    codeAt 0x40fb90#64 fmodCode ⊢ mathAt E Φ ra dq' pm' Gr 0x40fc8a#64 := by
+    codeAt 0x40a1f0#64 fmodCode ⊢ mathAt E Φ ra dq' pm' Gr 0x40a2ea#64 := by
   iintro #Hc
   iloeb as IH
   iintro %f %⟨hcfg, hrip, hI⟩ Hr K
   mstep
   repeat' first
-    | mloop 0x40fc8a#64
-    | mjump 0x40fcd0#64 (fmod_j4 hpr')
+    | mloop 0x40a2ea#64
+    | mjump 0x40a330#64 (fmod_j4 hpr')
     | fmod_sse
     | mstep
 
 set_option maxHeartbeats 4000000 in
-/-- `0x40fc75`: both mantissas normalised. -/
+/-- `0x40a2d5`: both mantissas normalised. -/
 theorem fmod_j3 (hpr' : pm'.r = true) :
-    codeAt 0x40fb90#64 fmodCode ⊢ mathAt E Φ ra dq' pm' Gr 0x40fc75#64 := by
+    codeAt 0x40a1f0#64 fmodCode ⊢ mathAt E Φ ra dq' pm' Gr 0x40a2d5#64 := by
   iintro #Hc %f %⟨hcfg, hrip, hI⟩ Hr K
   repeat' first
-    | mjump 0x40fcd0#64 (fmod_j4 hpr')
-    | mjump 0x40fc8a#64 (fmod_l3 hpr')
+    | mjump 0x40a330#64 (fmod_j4 hpr')
+    | mjump 0x40a2ea#64 (fmod_l3 hpr')
     | fmod_sse
     | mstep
 
 set_option maxHeartbeats 4000000 in
-/-- The loop normalising `y`'s mantissa at `0x40fc60`. -/
+/-- The loop normalising `y`'s mantissa at `0x40a2c0`. -/
 theorem fmod_l2 (hpr' : pm'.r = true) :
-    codeAt 0x40fb90#64 fmodCode ⊢ mathAt E Φ ra dq' pm' Gr 0x40fc60#64 := by
+    codeAt 0x40a1f0#64 fmodCode ⊢ mathAt E Φ ra dq' pm' Gr 0x40a2c0#64 := by
   iintro #Hc
   iloeb as IH
   iintro %f %⟨hcfg, hrip, hI⟩ Hr K
   mstep
   repeat' first
-    | mloop 0x40fc60#64
-    | mjump 0x40fc75#64 (fmod_j3 hpr')
+    | mloop 0x40a2c0#64
+    | mjump 0x40a2d5#64 (fmod_j3 hpr')
     | fmod_sse
     | mstep
 
 set_option maxHeartbeats 4000000 in
-/-- `0x40fc3d`: `x`'s mantissa normalised. -/
+/-- `0x40a29d`: `x`'s mantissa normalised. -/
 theorem fmod_j2 (hpr' : pm'.r = true) :
-    codeAt 0x40fb90#64 fmodCode ⊢ mathAt E Φ ra dq' pm' Gr 0x40fc3d#64 := by
+    codeAt 0x40a1f0#64 fmodCode ⊢ mathAt E Φ ra dq' pm' Gr 0x40a29d#64 := by
   iintro #Hc %f %⟨hcfg, hrip, hI⟩ Hr K
   repeat' first
-    | mjump 0x40fc75#64 (fmod_j3 hpr')
-    | mjump 0x40fc60#64 (fmod_l2 hpr')
+    | mjump 0x40a2d5#64 (fmod_j3 hpr')
+    | mjump 0x40a2c0#64 (fmod_l2 hpr')
     | fmod_sse
     | mstep
 
 set_option maxHeartbeats 4000000 in
-/-- The loop normalising `x`'s mantissa at `0x40fc28`. -/
+/-- The loop normalising `x`'s mantissa at `0x40a288`. -/
 theorem fmod_l1 (hpr' : pm'.r = true) :
-    codeAt 0x40fb90#64 fmodCode ⊢ mathAt E Φ ra dq' pm' Gr 0x40fc28#64 := by
+    codeAt 0x40a1f0#64 fmodCode ⊢ mathAt E Φ ra dq' pm' Gr 0x40a288#64 := by
   iintro #Hc
   iloeb as IH
   iintro %f %⟨hcfg, hrip, hI⟩ Hr K
   mstep
   repeat' first
-    | mloop 0x40fc28#64
-    | mjump 0x40fc3d#64 (fmod_j2 hpr')
+    | mloop 0x40a288#64
+    | mjump 0x40a29d#64 (fmod_j2 hpr')
     | fmod_sse
     | mstep
 
@@ -168,7 +168,7 @@ end
 
 set_option maxHeartbeats 4000000 in
 spec_holds fmod_spec := by
-  replace hrip : f .RIP = 0x40fb90#64 := hrip
+  replace hrip : f .RIP = 0x40a1f0#64 := hrip
   generalize hG : f .GPR = Gr at *
   have hI : MInv Gr (f .GPR) := hG ▸ MInv.rfl' Gr
   clear hG
@@ -176,9 +176,9 @@ spec_holds fmod_spec := by
   iintro #Ht ⟨%w, #Hn⟩ Hr K
   ihave #Hc := fmod_code $$ Ht
   repeat' first
-    | mjump 0x40fc28#64 (fmod_l1 hpr')
-    | mjump 0x40fc3d#64 (fmod_j2 hpr')
-    | (guard_hyp hrip : f .RIP = 0x40fcc0#64
+    | mjump 0x40a288#64 (fmod_l1 hpr')
+    | mjump 0x40a29d#64 (fmod_j2 hpr')
+    | (guard_hyp hrip : f .RIP = 0x40a320#64
        rw [ptsN_eq_bytes]
        xstep Hc with Hn (b := (0 : BitVec 8) + (0x0d : BitVec 8))
          (d := (0 : BitVec 32) + (0x3948 : BitVec 32))

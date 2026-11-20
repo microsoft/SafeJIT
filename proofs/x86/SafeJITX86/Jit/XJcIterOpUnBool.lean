@@ -2,7 +2,7 @@ import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XJcIterOpUnBoolF
 import SafeJITX86.Jit.XJcIterOpUn
 
-/-! # `xji_case`, unary operators with bool feedback (`S_BOOL`, `0x40d8c1`): `xjo14_un_bool` -/
+/-! # `xji_case`, unary operators with bool feedback (`S_BOOL`, `0x410dc1`): `xjo14_un_bool` -/
 
 namespace SafeJIT.X86.Sep
 open SafeJIT.Sep

@@ -2,7 +2,7 @@ import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XJcIterOpUnBoolC
 
 /-! # `xji_case`, unary operators with bool feedback: the `ALUI8` emit and the `put8(1)` dispatch
-(`0x40d913` → `0x40d951` / `0x40db21`) -/
+(`0x410e13` → `0x410e51` / `0x411021`) -/
 
 namespace SafeJIT.X86.Sep
 open SafeJIT.Sep
@@ -19,10 +19,10 @@ variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS] {E : CoPset} {�
 variable [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt] [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt]
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40d913`: `emit(j, 0, 1, 0x83, 6, false, 0, 0)`, then the inline `put8(1)`. -/
+/-- `0x410e13`: `emit(j, 0, 1, 0x83, 6, false, 0, 0)`, then the inline `put8(1)`. -/
 theorem xjo7u_D {f : Regs} {V : Vector (BitVec 64) 16} {pm : Perm} {S p pmp : Addr} {os : OS}
     {nl k : Nat} {i : Jit.JIn} {sb : Jit.JS}
-    (hI : xjo7uI V 0x40d913#64 S f) (h5 : V[5]! = BitVec.ofNat 64 k)
+    (hI : xjo7uI V 0x410e13#64 S f) (h5 : V[5]! = BitVec.ofNat 64 k)
     (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat) (hk : k < sb.stype.length) (hkn : nl + k < 2 ^ 20)
     (hl : sb.buf.length + 128 < 2 ^ 29) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ bytesQ (p + 20#64) .discard rwPerm (bytesOf 4 (BitVec.ofNat 32 nl)) -∗
@@ -54,7 +54,7 @@ theorem xjo7u_D {f : Regs} {V : Vector (BitVec 64) 16} {pm : Perm} {S p pmp : Ad
   xstep Hc
   xstep Hc
   xstep Hc
-  obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x40d936#64 := ⟨_, rfl⟩
+  obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x410e36#64 := ⟨_, rfl⟩
   xstep Hc with P3 writes (bytesOf 8 ra)
   all_goals try (rw [h4])
   all_goals try (subst hra; xq)

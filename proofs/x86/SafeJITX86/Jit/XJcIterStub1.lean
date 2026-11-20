@@ -3,7 +3,7 @@ import SafeJITX86.Jit.Intf.Helpers
 
 /-! # One iteration of `jit_compile`'s main loop: the deopt stub, part 1
 
-`0x40bce0` → `0x40bd47`: `over = jump_fwd(j)` and `patch_all(j, guards)`. -/
+`0x40f1e0` → `0x40f247`: `over = jump_fwd(j)` and `patch_all(j, guards)`. -/
 
 namespace SafeJIT.X86.Sep
 open SafeJIT.Sep
@@ -36,15 +36,15 @@ variable [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.branch_fwd_spec.Stmt]
 
 set_option maxHeartbeats 8000000 in
-/-- The stub up to the guard patching (`0x40bce0` → `0x40bd47`). -/
+/-- The stub up to the guard patching (`0x40f1e0` → `0x40f247`). -/
 theorem xji_st1 {E : CoPset} {Φ : Byte → IP} {g : Regs} {os : OS} {pm : Perm} {S : Addr}
     {bs : List Byte} {gs : List Nat} {tot : Nat}
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40bce0#64) (h4 : (g .GPR)[4]! = S) (hS : S.toNat % 16 = 0)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x40f1e0#64) (h4 : (g .GPR)[4]! = S) (hS : S.toNat % 16 = 0)
     (hsl : 2056 ≤ S.toNat) (hgs : gs ≠ []) (hb : ∀ x ∈ gs, x + 4 ≤ bs.length)
     (hl : bs.length + 64 < 2 ^ 29) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ codeAt 0x40bce0#64 xjiStCode -∗ slots (S - 312#64) 39 -∗ xjOs os -∗
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ codeAt 0x40f1e0#64 xjiStCode -∗ slots (S - 312#64) 39 -∗ xjOs os -∗
       xjBuf (S + 0x60#64) bs -∗ xjGuards (S + 0x60#64) gs tot -∗
-      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40bd47#64 ∧ (g' .GPR)[4]! = S ∧
+      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40f247#64 ∧ (g' .GPR)[4]! = S ∧
           (g' .GPR)[5]! = BitVec.ofNat 64 (bs.length + 1) ∧
           ∀ i ∈ calleeSaved, i ≠ 5 → (g' .GPR)[i]! = (g .GPR)[i]!⌝ -∗
         slots (S - 312#64) 39 -∗ xjOs os -∗
@@ -64,7 +64,7 @@ theorem xji_st1 {E : CoPset} {Φ : Byte → IP} {g : Regs} {os : OS} {pm : Perm}
   have hs8 : (f .GPR)[4]! - 8 = S - 8#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h4]; rfl
   generalize hG1 : f .GPR = G1 at *
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40bcef#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40f1ef#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (rw [hs8])
   all_goals try (subst hra1; mside)

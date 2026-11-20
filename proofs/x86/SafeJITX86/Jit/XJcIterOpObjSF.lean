@@ -1,7 +1,7 @@
 import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XJcIterOpObjSL
 
-/-! # `xji_case` for `SET_PROP`: `call [r13 + 80]; patchHere(done)` (`0x40bc23` → `0x40bc78`) -/
+/-! # `xji_case` for `SET_PROP`: `call [r13 + 80]; patchHere(done)` (`0x40f123` → `0x40f178`) -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -23,20 +23,20 @@ def xjoSfCode : List Byte :=
    0xd6, 0x5d, 0x89, 0xf2, 0x48, 0x83, 0xc0, 0x01, 0xd3, 0xea, 0x83, 0xc1, 0x08, 0x88, 0x50, 0xff,
    0x83, 0xf9, 0x20, 0x75, 0xed]
 
-theorem xjo10_sf_code : textCode ⊢ codeAt 0x40bc23#64 xjoSfCode := textCode_code (by decide +kernel)
+theorem xjo10_sf_code : textCode ⊢ codeAt 0x40f123#64 xjoSfCode := textCode_code (by decide +kernel)
 
 variable [HG : HeapGS]
 
 omit HG in
 set_option maxHeartbeats 4000000 in
-/-- One byte store of the loop at `0x40bc65`: `buf[a + k] = D >> 8k`. -/
+/-- One byte store of the loop at `0x40f165`: `buf[a + k] = D >> 8k`. -/
 theorem xjo10_sfB {E : CoPset} {Φ : Byte → IP} {g : Regs} {a k : Nat} {D : BitVec 32} {bs : List Byte}
     {cap : Nat} {b : Addr}
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40bc65#64) (h0 : (g .GPR)[0]! = b + BitVec.ofNat 64 (a + k))
+    (hcfg : Cfg g) (hrip : g .RIP = 0x40f165#64) (h0 : (g .GPR)[0]! = b + BitVec.ofNat 64 (a + k))
     (h1 : (g .GPR)[1]! = BitVec.ofNat 64 (8 * k)) (hD : gpr32 g 6 = D) (hk : k < 4) (hak : a + k < bs.length)
     (hc : bs.length ≤ cap) :
-    ⊢ codeAt 0x40bc23#64 xjoSfCode -∗ gbuf b cap bs -∗
-      (∀ g', ⌜Cfg g' ∧ g' .RIP = (if k = 3 then 0x40bc78#64 else 0x40bc65#64) ∧
+    ⊢ codeAt 0x40f123#64 xjoSfCode -∗ gbuf b cap bs -∗
+      (∀ g', ⌜Cfg g' ∧ g' .RIP = (if k = 3 then 0x40f178#64 else 0x40f165#64) ∧
           (g' .GPR)[0]! = b + BitVec.ofNat 64 (a + (k + 1)) ∧ (g' .GPR)[1]! = BitVec.ofNat 64 (8 * (k + 1)) ∧
           gpr32 g' 6 = D ∧ ∀ i, i ≠ 1 → i ≠ 0 → i ≠ 2 → (g' .GPR)[i]! = (g .GPR)[i]!⌝ -∗
         gbuf b cap (bs.set (a + k) (D.extractLsb' (8 * k) 8)) -∗
@@ -67,7 +67,7 @@ theorem xjo10_sfB {E : CoPset} {Φ : Byte → IP} {g : Regs} {a k : Nat} {D : Bi
   xstep Hc
   xstep Hc
   rw [t1] at hrip
-  have hr' : f .RIP = if k = 3 then 0x40bc78#64 else 0x40bc65#64 := by
+  have hr' : f .RIP = if k = 3 then 0x40f178#64 else 0x40f165#64 := by
     rw [hrip]; by_cases h3 : k = 3
     · rw [if_pos h3, if_neg (by rw [xjf_cmp32 hk]; simpa using h3)]
     · rw [if_neg h3, if_pos ((xjf_cmp32 hk).2 h3)]
@@ -87,13 +87,13 @@ theorem xjo10_sfB {E : CoPset} {Φ : Byte → IP} {g : Regs} {a k : Nat} {D : Bi
   iapply K $$ %f %⟨hcfg, hr', r0, r1', r2, rk⟩ Hb
 
 omit HG in
-/-- The whole inner loop at `0x40bc65`: `buf[a .. a + 3] = D`. -/
+/-- The whole inner loop at `0x40f165`: `buf[a .. a + 3] = D`. -/
 theorem xjo10_sfP {E : CoPset} {Φ : Byte → IP} {g : Regs} {a : Nat} {D : BitVec 32} {bs : List Byte}
     {cap : Nat} {b : Addr}
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40bc65#64) (h0 : (g .GPR)[0]! = b + BitVec.ofNat 64 a)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x40f165#64) (h0 : (g .GPR)[0]! = b + BitVec.ofNat 64 a)
     (h1 : (g .GPR)[1]! = 0#64) (hD : gpr32 g 6 = D) (hak : a + 4 ≤ bs.length) (hc : bs.length ≤ cap) :
-    ⊢ codeAt 0x40bc23#64 xjoSfCode -∗ gbuf b cap bs -∗
-      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40bc78#64 ∧
+    ⊢ codeAt 0x40f123#64 xjoSfCode -∗ gbuf b cap bs -∗
+      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40f178#64 ∧
           ∀ i, i ≠ 1 → i ≠ 0 → i ≠ 2 → (g' .GPR)[i]! = (g .GPR)[i]!⌝ -∗
         gbuf b cap (xjSet4 bs a D) -∗
         WP (AExpr.run g') @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -121,17 +121,17 @@ section
 variable [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
-/-- `0x40bc23` → `0x40bc78`: store `done`, emit `call [r13 + 80]` and patch `done` to here. -/
+/-- `0x40f123` → `0x40f178`: store `done`, emit `call [r13 + 80]` and patch `done` to here. -/
 theorem xjo10_spF {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {pm : Perm}
     {S pmp : Addr} {i : Jit.JIn} {s : Jit.JS} {done : Nat} {w18 : BitVec 32}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40bc23#64) (h4 : (f .GPR)[4]! = S)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40f123#64) (h4 : (f .GPR)[4]! = S)
     (h0 : gpr32 f 0 = BitVec.ofNat 32 done)
     (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat) (hl : s.buf.length + 2048 < 2 ^ 29)
     (hdn : done + 4 ≤ s.buf.length) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ codeAt 0x40bc23#64 xjoSfCode -∗
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ codeAt 0x40f123#64 xjoSfCode -∗
       bytesAt (S + 0x18#64) rwPerm (bytesOf 4 w18) -∗
       slots (S - 360#64) 45 -∗ xjOs os -∗ xjSt (S + 0x60#64) pmp s -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40bc78#64 ∧ (f' .GPR)[4]! = S ∧
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40f178#64 ∧ (f' .GPR)[4]! = S ∧
           (∀ i ∈ [3, 12, 13, 14, 15], (f' .GPR)[i]! = (f .GPR)[i]!)⌝ -∗
         bytesAt (S + 0x18#64) rwPerm (bytesOf 4 (BitVec.ofNat 32 done)) -∗
         slots (S - 360#64) 45 -∗ xjOs os -∗
@@ -168,7 +168,7 @@ theorem xjo10_spF {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {pm : Per
   xstep Hc with Hb writes (bytesOf 8 (13#64))
   all_goals try (rw [hsp2, show S - 8#64 - 8 = S - 24#64 + 8#64 by bv_omega]; mside)
   xstep Hc
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40bc4a#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40f14a#64 := ⟨_, rfl⟩
   xstep Hc with Ha writes (bytesOf 8 ra1)
   all_goals try (rw [hsp2, show S - 8#64 - 8 - 8 = S - 24#64 by bv_omega]; subst hra1; mside)
   have h4c : (f .GPR)[4]! = S - 24#64 := by

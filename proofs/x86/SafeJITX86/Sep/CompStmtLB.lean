@@ -174,7 +174,7 @@ spec_holds lb_spec := by
     have h4c : (f .GPR)[4]! = sp - 32 := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, s6]
       rw [k4]; bv_omega
-    have h7c : (f .GPR)[7]! = 0x412106#64 := by
+    have h7c : (f .GPR)[7]! = 0x418106#64 := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, s6]
     ihave Lo := slots_mvk (b := sp - BitVec.ofNat 64 (8 * (stS (1000 + 1) tb + 4))) rfl
       (k' := (stS (1000 + 1) tb - 224) + 224) (by omega) $$ Lo

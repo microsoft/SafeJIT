@@ -33,11 +33,11 @@ variable [G : EngineGS] [J : SafeJIT.Sep.JitModel]
 theorem nat_array_code : textCode ⊢ codeAt 0x4070f0#64 arrCode := textCode_code (by decide +kernel)
 
 theorem na_msg {pm : Perm} :
-    rtCtx pm ⊢ bytesQ 0x412af0#64 .discard pm (sb "RangeError: Invalid array length" ++ [0]) :=
+    rtCtx pm ⊢ bytesQ 0x418a80#64 .discard pm (sb "RangeError: Invalid array length" ++ [0]) :=
   rtCtx_ro.trans (roImg_bytes (by decide +kernel))
 
 theorem na_max {pm : Perm} :
-    rtCtx pm ⊢ bytesQ 0x413638#64 .discard pm (qword 0x4197d78400000000#64) :=
+    rtCtx pm ⊢ bytesQ 0x419538#64 .discard pm (qword 0x4197d78400000000#64) :=
   rtCtx_ro.trans (roImg_bytes (by decide +kernel))
 
 /-- The rest of `nat_array`'s frame below `sp - 16`. -/
@@ -85,7 +85,7 @@ theorem na_err {E : CoPset} {Φ : Byte → IP} {sp : Addr} {nj : Nat} {pm : Perm
   rw [bytesOf_qword ra1]
   have h4c : (f .GPR)[4]! = sp - 16 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, hs8]
-  have h7c : (f .GPR)[7]! = 0x412af0#64 := by
+  have h7c : (f .GPR)[7]! = 0x418a80#64 := by
     rw [hgpr]; simp (disch := decide) only [e2, vector_set!_getElem!_ne, vector_set!_getElem!_self]
   unfold rtWorld
   icases HW with ⟨%os, Hos, HSt, -, -, -, Hb, Hd, -⟩

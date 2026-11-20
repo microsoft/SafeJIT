@@ -28,7 +28,7 @@ private theorem tsj_ne {n : Nat} (h : n < 1000) :
   have : BitVec.ofNat 32 n - 1000#32 ≠ 0 := by bv_omega
   rw [show (BitVec.ofNat 32 n - 1000#32 == 0) = false by simpa using this]; rfl
 
-private theorem tsj_msg {pm : Perm} : rtCtx pm ⊢ bytesQ 0x412880#64 .discard pm (tsjDepthMsg ++ [0]) :=
+private theorem tsj_msg {pm : Perm} : rtCtx pm ⊢ bytesQ 0x418810#64 .discard pm (tsjDepthMsg ++ [0]) :=
   rtCtx_ro.trans (roImg_bytes (by decide +kernel))
 
 variable [SafeJIT.Holds fwrite_spec.Stmt] [SafeJIT.Holds libc_exit_spec.Stmt]
@@ -65,7 +65,7 @@ theorem tsj_ab0 {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
     xstep Hc
     xstep Hc
     have hs8 : (f .GPR)[4]! - 8 = sp - 224 := by tsrfact [k4]
-    have h7c : (f .GPR)[7]! = 0x412880#64 := by tsrfact []
+    have h7c : (f .GPR)[7]! = 0x418810#64 := by tsrfact []
     clear hgpr
     generalize hG4 : f .GPR = G4 at *
     icases HB with ⟨Hs, Hr, -, -, -, HW, -, -⟩
@@ -77,7 +77,7 @@ theorem tsj_ab0 {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
     all_goals try (subst hra1; mside)
     rw [bytesOf_qword ra1]
     have h4c : (f .GPR)[4]! = sp - 224 := by tsrfact [hs8]
-    have h7' : (f .GPR)[7]! = 0x412880#64 := by tsrfact [h7c]
+    have h7' : (f .GPR)[7]! = 0x418810#64 := by tsrfact [h7c]
     ihave ⟨-, Hs⟩ := (slots_split (a := sp - 1808) (b := sp - 1792) 2 196 (by bv_omega)).1 $$ Hs
     ihave #Hmsg := tsj_msg $$ HC
     unfold rtWorld
@@ -101,8 +101,8 @@ theorem tsj_scan {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {p
     (hpr' : pm'.r = true) (hsl : 8 * tsWx nj ≤ sp.toNat) (hal : sp.toNat % 16 = 8) (hnj : nj ≤ 1000)
     (HD : nj < 1000 → tsaHdAt E Φ sp ra dq' pm' pm Gr nj p 0) :
     ∀ n k, nj - k = n → k < nj → ∀ {f : Regs}, Cfg f → f .RIP = 0x4066a5#64 →
-      (f .GPR)[4]! = sp - 216 → (f .GPR)[0]! = 0x43a380#64 + BitVec.ofNat 64 (8 * k) →
-      (f .GPR)[2]! = 0x43a380#64 + BitVec.ofNat 64 (8 * nj) →
+      (f .GPR)[4]! = sp - 216 → (f .GPR)[0]! = 0x445380#64 + BitVec.ofNat 64 (8 * k) →
+      (f .GPR)[2]! = 0x445380#64 + BitVec.ofNat 64 (8 * nj) →
       (f .GPR)[3]!.setWidth 32 = BitVec.ofNat 32 nj → (f .GPR)[6]! = BitVec.ofNat 64 nj →
       (f .GPR)[15]! = p →
       ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ objAt p .arr -∗ tsB E Φ sp ra dq' pm' Gr nj -∗
@@ -140,8 +140,8 @@ theorem tsj_scan {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {p
   have hne : w - p ≠ 0 := fun e => hw (by bv_omega)
   rw [if_pos (by rw [show (w - p == 0) = false by simpa using hne]; rfl)] at hrip
   xstep Hc
-  have c0 : (f .GPR)[0]! = 0x43a380#64 + BitVec.ofNat 64 (8 * (k + 1)) := by tsrfact [h0]
-  have c2 : (f .GPR)[2]! = 0x43a380#64 + BitVec.ofNat 64 (8 * nj) := by tsrfact [h2]
+  have c0 : (f .GPR)[0]! = 0x445380#64 + BitVec.ofNat 64 (8 * (k + 1)) := by tsrfact [h0]
+  have c2 : (f .GPR)[2]! = 0x445380#64 + BitVec.ofNat 64 (8 * nj) := by tsrfact [h2]
   have c3 : (f .GPR)[3]!.setWidth 32 = BitVec.ofNat 32 nj := by tsrfact [h3]
   have c4 : (f .GPR)[4]! = sp - 216 := by tsrfact [h4]
   have c6 : (f .GPR)[6]! = BitVec.ofNat 64 nj := by tsrfact [h6]
@@ -152,11 +152,11 @@ theorem tsj_scan {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {p
   xstep Hc
   rw [c0, c2] at hrip
   by_cases hkn : k + 1 = nj
-  · rw [if_pos (by rw [show (0x43a380#64 + BitVec.ofNat 64 (8 * (k + 1)) - (0x43a380#64 + BitVec.ofNat 64 (8 * nj)) == 0) = true by simp; bv_omega]; rfl)] at hrip
+  · rw [if_pos (by rw [show (0x445380#64 + BitVec.ofNat 64 (8 * (k + 1)) - (0x445380#64 + BitVec.ofNat 64 (8 * nj)) == 0) = true by simp; bv_omega]; rfl)] at hrip
     iapply (tsj_ab0 hpr' hsl hal hcfg hrip (by tsrfact [c4]) (by tsrfact [c3])
       (by tsrfact [c6]) (by tsrfact [c15]) hnj HD) $$ HC HΦ Ha [Hs Hr H12 H8 H1 HW Hn Hjs Fr]
     simp only [tsB]; iframe; unfold joinSt; iframe; ipureintro; exact hle
-  · rw [if_neg (by rw [show (0x43a380#64 + BitVec.ofNat 64 (8 * (k + 1)) - (0x43a380#64 + BitVec.ofNat 64 (8 * nj)) == 0) = false by simp; bv_omega]; decide)] at hrip
+  · rw [if_neg (by rw [show (0x445380#64 + BitVec.ofNat 64 (8 * (k + 1)) - (0x445380#64 + BitVec.ofNat 64 (8 * nj)) == 0) = false by simp; bv_omega]; decide)] at hrip
     iapply (IH (k + 1) (by omega) (by omega) hcfg hrip (by tsrfact [c4]) (by tsrfact [c0])
       (by tsrfact [c2]) (by tsrfact [c3]) (by tsrfact [c6]) (by tsrfact [c15]))
       $$ HC HΦ Ha [Hs Hr H12 H8 H1 HW Hn Hjs Fr]

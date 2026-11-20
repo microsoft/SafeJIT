@@ -329,7 +329,7 @@ theorem ge_undef2 {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {
   iapply (ge_undef hpr' hcfg hsl hrip h4 hk) $$ Hc H3 Hs HW HJ Hra K
 
 theorem ge_lim {pm : Perm} :
-    rtCtx pm ⊢ bytesQ 0x413640#64 .discard pm (qword 0x41efffffffe00000#64) :=
+    rtCtx pm ⊢ bytesQ 0x419540#64 .discard pm (qword 0x41efffffffe00000#64) :=
   rtCtx_ro.trans (roImg_bytes (by decide +kernel))
 
 variable [SafeJIT.Holds to_number_spec.Stmt]

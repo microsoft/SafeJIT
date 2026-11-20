@@ -336,11 +336,11 @@ theorem xo_ctx_call {ε : XJEnv} {Φ : Byte → IP} :
 
 theorem xo_kontR_open {ε : XJEnv} {Φ : Byte → IP} :
     xjKontR ε Φ ⊢ ⌜ε.Bl.toNat % 8 = 0 ∧ ε.Bl.toNat + 8 * ε.rs.length = ε.a.toNat ∧
-      ε.Bl.toNat + 0x800000 = ε.Ee.toNat⌝ ∗ vstk ε.Bl ε.rs ∗ xjKont ε Φ := by
+      ε.Bl.toNat + 0x80b000 = ε.Ee.toNat⌝ ∗ vstk ε.Bl ε.rs ∗ xjKont ε Φ := by
   unfold xjKontR; iintro H; iexact H
 
 theorem xo_kontR_close {ε : XJEnv} {Φ : Byte → IP} (h : ε.Bl.toNat % 8 = 0 ∧
-      ε.Bl.toNat + 8 * ε.rs.length = ε.a.toNat ∧ ε.Bl.toNat + 0x800000 = ε.Ee.toNat) :
+      ε.Bl.toNat + 8 * ε.rs.length = ε.a.toNat ∧ ε.Bl.toNat + 0x80b000 = ε.Ee.toNat) :
     vstk ε.Bl ε.rs ∗ xjKont ε Φ ⊢ xjKontR ε Φ := by
   unfold xjKontR; iintro ⟨H1, H2⟩; isplitr
   · ipureintro; exact h
@@ -372,7 +372,7 @@ theorem xo_call_hspec {ε : XJEnv} {Φ : Byte → IP} {f : Regs} {ls st args : L
     (hm : ls.length + st.length + 1 + args.length + m = ε.N) (hk31 : ls.length + st.length < 2 ^ 31)
     (ha : ε.a.toNat % 8 = 0) (haE : ε.a.toNat + 8 * ε.N = ε.Ee.toNat)
     (hB : ε.Bl.toNat % 8 = 0 ∧ ε.Bl.toNat + 8 * ε.rs.length = ε.a.toNat ∧
-      ε.Bl.toNat + 0x800000 = ε.Ee.toNat) :
+      ε.Bl.toNat + 0x80b000 = ε.Ee.toNat) :
     ∀ g : Regs, Cfg g → g .RIP = xjHelperFn H_CALL → g .GPR = (f .GPR).set! RSP (ε.sp - 64#64) →
       (g .GPR)[4]!.toNat % 16 = 8 → 8 * vcW ε.nj (ε.d + 1) ≤ (g .GPR)[4]!.toNat → ε.nj ≤ 1000 →
       ⊢ □ rtCtx ε.pm -∗ □ Φ 1 -∗ xoCallQ ε ls st args c m -∗

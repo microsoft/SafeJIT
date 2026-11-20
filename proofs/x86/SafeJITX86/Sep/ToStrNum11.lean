@@ -161,7 +161,7 @@ theorem tn_468 {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
   have e1 : (f .GPR)[1]! = BitVec.ofNat 64 p := by tsrfact [d1]
   have e7 : (f .GPR)[7]! = sp - 216 + BitVec.ofNat 64 48 := by tsrfact [d4]
   have e6 : (f .GPR)[6]! = 40#64 := by tsrfact []
-  have e2 : (f .GPR)[2]! = 0x412421#64 := by tsrfact []
+  have e2 : (f .GPR)[2]! = 0x418423#64 := by tsrfact []
   have e0 : (f .GPR)[0]! = 1#64 := by tsrfact []
   have ez : ((f .ZMM)[0]!).extractLsb' 0 64 = x := by rw [hzmm]; exact z0
   clear hgpr hzmm
@@ -179,14 +179,14 @@ theorem tn_468 {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
   have f1 : (f .GPR)[1]! = BitVec.ofNat 64 p := by tsrfact [e1]
   have f7 : (f .GPR)[7]! = sp - 216 + BitVec.ofNat 64 48 := by tsrfact [e7]
   have f6 : (f .GPR)[6]! = 40#64 := by tsrfact [e6]
-  have f2 : (f .GPR)[2]! = 0x412421#64 := by tsrfact [e2]
+  have f2 : (f .GPR)[2]! = 0x418423#64 := by tsrfact [e2]
   have f0 : (f .GPR)[0]! = 1#64 := by tsrfact [e0]
   have fz : ((f .ZMM)[0]!).extractLsb' 0 64 = x := by rw [hzmm]; exact ez
   clear hgpr
   have hW := tsWx_ge nj
   ihave ⟨Hd, HkL⟩ := tsn_sub L 48 40 (by omega) $$ Hl
   ihave #HF := roImg_fmt $$ Hro
-  ihave #Hfs := (show roImg pm ⊢ bytesQ 0x412421#64 .discard pm ([37, 46, 42, 101] ++ [0]) from
+  ihave #Hfs := (show roImg pm ⊢ bytesQ 0x418423#64 .discard pm ([37, 46, 42, 101] ++ [0]) from
     roImg_bytes (by decide +kernel)) $$ Hro
   ihave ⟨Hs4, Hs⟩ := (slots_split (a := sp - 1808) (b := sp - 1792) 2 196 (by bv_omega)).1 $$ Hs
   unfold rtWorld

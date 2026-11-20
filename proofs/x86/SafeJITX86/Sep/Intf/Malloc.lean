@@ -66,7 +66,7 @@ abbrev mallocK (E : CoPset) (Φ : Byte → IP) (sp ra : Addr) (n : Nat) (os : OS
     allocInv -∗ slots (sp - 32) 4 -∗ osIs os -∗ errno -∗ bytesQ sp dq' pm' (qword ra) -∗
     WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }})
 
-/-- `malloc(n)` (`0x40f7f0`). -/
+/-- `malloc(n)` (`0x409e50`). -/
 spec_theorem malloc_spec {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {ra : Addr} {dq' : DFrac}
     {pm' : Perm} (hcfg : Cfg f) (hrip : f .RIP = &malloc#64) (hpr' : pm'.r = true) :
     ⊢ textCode -∗ allocInv -∗ osIs os -∗ errno -∗

@@ -323,7 +323,7 @@ spec_holds expect_ident_spec := by
       (try simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, ei_sx hl31]) <;>
       (try bv_omega)
   have k0 := kw_strs 0 (by decide)
-  have hw0 : kwW 0 = 0x412082#64 := by decide
+  have hw0 : kwW 0 = 0x418082#64 := by decide
   rw [hw0] at k0
   iapply (ei_hd (i := 0) hal hsl hbs hsrc k0.2.1 k0.2.2
     (ei_nx hal hsl hbs hsrc (ei_ok hpr' hal hsl hbs) 14 1 rfl (by decide)) hcfg hrip hP

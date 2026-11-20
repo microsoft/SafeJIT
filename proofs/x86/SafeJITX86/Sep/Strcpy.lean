@@ -1,5 +1,5 @@
 /-
-`strcpy` (at `0x410810`, `src/libc/string.c`) in the separation logic: it copies the
+`strcpy` (at `0x40ae70`, `src/libc/string.c`) in the separation logic: it copies the
 C string at RSI into the owned destination at RDI and returns RDI.
 
     410810: movzbl (%rsi),%ecx
@@ -33,7 +33,7 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-/-- The bytes of `strcpy`, `0x410810`–`0x410847`. -/
+/-- The bytes of `strcpy`, `0x40ae70`–`0x40aea7`. -/
 def strcpyCode : List Byte :=
   [0x0f, 0xb6, 0x0e, 0x48, 0x89, 0xf8, 0x84, 0xc9, 0x74, 0x26, 0x31, 0xd2, 0x0f, 0x1f, 0x40, 0x00,
    0x88, 0x0c, 0x10, 0x48, 0x83, 0xc2, 0x01, 0x0f, 0xb6, 0x0c, 0x16, 0x84, 0xc9, 0x75, 0xf1, 0x48,
@@ -42,7 +42,7 @@ def strcpyCode : List Byte :=
 
 variable [G : EngineGS]
 
-theorem strcpy_code : textCode ⊢ codeAt 0x410810#64 strcpyCode := textCode_code (by decide +kernel)
+theorem strcpy_code : textCode ⊢ codeAt 0x40ae70#64 strcpyCode := textCode_code (by decide +kernel)
 
 omit G in
 /-- The destination after copying byte `i`. -/
@@ -76,9 +76,9 @@ abbrev strcpyQ (dq : DFrac) (ps pd : Perm) (s : List Byte) (Gr : Vector (BitVec 
   fun f' => iprop(⌜(f' .GPR)[0]! = Gr[7]!⌝ ∗ cstrQ Gr[6]! dq ps s ∗ bytesAt Gr[7]! pd (s ++ [0]))
 
 theorem strcpy_exit (hsp : Gr[4]! = sp) (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f)
-    (hrip : f .RIP = 0x410835#64 ∨ f .RIP = 0x410846#64) (r1 r2 : BitVec 64)
+    (hrip : f .RIP = 0x40ae95#64 ∨ f .RIP = 0x40aea6#64) (r1 r2 : BitVec 64)
     (hgpr : f .GPR = ((Gr.set! 0 Gr[7]!).set! 1 r1).set! 2 r2) :
-    ⊢ codeAt 0x410810#64 strcpyCode -∗ cstrQ Gr[6]! dq ps s -∗ bytesAt Gr[7]! pd (s ++ [0]) -∗
+    ⊢ codeAt 0x40ae70#64 strcpyCode -∗ cstrQ Gr[6]! dq ps s -∗ bytesAt Gr[7]! pd (s ++ [0]) -∗
       bytesQ sp dq' pm' (qword ra) -∗ retK E Φ sp ra dq' pm' Gr (strcpyQ dq ps pd s Gr) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc Hs Hd Hr HK
@@ -100,13 +100,13 @@ theorem strcpy_exit (hsp : Gr[4]! = sp) (hpr' : pm'.r = true) {f : Regs} (hcfg :
     · iexact Hs
     · iexact Hd
 
-/-- The loop at `0x410820`, at byte `i`. -/
+/-- The loop at `0x40ae80`, at byte `i`. -/
 abbrev strcpyLoop (E : CoPset) (Φ : Byte → IP) (sp ra : Addr) (dq dq' : DFrac) (ps pd pm' : Perm)
     (s ds : List Byte) (Gr : Vector (BitVec 64) 16) (i : Nat) : Prop :=
-  ∀ f : Regs, Cfg f → f .RIP = 0x410820#64 →
+  ∀ f : Regs, Cfg f → f .RIP = 0x40ae80#64 →
     f .GPR = ((Gr.set! 0 Gr[7]!).set! 1 (BitVec.setWidth 64 ((s ++ [0]).getD i 0))).set! 2
       (BitVec.ofNat 64 i) →
-    ⊢ codeAt 0x410810#64 strcpyCode -∗ bytesQ Gr[6]! dq ps (s ++ [0]) -∗
+    ⊢ codeAt 0x40ae70#64 strcpyCode -∗ bytesQ Gr[6]! dq ps (s ++ [0]) -∗
       bytesAt Gr[7]! pd ((s ++ [0]).take i ++ ds.drop i) -∗ bytesQ sp dq' pm' (qword ra) -∗
       retK E Φ sp ra dq' pm' Gr (strcpyQ dq ps pd s Gr) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
@@ -180,7 +180,7 @@ theorem strcpy_loop (h0 : (0 : Byte) ∉ s) (hl : ds.length = s.length + 1) (hsp
 end
 
 spec_holds strcpy_spec := by
-  replace hrip : f .RIP = 0x410810#64 := hrip
+  replace hrip : f .RIP = 0x40ae70#64 := hrip
   generalize hG : f .GPR = Gr at *
   iintro #Ht Hs Hd Hr HK
   ihave ⟨%h0, Hs⟩ := (show cstrQ Gr[6]! dq ps s ⊢ iprop(⌜0 ∉ s⌝ ∗ bytesQ Gr[6]! dq ps (s ++ [0]))

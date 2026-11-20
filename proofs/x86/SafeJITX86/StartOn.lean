@@ -51,8 +51,8 @@ structure MainEntryOn (P : List (List Byte) → Prop) (σ : PState) : Prop where
     StackFrame μ₀ sp₀ lo hi argv ∧ Sane μ₀ ∧ (∀ a ∈ argv, 0 ∉ a) ∧ σ.os = initOS fs ∧
     (σ.regs .GPR)[7]! = BitVec.ofNat 64 argv.length ∧
     (σ.regs .GPR)[6]! = sp₀ + 8 ∧
-    σ.mem = ((μ₀.store (stackTop - 8) 8 0x4112d1#64).store (stackTop - 16) 8 0#64).store
-      (stackTop - 24) 8 0x41121b#64
+    σ.mem = ((μ₀.store (stackTop - 8) 8 0x40b931#64).store (stackTop - 16) 8 0#64).store
+      (stackTop - 24) 8 0x40b87b#64
 
 /-- **Start-up**, on the argument vectors satisfying `P` (see `safe_of_main`). -/
 theorem safeOn_of_main {P : List (List Byte) → Prop} (h : ∀ n σ, MainEntryOn P σ → SafeN n σ) :
@@ -62,7 +62,7 @@ theorem safeOn_of_main {P : List (List Byte) → Prop} (h : ∀ n σ, MainEntryO
   have hep := execPost_of_initRegs hr
   obtain ⟨f, μ, os⟩ := σ
   have hcfg := hep.cfg
-  have hrip : f .RIP = 0x4112ba#64 := hep.RIP
+  have hrip : f .RIP = 0x40b91a#64 := hep.RIP
   have hgpr := hep.GPR
   have hseg1 := hs Image.seg1 (by simp [Image.segments])
   have hseg3 := hs Image.seg3 (by simp [Image.segments])

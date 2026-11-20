@@ -1,5 +1,5 @@
 /-
-`emit` (`0x4088c0`): the `cmp len, cap` of the inlined `put8` sites, up to their join points.
+`emit` (`0x40bdc0`): the `cmp len, cap` of the inlined `put8` sites, up to their join points.
 -/
 import SafeJITX86.Jit.EmitOsG
 
@@ -20,15 +20,15 @@ variable {E : CoPset} {Φ : Byte → IP}
 set_option maxHeartbeats 8000000 in
 theorem xeo12_cO1 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j b : Addr} {cap : Nat}
     {bs : List Byte}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40891c#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40be1c#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
     (h2 : (f .GPR)[2]! = BitVec.ofNat 64 bs.length) (h7 : (f .GPR)[7]! = b)
     (hr : xpK Gr f) (hc1 : cap ≤ max 4096 (2 * bs.length)) (hle : bs.length ≤ cap)
     (hl : bs.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x4088c0#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗
+    ⊢ codeAt 0x40bdc0#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗
       ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 bs.length) -∗
       ptsN (j + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf b cap bs -∗
-      xicJ E Φ os Gr s 0x408925#64 7 j bs -∗
+      xicJ E Φ os Gr s 0x40be25#64 7 j bs -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   have h3 : (f .GPR)[3]! = j := (hr 3 (by decide)).trans hj
   unfold xpK at hr
@@ -110,7 +110,7 @@ theorem xeo12_cO1 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j b : A
       simp only [beq_eq_false_iff_ne]; intro h; apply hc
       have := congrArg BitVec.toNat h; simp [BitVec.toNat_sub] at this; omega
     rw [if_neg (by rw [hne2]; decide)] at hrip
-    have hp : xicJP Gr s 0x408925#64 7 bs.length b cap f := by
+    have hp : xicJP Gr s 0x40be25#64 7 bs.length b cap f := by
       refine ⟨⟨hcfg, hrip, hk4, hkr⟩, hk7, hk2, by omega, by omega⟩
     unfold xicJ
     iapply K $$ %f %b %cap %hp Hs HW Hpb Hlen Hcap Bc
@@ -118,15 +118,15 @@ theorem xeo12_cO1 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j b : A
 set_option maxHeartbeats 8000000 in
 theorem xeo12_cO2 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j b : Addr} {cap : Nat}
     {bs : List Byte}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x408abc#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40bfbc#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
     (h2 : (f .GPR)[2]! = BitVec.ofNat 64 bs.length) (h7 : (f .GPR)[7]! = b)
     (hr : xpK Gr f) (hc1 : cap ≤ max 4096 (2 * bs.length)) (hle : bs.length ≤ cap)
     (hl : bs.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x4088c0#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗
+    ⊢ codeAt 0x40bdc0#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗
       ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 bs.length) -∗
       ptsN (j + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf b cap bs -∗
-      xicJ E Φ os Gr s 0x408925#64 7 j bs -∗
+      xicJ E Φ os Gr s 0x40be25#64 7 j bs -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   have h3 : (f .GPR)[3]! = j := (hr 3 (by decide)).trans hj
   unfold xpK at hr
@@ -208,7 +208,7 @@ theorem xeo12_cO2 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j b : A
       simp only [beq_eq_false_iff_ne]; intro h; apply hc
       have := congrArg BitVec.toNat h; simp [BitVec.toNat_sub] at this; omega
     rw [if_pos (by rw [hne2]; decide)] at hrip
-    have hp : xicJP Gr s 0x408925#64 7 bs.length b cap f := by
+    have hp : xicJP Gr s 0x40be25#64 7 bs.length b cap f := by
       refine ⟨⟨hcfg, hrip, hk4, hkr⟩, hk7, hk2, by omega, by omega⟩
     unfold xicJ
     iapply K $$ %f %b %cap %hp Hs HW Hpb Hlen Hcap Bc
@@ -216,15 +216,15 @@ theorem xeo12_cO2 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j b : A
 set_option maxHeartbeats 8000000 in
 theorem xeo12_cM0 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j b : Addr} {cap : Nat}
     {bs : List Byte}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x408b24#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40c024#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
     (h2 : (f .GPR)[2]! = BitVec.ofNat 64 bs.length) (h7 : (f .GPR)[7]! = b)
     (hr : xpK Gr f) (hc1 : cap ≤ max 4096 (2 * bs.length)) (hle : bs.length ≤ cap)
     (hl : bs.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x4088c0#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗
+    ⊢ codeAt 0x40bdc0#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗
       ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 bs.length) -∗
       ptsN (j + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf b cap bs -∗
-      xicJ E Φ os Gr s 0x408b29#64 7 j bs -∗
+      xicJ E Φ os Gr s 0x40c029#64 7 j bs -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   have h3 : (f .GPR)[3]! = j := (hr 3 (by decide)).trans hj
   unfold xpK at hr
@@ -306,7 +306,7 @@ theorem xeo12_cM0 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j b : A
       simp only [beq_eq_false_iff_ne]; intro h; apply hc
       have := congrArg BitVec.toNat h; simp [BitVec.toNat_sub] at this; omega
     rw [if_neg (by rw [hne2]; decide)] at hrip
-    have hp : xicJP Gr s 0x408b29#64 7 bs.length b cap f := by
+    have hp : xicJP Gr s 0x40c029#64 7 bs.length b cap f := by
       refine ⟨⟨hcfg, hrip, hk4, hkr⟩, hk7, hk2, by omega, by omega⟩
     unfold xicJ
     iapply K $$ %f %b %cap %hp Hs HW Hpb Hlen Hcap Bc
@@ -314,15 +314,15 @@ theorem xeo12_cM0 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j b : A
 set_option maxHeartbeats 8000000 in
 theorem xeo12_cM1a {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j b : Addr} {cap : Nat}
     {bs : List Byte}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x4089d5#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40bed5#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
     (h2 : (f .GPR)[2]! = BitVec.ofNat 64 bs.length) (h7 : (f .GPR)[7]! = b)
     (hr : xpK Gr f) (hc1 : cap ≤ max 4096 (2 * bs.length)) (hle : bs.length ≤ cap)
     (hl : bs.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x4088c0#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗
+    ⊢ codeAt 0x40bdc0#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗
       ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 bs.length) -∗
       ptsN (j + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf b cap bs -∗
-      (xicJ E Φ os Gr s 0x40896a#64 7 j bs ∧ xicJ E Φ os Gr s 0x4089ff#64 7 j bs) -∗
+      (xicJ E Φ os Gr s 0x40be6a#64 7 j bs ∧ xicJ E Φ os Gr s 0x40beff#64 7 j bs) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   have h3 : (f .GPR)[3]! = j := (hr 3 (by decide)).trans hj
   unfold xpK at hr
@@ -406,7 +406,7 @@ theorem xeo12_cM1a {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j b : 
       have := congrArg BitVec.toNat h; simp [BitVec.toNat_sub] at this; omega
     rw [if_pos (by rw [hne2]; decide)] at hrip
     icases K with ⟨K, -⟩
-    have hp : xicJP Gr s 0x40896a#64 7 bs.length b cap f := by
+    have hp : xicJP Gr s 0x40be6a#64 7 bs.length b cap f := by
       refine ⟨⟨hcfg, hrip, hk4, hkr⟩, hk7, hk2, by omega, by omega⟩
     unfold xicJ
     iapply K $$ %f %b %cap %hp Hs HW Hpb Hlen Hcap Bc
@@ -414,15 +414,15 @@ theorem xeo12_cM1a {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j b : 
 set_option maxHeartbeats 8000000 in
 theorem xeo12_cM1b {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j b : Addr} {cap : Nat}
     {bs : List Byte}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x408965#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40be65#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
     (h2 : (f .GPR)[2]! = BitVec.ofNat 64 bs.length) (h7 : (f .GPR)[7]! = b)
     (hr : xpK Gr f) (hc1 : cap ≤ max 4096 (2 * bs.length)) (hle : bs.length ≤ cap)
     (hl : bs.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x4088c0#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗
+    ⊢ codeAt 0x40bdc0#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗
       ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 bs.length) -∗
       ptsN (j + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf b cap bs -∗
-      (xicJ E Φ os Gr s 0x40896a#64 7 j bs ∧ xicJ E Φ os Gr s 0x4089ff#64 7 j bs) -∗
+      (xicJ E Φ os Gr s 0x40be6a#64 7 j bs ∧ xicJ E Φ os Gr s 0x40beff#64 7 j bs) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   have h3 : (f .GPR)[3]! = j := (hr 3 (by decide)).trans hj
   unfold xpK at hr
@@ -506,7 +506,7 @@ theorem xeo12_cM1b {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j b : 
       have := congrArg BitVec.toNat h; simp [BitVec.toNat_sub] at this; omega
     rw [if_neg (by rw [hne2]; decide)] at hrip
     icases K with ⟨K, -⟩
-    have hp : xicJP Gr s 0x40896a#64 7 bs.length b cap f := by
+    have hp : xicJP Gr s 0x40be6a#64 7 bs.length b cap f := by
       refine ⟨⟨hcfg, hrip, hk4, hkr⟩, hk7, hk2, by omega, by omega⟩
     unfold xicJ
     iapply K $$ %f %b %cap %hp Hs HW Hpb Hlen Hcap Bc
@@ -514,15 +514,15 @@ theorem xeo12_cM1b {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j b : 
 set_option maxHeartbeats 8000000 in
 theorem xeo12_cS {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j b : Addr} {cap : Nat}
     {bs : List Byte}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x408a1b#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40bf1b#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
     (h2 : (f .GPR)[2]! = BitVec.ofNat 64 bs.length) (h7 : (f .GPR)[7]! = b)
     (hr : xpK Gr f) (hc1 : cap ≤ max 4096 (2 * bs.length)) (hle : bs.length ≤ cap)
     (hl : bs.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x4088c0#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗
+    ⊢ codeAt 0x40bdc0#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗
       ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 bs.length) -∗
       ptsN (j + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf b cap bs -∗
-      xicJ E Φ os Gr s 0x408a24#64 7 j bs -∗
+      xicJ E Φ os Gr s 0x40bf24#64 7 j bs -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   have h3 : (f .GPR)[3]! = j := (hr 3 (by decide)).trans hj
   unfold xpK at hr
@@ -604,7 +604,7 @@ theorem xeo12_cS {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j b : Ad
       simp only [beq_eq_false_iff_ne]; intro h; apply hc
       have := congrArg BitVec.toNat h; simp [BitVec.toNat_sub] at this; omega
     rw [if_neg (by rw [hne2]; decide)] at hrip
-    have hp : xicJP Gr s 0x408a24#64 7 bs.length b cap f := by
+    have hp : xicJP Gr s 0x40bf24#64 7 bs.length b cap f := by
       refine ⟨⟨hcfg, hrip, hk4, hkr⟩, hk7, hk2, by omega, by omega⟩
     unfold xicJ
     iapply K $$ %f %b %cap %hp Hs HW Hpb Hlen Hcap Bc
@@ -612,15 +612,15 @@ theorem xeo12_cS {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j b : Ad
 set_option maxHeartbeats 8000000 in
 theorem xeo12_cD8 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j b : Addr} {cap : Nat}
     {bs : List Byte}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x408a40#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40bf40#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
     (h2 : (f .GPR)[2]! = BitVec.ofNat 64 bs.length) (h7 : (f .GPR)[7]! = b)
     (hr : xpK Gr f) (hc1 : cap ≤ max 4096 (2 * bs.length)) (hle : bs.length ≤ cap)
     (hl : bs.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x4088c0#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗
+    ⊢ codeAt 0x40bdc0#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗
       ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 bs.length) -∗
       ptsN (j + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf b cap bs -∗
-      xicJ E Φ os Gr s 0x408a49#64 7 j bs -∗
+      xicJ E Φ os Gr s 0x40bf49#64 7 j bs -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   have h3 : (f .GPR)[3]! = j := (hr 3 (by decide)).trans hj
   unfold xpK at hr
@@ -702,7 +702,7 @@ theorem xeo12_cD8 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j b : A
       simp only [beq_eq_false_iff_ne]; intro h; apply hc
       have := congrArg BitVec.toNat h; simp [BitVec.toNat_sub] at this; omega
     rw [if_neg (by rw [hne2]; decide)] at hrip
-    have hp : xicJP Gr s 0x408a49#64 7 bs.length b cap f := by
+    have hp : xicJP Gr s 0x40bf49#64 7 bs.length b cap f := by
       refine ⟨⟨hcfg, hrip, hk4, hkr⟩, hk7, hk2, by omega, by omega⟩
     unfold xicJ
     iapply K $$ %f %b %cap %hp Hs HW Hpb Hlen Hcap Bc
@@ -710,15 +710,15 @@ theorem xeo12_cD8 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j b : A
 set_option maxHeartbeats 8000000 in
 theorem xeo12_cD32 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j b : Addr} {cap : Nat}
     {bs : List Byte}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x408bd2#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40c0d2#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
     (h2 : (f .GPR)[2]! = BitVec.ofNat 64 bs.length) (h7 : (f .GPR)[7]! = b)
     (hr : xpK Gr f) (hc1 : cap ≤ max 4096 (2 * bs.length)) (hle : bs.length ≤ cap)
     (hl : bs.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x4088c0#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗
+    ⊢ codeAt 0x40bdc0#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗
       ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 bs.length) -∗
       ptsN (j + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf b cap bs -∗
-      xicJ E Φ os Gr s 0x408bd7#64 7 j bs -∗
+      xicJ E Φ os Gr s 0x40c0d7#64 7 j bs -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   have h3 : (f .GPR)[3]! = j := (hr 3 (by decide)).trans hj
   unfold xpK at hr
@@ -800,7 +800,7 @@ theorem xeo12_cD32 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j b : 
       simp only [beq_eq_false_iff_ne]; intro h; apply hc
       have := congrArg BitVec.toNat h; simp [BitVec.toNat_sub] at this; omega
     rw [if_neg (by rw [hne2]; decide)] at hrip
-    have hp : xicJP Gr s 0x408bd7#64 7 bs.length b cap f := by
+    have hp : xicJP Gr s 0x40c0d7#64 7 bs.length b cap f := by
       refine ⟨⟨hcfg, hrip, hk4, hkr⟩, hk7, hk2, by omega, by omega⟩
     unfold xicJ
     iapply K $$ %f %b %cap %hp Hs HW Hpb Hlen Hcap Bc

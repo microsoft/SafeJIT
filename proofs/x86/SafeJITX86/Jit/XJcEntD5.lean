@@ -1,7 +1,7 @@
 import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XJcEntD4
 
-/-! # The entry of `jit_compile`, part D: the epilogue's `POP` loop (`0x40b5a7`) -/
+/-! # The entry of `jit_compile`, part D: the epilogue's `POP` loop (`0x40eaa7`) -/
 
 namespace SafeJIT.X86.Sep
 open SafeJIT.Sep
@@ -21,20 +21,20 @@ theorem xjd7_eq64 {x y : BitVec 64} : (BitVec.ofBool (x - y == 0) = 1#1) = (x = 
     have h2 : (x - y == 0#64) = false := by simpa using this
     simp [h2, h]
 
-/-- After a `POP` byte of the loop (`0x40b588`): the next table entry, or the loop's exit. -/
+/-- After a `POP` byte of the loop (`0x40ea88`): the next table entry, or the loop's exit. -/
 def xjd7Nx (S p a : Addr) (len : Nat) (r13 : BitVec 64) (r15 : BitVec 32) (f : Regs) : Prop :=
   Cfg f ∧ (f .GPR)[4]! = S ∧ (f .GPR)[14]! = p ∧ (f .GPR)[15]!.setWidth 32 = r15 ∧
   (f .GPR)[12]!.setWidth 32 = BitVec.ofNat 32 (len + 1) ∧
-  (if a = 0x4139b0#64 then f .RIP = 0x40b60a#64 ∧ (f .GPR)[13]! = r13
-   else f .RIP = 0x40b5a7#64 ∧ (f .GPR)[5]! = a - 4#64)
+  (if a = 0x419bf0#64 then f .RIP = 0x40eb0a#64 ∧ (f .GPR)[13]! = r13
+   else f .RIP = 0x40eaa7#64 ∧ (f .GPR)[5]! = a - 4#64)
 
 variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS] {E : CoPset} {Φ : Byte → IP}
 
 set_option maxHeartbeats 2000000 in
-/-- `0x40b588`: store the `POP` byte `bl` and step the table pointer. -/
+/-- `0x40ea88`: store the `POP` byte `bl` and step the table pointer. -/
 theorem xjd7_la1 {f : Regs} {pm : Perm} {S p a b : Addr} {bs : List Byte} {cap : Nat} {y : Byte}
     {r13 : BitVec 64} {c15 : BitVec 32}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40b588#64) (h4 : (f .GPR)[4]! = S) (h14 : (f .GPR)[14]! = p)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40ea88#64) (h4 : (f .GPR)[4]! = S) (h14 : (f .GPR)[14]! = p)
     (h5 : (f .GPR)[5]! = a) (h7 : (f .GPR)[7]! = b) (h13e : (f .GPR)[13]! = r13)
     (h15 : (f .GPR)[15]!.setWidth 32 = c15)
     (h13 : r13.setWidth 32 = BitVec.ofNat 32 bs.length) (h3 : (f .GPR)[3]!.setWidth 8 = y)
@@ -83,7 +83,7 @@ theorem xjd7_la1 {f : Regs} {pm : Perm} {S p a b : Addr} {bs : List Byte} {cap :
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
     apply BitVec.eq_of_toNat_eq; have := congrArg BitVec.toNat h13
     simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat, BitVec.toNat_add] at this ⊢; omega
-  by_cases ha : a = 0x4139b0#64
+  by_cases ha : a = 0x419bf0#64
   · rw [if_pos (by rw [h5, xjd7_eq64]; exact ha)] at hrip
     iapply K $$ %f %⟨⟨hcfg, by xd7r [h4], by xd7r [h14], by xd7r [], r12, by
       rw [if_pos ha]; exact ⟨hrip, by xd7r []⟩⟩, by xd7r [h7]⟩ Hlen Bc
@@ -115,10 +115,10 @@ section grow
 variable [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt]
 
 set_option maxHeartbeats 2000000 in
-/-- `0x40b5ca`: the loop's grow path: `xrealloc` to `nc` bytes, then store the byte. -/
+/-- `0x40eaca`: the loop's grow path: `xrealloc` to `nc` bytes, then store the byte. -/
 theorem xjd7_lag {f : Regs} {pm : Perm} {S p a b : Addr} {os : OS} {bs : List Byte} {cap nc : Nat} {y : Byte}
     {r13 : BitVec 64}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40b5ca#64) (h4 : (f .GPR)[4]! = S) (h14 : (f .GPR)[14]! = p)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40eaca#64) (h4 : (f .GPR)[4]! = S) (h14 : (f .GPR)[14]! = p)
     (h5 : (f .GPR)[5]! = a) (h7 : (f .GPR)[7]! = b) (h13e : (f .GPR)[13]! = r13)
     (h15 : (f .GPR)[15]!.setWidth 32 = BitVec.ofNat 32 nc) (h6 : (f .GPR)[6]! = BitVec.ofNat 64 nc)
     (h13 : r13.setWidth 32 = BitVec.ofNat 32 bs.length) (h3 : (f .GPR)[3]!.setWidth 8 = y)
@@ -145,7 +145,7 @@ theorem xjd7_lag {f : Regs} {pm : Perm} {S p a b : Addr} {os : OS} {bs : List By
   all_goals try (rw [e15])
   all_goals try xd7m
   ihave ⟨Hs, %S1, P1⟩ := x14_top 256 (b := S - 8#64) (by bv_omega) $$ Hs
-  obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x40b5d4#64 := ⟨_, rfl⟩
+  obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x40ead4#64 := ⟨_, rfl⟩
   xstep Hc with P1 writes (bytesOf 8 ra)
   all_goals try (rw [h4])
   all_goals try (subst hra; xd7m)
@@ -181,10 +181,10 @@ theorem xjd7_lag {f : Regs} {pm : Perm} {S p a b : Addr} {os : OS} {bs : List By
   iapply K $$ %f3 %b2 %hf3 Hs Hos Hpb Hlen Hcap Bc
 
 set_option maxHeartbeats 2000000 in
-/-- `0x40b5b2`: `put(j, 0x58 | r & 7)` (the `POP` opcode byte), with the grow path. -/
+/-- `0x40eab2`: `put(j, 0x58 | r & 7)` (the `POP` opcode byte), with the grow path. -/
 theorem xjd7_la {f : Regs} {pm : Perm} {S p a b : Addr} {os : OS} {bs : List Byte} {cap r : Nat}
     {r13 : BitVec 64}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40b5b2#64) (h4 : (f .GPR)[4]! = S) (h14 : (f .GPR)[14]! = p)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40eab2#64) (h4 : (f .GPR)[4]! = S) (h14 : (f .GPR)[14]! = p)
     (h5 : (f .GPR)[5]! = a) (h7 : (f .GPR)[7]! = b) (h13e : (f .GPR)[13]! = r13)
     (h15 : (f .GPR)[15]!.setWidth 32 = BitVec.ofNat 32 cap)
     (h13 : r13.setWidth 32 = BitVec.ofNat 32 bs.length) (h3 : (f .GPR)[3]!.setWidth 32 = BitVec.ofNat 32 r)

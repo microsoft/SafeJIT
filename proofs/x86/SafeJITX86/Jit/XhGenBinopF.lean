@@ -1,5 +1,5 @@
 /-
-`gen_binop`: the generic path's fused compare-and-branch (`0x40a6f0` to the tail call of
+`gen_binop`: the generic path's fused compare-and-branch (`0x40dbf0` to the tail call of
 `jump_to_pc_if`).
 -/
 import SafeJITX86.Jit.XhGenBinopU
@@ -17,13 +17,13 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS] {E : CoPset} {Φ : Byte → IP}
 
 set_option maxHeartbeats 8000000 in
-/-- `cmp r13d, -1; jne 0x40a6f0; push 0; …; push 0; …` up to the `call emit` of `CMP rax, r15` at
-`0x40a70c`. -/
+/-- `cmp r13d, -1; jne 0x40dbf0; push 0; …; push 0; …` up to the `call emit` of `CMP rax, r15` at
+`0x40dc0c`. -/
 theorem xgbo_fa {f : Regs} {sp j : Addr} {o : Nat}
-    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40a4ad#64) (h13 : (f .GPR)[13]!.setWidth 32 = BitVec.ofNat 32 o)
+    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40d9ad#64) (h13 : (f .GPR)[13]!.setWidth 32 = BitVec.ofNat 32 o)
     (ho : o = 34 ∨ o = 35) (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ xgboPool sp [] -∗
-      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40a70c#64 ∧ (∀ i ∈ calleeSaved, (f' .GPR)[i]! = (f .GPR)[i]!) ∧
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ xgboPool sp [] -∗
+      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40dc0c#64 ∧ (∀ i ∈ calleeSaved, (f' .GPR)[i]! = (f .GPR)[i]!) ∧
           (f' .GPR)[7]! = j ∧ (f' .GPR)[6]!.setWidth 32 = 0#32 ∧ (f' .GPR)[2]!.setWidth 32 = 1#32 ∧
           (f' .GPR)[1]!.setWidth 32 = 0x39#32 ∧ (f' .GPR)[8]!.setWidth 32 = 15#32 ∧
           (f' .GPR)[9]!.setWidth 8 = 0#8⌝ -∗
@@ -38,7 +38,7 @@ theorem xgbo_fa {f : Regs} {sp j : Addr} {o : Nat}
   xstep Hc
   xstep Hc
   rw [hx13] at hrip
-  replace hrip : f .RIP = 0x40a6f0#64 := by rw [hrip]; rcases ho with rfl | rfl <;> decide
+  replace hrip : f .RIP = 0x40dbf0#64 := by rw [hrip]; rcases ho with rfl | rfl <;> decide
   clear hzf hsf hpf hcf hof
   ihave ⟨⟨%w0, Hw⟩, Kp⟩ := xgbo_push (sp := sp) (l := []) (by simp) $$ Hp
   simp only [List.length_nil, Nat.zero_add, Nat.mul_one, BitVec.ofNat_eq_ofNat]
@@ -98,13 +98,13 @@ theorem xgbo_fa {f : Regs} {sp j : Addr} {o : Nat}
   iexact Hp
 
 set_option maxHeartbeats 8000000 in
-/-- After the `CMP` emit: `cmp r13d, 0x23; sete sil; …; add rsp, 0x18; add esi, 4` (`0x40a711` to
-`0x40a72a`), setting up `jump_to_pc_if(j, cc, target)`. -/
+/-- After the `CMP` emit: `cmp r13d, 0x23; sete sil; …; add rsp, 0x18; add esi, 4` (`0x40dc11` to
+`0x40dc2a`), setting up `jump_to_pc_if(j, cc, target)`. -/
 theorem xgbo_fb {f : Regs} {sp j : Addr} {o t : Nat}
-    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40a711#64) (h13 : (f .GPR)[13]!.setWidth 32 = BitVec.ofNat 32 o)
+    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40dc11#64) (h13 : (f .GPR)[13]!.setWidth 32 = BitVec.ofNat 32 o)
     (ho : o = 34 ∨ o = 35) (h14 : (f .GPR)[14]!.setWidth 32 = BitVec.ofNat 32 t) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ xgboPool sp [0#64, 0#64] -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40a72a#64 ∧ (f' .GPR)[4]! = sp - 48 ∧ (f' .GPR)[7]! = j ∧
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ xgboPool sp [0#64, 0#64] -∗
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40dc2a#64 ∧ (f' .GPR)[4]! = sp - 48 ∧ (f' .GPR)[7]! = j ∧
           (f' .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 (if o = 35 then 5 else 4) ∧
           (f' .GPR)[2]!.setWidth 32 = BitVec.ofNat 32 t⌝ -∗
         xgboPool sp [] -∗
@@ -158,17 +158,17 @@ theorem xgbo_fb {f : Regs} {sp j : Addr} {o t : Nat}
 abbrev xgboCmpB : List Byte := Jit.emitB 0 1 0x39 15 false 0 0
 
 set_option maxHeartbeats 8000000 in
-/-- The fused compare-and-branch: `ALU CMP 1 RAX R_FALSE; jumpToPcIf cc t` (`0x40a4ad` onwards, taking
-the `jne` to `0x40a6f0`). -/
+/-- The fused compare-and-branch: `ALU CMP 1 RAX R_FALSE; jumpToPcIf cc t` (`0x40d9ad` onwards, taking
+the `jne` to `0x40dbf0`). -/
 theorem xgbo_fu [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt] [SafeJIT.Holds xh_jump_to_pc_if_spec.Stmt]
     {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp ra j p pmp : Addr} {dq dq' : DFrac} {pm' : Perm}
     {os : OS} {i : Jit.JIn} {s : Jit.JS} {o t : Nat}
-    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40a4ad#64) (h13 : (f .GPR)[13]!.setWidth 32 = BitVec.ofNat 32 o)
+    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40d9ad#64) (h13 : (f .GPR)[13]!.setWidth 32 = BitVec.ofNat 32 o)
     (ho : o = 34 ∨ o = 35) (h14 : (f .GPR)[14]!.setWidth 32 = BitVec.ofNat 32 t)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hpr' : pm'.r = true)
     (ht : t < s.pcMap.length) (ht' : t < 2 ^ 31)
     (hF : s.fix.length + 1 < 2 ^ 27) (hl : s.buf.length + 1040 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [] s -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [] s -∗
       xgboFr sp Gr ra dq' pm' -∗
       xgboK E Φ sp ra dq' pm' Gr j p dq os pmp
         (Jit.jexec (Jit.jumpToPcIf (some (if o = 35 then 5 else 4)) t) i

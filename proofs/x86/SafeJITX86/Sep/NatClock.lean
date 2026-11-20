@@ -28,11 +28,11 @@ variable [SafeJIT.Holds clock_gettime_spec.Stmt] [SafeJIT.Holds mk_number_spec.S
 theorem nat_clock_code : textCode ⊢ codeAt 0x406270#64 clkCode := textCode_code (by decide +kernel)
 
 theorem clk_ms {pm : Perm} :
-    rtCtx pm ⊢ bytesQ 0x4135f0#64 .discard pm (qword 0x408f400000000000#64) :=
+    rtCtx pm ⊢ bytesQ 0x4194f0#64 .discard pm (qword 0x408f400000000000#64) :=
   rtCtx_ro.trans (roImg_bytes (by decide +kernel))
 
 theorem clk_ns {pm : Perm} :
-    rtCtx pm ⊢ bytesQ 0x4135f8#64 .discard pm (qword 0x412e848000000000#64) :=
+    rtCtx pm ⊢ bytesQ 0x4194f8#64 .discard pm (qword 0x412e848000000000#64) :=
   rtCtx_ro.trans (roImg_bytes (by decide +kernel))
 
 set_option maxRecDepth 100000 in

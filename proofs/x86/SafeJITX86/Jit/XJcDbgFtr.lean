@@ -49,14 +49,14 @@ spec_holds xjc_ftr := by
   all_goals try mside
   xstep Hc2
   xstep Hc2
-  obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x40be4f#64 := ⟨_, rfl⟩
+  obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x40f34f#64 := ⟨_, rfl⟩
   xstep Hc2 with Hr writes (bytesOf 8 ra)
   all_goals try (rw [hS])
   all_goals try (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; rw [hS])
   all_goals try (subst hra; mside)
   have q4 : (f .GPR)[4]! = S - 8#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]; rw [hS]; rfl
-  have q6 : (f .GPR)[6]! = 0x4124f0#64 := by
+  have q6 : (f .GPR)[6]! = 0x419844#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
   have q7 : (f .GPR)[7]! = pe := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]

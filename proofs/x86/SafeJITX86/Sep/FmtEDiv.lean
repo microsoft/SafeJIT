@@ -1,5 +1,5 @@
 /-
-`fmt_e`: the decimal digits of the bignum, nine at a time (`0x40e7e2`–`0x40e852`).
+`fmt_e`: the decimal digits of the bignum, nine at a time (`0x408e42`–`0x408eb2`).
 -/
 import SafeJITX86.Sep.FmtECopy
 
@@ -30,16 +30,16 @@ def eDV (P : EP) (Pn neg : Nat) (up ex : BitVec 32) (pc : Addr) (m j : Nat) : Pr
     (_ : eRK P Pn neg up f P.os P.acc P.r (eMax P.width P.prec) zero) (_ : f .RIP = pc)
     (_ : (f .GPR)[6]! = P.S + 64 + BitVec.ofNat 64 (m + j)) (_ : (f .GPR)[3]! = P.S + 73 + BitVec.ofNat 64 m)
     (_ : (f .GPR)[5]! = BitVec.ofNat 64 m) (_ : (f .GPR)[13]! = 0xcccccccd#64),
-    ⊢ codeAt 0x40e730#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"."#64 .discard P.pm [46] -∗
+    ⊢ codeAt 0x408d90#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"."#64 .discard P.pm [46] -∗
       □ bytesQ &"--"+0x1#64 .discard P.pm [45] -∗ eMS P Pn neg up ex st ds -∗ bnAt eBn -∗ osIs P.os -∗
       sinkAt P.os P.o P.acc P.r -∗ specAt P.spc P.left zero P.width -∗ eKeep P -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }}
 
 set_option maxHeartbeats 8000000 in
 theorem e_div_byte {P : EP} (hP : EOk P) {Pn neg : Nat} {up ex : BitVec 32} (m : Nat) (hm : m ≤ 771)
-    (j : Nat) (hj : j < 9) (hnext : j + 1 < 9 → eDV P Pn neg up ex 0x40e818#64 m (j + 1))
-    (hexit : eDV P Pn neg up ex 0x40e837#64 m 9) :
-    eDV P Pn neg up ex 0x40e818#64 m j := by
+    (j : Nat) (hj : j < 9) (hnext : j + 1 < 9 → eDV P Pn neg up ex 0x408e78#64 m (j + 1))
+    (hexit : eDV P Pn neg up ex 0x408e97#64 m 9) :
+    eDV P Pn neg up ex 0x408e78#64 m j := by
   intro st ds hst hds f zero hK hrip h6 h3 h5 h13
   obtain ⟨hcfg, h4, h15, h14, h12, hW, hneg, hPn, hB, hBw, hBr, hr⟩ := hK
   iintro #Hc #Ht #Hro #Hdot #Hm ⟨Hs, H0, H24, H8, H12, H16, H20, H28, H32, H40, H48, H64, HD⟩ Hbn Hos Hk HS HKp
@@ -94,9 +94,9 @@ theorem e_div_byte {P : EP} (hP : EOk P) {Pn neg : Nat} {up ex : BitVec 32} (m :
     unfold eMS; iframe
 
 theorem e_div_bytes {P : EP} (hP : EOk P) {Pn neg : Nat} {up ex : BitVec 32} (m : Nat) (hm : m ≤ 771)
-    (hexit : eDV P Pn neg up ex 0x40e837#64 m 9) (j : Nat) (hj : j < 9) :
-    eDV P Pn neg up ex 0x40e818#64 m j := by
-  have key : ∀ n j, j + n = 9 → j < 9 → eDV P Pn neg up ex 0x40e818#64 m j := by
+    (hexit : eDV P Pn neg up ex 0x408e97#64 m 9) (j : Nat) (hj : j < 9) :
+    eDV P Pn neg up ex 0x408e78#64 m j := by
+  have key : ∀ n j, j + n = 9 → j < 9 → eDV P Pn neg up ex 0x408e78#64 m j := by
     intro n
     induction n with
     | zero => intro j h1 h2; omega
@@ -105,24 +105,24 @@ theorem e_div_bytes {P : EP} (hP : EOk P) {Pn neg : Nat} {up ex : BitVec 32} (m 
       exact e_div_byte hP m hm j h2 (fun h => ih (j + 1) (by omega) h) hexit
   intro st ds; exact key (9 - j) j (by omega) hj
 
-/-- The digit-extraction loop's head `0x40e800`, `m` digits stored. -/
+/-- The digit-extraction loop's head `0x408e60`, `m` digits stored. -/
 def eDH (P : EP) (Pn neg : Nat) (up ex : BitVec 32) (m : Nat) : Prop :=
   ∀ {st ds : List Byte} (_ : st.length = 808) (_ : ds.length = 780) {f : Regs} {zero : BitVec 32}
-    (_ : eRK P Pn neg up f P.os P.acc P.r (eMax P.width P.prec) zero) (_ : f .RIP = 0x40e800#64)
+    (_ : eRK P Pn neg up f P.os P.acc P.r (eMax P.width P.prec) zero) (_ : f .RIP = 0x408e60#64)
     (_ : (f .GPR)[3]! = P.S + 73 + BitVec.ofNat 64 m)
     (_ : (f .GPR)[5]! = BitVec.ofNat 64 m) (_ : (f .GPR)[13]! = 0xcccccccd#64),
-    ⊢ codeAt 0x40e730#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"."#64 .discard P.pm [46] -∗
+    ⊢ codeAt 0x408d90#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"."#64 .discard P.pm [46] -∗
       □ bytesQ &"--"+0x1#64 .discard P.pm [45] -∗ eMS P Pn neg up ex st ds -∗ bnAt eBn -∗ osIs P.os -∗
       sinkAt P.os P.o P.acc P.r -∗ specAt P.spc P.left zero P.width -∗ eKeep P -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }}
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40e852` with the digits of all chunks stored: trimming, rounding and printing. -/
+/-- `0x408eb2` with the digits of all chunks stored: trimming, rounding and printing. -/
 theorem e_div_done {P : EP} (hP : EOk P) {Pn neg : Nat} {up ex : BitVec 32} (nb : Nat) (hnb : nb ≤ 780)
     {st ds : List Byte} (hst : st.length = 808) (hds : ds.length = 780) {f : Regs} {zero : BitVec 32}
-    (hK : eRK P Pn neg up f P.os P.acc P.r (eMax P.width P.prec) zero) (hrip : f .RIP = 0x40e852#64)
+    (hK : eRK P Pn neg up f P.os P.acc P.r (eMax P.width P.prec) zero) (hrip : f .RIP = 0x408eb2#64)
     (h5 : gpr32 f 5 = BitVec.ofNat 32 nb) :
-    ⊢ codeAt 0x40e730#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"."#64 .discard P.pm [46] -∗
+    ⊢ codeAt 0x408d90#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"."#64 .discard P.pm [46] -∗
       □ bytesQ &"--"+0x1#64 .discard P.pm [45] -∗ eMS P Pn neg up ex st ds -∗ bnAt eBn -∗ osIs P.os -∗
       sinkAt P.os P.o P.acc P.r -∗ specAt P.spc P.left zero P.width -∗ eKeep P -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
@@ -132,14 +132,14 @@ theorem e_div_done {P : EP} (hP : EOk P) {Pn neg : Nat} {up ex : BitVec 32} (nb 
 
 set_option maxHeartbeats 8000000 in
 theorem e_div_chunk {P : EP} (hP : EOk P) {Pn neg : Nat} {up ex : BitVec 32} (m : Nat) (hm : m ≤ 771)
-    (hloop : m + 9 ≤ 771 → eDH P Pn neg up ex (m + 9)) : eDV P Pn neg up ex 0x40e837#64 m 9 := by
+    (hloop : m + 9 ≤ 771 → eDH P Pn neg up ex (m + 9)) : eDV P Pn neg up ex 0x408e97#64 m 9 := by
   intro st ds hst hds f zero hK hrip h6 h3 h5 h13
   obtain ⟨hcfg, h4, h15, h14, h12, hW, hneg, hPn, hB, hBw, hBr, hr⟩ := hK
   iintro #Hc #Ht #Hro #Hdot #Hm HM Hbn Hos Hk HS HKp
   icases Hbn with ⟨%hal, HNd, %k, %hk, HNk⟩
-  ihave HNk := ptsN_mv (a := eBn + 512) (b := 0x43c4c0#64) (by decide) $$ HNk
+  ihave HNk := ptsN_mv (a := eBn + 512) (b := 0x4474c0#64) (by decide) $$ HNk
   generalize hG : f .GPR = G0 at *
-  rw [ptsN_eq_bytes 4 0x43c4c0#64 _]
+  rw [ptsN_eq_bytes 4 0x4474c0#64 _]
   xstep Hc with HNk (v := k)
   all_goals try (simpa using (huser 0 (by simp [bytesOf])).canonical)
   all_goals try exact hdat.loadW hfit
@@ -203,7 +203,7 @@ theorem e_div_head {P : EP} (hP : EOk P) {Pn neg : Nat} {up ex : BitVec 32} (m :
   ihave ⟨Hs, Hs2⟩ := (slots_split (b := P.S - 8) 34 1 (by bvo)).1 $$ Hs
   ihave ⟨%w0, Hra⟩ := slots1_word _ $$ Hs2
   rw [ptsN_eq_bytes 8 (P.S - 8) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40e80f#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x408e6f#64 := ⟨_, rfl⟩
   xstep Hc with Hra writes (bytesOf 8 ra1)
   all_goals try rw [h4]
   all_goals try (subst hra1; mside)
@@ -259,20 +259,20 @@ theorem e_div_loop {P : EP} (hP : EOk P) {Pn neg : Nat} {up ex : BitVec 32} (m :
   intro st ds; exact key (772 - m) m (by omega) hm
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40e7e2`: the bignum holds the value; extract its decimal digits. -/
+/-- `0x408e42`: the bignum holds the value; extract its decimal digits. -/
 theorem e_div {P : EP} (hP : EOk P) {Pn neg : Nat} {up ex : BitVec 32}
     {st ds : List Byte} (hst : st.length = 808) (hds : ds.length = 780) {f : Regs} {zero : BitVec 32}
-    (hK : eRK P Pn neg up f P.os P.acc P.r (eMax P.width P.prec) zero) (hrip : f .RIP = 0x40e7e2#64) :
-    ⊢ codeAt 0x40e730#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"."#64 .discard P.pm [46] -∗
+    (hK : eRK P Pn neg up f P.os P.acc P.r (eMax P.width P.prec) zero) (hrip : f .RIP = 0x408e42#64) :
+    ⊢ codeAt 0x408d90#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"."#64 .discard P.pm [46] -∗
       □ bytesQ &"--"+0x1#64 .discard P.pm [45] -∗ eMS P Pn neg up ex st ds -∗ bnAt eBn -∗ osIs P.os -∗
       sinkAt P.os P.o P.acc P.r -∗ specAt P.spc P.left zero P.width -∗ eKeep P -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
   obtain ⟨hcfg, h4, h15, h14, h12, hW, hneg, hPn, hB, hBw, hBr, hr⟩ := hK
   iintro #Hc #Ht #Hro #Hdot #Hm HM Hbn Hos Hk HS HKp
   icases Hbn with ⟨%hal, HNd, %k, %hk, HNk⟩
-  ihave HNk := ptsN_mv (a := eBn + 512) (b := 0x43c4c0#64) (by decide) $$ HNk
+  ihave HNk := ptsN_mv (a := eBn + 512) (b := 0x4474c0#64) (by decide) $$ HNk
   generalize hG : f .GPR = G0 at *
-  rw [ptsN_eq_bytes 4 0x43c4c0#64 _]
+  rw [ptsN_eq_bytes 4 0x4474c0#64 _]
   xstep Hc with HNk (v := k)
   all_goals try (simpa using (huser 0 (by simp [bytesOf])).canonical)
   all_goals try exact hdat.loadW hfit

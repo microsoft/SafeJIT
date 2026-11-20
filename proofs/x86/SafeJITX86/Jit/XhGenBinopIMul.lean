@@ -139,7 +139,7 @@ spec_holds xgbi11_mul_spec := by
   case hL => xgbi11_mem
   iintro %f12 %⟨⟨hcfg, h4c, h3c⟩, hrip, hk12⟩ HF
   xstep Hc
-  -- MOV RAX RDX; pop r11; pop rbp; jmp 0x40a791
+  -- MOV RAX RDX; pop r11; pop rbp; jmp 0x40dc91
   iapply (xgbi11_fin ⟨hcfg, by rw [hgpr]; exact h4c, by rw [hgpr]; exact h3c⟩ hrip hal hsl
     (by simp only [xgbi11sC, xgbi11Set4, List.length_set, List.length_append] at lB ⊢; xgbi11_ln)) $$ Hc HR HΦ HF
   iintro %f14 %⟨hR14, hrip14, hk14⟩ HF

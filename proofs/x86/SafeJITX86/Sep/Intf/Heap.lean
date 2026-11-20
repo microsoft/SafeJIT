@@ -26,13 +26,13 @@ def roByte (k : Nat) : Byte :=
 
 /-- The bytes `bs` lie in `.rodata` at `a`. -/
 def RoHas (a : Addr) (bs : List Byte) : Prop :=
-  0x412000 ≤ a.toNat ∧ a.toNat - 0x412000 + bs.length ≤ 0x4420 ∧
-    ∀ i < bs.length, roByte (a.toNat - 0x412000 + i) = bs.getD i 0
+  0x418000 ≤ a.toNat ∧ a.toNat - 0x418000 + bs.length ≤ 0x441c ∧
+    ∀ i < bs.length, roByte (a.toNat - 0x418000 + i) = bs.getD i 0
 
 instance (a : Addr) (bs : List Byte) : Decidable (RoHas a bs) := by
   unfold RoHas; infer_instance
 
-theorem segBytes_seg2_getD {k : Nat} (hk : k < 0x4420) :
+theorem segBytes_seg2_getD {k : Nat} (hk : k < 0x441c) :
     (segBytes Image.seg2).getD k 0 = roByte k := by
   rw [segBytes_getD (by simpa [Image.seg2] using hk)]
   simp only [Image.seg2]
@@ -45,7 +45,7 @@ theorem segBytes_seg2_getD {k : Nat} (hk : k < 0x4420) :
 variable [G : EngineGS]
 
 /-- Read-only ownership of `.rodata`. -/
-def roImg (pm : Perm) : IP := bytesQ 0x412000#64 .discard pm (segBytes Image.seg2)
+def roImg (pm : Perm) : IP := bytesQ 0x418000#64 .discard pm (segBytes Image.seg2)
 
 instance {pm} : Persistent (roImg pm) := by unfold roImg; infer_instance
 
@@ -53,8 +53,8 @@ instance {pm} : Persistent (roImg pm) := by unfold roImg; infer_instance
 theorem roImg_bytes {pm : Perm} {a : Addr} {bs : List Byte} (h : RoHas a bs) :
     roImg pm ⊢ bytesQ a .discard pm bs := by
   obtain ⟨hlo, hn, hb⟩ := h
-  have hlen : (segBytes Image.seg2).length = 0x4420 := segBytes_length _
-  have hget : ∀ i < bs.length, (segBytes Image.seg2).getD (a.toNat - (0x412000#64 : Addr).toNat + i) 0
+  have hlen : (segBytes Image.seg2).length = 0x441c := segBytes_length _
+  have hget : ∀ i < bs.length, (segBytes Image.seg2).getD (a.toNat - (0x418000#64 : Addr).toNat + i) 0
       = bs.getD i 0 := fun i hi => by
     rw [segBytes_seg2_getD (by simp; omega)]; simpa using hb i hi
   unfold roImg
@@ -77,11 +77,11 @@ theorem roImg_mk {pm : Perm} : roImg pm ⊢ mkRo pm := by
 
 /-- `op_names`: pointers to the opcode names in `.rodata`. -/
 def opPtrs : List (BitVec 64) :=
-  [0x41222f, 0x412235, 0x412239, 0x41223d, 0x412242, 0x41224c, 0x412256, 0x412261, 0x41226c,
-   0x412270, 0x412274, 0x412278, 0x41227c, 0x412280, 0x412285, 0x412289, 0x41228e, 0x412293,
-   0x412292, 0x412297, 0x41229a, 0x41229d, 0x4122a0, 0x4122a4, 0x4122a8, 0x4122a3, 0x4122a7,
-   0x4122ab, 0x4122b0, 0x4122af, 0x4122b4, 0x4122ba, 0x4122be, 0x4122c2, 0x4122c6, 0x4122d3,
-   0x4122df, 0x4122e4, 0x4122eb, 0x4122f5, 0x4122fe, 0x412307, 0x412312, 0x41231d, 0x412326]
+  [0x418231, 0x418237, 0x41823b, 0x41823f, 0x418244, 0x41824e, 0x418258, 0x418263, 0x41826e,
+   0x418272, 0x418276, 0x41827a, 0x41827e, 0x418282, 0x418287, 0x41828b, 0x418290, 0x418295,
+   0x418294, 0x418299, 0x41829c, 0x41829f, 0x4182a2, 0x4182a6, 0x4182aa, 0x4182a5, 0x4182a9,
+   0x4182ad, 0x4182b2, 0x4182b1, 0x4182b6, 0x4182bc, 0x4182c0, 0x4182c4, 0x4182c8, 0x4182d5,
+   0x4182e1, 0x4182e6, 0x4182ed, 0x4182f7, 0x418300, 0x418309, 0x418314, 0x41831f, 0x418328]
 
 /-- The debugging output's read-only data in `.data`: the opcode names `op_names`. -/
 def dbgRo : IP := bytesQ &op_names#64 .discard rwPerm (wordsBytes opPtrs)
@@ -204,7 +204,7 @@ spec_theorem gc_add_fn_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : D
         osIs os ∗ stdStreams os ∗ errno ∗ allocInv ∗ heapInv ∗ objAt (f .GPR)[7]! (.fn fi))) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
-/-- `free(p)` (`0x40fb30`) in the runtime's world. -/
+/-- `free(p)` (`0x40a190`) in the runtime's world. -/
 spec_theorem free_rt {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
     (hcfg : Cfg f) (hrip : f .RIP = &free#64) (hpr' : pm'.r = true) :
     ⊢ textCode -∗ rtWorld -∗ freeable (f .GPR)[7]! -∗ bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗

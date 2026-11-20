@@ -1,6 +1,6 @@
 /-
 `gen_binop`, integer path, `ADD`/`SUB`: `spec_holds xgbi14_as_spec` (one `emit`, then the inlined
-`deopt_if(O)` at `0x40acef`).
+`deopt_if(O)` at `0x40e1ef`).
 -/
 import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XhGenBinopIL14
@@ -33,8 +33,8 @@ set_option maxHeartbeats 8000000 in
 spec_holds xgbi14_as_spec := by
   have hE := xa8_emitB_len 0 0 (if op = 8 then 1 else 0x29) 1 false 0 0
   rw [xgbi14a_jx op hop]
-  have ha : (xgbiTgt op, if op = 8 then 1 else 0x29) = (0x40acd1#64, 0x29) ∨
-      (xgbiTgt op, if op = 8 then 1 else 0x29) = (0x40ae61#64, 1) := by
+  have ha : (xgbiTgt op, if op = 8 then 1 else 0x29) = (0x40e1d1#64, 0x29) ∨
+      (xgbiTgt op, if op = 8 then 1 else 0x29) = (0x40e361#64, 1) := by
     rcases hop with rfl | rfl <;> simp [xgbiTgt]
   unfold xgboF
   iintro #Hc #HR #HΦ ⟨Hp, Pj, Hos, HS⟩ K
@@ -49,7 +49,7 @@ spec_holds xgbi14_as_spec := by
   iintro %f2 %⟨hR2, hrip2, hc2⟩ HF
   iapply xgbi14a_c hR2 (by rw [hrip2]; rfl) $$ Hc HF
   iintro %f3 %⟨hR3, hrip3, r5, hc3⟩ HF
-  iapply xgbi15_dc (a0 := 0x40acef#64) (ca := 0x40ad0f#64) (c := 0) (e := 0x40a791#64)
+  iapply xgbi15_dc (a0 := 0x40e1ef#64) (ca := 0x40e20f#64) (c := 0) (e := 0x40dc91#64)
     (by simp [xgbiDP]) hR3 hrip3 r5 hal hsl (by simp; omega) $$ Hc HR HΦ HF
   iintro %f4 %⟨hR4, hrip4, hc4⟩ HF
   unfold xgboF

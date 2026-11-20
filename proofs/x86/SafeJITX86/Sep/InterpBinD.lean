@@ -14,19 +14,19 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-/-- The int fast path's jump table at `0x413400`: the cases of the opcodes `9`–`26`. -/
+/-- The int fast path's jump table at `0x419300`: the cases of the opcodes `9`–`26`. -/
 def vbBjt : List Nat :=
   [0x405c57, 0x405c30, 0x405cae, 0x405c92, 0x405c89, 0x405c80, 0x405d5f, 0x405d51, 0x405d43,
    0x405d33, 0x405d1a, 0x405d01, 0x405ce8, 0x405ccf, 0x405bf8, 0x405c1a, 0x405bf8, 0x405c1a]
 
 theorem vb_bjt_has : ∀ i, i < 18 →
-    RoHas (BitVec.ofNat 64 (0x413400 + 8 * i)) (qword (BitVec.ofNat 64 (vbBjt.getD i 0))) := by
+    RoHas (BitVec.ofNat 64 (0x419300 + 8 * i)) (qword (BitVec.ofNat 64 (vbBjt.getD i 0))) := by
   decide +kernel
 
 variable [G : EngineGS] [J : SafeJIT.Sep.JitModel]
 
 theorem vb_bjt_addr (b : BitVec 8) : BitVec.setWidth 64 b <<< 3#2 + 4273152#64 =
-    BitVec.ofNat 64 (0x413400 + 8 * b.toNat) := by
+    BitVec.ofNat 64 (0x419300 + 8 * b.toNat) := by
   have key : ∀ b : BitVec 8, BitVec.setWidth 64 b <<< 3#2 + 4273152#64 =
       4273152#64 + BitVec.setWidth 64 b * 8#64 := by intro b; bv_decide
   rw [key, BitVec.ofNat_add]
@@ -57,7 +57,7 @@ theorem vb_bd_idx {op : Nat} (h9 : 9 ≤ op) (h26 : op ≤ 26) :
   omega
 
 theorem vb_bjt {pm : Perm} {i : Nat} (h : i < 18) :
-    rtCtx pm ⊢ bytesQ (BitVec.ofNat 64 (0x413400 + 8 * i)) .discard pm
+    rtCtx pm ⊢ bytesQ (BitVec.ofNat 64 (0x419300 + 8 * i)) .discard pm
       (qword (BitVec.ofNat 64 (vbBjt.getD i 0))) :=
   rtCtx_ro.trans (roImg_bytes (vb_bjt_has i h))
 
@@ -144,7 +144,7 @@ theorem vb_bint {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} {p : 
       omega
     have hbn := vb_bd_idx h9 hop26
     have eaddr : BitVec.setWidth 64 (BitVec.setWidth 8 (BitVec.setWidth 64 (BitVec.ofNat 32 op - 9#32))) <<< 3#2
-        + 4273152#64 = BitVec.ofNat 64 (0x413400 + 8 * (op - 9)) := by
+        + 4273152#64 = BitVec.ofNat 64 (0x419300 + 8 * (op - 9)) := by
       rw [vb_bjt_addr, hbn]
     ihave #T := vb_bjt (pm := A.pm) (i := op - 9) (by omega) $$ HC
     xstep Hc

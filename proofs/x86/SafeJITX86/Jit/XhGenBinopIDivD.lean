@@ -18,9 +18,9 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 /-- The DIV `deopt_if` sites dropping four stacked arguments. -/
 def xgbi10DA : List (BitVec 64 × BitVec 64 × Nat × Nat × BitVec 64 × BitVec 64) :=
-  [(0x40aabc, 0x40aac7, 13, 8, 0x40aae3, 0x40aaf4),
-   (0x40abb0, 0x40abbb, 5, 5, 0x40abd5, 0x40abe5),
-   (0x40ac24, 0x40ac2f, 5, 5, 0x40ac49, 0x40a791)]
+  [(0x40dfbc, 0x40dfc7, 13, 8, 0x40dfe3, 0x40dff4),
+   (0x40e0b0, 0x40e0bb, 5, 5, 0x40e0d5, 0x40e0e5),
+   (0x40e124, 0x40e12f, 5, 5, 0x40e149, 0x40dc91)]
 
 variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS] {E : CoPset} {Φ : Byte → IP}
 variable [SafeJIT.Holds SafeJIT.X86.Sep.branch_fwd_spec.Stmt]
@@ -31,7 +31,7 @@ theorem xgbi10_dA {f : Regs} {pm : Perm} {sp j p pmp : Addr} {dq : DFrac} {os : 
     {a0 a ca e : BitVec 64} {r c : Nat} {v1 v2 v3 v4 : BitVec 64}
     (ha : (a0, a, r, c, ca, e) ∈ xgbi10DA) (hR : xgboR sp j 4 f) (hrip : f .RIP = a0)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hl : s.buf.length + 64 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [v1, v2, v3, v4] s -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [v1, v2, v3, v4] s -∗
       (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = e ∧ ∀ k ∈ calleeSaved, k ≠ r → (f' .GPR)[k]! = (f .GPR)[k]!⌝ -∗
         xgboF sp j p pmp dq os [] (Jit.jexec (Jit.deoptIf (some c)) i s).2 -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -119,19 +119,19 @@ theorem xgbi10_dA {f : Regs} {pm : Perm} {sp j p pmp : Addr} {dq : DFrac} {os : 
     iframe
 
 set_option maxHeartbeats 16000000 in
-/-- `movslq 0x138(rbx), rbp; pop r9; pop r10` and the `deopt_if` at `0x40aa44`. -/
+/-- `movslq 0x138(rbx), rbp; pop r9; pop r10` and the `deopt_if` at `0x40df44`. -/
 theorem xgbi10_dP {f : Regs} {pm : Perm} {sp j p pmp : Addr} {dq : DFrac} {os : OS} {i : Jit.JIn} {s : Jit.JS}
     {v1 v2 : BitVec 64}
-    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40aa39#64)
+    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40df39#64)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hl : s.buf.length + 64 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [v1, v2] s -∗
-      (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40aa6e#64 ∧ ∀ k ∈ calleeSaved, k ≠ 5 → (f' .GPR)[k]! = (f .GPR)[k]!⌝ -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [v1, v2] s -∗
+      (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40df6e#64 ∧ ∀ k ∈ calleeSaved, k ≠ 5 → (f' .GPR)[k]! = (f .GPR)[k]!⌝ -∗
         xgboF sp j p pmp dq os [] (Jit.jexec (Jit.deoptIf (some 4)) i s).2 -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   obtain ⟨hcfg, h4, h3⟩ := hR
   replace h4 : (f .GPR)[4]! = sp - 72 := by rw [h4]; simp; bv_omega
-  have hDA : ((0x40aa39 : BitVec 64), (0x40aa44 : BitVec 64), 5, 4, (0x40aa5e : BitVec 64), (0x40aa6e : BitVec 64)) ∈
+  have hDA : ((0x40df39 : BitVec 64), (0x40df44 : BitVec 64), 5, 4, (0x40df5e : BitVec 64), (0x40df6e : BitVec 64)) ∈
       xgbiDP ++ xgbiDA := by decide
   generalize hG : f .GPR = G0 at *
   unfold xgboF

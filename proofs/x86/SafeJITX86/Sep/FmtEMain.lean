@@ -1,5 +1,5 @@
 /-
-`fmt_e`: the prologue (`0x40e730`–`0x40e794`) and the whole function, with 150 stack slots.
+`fmt_e`: the prologue (`0x408d90`–`0x408df4`) and the whole function, with 150 stack slots.
 -/
 import SafeJITX86.SpecParam
 import SafeJITX86.Sep.FmtEPro
@@ -69,8 +69,8 @@ theorem fe_nan_bits {x : BitVec 64}
   revert h; bv_decide
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40e730`: the whole of `fmt_e`. -/
-theorem e_main {P : EP} (hP : EOk P) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40e730#64)
+/-- `0x408d90`: the whole of `fmt_e`. -/
+theorem e_main {P : EP} (hP : EOk P) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x408d90#64)
     (hGr : f .GPR = P.Gr) (hW : P.W = EWant f) :
     ⊢ textCode -∗ □ bytesQ &"."#64 .discard P.pm [46] -∗ □ bytesQ &"--"+0x1#64 .discard P.pm [45] -∗
       □ eStrs P.pm -∗ □ padRo P.pm -∗ slots (P.sp - 1200) 150 -∗ osIs P.os -∗

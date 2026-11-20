@@ -1,5 +1,5 @@
 /-
-`LI` (`0x408dd0`, `src/x86_64/jit.c`): the code bytes and the callee-saved register updates of its
+`LI` (`0x40c2d0`, `src/x86_64/jit.c`): the code bytes and the callee-saved register updates of its
 inlined `put8` sites.
 -/
 import SafeJITX86.Jit.PutBase
@@ -14,7 +14,7 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-/-- The bytes of `LI`, `0x408dd0`–`0x4090ef`. -/
+/-- The bytes of `LI`, `0x40c2d0`–`0x40c5ef`. -/
 def xliCode : List Byte :=
   [0x41, 0x55, 0x48, 0x89, 0xd0, 0x41, 0x54, 0x49, 0x89, 0xd4, 0x55, 0x89, 0xf5, 0x53, 0x48, 0x89,
    0xfb, 0x48, 0x83, 0xec, 0x08, 0x48, 0xc1, 0xe8, 0x20, 0x0f, 0x85, 0x91, 0x00, 0x00, 0x00, 0x83,
@@ -77,6 +77,6 @@ def xliRB (Gr : Vector (BitVec 64) 16) : Vector (BitVec 64) 16 :=
 
 variable [G : EngineGS]
 
-theorem xli_code : textCode ⊢ codeAt 0x408dd0#64 xliCode := textCode_code (by decide +kernel)
+theorem xli_code : textCode ⊢ codeAt 0x40c2d0#64 xliCode := textCode_code (by decide +kernel)
 
 end SafeJIT.X86.Sep

@@ -38,7 +38,7 @@ spec_theorem floor_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac
 /-- `fmod(x, y)`; reads one constant from `.rodata`. -/
 spec_theorem fmod_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
     (hcfg : Cfg f) (hrip : f .RIP = &fmod#64) (hpr' : pm'.r = true) :
-    ⊢ textCode -∗ roWord 0x413610#64 -∗ bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
+    ⊢ textCode -∗ roWord 0x419510#64 -∗ bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun _ => emp) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 

@@ -3,7 +3,7 @@ import SafeJITX86.Jit.Intf.XGen
 
 /-! # One iteration of `jit_compile`'s main loop: the head, part 2
 
-`0x40b8e0` → `0x40b69c`: `forget_all(j)` at a jump target. -/
+`0x40ede0` → `0x40eb9c`: `forget_all(j)` at a jump target. -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -66,9 +66,9 @@ variable [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.xh_forget_all_spec.Stmt]
 
 set_option maxHeartbeats 8000000 in
-/-- `forget_all(j)` at a jump target (`0x40b8e0` → `0x40b69c`). -/
+/-- `forget_all(j)` at a jump target (`0x40ede0` → `0x40eb9c`). -/
 theorem xji_fa {E : CoPset} {Φ : Byte → IP} {pm : Perm} {S p pmp : Addr} {fi : FnInfo} {i : Jit.JIn}
-    {s : Jit.JS} {b d : Nat} (g : Regs) (hcfg : Cfg g) (hrip : g .RIP = 0x40b8e0#64)
+    {s : Jit.JS} {b d : Nat} (g : Regs) (hcfg : Cfg g) (hrip : g .RIP = 0x40ede0#64)
     (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p) (h1 : (g .GPR)[1]! = pmp)
     (h10 : (g .GPR)[10]! = BitVec.ofNat 64 b) (h5 : (g .GPR)[5]! = BitVec.ofNat 64 d)
     (hb : b < 2 ^ 32) (hd : d < 2 ^ 32) (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
@@ -76,7 +76,7 @@ theorem xji_fa {E : CoPset} {Φ : Byte → IP} {pm : Perm} {S p pmp : Addr} {fi 
     (hlt : s.ltype.length = max fi.fc.nlocals 1) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ fnRo p fi -∗ slots (S - 2056#64) 257 -∗ slots (S + 8#64) 11 -∗
       ptsN (S + 0x60#64) (.own 1) rwPerm 8 p -∗ xjSt (S + 0x60#64) pmp s -∗
-      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40b69c#64 ∧ (g' .GPR)[4]! = S ∧ (g' .GPR)[1]! = pmp ∧
+      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40eb9c#64 ∧ (g' .GPR)[4]! = S ∧ (g' .GPR)[1]! = pmp ∧
           (g' .GPR)[6]! = fi.codeP ∧ (g' .GPR)[10]! = BitVec.ofNat 64 b ∧
           (g' .GPR)[0]! = BitVec.ofNat 64 d ∧ ∀ k ∈ calleeSaved, (g' .GPR)[k]! = (g .GPR)[k]!⌝ -∗
         slots (S - 2056#64) 257 -∗ slots (S + 8#64) 11 -∗ ptsN (S + 0x60#64) (.own 1) rwPerm 8 p -∗
@@ -132,7 +132,7 @@ theorem xji_fa {E : CoPset} {Φ : Byte → IP} {pm : Perm} {S p pmp : Addr} {fi 
     rcases hk with rfl | rfl | rfl | rfl | rfl | rfl <;>
       simp (disch := decide) only [vector_set!_getElem!_ne]
   generalize hG1 : f .GPR = G1 at *
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40b8f8#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40edf8#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (rw [hs8])
   all_goals try (subst hra1; mside)
@@ -212,9 +212,9 @@ theorem xji_fn_tg {p : Addr} {fi : FnInfo} : fnRo p fi ⊢ ⌜fi.tgts.length = f
   ipureintro; exact hwf.2.2.2.1
 
 set_option maxHeartbeats 8000000 in
-/-- The jump-target test (`0x40b68d` → `0x40b69c`): `forget_all(j)` if `pc` is a jump target. -/
+/-- The jump-target test (`0x40eb8d` → `0x40eb9c`): `forget_all(j)` if `pc` is a jump target. -/
 theorem xji_hdb {E : CoPset} {Φ : Byte → IP} {pm : Perm} {S p pmp : Addr} {fi : FnInfo} {i : Jit.JIn}
-    {s : Jit.JS} {pc b d : Nat} (g : Regs) (hcfg : Cfg g) (hrip : g .RIP = 0x40b68d#64)
+    {s : Jit.JS} {pc b d : Nat} (g : Regs) (hcfg : Cfg g) (hrip : g .RIP = 0x40eb8d#64)
     (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p) (h1 : (g .GPR)[1]! = pmp)
     (h13 : (g .GPR)[13]! = BitVec.ofNat 64 pc) (h6 : (g .GPR)[6]! = fi.codeP)
     (h10 : (g .GPR)[10]! = BitVec.ofNat 64 b) (h5 : (g .GPR)[5]! = BitVec.ofNat 64 d)
@@ -224,7 +224,7 @@ theorem xji_hdb {E : CoPset} {Φ : Byte → IP} {pm : Perm} {S p pmp : Addr} {fi
     (hst : s.stype.length = fi.fc.maxStack) (hlt : s.ltype.length = max fi.fc.nlocals 1) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ fnRo p fi -∗ slots (S - 2056#64) 257 -∗ slots (S + 8#64) 11 -∗
       ptsN (S + 0x60#64) (.own 1) rwPerm 8 p -∗ xjSt (S + 0x60#64) pmp s -∗
-      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40b69c#64 ∧ (g' .GPR)[4]! = S ∧ (g' .GPR)[1]! = pmp ∧
+      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40eb9c#64 ∧ (g' .GPR)[4]! = S ∧ (g' .GPR)[1]! = pmp ∧
           (g' .GPR)[6]! = fi.codeP ∧ (g' .GPR)[10]! = BitVec.ofNat 64 b ∧
           (g' .GPR)[0]! = BitVec.ofNat 64 d ∧ ∀ k ∈ calleeSaved, (g' .GPR)[k]! = (g .GPR)[k]!⌝ -∗
         slots (S - 2056#64) 257 -∗ slots (S + 8#64) 11 -∗ ptsN (S + 0x60#64) (.own 1) rwPerm 8 p -∗
@@ -254,12 +254,12 @@ theorem xji_hdb {E : CoPset} {Φ : Byte → IP} {pm : Perm} {S p pmp : Addr} {fi
       simp (disch := decide) only [vector_set!_getElem!_ne]
   rw [hti]
   by_cases ht : fi.tgts.getD pc 0 = 0
-  · have hr : f .RIP = 0x40b69c#64 := by rw [hrip, ht]; rfl
+  · have hr : f .RIP = 0x40eb9c#64 := by rw [hrip, ht]; rfl
     simp only [ht, ne_eq, not_true_eq_false, if_false]
     iapply K $$ %f %⟨hcfg, hr, ?_, ?_, ?_, ?_, ?_, hk⟩ Hlo Hhi Hp Hst
     all_goals rw [hgpr]
     all_goals simp (disch := decide) only [vector_set!_getElem!_ne, h4, h1, h6, h10, h0]
-  · have hr : f .RIP = 0x40b8e0#64 := by
+  · have hr : f .RIP = 0x40ede0#64 := by
       have : (fi.tgts.getD pc 0 == 0) = false := by simpa using ht
       rw [hrip, this]; rfl
     simp only [ne_eq, ht, not_false_eq_true, if_true]

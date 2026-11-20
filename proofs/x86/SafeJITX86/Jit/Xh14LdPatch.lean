@@ -1,6 +1,6 @@
 import SafeJITX86.Jit.Xh14LdBase
 
-/-! `load_double` (`0x409f90`): the two loops of `patchHere` (`0x40a0a7` and `0x40a125`). -/
+/-! `load_double` (`0x40d490`): the two loops of `patchHere` (`0x40d5a7` and `0x40d625`). -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -33,13 +33,13 @@ theorem xld_byte (v : BitVec 32) (i : Nat) (hi : i < 4) :
   rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl <;> bv_decide
 
 set_option maxHeartbeats 8000000 in
-/-- One iteration of the patch loop at `0x40a0a7`: store byte `i` of `edi` at `buf[a + i]`. -/
+/-- One iteration of the patch loop at `0x40d5a7`: store byte `i` of `edi` at `buf[a + i]`. -/
 theorem xld_pi1 {f : Regs} {j b : Addr} {cap : Nat} {bs : List Byte} {v : BitVec 32} {a i : Nat}
-    (hi : i < 4) (hn : a + i < bs.length) (hcfg : Cfg f) (hrip : f .RIP = 0x40a0a7#64)
+    (hi : i < 4) (hn : a + i < bs.length) (hcfg : Cfg f) (hrip : f .RIP = 0x40d5a7#64)
     (h3 : (f .GPR)[3]! = j) (h1 : (f .GPR)[1]! = BitVec.ofNat 64 (8 * i))
     (h0 : (f .GPR)[0]! = BitVec.ofNat 64 (a + i)) (h7 : (f .GPR)[7]!.setWidth 32 = v) :
-    ⊢ codeAt 0x409f90#64 xldCode -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗ gbuf b cap bs -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = (if i = 3 then 0x40a0bf#64 else 0x40a0a7#64) ∧
+    ⊢ codeAt 0x40d490#64 xldCode -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗ gbuf b cap bs -∗
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = (if i = 3 then 0x40d5bf#64 else 0x40d5a7#64) ∧
           (f' .GPR)[1]! = BitVec.ofNat 64 (8 * (i + 1)) ∧ (f' .GPR)[0]! = BitVec.ofNat 64 (a + i + 1) ∧
           ∀ k ∈ [3, 4, 5, 7, 12, 13, 14, 15], (f' .GPR)[k]! = (f .GPR)[k]!⌝ -∗
         ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗ gbuf b cap (bs.set (a + i) (v.extractLsb' (8 * i) 8)) -∗
@@ -80,10 +80,10 @@ theorem xld_pi1 {f : Regs} {j b : Addr} {cap : Nat} {bs : List Byte} {v : BitVec
   xstep Hc
   rw [hx1'] at hzf
   xstep Hc
-  have hr' : f .RIP = if i = 3 then 0x40a0bf#64 else 0x40a0a7#64 := by
+  have hr' : f .RIP = if i = 3 then 0x40d5bf#64 else 0x40d5a7#64 := by
     rw [hrip]
     have : ∀ i : Fin 4, (if BitVec.ofBool (BitVec.ofNat 32 (8 * (i.val + 1)) - 32#32 == 0) = 0#1 then
-        0x40a0a7#64 else 0x40a0bf#64) = (if i.val = 3 then 0x40a0bf#64 else 0x40a0a7#64) := by decide
+        0x40d5a7#64 else 0x40d5bf#64) = (if i.val = 3 then 0x40d5bf#64 else 0x40d5a7#64) := by decide
     exact this ⟨i, hi⟩
   ihave Bc := Kb $$ %(bytesOf 1 (v.extractLsb' (8 * i) 8)) %(by simp [xld_b1]) Hb
   iapply K $$ %f %⟨hcfg, hr', ?_, ?_, ?_⟩ Hpb [Bc]
@@ -99,13 +99,13 @@ theorem xld_pi1 {f : Regs} {j b : Addr} {cap : Nat} {bs : List Byte} {v : BitVec
   · rw [xld_b1, xld_set bs (a + i) _ hn]
     iexact Bc
 
-/-- The whole patch loop at `0x40a0a7`: `patchHere a`. -/
+/-- The whole patch loop at `0x40d5a7`: `patchHere a`. -/
 theorem xld_patch1 {f : Regs} {j b : Addr} {cap : Nat} {bs : List Byte} {a : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40a0a7#64) (h3 : (f .GPR)[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40d5a7#64) (h3 : (f .GPR)[3]! = j)
     (h1 : (f .GPR)[1]! = 0#64) (h0 : (f .GPR)[0]! = BitVec.ofNat 64 a)
     (h7 : (f .GPR)[7]!.setWidth 32 = Jit.relTo a bs.length) (ha : a + 4 ≤ bs.length) :
-    ⊢ codeAt 0x409f90#64 xldCode -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗ gbuf b cap bs -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40a0bf#64 ∧ ∀ k ∈ [3, 4, 5, 7, 12, 13, 14, 15], (f' .GPR)[k]! = (f .GPR)[k]!⌝ -∗
+    ⊢ codeAt 0x40d490#64 xldCode -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗ gbuf b cap bs -∗
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40d5bf#64 ∧ ∀ k ∈ [3, 4, 5, 7, 12, 13, 14, 15], (f' .GPR)[k]! = (f .GPR)[k]!⌝ -∗
         ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗ gbuf b cap (xldPatch bs a) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -134,13 +134,13 @@ theorem xld_patch1 {f : Regs} {j b : Addr} {cap : Nat} {bs : List Byte} {a : Nat
     iexact Bc
 
 set_option maxHeartbeats 8000000 in
-/-- One iteration of the patch loop at `0x40a125`: store byte `i` of `edi` at `buf[a + i]`. -/
+/-- One iteration of the patch loop at `0x40d625`: store byte `i` of `edi` at `buf[a + i]`. -/
 theorem xld_pi2 {f : Regs} {j b : Addr} {cap : Nat} {bs : List Byte} {v : BitVec 32} {a i : Nat}
-    (hi : i < 4) (hn : a + i < bs.length) (hcfg : Cfg f) (hrip : f .RIP = 0x40a125#64)
+    (hi : i < 4) (hn : a + i < bs.length) (hcfg : Cfg f) (hrip : f .RIP = 0x40d625#64)
     (h3 : (f .GPR)[3]! = j) (h1 : (f .GPR)[1]! = BitVec.ofNat 64 (8 * i))
     (h0 : (f .GPR)[0]! = BitVec.ofNat 64 (a + i)) (h7 : (f .GPR)[7]!.setWidth 32 = v) :
-    ⊢ codeAt 0x409f90#64 xldCode -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗ gbuf b cap bs -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = (if i = 3 then 0x40a13d#64 else 0x40a125#64) ∧
+    ⊢ codeAt 0x40d490#64 xldCode -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗ gbuf b cap bs -∗
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = (if i = 3 then 0x40d63d#64 else 0x40d625#64) ∧
           (f' .GPR)[1]! = BitVec.ofNat 64 (8 * (i + 1)) ∧ (f' .GPR)[0]! = BitVec.ofNat 64 (a + i + 1) ∧
           ∀ k ∈ [3, 4, 5, 7, 12, 13, 14, 15], (f' .GPR)[k]! = (f .GPR)[k]!⌝ -∗
         ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗ gbuf b cap (bs.set (a + i) (v.extractLsb' (8 * i) 8)) -∗
@@ -181,10 +181,10 @@ theorem xld_pi2 {f : Regs} {j b : Addr} {cap : Nat} {bs : List Byte} {v : BitVec
   xstep Hc
   rw [hx1'] at hzf
   xstep Hc
-  have hr' : f .RIP = if i = 3 then 0x40a13d#64 else 0x40a125#64 := by
+  have hr' : f .RIP = if i = 3 then 0x40d63d#64 else 0x40d625#64 := by
     rw [hrip]
     have : ∀ i : Fin 4, (if BitVec.ofBool (BitVec.ofNat 32 (8 * (i.val + 1)) - 32#32 == 0) = 0#1 then
-        0x40a125#64 else 0x40a13d#64) = (if i.val = 3 then 0x40a13d#64 else 0x40a125#64) := by decide
+        0x40d625#64 else 0x40d63d#64) = (if i.val = 3 then 0x40d63d#64 else 0x40d625#64) := by decide
     exact this ⟨i, hi⟩
   ihave Bc := Kb $$ %(bytesOf 1 (v.extractLsb' (8 * i) 8)) %(by simp [xld_b1]) Hb
   iapply K $$ %f %⟨hcfg, hr', ?_, ?_, ?_⟩ Hpb [Bc]
@@ -200,13 +200,13 @@ theorem xld_pi2 {f : Regs} {j b : Addr} {cap : Nat} {bs : List Byte} {v : BitVec
   · rw [xld_b1, xld_set bs (a + i) _ hn]
     iexact Bc
 
-/-- The whole patch loop at `0x40a125`: `patchHere a`. -/
+/-- The whole patch loop at `0x40d625`: `patchHere a`. -/
 theorem xld_patch2 {f : Regs} {j b : Addr} {cap : Nat} {bs : List Byte} {a : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40a125#64) (h3 : (f .GPR)[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40d625#64) (h3 : (f .GPR)[3]! = j)
     (h1 : (f .GPR)[1]! = 0#64) (h0 : (f .GPR)[0]! = BitVec.ofNat 64 a)
     (h7 : (f .GPR)[7]!.setWidth 32 = Jit.relTo a bs.length) (ha : a + 4 ≤ bs.length) :
-    ⊢ codeAt 0x409f90#64 xldCode -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗ gbuf b cap bs -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40a13d#64 ∧ ∀ k ∈ [3, 4, 5, 7, 12, 13, 14, 15], (f' .GPR)[k]! = (f .GPR)[k]!⌝ -∗
+    ⊢ codeAt 0x40d490#64 xldCode -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗ gbuf b cap bs -∗
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40d63d#64 ∧ ∀ k ∈ [3, 4, 5, 7, 12, 13, 14, 15], (f' .GPR)[k]! = (f .GPR)[k]!⌝ -∗
         ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗ gbuf b cap (xldPatch bs a) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by

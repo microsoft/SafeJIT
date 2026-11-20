@@ -44,7 +44,7 @@ def expectCode : List Byte :=
    0x5b, 0x5d, 0xc3]
 
 /-- `expect`'s format `"expected '%s' but got '%.*s'"` in `.rodata`. -/
-theorem exF_ro : RoHas 0x4120b3#64 (exF ++ [0]) := by decide +kernel
+theorem exF_ro : RoHas 0x4180b3#64 (exF ++ [0]) := by decide +kernel
 
 /-- A token's 48 bytes as `tokAtX` lays them out, with padding `p1`, `p2`. -/
 def tkB (t : Tok) (src : Addr) (p1 p2 : BitVec 32) : List Byte :=

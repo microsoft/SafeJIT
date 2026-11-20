@@ -1,5 +1,5 @@
 /-
-`parse_int` (at `0x410850`, `src/libc/strtod.c`) in the separation logic: it reads a
+`parse_int` (at `0x40aeb0`, `src/libc/strtod.c`) in the separation logic: it reads a
 C string and writes `*neg`, `*ovf`, `*end` (when `end` is non-null) and `errno`;
 only safety is specified.  Arguments: RDI = s, RSI = end, EDX = base, RCX = neg,
 R8 = max, R9 = ovf.
@@ -17,7 +17,7 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-/-- The bytes of `parse_int`, `0x410850`–`0x4109d8`. -/
+/-- The bytes of `parse_int`, `0x40aeb0`–`0x40b038`. -/
 def parseIntCode : List Byte :=
   [0x49, 0x89, 0xfa, 0x89, 0xd7, 0x41, 0x54, 0x49, 0x89, 0xf3, 0x41, 0x0f, 0xb6, 0x02, 0x55, 0x4c,
    0x89, 0xd6, 0x53, 0x89, 0xc2, 0x83, 0xe8, 0x09, 0x83, 0xf8, 0x04, 0x77, 0x15, 0x0f, 0x1f, 0x00,
@@ -47,7 +47,7 @@ def parseIntCode : List Byte :=
 
 variable [G : EngineGS]
 
-theorem parse_int_code : textCode ⊢ codeAt 0x410850#64 parseIntCode := textCode_code (by decide +kernel)
+theorem parse_int_code : textCode ⊢ codeAt 0x40aeb0#64 parseIntCode := textCode_code (by decide +kernel)
 
 /-- The registers `parse_int` keeps after its prologue, relative to the entry registers `G0`. -/
 structure PInv (G0 G : Vector (BitVec 64) 16) : Prop where
@@ -85,9 +85,9 @@ theorem Holds.readable8 {μ : Mem} {a : Addr} {p : Perm} {w : BitVec 64} (h : Ho
     (hw : a.toNat + (qword w).length < 2 ^ 64) (hq : p.r = true) : μ.readable a 8 := by
   simpa using h.readable hw hq (n := 8) (off := 0) (by simp [qword])
 
-theorem st_errno_intro {w : BitVec (8 * 4)} : bytesAt 0x43d284#64 rwPerm (bytesOf 4 w) ⊢ errno := by
+theorem st_errno_intro {w : BitVec (8 * 4)} : bytesAt 0x448284#64 rwPerm (bytesOf 4 w) ⊢ errno := by
   unfold errno; iintro H; iexists w; rw [ptsN_eq_bytes]; iexact H
-theorem st_errno_open : errno ⊢ ∃ w : BitVec (8 * 4), bytesAt 0x43d284#64 rwPerm (bytesOf 4 w) := by
+theorem st_errno_open : errno ⊢ ∃ w : BitVec (8 * 4), bytesAt 0x448284#64 rwPerm (bytesOf 4 w) := by
   unfold errno; iintro ⟨%w, H⟩; iexists w; rw [ptsN_eq_bytes]; iexact H
 
 omit G in
@@ -211,10 +211,10 @@ abbrev pFrame (E : CoPset) (Φ : Byte → IP) (ra : Addr) (dq' : DFrac) (pm' : P
     retK E Φ G0[4]! ra dq' pm' G0 (fun _ => iprop(slots (G0[4]! - 24) 3 ∗ pQ dq ps str G0)))
 
 set_option maxHeartbeats 4000000 in
-/-- The epilogues at `0x41094c` and `0x41097b`: restore RBX, RBP, R12 and return. -/
+/-- The epilogues at `0x40afac` and `0x40afdb`: restore RBX, RBP, R12 and return. -/
 theorem p_exit (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f)
-    (hrip : f .RIP = 0x41094c#64 ∨ f .RIP = 0x41097b#64) (hP : PInv G0 (f .GPR)) :
-    ⊢ codeAt 0x410850#64 parseIntCode -∗ pFrame E Φ ra dq' pm' dq ps str G0 -∗
+    (hrip : f .RIP = 0x40afac#64 ∨ f .RIP = 0x40afdb#64) (hP : PInv G0 (f .GPR)) :
+    ⊢ codeAt 0x40aeb0#64 parseIntCode -∗ pFrame E Φ ra dq' pm' dq ps str G0 -∗
       pQ dq ps str G0 -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc ⟨Hb, Hp, H12, Hr, K⟩ HQ
   simp only [ptsN_eq_bytes, bytesOf_qword]
@@ -267,15 +267,15 @@ theorem p_exit (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f)
 /-- The resources of `parse_int`'s body. -/
 abbrev pBody (E : CoPset) (Φ : Byte → IP) (ra : Addr) (dq' : DFrac) (pm' : Perm) (dq : DFrac)
     (ps : Perm) (str : List Byte) (G0 : Vector (BitVec 64) 16) (f : Regs) : IP :=
-  iprop(codeAt 0x410850#64 parseIntCode -∗ bytesQ G0[7]! dq ps (str ++ [0]) -∗ word4 G0[1]! -∗
+  iprop(codeAt 0x40aeb0#64 parseIntCode -∗ bytesQ G0[7]! dq ps (str ++ [0]) -∗ word4 G0[1]! -∗
     word4 G0[9]! -∗ endOut G0[6]! -∗ errno -∗ pFrame E Φ ra dq' pm' dq ps str G0 -∗
     WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }})
 
 set_option maxHeartbeats 4000000 in
-/-- `0x410967`: report overflow through `errno`, return. -/
-theorem p_ovf (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x410967#64)
+/-- `0x40afc7`: report overflow through `errno`, return. -/
+theorem p_ovf (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40afc7#64)
     (hP : PInv G0 (f .GPR)) :
-    ⊢ codeAt 0x410850#64 parseIntCode -∗ pFrame E Φ ra dq' pm' dq ps str G0 -∗
+    ⊢ codeAt 0x40aeb0#64 parseIntCode -∗ pFrame E Φ ra dq' pm' dq ps str G0 -∗
       bytesQ G0[7]! dq ps (str ++ [0]) -∗ word4 G0[1]! -∗ word4 G0[9]! -∗
       endIn G0[6]! G0[7]! str.length -∗ errno -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc HF HS Hn ⟨%w, Ho⟩ HE Herr
@@ -312,8 +312,8 @@ theorem p_ovf (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0
     · iexact HS
 
 set_option maxHeartbeats 4000000 in
-/-- `0x410958`: store `*end` (if non-null), report overflow through `errno`, return. -/
-theorem p_end (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x410958#64)
+/-- `0x40afb8`: store `*end` (if non-null), report overflow through `errno`, return. -/
+theorem p_end (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40afb8#64)
     (hP : PInv G0 (f .GPR)) (k : Nat) (hk : k ≤ str.length)
     (h3 : (f .GPR)[3]! = G0[7]! + BitVec.ofNat 64 k) :
     ⊢ pBody E Φ ra dq' pm' dq ps str G0 f := by
@@ -349,10 +349,10 @@ theorem p_end (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0
         · exact h3) $$ HW
     iapply p_ovf hpr' hcfg hrip (by rw [hgpr, e1]; exact hP.set) $$ Hc HF HS Hn Ho HE Herr
 
-/-- The digit loop's invariant at `0x4108eb` (RBX = `s + k`). -/
+/-- The digit loop's invariant at `0x40af4b` (RBX = `s + k`). -/
 def pLoopAt (E : CoPset) (Φ : Byte → IP) (ra : Addr) (dq' : DFrac) (pm' : Perm) (dq : DFrac)
     (ps : Perm) (str : List Byte) (G0 : Vector (BitVec 64) 16) (k : Nat) : Prop :=
-  ∀ f : Regs, Cfg f → f .RIP = 0x4108eb#64 → PInv G0 (f .GPR) →
+  ∀ f : Regs, Cfg f → f .RIP = 0x40af4b#64 → PInv G0 (f .GPR) →
     (f .GPR)[3]! = G0[7]! + BitVec.ofNat 64 k → (f .GPR)[12]! ≠ 0 →
     ⊢ pBody E Φ ra dq' pm' dq ps str G0 f
 
@@ -360,11 +360,11 @@ omit G in
 theorem getD_len_zero (str : List Byte) : (str ++ [0]).getD str.length 0 = 0 := by simp
 
 set_option maxHeartbeats 4000000 in
-/-- `0x41090d`: compare the digit with the base; accumulate it (or flag overflow), next. -/
+/-- `0x40af6d`: compare the digit with the base; accumulate it (or flag overflow), next. -/
 theorem p_cmp (hpr' : pm'.r = true) (k : Nat) (hk : k ≤ str.length)
     (hb : (str ++ [0]).getD k 0 ≠ 0)
     (hnext : k + 1 ≤ str.length → pLoopAt E Φ ra dq' pm' dq ps str G0 (k + 1))
-    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x41090d#64) (hP : PInv G0 (f .GPR))
+    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40af6d#64) (hP : PInv G0 (f .GPR))
     (h3 : (f .GPR)[3]! = G0[7]! + BitVec.ofNat 64 k) (h12 : (f .GPR)[12]! ≠ 0) :
     ⊢ pBody E Φ ra dq' pm' dq ps str G0 f := by
   have hk' : k + 1 ≤ str.length := by
@@ -420,7 +420,7 @@ macro "nzb" h:ident : tactic => `(tactic| (
   revert $h:ident; decide))
 
 set_option maxHeartbeats 4000000 in
-/-- `0x4108eb`: load the next character and classify it as a digit. -/
+/-- `0x40af4b`: load the next character and classify it as a digit. -/
 theorem p_dig (hpr' : pm'.r = true) (hr : ps.r = true) (k : Nat) (hk : k ≤ str.length)
     (hnext : k + 1 ≤ str.length → pLoopAt E Φ ra dq' pm' dq ps str G0 (k + 1)) :
     pLoopAt E Φ ra dq' pm' dq ps str G0 k := by
@@ -470,9 +470,9 @@ theorem p_loop (hpr' : pm'.r = true) (hr : ps.r = true) :
   | succ n ih => intro k hk; exact p_dig hpr' hr k (by omega) (fun _ => ih (k + 1) (by omega))
 
 set_option maxHeartbeats 4000000 in
-/-- `0x4108cc`: start the digit loop at RSI = `s + j`, with a nonzero base in EDI. -/
+/-- `0x40af2c`: start the digit loop at RSI = `s + j`, with a nonzero base in EDI. -/
 theorem p_init (hpr' : pm'.r = true) (hr : ps.r = true) (j : Nat) (hj : j ≤ str.length)
-    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x4108cc#64) (hP : PInv G0 (f .GPR))
+    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40af2c#64) (hP : PInv G0 (f .GPR))
     (h6 : (f .GPR)[6]! = G0[7]! + BitVec.ofNat 64 j) (hd : (f .GPR)[7]!.setWidth 32 ≠ 0) :
     ⊢ pBody E Φ ra dq' pm' dq ps str G0 f := by
   iintro #Hc HS Hn Ho HE Herr HF
@@ -491,8 +491,8 @@ theorem p_init (hpr' : pm'.r = true) (hr : ps.r = true) (j : Nat) (hj : j ≤ st
     revert hd; generalize Gr[7]! = x; bv_decide
 
 set_option maxHeartbeats 4000000 in
-/-- `0x410938`: an invalid base; `errno = EINVAL`, `*end = s`, return 0. -/
-theorem p_einval (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x410938#64)
+/-- `0x40af98`: an invalid base; `errno = EINVAL`, `*end = s`, return 0. -/
+theorem p_einval (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40af98#64)
     (hP : PInv G0 (f .GPR)) : ⊢ pBody E Φ ra dq' pm' dq ps str G0 f := by
   iintro #Hc HS Hn Ho HE Herr HF
   generalize hG : f .GPR = Gr at *
@@ -535,9 +535,9 @@ theorem p_einval (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP 
     iexact HS
 
 set_option maxHeartbeats 4000000 in
-/-- `0x4108c1`: base 0 without a leading `0` is 10, else keep 16. -/
+/-- `0x40af21`: base 0 without a leading `0` is 10, else keep 16. -/
 theorem p_dec (hpr' : pm'.r = true) (hr : ps.r = true) (j : Nat) (hj : j ≤ str.length)
-    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x4108c1#64) (hP : PInv G0 (f .GPR))
+    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40af21#64) (hP : PInv G0 (f .GPR))
     (h6 : (f .GPR)[6]! = G0[7]! + BitVec.ofNat 64 j) :
     ⊢ pBody E Φ ra dq' pm' dq ps str G0 f := by
   iintro #Hc HS Hn Ho HE Herr HF
@@ -554,9 +554,9 @@ theorem p_dec (hpr' : pm'.r = true) (hr : ps.r = true) (j : Nat) (hj : j ≤ str
   generalize Gr[7]! = x; bv_decide
 
 set_option maxHeartbeats 4000000 in
-/-- `0x4109c8`: base 0 with a leading `0` is 8, else keep 16. -/
+/-- `0x40b028`: base 0 with a leading `0` is 8, else keep 16. -/
 theorem p_oct (hpr' : pm'.r = true) (hr : ps.r = true) (j : Nat) (hj : j ≤ str.length)
-    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x4109c8#64) (hP : PInv G0 (f .GPR))
+    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40b028#64) (hP : PInv G0 (f .GPR))
     (h6 : (f .GPR)[6]! = G0[7]! + BitVec.ofNat 64 j) :
     ⊢ pBody E Φ ra dq' pm' dq ps str G0 f := by
   iintro #Hc HS Hn Ho HE Herr HF
@@ -574,10 +574,10 @@ theorem p_oct (hpr' : pm'.r = true) (hr : ps.r = true) (j : Nat) (hj : j ≤ str
   generalize Gr[7]! = x; bv_decide
 
 set_option maxHeartbeats 8000000 in
-/-- `0x410990`: base 0 or 16 after a leading `0`: skip a `0x`/`0X` prefix followed by a hex
+/-- `0x40aff0`: base 0 or 16 after a leading `0`: skip a `0x`/`0X` prefix followed by a hex
 digit. -/
 theorem p_hex (hpr' : pm'.r = true) (hr : ps.r = true) (j : Nat) (hj : j < str.length)
-    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x410990#64) (hP : PInv G0 (f .GPR))
+    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40aff0#64) (hP : PInv G0 (f .GPR))
     (h6 : (f .GPR)[6]! = G0[7]! + BitVec.ofNat 64 j) :
     ⊢ pBody E Φ ra dq' pm' dq ps str G0 f := by
   iintro #Hc HS Hn Ho HE Herr HF
@@ -628,9 +628,9 @@ theorem p_hex (hpr' : pm'.r = true) (hr : ps.r = true) (j : Nat) (hj : j < str.l
     decide
 
 set_option maxHeartbeats 8000000 in
-/-- `0x4108b0`: dispatch on the base in EDI (0 and 16 detect a prefix; 2..36 are valid). -/
+/-- `0x40af10`: dispatch on the base in EDI (0 and 16 detect a prefix; 2..36 are valid). -/
 theorem p_base (hpr' : pm'.r = true) (hr : ps.r = true) (j : Nat) (hj : j ≤ str.length)
-    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x4108b0#64) (hP : PInv G0 (f .GPR))
+    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40af10#64) (hP : PInv G0 (f .GPR))
     (h6 : (f .GPR)[6]! = G0[7]! + BitVec.ofNat 64 j) :
     ⊢ pBody E Φ ra dq' pm' dq ps str G0 f := by
   iintro #Hc HS Hn Ho HE Herr HF
@@ -668,9 +668,9 @@ theorem p_base (hpr' : pm'.r = true) (hr : ps.r = true) (j : Nat) (hj : j ≤ st
   iapply p_dec hpr' hr j hj hcfg hrip (by pinv hP) (by kept h6) $$ Hc HS Hn Ho HE Herr HF
 
 set_option maxHeartbeats 8000000 in
-/-- `0x410887`: clear `*neg` and `*ovf`, skip a sign (storing `*neg`). -/
+/-- `0x40aee7`: clear `*neg` and `*ovf`, skip a sign (storing `*neg`). -/
 theorem p_sign (hpr' : pm'.r = true) (hr : ps.r = true) (j : Nat) (hj : j ≤ str.length)
-    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x410887#64) (hP : PInv G0 (f .GPR))
+    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40aee7#64) (hP : PInv G0 (f .GPR))
     (h6 : (f .GPR)[6]! = G0[7]! + BitVec.ofNat 64 j) (h1 : (f .GPR)[1]! = G0[1]!) :
     ⊢ pBody E Φ ra dq' pm' dq ps str G0 f := by
   iintro #Hc HS ⟨%wn, Hn⟩ ⟨%wo, Ho⟩ HE Herr HF
@@ -716,18 +716,18 @@ theorem p_sign (hpr' : pm'.r = true) (hr : ps.r = true) (j : Nat) (hj : j ≤ st
   · iexists _; rw [ptsN_eq_bytes]; iexact Hn
   · iexists 0#32; rw [ptsN_eq_bytes]; iexact Ho
 
-/-- The whitespace loop's invariant at `0x410870` (RSI = `s + j`, a whitespace character). -/
+/-- The whitespace loop's invariant at `0x40aed0` (RSI = `s + j`, a whitespace character). -/
 def pWsAt (E : CoPset) (Φ : Byte → IP) (ra : Addr) (dq' : DFrac) (pm' : Perm) (dq : DFrac)
     (ps : Perm) (str : List Byte) (G0 : Vector (BitVec 64) 16) (j : Nat) : Prop :=
-  ∀ f : Regs, Cfg f → f .RIP = 0x410870#64 → PInv G0 (f .GPR) →
+  ∀ f : Regs, Cfg f → f .RIP = 0x40aed0#64 → PInv G0 (f .GPR) →
     (f .GPR)[6]! = G0[7]! + BitVec.ofNat 64 j → (f .GPR)[1]! = G0[1]! → j < str.length →
     ⊢ pBody E Φ ra dq' pm' dq ps str G0 f
 
 set_option maxHeartbeats 8000000 in
-/-- `0x410882`: a space continues the whitespace loop. -/
+/-- `0x40aee2`: a space continues the whitespace loop. -/
 theorem p_sp (hpr' : pm'.r = true) (hr : ps.r = true) (j : Nat) (hj : j ≤ str.length)
     (hnext : j < str.length → pWsAt E Φ ra dq' pm' dq ps str G0 j)
-    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x410882#64) (hP : PInv G0 (f .GPR))
+    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40aee2#64) (hP : PInv G0 (f .GPR))
     (h6 : (f .GPR)[6]! = G0[7]! + BitVec.ofNat 64 j) (h1 : (f .GPR)[1]! = G0[1]!)
     (h2 : (f .GPR)[2]!.setWidth 8 = (str ++ [0]).getD j 0) :
     ⊢ pBody E Φ ra dq' pm' dq ps str G0 f := by
@@ -751,7 +751,7 @@ theorem p_sp (hpr' : pm'.r = true) (hr : ps.r = true) (j : Nat) (hj : j ≤ str.
     $$ Hc HS Hn Ho HE Herr HF
 
 set_option maxHeartbeats 8000000 in
-/-- `0x410870`: skip a whitespace character; `\t`..`\r` continue the loop. -/
+/-- `0x40aed0`: skip a whitespace character; `\t`..`\r` continue the loop. -/
 theorem p_ws (hpr' : pm'.r = true) (hr : ps.r = true) (j : Nat)
     (hnext : j + 1 < str.length → pWsAt E Φ ra dq' pm' dq ps str G0 (j + 1)) :
     pWsAt E Φ ra dq' pm' dq ps str G0 j := by

@@ -1,5 +1,5 @@
 /-
-`guard_array`: the `refine(j, k, AT_ARRAY)` tail (`0x409e6f`).
+`guard_array`: the `refine(j, k, AT_ARRAY)` tail (`0x40d36f`).
 -/
 import SafeJITX86.Jit.XhGuardArrayBase
 
@@ -17,9 +17,9 @@ variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] {E : CoPset} {Φ : Byte → I
 
 set_option maxHeartbeats 8000000 in
 theorem xga_rf {f : Regs} {sp j pmp : Addr} {k : Nat} {r15 : BitVec 64} {os : OS} {s : Jit.JS}
-    (hf : xgaR sp j k r15 f) (hrip : f .RIP = 0x409e6f#64) (hk : k < s.stype.length) :
-    ⊢ codeAt 0x409c60#64 xgaCode -∗ slots (sp - 336) 37 -∗ xjOs os -∗ xjSt j pmp s -∗
-      xgaQ E Φ sp j pmp k r15 os (fun r => r = 0x409d0e#64 ∨ r = 0x409e99#64) (xgaRf k s) -∗
+    (hf : xgaR sp j k r15 f) (hrip : f .RIP = 0x40d36f#64) (hk : k < s.stype.length) :
+    ⊢ codeAt 0x40d160#64 xgaCode -∗ slots (sp - 336) 37 -∗ xjOs os -∗ xjSt j pmp s -∗
+      xgaQ E Φ sp j pmp k r15 os (fun r => r = 0x40d20e#64 ∨ r = 0x40d399#64) (xgaRf k s) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   obtain ⟨hcfg, h4, h3, h12, h15⟩ := hf
   generalize hG : f .GPR = G0 at *

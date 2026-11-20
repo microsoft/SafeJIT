@@ -51,13 +51,13 @@ theorem load8_get {μ : Mem} {a : Addr} {w : BitVec 64} (h : μ.load a 8 = some 
 address, `__libc_start_main`'s saved RAX and `main`'s return address pushed on
 the static stack. -/
 abbrev mainMem (μ₀ : Mem) : Mem :=
-  ((μ₀.store (stackTop - 8) 8 0x4112d1#64).store (stackTop - 16) 8 0#64).store
-    (stackTop - 24) 8 0x41121b#64
+  ((μ₀.store (stackTop - 8) 8 0x40b931#64).store (stackTop - 16) 8 0#64).store
+    (stackTop - 24) 8 0x40b87b#64
 
 /-- The data segment when `main` starts. -/
 def seg3Main : List Byte :=
   (segBytes Image.seg3).take (Image.seg3.memsz - 24) ++
-    (qword 0x41121b#64 ++ qword 0#64 ++ qword 0x4112d1#64)
+    (qword 0x40b87b#64 ++ qword 0#64 ++ qword 0x40b931#64)
 
 theorem getD_append_left' {l l' : List Byte} {i : Nat} (h : i < l.length) :
     (l ++ l').getD i 0 = l.getD i 0 := by
@@ -75,48 +75,48 @@ theorem mainMem_seg3 {μ₀ : Mem} (h : Image.seg3.loaded μ₀) {i : Nat} (hi :
       some ⟨Image.seg3.perm, seg3Main.getD i 0⟩ := by
   have h0 := h i hi
   have hm : Image.seg3.memsz = 0x4026290 := rfl
-  have hv : (Image.seg3.vaddr + BitVec.ofNat 64 i).toNat = 0x417000 + i :=
-    toNat_add_ofNat (by show 0x417000 + i < 2 ^ 64; omega)
+  have hv : (Image.seg3.vaddr + BitVec.ofNat 64 i).toNat = 0x422000 + i :=
+    toNat_add_ofNat (by show 0x422000 + i < 2 ^ 64; omega)
   generalize Image.seg3.vaddr + BitVec.ofNat 64 i = x at *
-  have hs : stackTop = 0x443d290#64 := rfl
+  have hs : stackTop = 0x4448290#64 := rfl
   simp only [mainMem, Mem.store_apply, Mem.inRange, hs]
   by_cases hlo : i < Image.seg3.memsz - 24
-  · have e1 : ¬ (x - (0x443d290#64 - 24)).toNat < 8 := by bv_omega
-    have e2 : ¬ (x - (0x443d290#64 - 16)).toNat < 8 := by bv_omega
-    have e3 : ¬ (x - (0x443d290#64 - 8)).toNat < 8 := by bv_omega
+  · have e1 : ¬ (x - (0x4448290#64 - 24)).toNat < 8 := by bv_omega
+    have e2 : ¬ (x - (0x4448290#64 - 16)).toNat < 8 := by bv_omega
+    have e3 : ¬ (x - (0x4448290#64 - 8)).toNat < 8 := by bv_omega
     simp only [e1, e2, e3, decide_false, Bool.false_eq_true, if_false, h0, seg3Main]
     rw [getD_append_left' (by simp [qword]; omega), getD_take' (by omega), segBytes_getD hi]
   · obtain ⟨j, rfl⟩ : ∃ j, i = Image.seg3.memsz - 24 + j := ⟨i - (Image.seg3.memsz - 24), by omega⟩
     have hlen : ((segBytes Image.seg3).take (Image.seg3.memsz - 24)).length = Image.seg3.memsz - 24 := by
       rw [List.length_take, segBytes_length]; omega
     have hgd : seg3Main.getD (Image.seg3.memsz - 24 + j) 0 =
-        (qword 0x41121b#64 ++ qword 0#64 ++ qword 0x4112d1#64).getD j 0 := by
+        (qword 0x40b87b#64 ++ qword 0#64 ++ qword 0x40b931#64).getD j 0 := by
       rw [seg3Main, getD_append_right' (by omega), hlen, Nat.add_sub_cancel_left]
     have hq : ∀ k < 8,
-        (qword 0x41121b#64 ++ qword 0#64 ++ qword 0x4112d1#64).getD k 0 = (0x41121b#64).extractLsb' (8 * k) 8 ∧
-        (qword 0x41121b#64 ++ qword 0#64 ++ qword 0x4112d1#64).getD (k + 8) 0 = (0#64).extractLsb' (8 * k) 8 ∧
-        (qword 0x41121b#64 ++ qword 0#64 ++ qword 0x4112d1#64).getD (k + 16) 0 =
-          (0x4112d1#64).extractLsb' (8 * k) 8 := by decide
+        (qword 0x40b87b#64 ++ qword 0#64 ++ qword 0x40b931#64).getD k 0 = (0x40b87b#64).extractLsb' (8 * k) 8 ∧
+        (qword 0x40b87b#64 ++ qword 0#64 ++ qword 0x40b931#64).getD (k + 8) 0 = (0#64).extractLsb' (8 * k) 8 ∧
+        (qword 0x40b87b#64 ++ qword 0#64 ++ qword 0x40b931#64).getD (k + 16) 0 =
+          (0x40b931#64).extractLsb' (8 * k) 8 := by decide
     rw [hgd]
     rcases (show j < 8 ∨ (8 ≤ j ∧ j < 16) ∨ (16 ≤ j ∧ j < 24) by omega) with hj | hj | hj
-    · have hx : x.toNat = 0x443d278 + j := by omega
-      have e1 : (x - (0x443d290#64 - 24)).toNat = j := by bv_omega
-      have e2 : ¬ (x - (0x443d290#64 - 16)).toNat < 8 := by bv_omega
-      have e3 : ¬ (x - (0x443d290#64 - 8)).toNat < 8 := by bv_omega
+    · have hx : x.toNat = 0x4448278 + j := by omega
+      have e1 : (x - (0x4448290#64 - 24)).toNat = j := by bv_omega
+      have e2 : ¬ (x - (0x4448290#64 - 16)).toNat < 8 := by bv_omega
+      have e3 : ¬ (x - (0x4448290#64 - 8)).toNat < 8 := by bv_omega
       simp only [e1, e2, e3, hj, _root_.decide_true, decide_false, Bool.false_eq_true, if_false,
         if_true, h0, Option.map_some, (hq j hj).1]
     · obtain ⟨k, rfl⟩ : ∃ k, j = k + 8 := ⟨j - 8, by omega⟩
       have hk : k < 8 := by omega
-      have e1 : ¬ (x - (0x443d290#64 - 24)).toNat < 8 := by bv_omega
-      have e2 : (x - (0x443d290#64 - 16)).toNat = k := by bv_omega
-      have e3 : ¬ (x - (0x443d290#64 - 8)).toNat < 8 := by bv_omega
+      have e1 : ¬ (x - (0x4448290#64 - 24)).toNat < 8 := by bv_omega
+      have e2 : (x - (0x4448290#64 - 16)).toNat = k := by bv_omega
+      have e3 : ¬ (x - (0x4448290#64 - 8)).toNat < 8 := by bv_omega
       simp only [e1, e2, e3, hk, _root_.decide_true, decide_false, Bool.false_eq_true,
         if_false, if_true, h0, Option.map_some, (hq k hk).2.1]
     · obtain ⟨k, rfl⟩ : ∃ k, j = k + 16 := ⟨j - 16, by omega⟩
       have hk : k < 8 := by omega
-      have e1 : ¬ (x - (0x443d290#64 - 24)).toNat < 8 := by bv_omega
-      have e2 : ¬ (x - (0x443d290#64 - 16)).toNat < 8 := by bv_omega
-      have e3 : (x - (0x443d290#64 - 8)).toNat = k := by bv_omega
+      have e1 : ¬ (x - (0x4448290#64 - 24)).toNat < 8 := by bv_omega
+      have e2 : ¬ (x - (0x4448290#64 - 16)).toNat < 8 := by bv_omega
+      have e3 : (x - (0x4448290#64 - 8)).toNat = k := by bv_omega
       simp only [e1, e2, e3, hk, _root_.decide_true, decide_false, Bool.false_eq_true,
         if_false, if_true, h0, Option.map_some, (hq k hk).2.2]
 
@@ -138,10 +138,10 @@ theorem seg3Main_length : seg3Main.length = Image.seg3.memsz := by
 /-- Below the static stack's top words, `mainMem` is the kernel's memory. -/
 theorem mainMem_skip {μ : Mem} {x : Addr}
     (h : x.toNat < stackTop.toNat - 24 ∨ stackTop.toNat ≤ x.toNat) : mainMem μ x = μ x := by
-  have hs : stackTop = 0x443d290#64 := rfl
-  have h1 : ¬ (x - (0x443d290#64 - 8)).toNat < 8 := by bv_omega
-  have h2 : ¬ (x - (0x443d290#64 - 16)).toNat < 8 := by bv_omega
-  have h3 : ¬ (x - (0x443d290#64 - 24)).toNat < 8 := by bv_omega
+  have hs : stackTop = 0x4448290#64 := rfl
+  have h1 : ¬ (x - (0x4448290#64 - 8)).toNat < 8 := by bv_omega
+  have h2 : ¬ (x - (0x4448290#64 - 16)).toNat < 8 := by bv_omega
+  have h3 : ¬ (x - (0x4448290#64 - 24)).toNat < 8 := by bv_omega
   simp only [mainMem, hs, Mem.store_apply, Mem.inRange, decide_eq_true_eq, h1, h2, h3, if_false]
 
 theorem seg_ok {μ : Mem} {s : Segment} (h : s.loaded μ) (hv : s.vaddr.toNat + s.memsz ≤ stackTop.toNat - 24)
@@ -151,7 +151,7 @@ theorem seg_ok {μ : Mem} {s : Segment} (h : s.loaded μ) (hv : s.vaddr.toNat + 
   rw [segBytes_length] at hi
   have hx := toNat_add_ofNat (a := s.vaddr) (i := i) (by
     have : stackTop.toNat < 2 ^ 64 := stackTop.isLt; omega)
-  have hst : stackTop.toNat = 0x443d290 := rfl
+  have hst : stackTop.toNat = 0x4448290 := rfl
   rw [mainMem_skip (by omega), h i hi, segBytes_getD hi]
   exact ⟨rfl, by unfold UserAddr SafeJIT.Proc.Sys.userTop; omega⟩
 
@@ -168,7 +168,7 @@ theorem boot_ok {μ₀ : Mem} {sp lo hi : Addr} {argv : List (List Byte)}
   · exact seg_ok (hs _ (by simp [Image.segments])) (by decide) hm
   · obtain ⟨i, hi, rfl, rfl⟩ := mem_cellsOf hm
     rw [seg3Main_length] at hi
-    have hv3 : Image.seg3.vaddr.toNat = 0x417000 := rfl
+    have hv3 : Image.seg3.vaddr.toNat = 0x422000 := rfl
     have hm3 : Image.seg3.memsz = 0x4026290 := rfl
     have hx := toNat_add_ofNat (a := Image.seg3.vaddr) (i := i) (by omega)
     refine ⟨mainMem_seg3 (hs _ (by simp [Image.segments])) hi, ?_⟩
@@ -178,7 +178,7 @@ theorem boot_ok {μ₀ : Mem} {sp lo hi : Addr} {argv : List (List Byte)}
     rw [memBytes_length] at hi
     have hx := toNat_add_ofNat (a := lo) (i := i) (by omega)
     obtain ⟨v, e⟩ := hcells (lo + BitVec.ofNat 64 i) (by omega) (by omega)
-    have hst : stackTop.toNat = 0x443d290 := rfl
+    have hst : stackTop.toNat = 0x4448290 := rfl
     rw [mainMem_skip (by omega), e, memBytes_getD hi, e]
     exact ⟨rfl, by unfold UserAddr SafeJIT.Proc.Sys.userTop; omega⟩
 
@@ -195,17 +195,17 @@ theorem boot_nodup {μ₀ : Mem} {lo hi : Addr} (h46 : 2 ^ 46 ≤ lo.toNat) (hhi
     have hn : Image.seg0.memsz = 0x4001b4 - 0x400000 := rfl
     have := seg_key hm (by omega); omega
   have k1 : ∀ {x c}, (x, c) ∈ cellsOf Image.seg1.vaddr Image.seg1.perm (segBytes Image.seg1) →
-      0x401000 ≤ x.toNat ∧ x.toNat < 0x4112d3 := fun hm => by
+      0x401000 ≤ x.toNat ∧ x.toNat < 0x418000 := fun hm => by
     have hv : Image.seg1.vaddr.toNat = 0x401000 := rfl
-    have hn : Image.seg1.memsz = 0x4112d3 - 0x401000 := rfl
+    have hn : Image.seg1.memsz = 0x418000 - 0x401000 := rfl
     have := seg_key hm (by omega); omega
   have k2 : ∀ {x c}, (x, c) ∈ cellsOf Image.seg2.vaddr Image.seg2.perm (segBytes Image.seg2) →
-      0x412000 ≤ x.toNat ∧ x.toNat < 0x416420 := fun hm => by
-    have hv : Image.seg2.vaddr.toNat = 0x412000 := rfl
-    have hn : Image.seg2.memsz = 0x416420 - 0x412000 := rfl
+      0x418000 ≤ x.toNat ∧ x.toNat < 0x41c458 := fun hm => by
+    have hv : Image.seg2.vaddr.toNat = 0x418000 := rfl
+    have hn : Image.seg2.memsz = 0x41c458 - 0x418000 := rfl
     have := seg_key hm (by omega); omega
   have k3 : ∀ {x c}, (x, c) ∈ cellsOf Image.seg3.vaddr Image.seg3.perm seg3Main →
-      0x417000 ≤ x.toNat ∧ x.toNat < 0x443d290 := fun hm => by
+      0x422000 ≤ x.toNat ∧ x.toNat < 0x4448290 := fun hm => by
     have := cellsOf_key hm (by rw [seg3Main_length]; decide)
     rwa [seg3Main_length] at this
   refine cellsOf_nodup_append (cellsOf_nodup_append (cellsOf_nodup_append
@@ -214,15 +214,15 @@ theorem boot_nodup {μ₀ : Mem} {lo hi : Addr} (h46 : 2 ^ 46 ≤ lo.toNat) (hhi
   · intro x c hm; have := k0 hm; left; show _ < 0x401000; omega
   · intro x c hm
     rcases List.mem_append.1 hm with hm | hm
-    · have := k0 hm; left; show _ < 0x412000; omega
-    · have := k1 hm; left; show _ < 0x412000; omega
+    · have := k0 hm; left; show _ < 0x418000; omega
+    · have := k1 hm; left; show _ < 0x418000; omega
   · intro x c hm
     rw [seg3Main_length]
     rcases List.mem_append.1 hm with hm | hm
     · rcases List.mem_append.1 hm with hm | hm
-      · have := k0 hm; left; show _ < 0x417000; omega
-      · have := k1 hm; left; show _ < 0x417000; omega
-    · have := k2 hm; left; show _ < 0x417000; omega
+      · have := k0 hm; left; show _ < 0x422000; omega
+      · have := k1 hm; left; show _ < 0x422000; omega
+    · have := k2 hm; left; show _ < 0x422000; omega
   · intro x c hm
     left
     simp only [List.mem_append] at hm

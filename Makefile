@@ -27,8 +27,11 @@ BIN = safejit-x86_64
 BUILD = build/x86_64
 SRCS = $(filter-out src/jit.c src/rvdisasm.c,$(wildcard src/*.c)) $(wildcard src/x86_64/*.c)
 LIBC_START = src/libc/x86_64/start.S
-ARCH_FLAGS = -fcf-protection=none
-LDSCRIPT =
+# src/x86_64/safejit.ld fixes the layout as on riscv64: the JIT (compiled on its own, without
+# merging its constants into other files' sections) is linked last, after the libc.
+ARCH_FLAGS = -fcf-protection=none -Wl,-T,src/x86_64/safejit.ld
+LDSCRIPT = src/x86_64/safejit.ld
+JIT_OBJ = $(BUILD)/jit.o
 else
 $(error unsupported ARCH=$(ARCH); use riscv64 or x86_64)
 endif
@@ -50,8 +53,17 @@ FREESTANDING = $(ARCH_FLAGS) -nostdinc -isystem src/libc/include -isystem $(shel
 
 all: $(BIN)
 
+ifeq ($(ARCH),x86_64)
+$(BIN): $(SRCS) $(HDRS) $(LIBC_OBJS) $(LDSCRIPT) $(JIT_OBJ)
+	$(CC) $(CFLAGS) $(FREESTANDING) -o $@ $(filter-out src/x86_64/jit.c,$(SRCS)) $(LIBC_OBJS) $(JIT_OBJ)
+
+$(JIT_OBJ): src/x86_64/jit.c $(HDRS)
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) $(FREESTANDING) -fno-merge-constants -c -o $@ $<
+else
 $(BIN): $(SRCS) $(HDRS) $(LIBC_OBJS) $(LDSCRIPT)
 	$(CC) $(CFLAGS) $(FREESTANDING) -o $@ $(filter-out src/jit.c,$(SRCS)) $(LIBC_OBJS) $(filter src/jit.c,$(SRCS))
+endif
 
 # The libc itself is additionally built with -ffreestanding (no builtins).
 $(BUILD)/libc/%.o: src/libc/% $(LIBC_HDRS) $(LDSCRIPT)

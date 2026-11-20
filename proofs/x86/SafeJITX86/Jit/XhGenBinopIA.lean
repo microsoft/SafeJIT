@@ -1,6 +1,6 @@
 /-
-`gen_binop`, integer path, arithmetic ops: the dispatch from `0x40a68c` through the jump table at
-`0x40a768` to the per-case specs, and the tail; proves `xgbi_ar_spec`.
+`gen_binop`, integer path, arithmetic ops: the dispatch from `0x40db8c` through the jump table at
+`0x40dc68` to the per-case specs, and the tail; proves `xgbi_ar_spec`.
 -/
 import SafeJITX86.Jit.XhGenBinopIS
 import SafeJITX86.Jit.XhGenBinopI1
@@ -19,11 +19,11 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS] {E : CoPset} {Φ : Byte → IP}
 
 theorem xgbi15_jt_has : ∀ n, n < 11 →
-    RoHas (BitVec.ofNat 64 (0x413660 + 8 * n)) (qword (xgbiTgt (n + 8))) := by
+    RoHas (BitVec.ofNat 64 (0x4197a0 + 8 * n)) (qword (xgbiTgt (n + 8))) := by
   decide +kernel
 
 theorem xgbi15_jt {pm : Perm} {op : Nat} (h1 : 8 ≤ op) (h2 : op ≤ 18) :
-    rtCtx pm ⊢ bytesQ (BitVec.ofNat 64 (0x413660 + 8 * (op - 8))) .discard pm (qword (xgbiTgt op)) := by
+    rtCtx pm ⊢ bytesQ (BitVec.ofNat 64 (0x4197a0 + 8 * (op - 8))) .discard pm (qword (xgbiTgt op)) := by
   have := xgbi15_jt_has (op - 8) (by omega)
   rw [Nat.sub_add_cancel h1] at this
   exact rtCtx_ro.trans (roImg_bytes this)
@@ -31,11 +31,11 @@ theorem xgbi15_jt {pm : Perm} {op : Nat} (h1 : 8 ≤ op) (h2 : op ≤ 18) :
 theorem xgbi15_w32 (x : BitVec 32) : BitVec.setWidth 32 (BitVec.setWidth 64 x) = x := by bv_decide
 
 set_option maxHeartbeats 8000000 in
-/-- The dispatch `0x40a68c` → `0x40a760` → `jmp *0x413660(,%rbp,8)`. -/
+/-- The dispatch `0x40db8c` → `0x40dc60` → `jmp *0x4197a0(,%rbp,8)`. -/
 theorem xgbi15_dsp {f : Regs} {pm : Perm} {sp j : Addr} {op : Nat}
-    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40a68c#64)
+    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40db8c#64)
     (h5 : (f .GPR)[5]!.setWidth 32 = BitVec.ofNat 32 op) (ho1 : 8 ≤ op) (ho2 : op ≤ 18) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗
       (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = xgbiTgt op ∧ (f' .GPR)[12]! = (f .GPR)[12]!⌝ -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by

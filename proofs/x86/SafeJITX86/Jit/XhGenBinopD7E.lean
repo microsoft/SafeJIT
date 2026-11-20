@@ -1,5 +1,5 @@
 /-
-`gen_binop`, `S_DOUBLE` compare branch: the unfused result store (`0x40b0b0` to the epilogue).
+`gen_binop`, `S_DOUBLE` compare branch: the unfused result store (`0x40e5b0` to the epilogue).
 -/
 import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XhGenBinopD7C
@@ -18,14 +18,14 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS] {E : CoPset} {Φ : Byte → IP}
 
 set_option maxHeartbeats 8000000 in
-/-- The store's set-up `0x40b0d1` to `0x40b0fd` (`r12 = k`, pushes `(nl + k) * 8` and `3`). -/
+/-- The store's set-up `0x40e5d1` to `0x40e5fd` (`r12 = k`, pushes `(nl + k) * 8` and `3`). -/
 theorem xgbd7_st {f : Regs} {sp j p pmp : Addr} {dq : DFrac} {os : OS} {s : Jit.JS} {nl k : Nat}
     {va vd : BitVec 64}
-    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40b0d1#64)
+    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40e5d1#64)
     (h12 : (f .GPR)[12]!.setWidth 32 = BitVec.ofNat 32 k) (hnl : nl + k < 2 ^ 20) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ ptsN (p + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 nl) -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ ptsN (p + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 nl) -∗
       xgboF sp j p pmp dq os [va, vd] s -∗
-      (∀ f' w, ⌜xgboR sp j 4 f' ∧ f' .RIP = 0x40b0fd#64 ∧
+      (∀ f' w, ⌜xgboR sp j 4 f' ∧ f' .RIP = 0x40e5fd#64 ∧
           (f' .GPR)[7]! = j ∧ (f' .GPR)[6]!.setWidth 32 = 0#32 ∧ (f' .GPR)[2]!.setWidth 32 = 1#32 ∧
           (f' .GPR)[1]!.setWidth 32 = 0x89#32 ∧ (f' .GPR)[8]!.setWidth 32 = 0#32 ∧
           (f' .GPR)[9]!.setWidth 8 = 1#8 ∧ w.setWidth 32 = BitVec.ofNat 32 ((nl + k) * 8) ∧
@@ -138,14 +138,14 @@ theorem xgbd7_st {f : Regs} {sp j p pmp : Addr} {dq : DFrac} {os : OS} {s : Jit.
   iframe
 
 set_option maxHeartbeats 8000000 in
-/-- The unfused tail from `0x40b0b0`: `MOVZX`-to-`r15` emit, the store emit, the type update, the epilogue. -/
+/-- The unfused tail from `0x40e5b0`: `MOVZX`-to-`r15` emit, the store emit, the type update, the epilogue. -/
 theorem xgbd7_ut [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt] {Gr : Vector (BitVec 64) 16}
     {f : Regs} {pm : Perm} {sp ra j p pmp : Addr} {dq dq' : DFrac} {pm' : Perm}
     {os : OS} {s : Jit.JS} {V : Vector (BitVec 64) 16} {nl k : Nat}
-    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40b0b0#64) (hV : xgbd7V V f)
+    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40e5b0#64) (hV : xgbd7V V f)
     (h12 : V[12]!.setWidth 32 = BitVec.ofNat 32 k) (hnl : nl + k < 2 ^ 20) (hk : k < s.stype.length)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hpr' : pm'.r = true) (hl : s.buf.length + 32 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗
       □ ptsN (p + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 nl) -∗ xgboF sp j p pmp dq os [] s -∗
       xgboFr sp Gr ra dq' pm' -∗
       xgboK E Φ sp ra dq' pm' Gr j p dq os pmp
@@ -173,7 +173,7 @@ theorem xgbd7_ut [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt] {Gr : Vector 
   unfold xgboF
   icases HF with ⟨Hp, Pj, Hos, HS⟩
   obtain ⟨hcfg4, h44, h34⟩ := hR4
-  iapply xgbo_ty (a := 0x40b102#64) (T := 3) (dl := 32) (k := k)
+  iapply xgbo_ty (a := 0x40e602#64) (T := 3) (dl := 32) (k := k)
     hcfg4 (by rw [hrip4]; rfl) (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl, rfl, rfl⟩)))) h34
     (by rw [hc4 12 (by decide)]; exact r12) (by simpa using hk) (by decide) $$ Hc HS
   iintro %f5 %⟨hcfg, hrip, h45, hc5⟩ HS
@@ -192,28 +192,28 @@ theorem xgbd7_ut [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt] {Gr : Vector 
   iframe
 
 set_option maxHeartbeats 8000000 in
-/-- `call ALUI` at `0x40b0ab` (`ALUI(j, 6, 0, 0, 1)`, the negation's `xor eax, 1`). -/
+/-- `call ALUI` at `0x40e5ab` (`ALUI(j, 6, 0, 0, 1)`, the negation's `xor eax, 1`). -/
 theorem xgbd7_al [SafeJIT.Holds SafeJIT.X86.Sep.aluI8_os_spec.Stmt]
     {f : Regs} {pm : Perm} {sp j p pmp : Addr} {dq : DFrac} {os : OS} {s : Jit.JS} {V : Vector (BitVec 64) 16}
-    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40b0ab#64) (hV : xgbd7V V f)
+    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40e5ab#64) (hV : xgbd7V V f)
     (h7 : (f .GPR)[7]! = j) (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 6)
     (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofNat 32 0) (h1 : (f .GPR)[1]!.setWidth 32 = BitVec.ofNat 32 0)
     (h8 : (f .GPR)[8]!.setWidth 32 = BitVec.ofInt 32 1)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hl : s.buf.length + 32 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [] s -∗
-      (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40b0b0#64 ∧ xgbd7V V f'⌝ -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [] s -∗
+      (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40e5b0#64 ∧ xgbd7V V f'⌝ -∗
         xgboF sp j p pmp dq os [] { s with buf := s.buf ++ aluI8B 6 0 0 1 } -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   have h3 := hR.2.2
   unfold xgboF
   iintro #Hc #HR #HΦ ⟨Hp, Pj, Hos, HS⟩ K
-  iapply xgbo_cl (l := []) (t := 0x408d50#64) 34 (by simp [xgboCS]) hR hrip (by simp) $$ Hc Hp
+  iapply xgbo_cl (l := []) (t := 0x40c250#64) 34 (by simp [xgboCS]) hR hrip (by simp) $$ Hc Hp
   iintro %f1 %⟨hcfg1, hrip1, h41, hk1⟩ Hs Hra Kp
   ihave ⟨HB, Kb⟩ := xgbo_xjB $$ HS
   unfold xjOs
   icases Hos with ⟨W1, W2, W3, W4⟩
-  have M := aluI8_os_spec (os := os) (E := E) (Φ := Φ) (ra := 0x40b0ab#64 + 5#64) (dq' := .own 1)
+  have M := aluI8_os_spec (os := os) (E := E) (Φ := Φ) (ra := 0x40e5ab#64 + 5#64) (dq' := .own 1)
     (pm' := rwPerm) (pm := pm) (j := j) (bs := s.buf) (op := 6) (w := 0) (d := 0) (imm := 1)
     hcfg1 (by rw [hrip1]) rfl (by rw [h41]; simp; bv_omega) (by rw [h41]; simp; bv_omega)
     (by rw [hk1 7 (by decide)]; exact h7) (by rw [hk1 6 (by decide)]; exact h6)

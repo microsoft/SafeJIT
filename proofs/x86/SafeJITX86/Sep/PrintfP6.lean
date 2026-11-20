@@ -1,5 +1,5 @@
 /-
-`__fmt`: storing the width (`0x40efaa`, `0x40f033`).
+`__fmt`: storing the width (`0x40960a`, `0x409693`).
 -/
 import SafeJITX86.Sep.PrintfP5
 
@@ -20,16 +20,16 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.stdio_write_spec.Stmt]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.fmt_e_spec.Stmt]
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40efaa`: store the numeric width `W` (in RDX); `r13` at `p`. -/
+/-- `0x40960a`: store the numeric width `W` (in RDX); `r13` at `p`. -/
 theorem f_wend {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {out : List Byte} {c c' : VaCur}
     {s1 ss' : List StrR} {b m' : Nat} {os' : OS} {f : Regs} (hD : DS P i k js out c c' s1 ss' b m')
-    (hos : SameFds P.os os') (hcfg : Cfg f) (hrip : f .RIP = 0x40efaa#64) (hF : FR P (f .GPR))
+    (hos : SameFds P.os os') (hcfg : Cfg f) (hrip : f .RIP = 0x40960a#64) (hF : FR P (f .GPR))
     (h7 : (f .GPR)[7]! = P.fmt + BitVec.ofNat 64 i) {p : Nat} (hp : p ≤ P.fs.length)
     (h13 : (f .GPR)[13]! = P.fmt + BitVec.ofNat 64 p) (h0 : (f .GPR)[0]! = BitVec.setWidth 64 ((P.fs ++ [0]).getD p 0))
     (h2 : (f .GPR)[2]! = (parseDir (P.fs.drop (i + 1))).widthA (P.args.drop k))
     (hpw : (pw (P.fs.drop (i + 1))).2.2 = P.fs.drop p) {W0 : BitVec 64} {Pv : BitVec 32}
     (hPv : Pv = 0xffffffff#32) :
-    ⊢ textCode -∗ codeAt 0x40ee80#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
+    ⊢ textCode -∗ codeAt 0x4094e0#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
       fFr P.sp W0 Pv -∗ fRes P out (vaTake P.R P.O (List.replicate (nW P i) false) c).2 os' -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
   generalize hG : f .GPR = G1 at *
@@ -86,16 +86,16 @@ theorem f_wend {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {out
     iexact Hrs
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40f033`: store the starred width `W` (in RAX); `rsi` at the `*` at `p`. -/
+/-- `0x409693`: store the starred width `W` (in RAX); `rsi` at the `*` at `p`. -/
 theorem f_wsend {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {out : List Byte} {c c' : VaCur}
     {s1 ss' : List StrR} {b m' : Nat} {os' : OS} {f : Regs} (hD : DS P i k js out c c' s1 ss' b m')
-    (hos : SameFds P.os os') (hcfg : Cfg f) (hrip : f .RIP = 0x40f033#64) (hF : FR P (f .GPR))
+    (hos : SameFds P.os os') (hcfg : Cfg f) (hrip : f .RIP = 0x409693#64) (hF : FR P (f .GPR))
     (h7 : (f .GPR)[7]! = P.fmt + BitVec.ofNat 64 i) {p : Nat} (hp : p < P.fs.length)
     (h6 : (f .GPR)[6]! = P.fmt + BitVec.ofNat 64 p)
     (h0 : (f .GPR)[0]! = (parseDir (P.fs.drop (i + 1))).widthA (P.args.drop k))
     (hpw : (pw (P.fs.drop (i + 1))).2.2 = P.fs.drop (p + 1)) {W0 : BitVec 64} {Pv : BitVec 32}
     (hPv : Pv = 0xffffffff#32) :
-    ⊢ textCode -∗ codeAt 0x40ee80#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
+    ⊢ textCode -∗ codeAt 0x4094e0#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
       fFr P.sp W0 Pv -∗ fRes P out (vaTake P.R P.O (List.replicate (nW P i) false) c).2 os' -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
   generalize hG : f .GPR = G1 at *

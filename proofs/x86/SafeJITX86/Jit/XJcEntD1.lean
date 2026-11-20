@@ -2,7 +2,7 @@ import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XJcEntD0
 import SafeJITX86.Jit.Xh14Tac
 
-/-! # The entry of `jit_compile`, part D: `sub rsp, 8` and `mov rbp, rdi` (`0x40b395` → `0x40b400`) -/
+/-! # The entry of `jit_compile`, part D: `sub rsp, 8` and `mov rbp, rdi` (`0x40e895` → `0x40e900`) -/
 
 namespace SafeJIT.X86.Sep
 open SafeJIT.Sep
@@ -37,12 +37,12 @@ variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS] {E : CoPset} {�
 variable [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt]
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40b395`: `emit(j, 0, 1, 0x83, 5, false, RSP, 0)` (the `sub rsp` of `ALUI8`). -/
+/-- `0x40e895`: `emit(j, 0, 1, 0x83, 5, false, RSP, 0)` (the `sub rsp` of `ALUI8`). -/
 theorem xjd7_sa {f : Regs} {pm : Perm} {S p : Addr} {os : OS} {bs : List Byte}
-    (hI : xjd7I p 0x40b395#64 S f) (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
+    (hI : xjd7I p 0x40e895#64 S f) (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
     (hl : bs.length + 16 < 2 ^ 29) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots (S - 2056#64) 257 -∗ xjOs os -∗ xjBuf (S + 0x60#64) bs -∗
-      (∀ f', ⌜xjd7I p 0x40b3b8#64 (S - 16#64) f'⌝ -∗ slots (S - 2056#64) 257 -∗ xjOs os -∗
+      (∀ f', ⌜xjd7I p 0x40e8b8#64 (S - 16#64) f'⌝ -∗ slots (S - 2056#64) 257 -∗ xjOs os -∗
         xjBuf (S + 0x60#64) (bs ++ Jit.emitB 0 1 0x83 5 false 4 0) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -68,7 +68,7 @@ theorem xjd7_sa {f : Regs} {pm : Perm} {S p : Addr} {os : OS} {bs : List Byte}
   xstep Hc
   xstep Hc
   xstep Hc
-  obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x40b3b8#64 := ⟨_, rfl⟩
+  obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x40e8b8#64 := ⟨_, rfl⟩
   xstep Hc with P3 writes (bytesOf 8 ra)
   all_goals try (rw [h4])
   all_goals try (subst hra; xq)
@@ -89,14 +89,14 @@ theorem xjd7_sa {f : Regs} {pm : Perm} {S p : Addr} {os : OS} {bs : List Byte}
 
 set_option maxHeartbeats 1000000 in
 theorem xjd7_sb2 {f : Regs} {pm : Perm} {S p b : Addr} {os : OS} {bs : List Byte} {cap : Nat}
-    (hI : xjd7I p 0x40b3d2#64 S f) (h0 : (f .GPR)[0]! = b) (h3 : (f .GPR)[3]! = BitVec.ofNat 64 bs.length)
+    (hI : xjd7I p 0x40e8d2#64 S f) (h0 : (f .GPR)[0]! = b) (h3 : (f .GPR)[3]! = BitVec.ofNat 64 bs.length)
     (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat) (hlt : bs.length < cap)
     (hcap : cap ≤ max 4096 (2 * (bs.length + 1))) (hl : bs.length + 32 < 2 ^ 29) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots (S - 2056#64) 257 -∗ xjOs os -∗
       ptsN (S + 0x60#64 + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (S + 0x60#64 + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 bs.length) -∗
       ptsN (S + 0x60#64 + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf b cap bs -∗
-      (∀ f', ⌜xjd7I p 0x40b400#64 (S - 16#64) f'⌝ -∗ slots (S - 2056#64) 257 -∗ xjOs os -∗
+      (∀ f', ⌜xjd7I p 0x40e900#64 (S - 16#64) f'⌝ -∗ slots (S - 2056#64) 257 -∗ xjOs os -∗
         xjBuf (S + 0x60#64) (bs ++ [8] ++ Jit.emitB 0 1 0x89 7 false 5 0) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -136,7 +136,7 @@ theorem xjd7_sb2 {f : Regs} {pm : Perm} {S p b : Addr} {os : OS} {bs : List Byte
   all_goals try (rw [h4])
   all_goals try (subst hz5; xd7m)
   xstep Hc
-  obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x40b400#64 := ⟨_, rfl⟩
+  obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x40e900#64 := ⟨_, rfl⟩
   xstep Hc with P3 writes (bytesOf 8 ra)
   all_goals try (rw [h4])
   all_goals try (subst hra; xd7m)

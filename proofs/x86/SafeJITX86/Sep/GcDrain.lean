@@ -293,8 +293,8 @@ theorem gc_oscan_loop {a sh : Addr} {ns : List Nat} {vs : List (BitVec 64)} (hok
       · subst e; exact hm.mono hS2
       · exact hm2 j h (by omega)⟩ Hr Hs Hw HA HM
 
-theorem gcx_gcNA : (gcNA : Addr) = 0x4222e0#64 := rfl
-theorem gcx_gcStkA : (gcStkA : Addr) = 0x4222e8#64 := rfl
+theorem gcx_gcNA : (gcNA : Addr) = 0x42d2e0#64 := rfl
+theorem gcx_gcStkA : (gcStkA : Addr) = 0x42d2e8#64 := rfl
 
 variable (E Φ sp g15 M L) in
 /-- The drain loop's invariant at its head `0x405036`: `RAX` holds the depth of the mark stack

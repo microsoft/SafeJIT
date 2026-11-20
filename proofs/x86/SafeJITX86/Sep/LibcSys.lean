@@ -1,7 +1,7 @@
 /-
 The syscall wrappers of `src/libc/syscall.c` in the x86 separation logic.
 
-`mmap` (at `0x411080`):
+`mmap` (at `0x40b6e0`):
 
     411080: movslq %edx,%rdx
     411083: mov    $0x9,%eax
@@ -66,19 +66,19 @@ def mmapCode : List Byte :=
 
 variable [G : EngineGS]
 
-theorem mmap_code : textCode ⊢ codeAt 0x411080#64 mmapCode := textCode_code (by decide +kernel)
+theorem mmap_code : textCode ⊢ codeAt 0x40b6e0#64 mmapCode := textCode_code (by decide +kernel)
 
 /-! ## `errno` -/
 
-theorem errno_intro {w : BitVec (8 * 4)} : bytesAt 0x43d284#64 rwPerm (bytesOf 4 w) ⊢ errno := by
+theorem errno_intro {w : BitVec (8 * 4)} : bytesAt 0x448284#64 rwPerm (bytesOf 4 w) ⊢ errno := by
   unfold errno; iintro H; iexists w; rw [ptsN_eq_bytes]; iexact H
-theorem errno_open : errno ⊢ ∃ w : BitVec (8 * 4), bytesAt 0x43d284#64 rwPerm (bytesOf 4 w) := by
+theorem errno_open : errno ⊢ ∃ w : BitVec (8 * 4), bytesAt 0x448284#64 rwPerm (bytesOf 4 w) := by
   unfold errno; iintro ⟨%w, H⟩; iexists w; rw [ptsN_eq_bytes]; iexact H
 
 /-! ## `mmap` -/
 
 spec_holds mmap_spec := by
-  replace hrip : f .RIP = 0x411080#64 := hrip
+  replace hrip : f .RIP = 0x40b6e0#64 := hrip
   generalize hG : f .GPR = Gr at *
   subst hsp
   iintro #Ht Hos He Hr HK
@@ -88,7 +88,7 @@ spec_holds mmap_spec := by
   iapply (wp_sys_mmap (os := os) ?hcall hcfg.TF ?hnr ?ha ?hlen ?hfl ?hfd ?hof) $$ Hc Hos
   case hcall =>
     intro μ os hcode
-    have := code_fetch hcode (by decide) (x := 0x41108e#64) (n := 2) (v := syscallInsn)
+    have := code_fetch hcode (by decide) (x := 0x40b6ee#64) (n := 2) (v := syscallInsn)
       (by decide) (by decide +kernel)
     simp only [atSyscall, hrip]
     exact ⟨this.2, this.1⟩
@@ -98,7 +98,7 @@ spec_holds mmap_spec := by
   all_goals try (first | decide | (simp; done) | exact hlen)
   iintro %v %L %rcx %r11 %hv Hb Hos
   have hcfg' := (hcfg.set_gpr (sysRetGprs f v rcx r11)).set_rip (f .RIP + 2)
-  have hrip' : ((f.set .GPR (sysRetGprs f v rcx r11)).set .RIP (f .RIP + 2)) .RIP = 0x411090#64 := by
+  have hrip' : ((f.set .GPR (sysRetGprs f v rcx r11)).set .RIP (f .RIP + 2)) .RIP = 0x40b6f0#64 := by
     simp only [Regs.set_same, hrip]; rfl
   have hgpr' : ((f.set .GPR (sysRetGprs f v rcx r11)).set .RIP (f .RIP + 2)) .GPR =
       (((((((Gr.set! 2 ((Gr[2]!.setWidth 32).signExtend 64)).set! 0 9#64).set! 10 34#64).set! 8 (-1)).set!
@@ -208,11 +208,11 @@ def munmapCode : List Byte :=
    0x76, 0x06, 0xc3, 0x0f, 0x1f, 0x44, 0x00, 0x00, 0xf7, 0xd8, 0x89, 0x05, 0x64, 0xc1, 0x02, 0x00,
    0xb8, 0xff, 0xff, 0xff, 0xff, 0xc3]
 
-theorem munmap_code : textCode ⊢ codeAt 0x4110f0#64 munmapCode := textCode_code (by decide +kernel)
+theorem munmap_code : textCode ⊢ codeAt 0x40b750#64 munmapCode := textCode_code (by decide +kernel)
 
 set_option maxHeartbeats 4000000 in
 spec_holds munmap_spec := by
-  replace hrip : f .RIP = 0x4110f0#64 := hrip
+  replace hrip : f .RIP = 0x40b750#64 := hrip
   generalize hG : f .GPR = Gr at *
   iintro #Ht Hos He Hb Hr HK
   ihave #Hc := munmap_code $$ Ht
@@ -221,7 +221,7 @@ spec_holds munmap_spec := by
   iapply (wp_sys_munmap (os := os) ?hcall hcfg.TF ?hnr ?hd ?hal ?hlen hpg) $$ Hc Hos Hb
   case hcall =>
     intro μ os hcode
-    have := code_fetch hcode (by decide) (x := 0x411100#64) (n := 2) (v := syscallInsn)
+    have := code_fetch hcode (by decide) (x := 0x40b760#64) (n := 2) (v := syscallInsn)
       (by decide) (by decide +kernel)
     simp only [atSyscall, hrip]
     exact ⟨this.2, this.1⟩
@@ -230,7 +230,7 @@ spec_holds munmap_spec := by
   all_goals try (first | decide | (simp; done) | exact hlen | exact hal)
   iintro %v %ds' %rcx %r11 %hv Hb Hos
   have hcfg' := (hcfg.set_gpr (sysRetGprs f v rcx r11)).set_rip (f .RIP + 2)
-  have hrip' : ((f.set .GPR (sysRetGprs f v rcx r11)).set .RIP (f .RIP + 2)) .RIP = 0x411102#64 := by
+  have hrip' : ((f.set .GPR (sysRetGprs f v rcx r11)).set .RIP (f .RIP + 2)) .RIP = 0x40b762#64 := by
     simp only [Regs.set_same, hrip]; rfl
   have hgpr' : ((f.set .GPR (sysRetGprs f v rcx r11)).set .RIP (f .RIP + 2)) .GPR =
       ((((((((Gr.set! 0 11#64).set! 2 0#64).set! 10 0#64).set! 8 0#64).set! 9 0#64).set! 0 v).set! 1 rcx).set! 11 r11) := by
@@ -295,11 +295,11 @@ def mprotectCode : List Byte :=
    0x00, 0x76, 0x05, 0xc3, 0x0f, 0x1f, 0x40, 0x00, 0xf7, 0xd8, 0x89, 0x05, 0x24, 0xc1, 0x02, 0x00,
    0xb8, 0xff, 0xff, 0xff, 0xff, 0xc3]
 
-theorem mprotect_code : textCode ⊢ codeAt 0x411130#64 mprotectCode := textCode_code (by decide +kernel)
+theorem mprotect_code : textCode ⊢ codeAt 0x40b790#64 mprotectCode := textCode_code (by decide +kernel)
 
 set_option maxHeartbeats 4000000 in
 spec_holds mprotect_spec := by
-  replace hrip : f .RIP = 0x411130#64 := hrip
+  replace hrip : f .RIP = 0x40b790#64 := hrip
   generalize hG : f .GPR = Gr at *
   iintro #Ht Hos He Hb Hr HK
   ihave #Hc := mprotect_code $$ Ht
@@ -308,7 +308,7 @@ spec_holds mprotect_spec := by
   iapply (wp_sys_mprotect (os := os) ?hcall hcfg.TF ?hnr ?hd ?hal ?hlen hpg) $$ Hc Hos Hb
   case hcall =>
     intro μ os hcode
-    have := code_fetch hcode (by decide) (x := 0x411141#64) (n := 2) (v := syscallInsn)
+    have := code_fetch hcode (by decide) (x := 0x40b7a1#64) (n := 2) (v := syscallInsn)
       (by decide) (by decide +kernel)
     simp only [atSyscall, hrip]
     exact ⟨this.2, this.1⟩
@@ -317,7 +317,7 @@ spec_holds mprotect_spec := by
   all_goals try (first | decide | (simp; done) | exact hlen | exact hal)
   iintro %v %p' %rcx %r11 %hv Hb Hos
   have hcfg' := (hcfg.set_gpr (sysRetGprs f v rcx r11)).set_rip (f .RIP + 2)
-  have hrip' : ((f.set .GPR (sysRetGprs f v rcx r11)).set .RIP (f .RIP + 2)) .RIP = 0x411143#64 := by
+  have hrip' : ((f.set .GPR (sysRetGprs f v rcx r11)).set .RIP (f .RIP + 2)) .RIP = 0x40b7a3#64 := by
     simp only [Regs.set_same, hrip]; rfl
   have hgpr' : ((f.set .GPR (sysRetGprs f v rcx r11)).set .RIP (f .RIP + 2)) .GPR =
       ((((((((Gr.set! 2 ((Gr[2]!.setWidth 32).signExtend 64)).set! 0 10#64).set! 10 0#64).set! 8 0#64).set! 9 0#64).set! 0 v).set! 1 rcx).set! 11 r11) := by
@@ -382,11 +382,11 @@ def clock_gettimeCode : List Byte :=
    0x0f, 0x00, 0x00, 0x76, 0x0b, 0xc3, 0x66, 0x2e, 0x0f, 0x1f, 0x84, 0x00, 0x00, 0x00, 0x00, 0x00,
    0xf7, 0xd8, 0x89, 0x05, 0xdc, 0xc0, 0x02, 0x00, 0xb8, 0xff, 0xff, 0xff, 0xff, 0xc3]
 
-theorem clock_gettime_code : textCode ⊢ codeAt 0x411170#64 clock_gettimeCode := textCode_code (by decide +kernel)
+theorem clock_gettime_code : textCode ⊢ codeAt 0x40b7d0#64 clock_gettimeCode := textCode_code (by decide +kernel)
 
 set_option maxHeartbeats 4000000 in
 spec_holds clock_gettime_spec := by
-  replace hrip : f .RIP = 0x411170#64 := hrip
+  replace hrip : f .RIP = 0x40b7d0#64 := hrip
   generalize hG : f .GPR = Gr at *
   iintro #Ht Hos He Hb Hr HK
   ihave #Hc := clock_gettime_code $$ Ht
@@ -395,7 +395,7 @@ spec_holds clock_gettime_spec := by
   iapply (wp_sys_clock_gettime (os := os) ?hcall hcfg.TF ?hnr ?hd hpw) $$ Hc Hos Hb
   case hcall =>
     intro μ os hcode
-    have := code_fetch hcode (by decide) (x := 0x411183#64) (n := 2) (v := syscallInsn)
+    have := code_fetch hcode (by decide) (x := 0x40b7e3#64) (n := 2) (v := syscallInsn)
       (by decide) (by decide +kernel)
     simp only [atSyscall, hrip]
     exact ⟨this.2, this.1⟩
@@ -404,7 +404,7 @@ spec_holds clock_gettime_spec := by
   all_goals try (first | decide | (simp; done) | exact hlen | exact hal)
   iintro %v %w' %rcx %r11 %hv Hos Hb
   have hcfg' := (hcfg.set_gpr (sysRetGprs f v rcx r11)).set_rip (f .RIP + 2)
-  have hrip' : ((f.set .GPR (sysRetGprs f v rcx r11)).set .RIP (f .RIP + 2)) .RIP = 0x411185#64 := by
+  have hrip' : ((f.set .GPR (sysRetGprs f v rcx r11)).set .RIP (f .RIP + 2)) .RIP = 0x40b7e5#64 := by
     simp only [Regs.set_same, hrip]; rfl
   have hgpr' : ((f.set .GPR (sysRetGprs f v rcx r11)).set .RIP (f .RIP + 2)) .GPR =
       (((((((((Gr.set! 7 ((Gr[7]!.setWidth 32).signExtend 64)).set! 0 228#64).set! 2 0#64).set! 10 0#64).set! 8 0#64).set! 9 0#64).set! 0 v).set! 1 rcx).set! 11 r11) := by
@@ -467,12 +467,12 @@ def syscallRetCode : List Byte :=
   [0x48, 0x89, 0xf8, 0x48, 0x81, 0xff, 0x01, 0xf0, 0xff, 0xff, 0x73, 0x04, 0xc3, 0x0f, 0x1f, 0x00,
    0xf7, 0xd8, 0x89, 0x05, 0x0c, 0xc2, 0x02, 0x00, 0x48, 0xc7, 0xc0, 0xff, 0xff, 0xff, 0xff, 0xc3]
 
-theorem syscallRet_code : textCode ⊢ codeAt 0x411060#64 syscallRetCode :=
+theorem syscallRet_code : textCode ⊢ codeAt 0x40b6c0#64 syscallRetCode :=
   textCode_code (by decide +kernel)
 
 set_option maxHeartbeats 4000000 in
 spec_holds syscall_ret_spec := by
-  replace hrip : f .RIP = 0x411060#64 := hrip
+  replace hrip : f .RIP = 0x40b6c0#64 := hrip
   generalize hG : f .GPR = Gr at *
   iintro #Ht He Hr HK
   ihave #Hc := syscallRet_code $$ Ht
@@ -530,11 +530,11 @@ def syscallCode : List Byte :=
   [0x48, 0x89, 0xf8, 0x4d, 0x89, 0xc2, 0x48, 0x89, 0xf7, 0x4d, 0x89, 0xc8, 0x48, 0x89, 0xd6, 0x4c,
    0x8b, 0x4c, 0x24, 0x08, 0x48, 0x89, 0xca, 0x0f, 0x05, 0xc3]
 
-theorem syscall_code : textCode ⊢ codeAt 0x411040#64 syscallCode := textCode_code (by decide +kernel)
+theorem syscall_code : textCode ⊢ codeAt 0x40b6a0#64 syscallCode := textCode_code (by decide +kernel)
 
 set_option maxHeartbeats 4000000 in
 spec_holds syscall_spec := by
-  replace hrip : f .RIP = 0x411040#64 := hrip
+  replace hrip : f .RIP = 0x40b6a0#64 := hrip
   generalize hG : f .GPR = Gr at *
   iintro #Ht Ha HK
   ihave #Hc := syscall_code $$ Ht

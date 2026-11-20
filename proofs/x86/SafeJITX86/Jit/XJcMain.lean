@@ -56,11 +56,11 @@ theorem xjc_loop {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {pm : Perm
     {fi : FnInfo} {fb : List Byte} (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
     (hfb : fb.length = fi.fc.len) (hL : fi.fc.len ≤ 65535) :
     ∀ k n g, fi.fc.len - (Jit.xjTraj (xjcIn fi fb) n).1 ≤ k →
-      (Jit.xjTraj (xjcIn fi fb) n).1 < fi.fc.len → XJcL g S p pmp → g .RIP = 0x40b650#64 →
+      (Jit.xjTraj (xjcIn fi fb) n).1 < fi.fc.len → XJcL g S p pmp → g .RIP = 0x40eb50#64 →
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ fnRo p fi -∗
       xjcPc S (Jit.xjTraj (xjcIn fi fb) n).1 -∗ xjcFr0 S f p -∗ xjOs os -∗
       bytesQ fi.fbP (.own 1) rwPerm fb -∗ xjSt (S + 0x60#64) pmp (Jit.xjTraj (xjcIn fi fb) n).2 -∗
-      (∀ g', ⌜XJcL g' S p pmp ∧ g' .RIP = 0x40b799#64⌝ -∗
+      (∀ g', ⌜XJcL g' S p pmp ∧ g' .RIP = 0x40ec99#64⌝ -∗
         slots S 1 -∗ xjcFr0 S f p -∗ xjOs os -∗
         bytesQ fi.fbP (.own 1) rwPerm fb -∗ xjSt (S + 0x60#64) pmp (Jit.xjLoopEnd (xjcIn fi fb)) -∗
         WP (AExpr.run g') @ Stuckness.NotStuck; E {{ Φ }}) -∗

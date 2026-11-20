@@ -31,11 +31,11 @@ variable [HG : HeapGS] [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.xh_jump_to_pc_if_spec.Stmt]
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40d283`: `emit(j, 0, 1, 0x39, 15, 0, 7, 0)` (`cmp rdi, r15`), then the jump. -/
+/-- `0x410783`: `emit(j, 0, 1, 0x39, 15, 0, 7, 0)` (`cmp rdi, r15`), then the jump. -/
 theorem xjo14_cjB {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : Perm}
     {S p pmp : Addr} {fi : FnInfo} {fb : List Byte} {pc op t : Nat} {s : Jit.JS}
     (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40d283#64) (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x410783#64) (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p)
     (h13 : (g .GPR)[13]! = BitVec.ofNat 64 pc) (h3 : (g .GPR)[3]! = BitVec.ofNat 64 (pc + 1))
     (h12 : (g .GPR)[12]! = BitVec.ofNat 64 (pc + opSize op))
     (h10 : (g .GPR)[10]!.setWidth 32 = BitVec.ofNat 32 op) (h15 : (g .GPR)[15]! = BitVec.ofNat 64 t)
@@ -109,12 +109,12 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.xh_jump_to_pc_if_spec.Stmt]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.xh_guard_int_spec.Stmt]
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40d60d`: `guard_int(j, RDI, k)`, `emit(j, 0, 0, 0x85, 7, 0, 7, 0)` (`test edi, edi`), then
+/-- `0x410b0d`: `guard_int(j, RDI, k)`, `emit(j, 0, 0, 0x85, 7, 0, 7, 0)` (`test edi, edi`), then
 the jump. -/
 theorem xjo14_cjI {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : Perm}
     {S p pmp : Addr} {fi : FnInfo} {fb : List Byte} {pc op t k : Nat} {s : Jit.JS}
     (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40d60d#64) (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x410b0d#64) (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p)
     (h13 : (g .GPR)[13]! = BitVec.ofNat 64 pc) (h3 : (g .GPR)[3]! = BitVec.ofNat 64 (pc + 1))
     (h12 : (g .GPR)[12]! = BitVec.ofNat 64 (pc + opSize op))
     (h5 : (g .GPR)[5]!.setWidth 32 = BitVec.ofNat 32 k) (h15 : (g .GPR)[15]! = BitVec.ofNat 64 t)
@@ -144,7 +144,7 @@ theorem xjo14_cjI {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : 
   have hs8 : (f .GPR)[4]! - 8 = S - 8#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h4]; rfl
   generalize hG1 : f .GPR = G1 at *
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40d61e#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x410b1e#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (rw [hs8])
   all_goals try (subst hra1; mside)
@@ -231,11 +231,11 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.xh_jump_to_pc_if_spec.Stmt]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.xh_guard_bool_spec.Stmt]
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40d25a`: `guard_bool(j, RDI, k)` unless `stype[k]` is `AT_BOOL`, then `0x40d283`. -/
+/-- `0x41075a`: `guard_bool(j, RDI, k)` unless `stype[k]` is `AT_BOOL`, then `0x410783`. -/
 theorem xjo14_cjBo {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : Perm}
     {S p pmp : Addr} {fi : FnInfo} {fb : List Byte} {pc op t k : Nat} {s : Jit.JS}
     (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40d25a#64) (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x41075a#64) (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p)
     (h13 : (g .GPR)[13]! = BitVec.ofNat 64 pc) (h3 : (g .GPR)[3]! = BitVec.ofNat 64 (pc + 1))
     (h12 : (g .GPR)[12]! = BitVec.ofNat 64 (pc + opSize op))
     (h10 : (g .GPR)[10]!.setWidth 32 = BitVec.ofNat 32 op) (h15 : (g .GPR)[15]! = BitVec.ofNat 64 t)
@@ -315,7 +315,7 @@ theorem xjo14_cjBo {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm :
   have hs8 : (f .GPR)[4]! - 8 = S - 8#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, hG14]; rfl
   generalize hG2 : f .GPR = G2 at *
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40d27e#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x41077e#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (rw [hs8])
   all_goals try (subst hra1; mside)

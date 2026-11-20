@@ -1,6 +1,6 @@
 import SafeJITX86.Jit.XJcIterOpUnDblU5
 
-/-! # `xji_case`, unary operators with double feedback, `TONUM` (`0x40d110` with `op = TONUM`) -/
+/-! # `xji_case`, unary operators with double feedback, `TONUM` (`0x410610` with `op = TONUM`) -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -58,12 +58,12 @@ theorem xjo15_jbe (t : Nat) (ht : t < 256) :
   exact H t ht
 
 set_option maxHeartbeats 16000000 in
-/-- `0x40d110` for `op = TONUM`: skip if the operand is known a number, else `load_stack`, the tag
+/-- `0x410610` for `op = TONUM`: skip if the operand is known a number, else `load_stack`, the tag
 check and `deopt_if`. -/
 theorem xjo15_tP {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : Perm}
     {S p pmp : Addr} {fi : FnInfo} {fb : List Byte} {pc op k : Nat} {s : Jit.JS}
     (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40d110#64) (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x410610#64) (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p)
     (h13 : (g .GPR)[13]! = BitVec.ofNat 64 pc) (h3 : (g .GPR)[3]! = BitVec.ofNat 64 (pc + 1))
     (h12 : (g .GPR)[12]! = BitVec.ofNat 64 (pc + opSize op))
     (h5 : (g .GPR)[5]! = BitVec.ofNat 64 k) (h10 : (g .GPR)[10]! = BitVec.ofNat 64 op)
@@ -163,7 +163,7 @@ theorem xjo15_tP {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : P
   xstep Hc with Hb writes (bytesOf 8 (3#64))
   all_goals try (rw [hsp, show S - 8 - 8 = S - 24#64 + 8#64 by bv_omega]; mside)
   xstep Hc
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40d15e#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x41065e#64 := ⟨_, rfl⟩
   xstep Hc with Ha writes (bytesOf 8 ra1)
   all_goals try (rw [hsp, show S - 8 - 8 - 8 = S - 24#64 by bv_omega]; subst hra1; mside)
   have h4c : (f .GPR)[4]! = S - 24#64 := by

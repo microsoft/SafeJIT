@@ -1,5 +1,5 @@
 /-
-`__stdio_write` (`0x40fdf0`, `src/libc/stdio.c`) in the x86 separation logic: append
+`__stdio_write` (`0x40a450`, `src/libc/stdio.c`) in the x86 separation logic: append
 `p[0..n)` to the stream's buffer byte by byte, calling `flush_buf` when it is full.
 -/
 import SafeJITX86.SpecParam
@@ -15,7 +15,7 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
 
-/-- The bytes of `__stdio_write`, `0x40fdf0`–`0x40fe50`. -/
+/-- The bytes of `__stdio_write`, `0x40a450`–`0x40a4b0`. -/
 def swCode : List Byte :=
   [0x48, 0x85, 0xd2, 0x74, 0x5b, 0x41, 0x54, 0x4c, 0x8d, 0x24, 0x16, 0x55, 0x48, 0x89, 0xfd, 0x53,
    0x48, 0x89, 0xf3, 0x48, 0x8b, 0x4f, 0x10, 0xeb, 0x21, 0x0f, 0x1f, 0x80, 0x00, 0x00, 0x00, 0x00,
@@ -27,7 +27,7 @@ def swCode : List Byte :=
 
 variable [G : EngineGS]
 
-theorem sw_code : textCode ⊢ codeAt 0x40fdf0#64 swCode := textCode_code (by decide +kernel)
+theorem sw_code : textCode ⊢ codeAt 0x40a450#64 swCode := textCode_code (by decide +kernel)
 
 /-- `__stdio_write`'s saved registers and the stack below them. -/
 abbrev swFr (sp : Addr) (Gr : Vector (BitVec 64) 16) : IP :=
@@ -53,11 +53,11 @@ theorem sw_slots {sp : Addr} {a b c : BitVec 64} :
   ihave H := slots_cat (a := sp - 24) 1 2 (by bv_omega) $$ Ha H
   iapply slots_cat (a := sp - 80) 7 3 (by bv_omega) $$ HL H
 
-/-- The loop at `0x40fe2a`, with `i < n` bytes appended and `q` bytes buffered. -/
+/-- The loop at `0x40a48a`, with `i < n` bytes appended and `q` bytes buffered. -/
 abbrev swLoop (E : CoPset) (Φ : Byte → IP) (sp ra : Addr) (dq' : DFrac) (pm' : Perm)
     (Gr : Vector (BitVec 64) 16) (os0 : OS) (fp : Addr) (fd u af : BitVec 32) (src : Addr)
     (dq : DFrac) (p : Perm) (bs : List Byte) : IP :=
-  iprop(∀ (f : Regs) (os : OS) (i q : Nat), ⌜Cfg f ∧ f .RIP = 0x40fe2a#64 ∧ (f .GPR)[4]! = sp - 24 ∧
+  iprop(∀ (f : Regs) (os : OS) (i q : Nat), ⌜Cfg f ∧ f .RIP = 0x40a48a#64 ∧ (f .GPR)[4]! = sp - 24 ∧
       (f .GPR)[3]! = src + BitVec.ofNat 64 i ∧ (f .GPR)[12]! = src + BitVec.ofNat 64 bs.length ∧
       (f .GPR)[5]! = fp ∧ (f .GPR)[1]! = BitVec.ofNat 64 q ∧ flKeep Gr (f .GPR) ∧ SameFds os0 os ∧
       i < bs.length ∧ q ≤ 4096⌝ -∗
@@ -80,11 +80,11 @@ variable {E : CoPset} {Φ : Byte → IP} {sp ra fp src : Addr} {dq' dq : DFrac} 
   {Gr : Vector (BitVec 64) 16} {os0 : OS} {fd u af : BitVec 32} {bs : List Byte}
 
 set_option maxHeartbeats 4000000 in
-/-- `0x40fe48`: restore the saved registers and return. -/
+/-- `0x40a4a8`: restore the saved registers and return. -/
 theorem sw_exit (hpr' : pm'.r = true) {f : Regs} {os : OS} {q : Nat} (hcfg : Cfg f)
-    (hrip : f .RIP = 0x40fe48#64) (h4 : (f .GPR)[4]! = sp - 24)
+    (hrip : f .RIP = 0x40a4a8#64) (h4 : (f .GPR)[4]! = sp - 24)
     (hk : flKeep Gr (f .GPR)) (hs : SameFds os0 os) :
-    ⊢ codeAt 0x40fdf0#64 swCode -∗ swFr sp Gr -∗ osIs os -∗ fileAt fp fd u af q -∗ bytesQ src dq p bs -∗
+    ⊢ codeAt 0x40a450#64 swCode -∗ swFr sp Gr -∗ osIs os -∗ fileAt fp fd u af q -∗ bytesQ src dq p bs -∗
       bytesQ sp dq' pm' (qword ra) -∗ swrK E Φ sp ra dq' pm' Gr os0 fp fd u af src dq p bs -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc ⟨HL, H3, H5, H12⟩ Hos HF Hb Hr K
@@ -115,13 +115,13 @@ theorem sw_exit (hpr' : pm'.r = true) {f : Regs} {os : OS} {q : Nat} (hcfg : Cfg
   iapply sw_slots $$ HL H3 H5 H12
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40fe10`: append byte `i` at buffer position `q < 4096`, then loop or return. -/
+/-- `0x40a470`: append byte `i` at buffer position `q < 4096`, then loop or return. -/
 theorem sw_store (hpr' : pm'.r = true) (hpr : p.r = true) {f : Regs} {os : OS} {i q : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40fe10#64) (h4 : (f .GPR)[4]! = sp - 24)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40a470#64) (h4 : (f .GPR)[4]! = sp - 24)
     (h3 : (f .GPR)[3]! = src + BitVec.ofNat 64 i) (h12 : (f .GPR)[12]! = src + BitVec.ofNat 64 bs.length)
     (h5 : (f .GPR)[5]! = fp) (h0 : (f .GPR)[0]! = BitVec.ofNat 64 q) (hk : flKeep Gr (f .GPR))
     (hs : SameFds os0 os) (hi : i < bs.length) (hq : q < 4096) (hn : bs.length < 2 ^ 64) :
-    ⊢ codeAt 0x40fdf0#64 swCode -∗ swLoop E Φ sp ra dq' pm' Gr os0 fp fd u af src dq p bs -∗
+    ⊢ codeAt 0x40a450#64 swCode -∗ swLoop E Φ sp ra dq' pm' Gr os0 fp fd u af src dq p bs -∗
       swFr sp Gr -∗ osIs os -∗ fileAt fp fd u af q -∗ bytesQ src dq p bs -∗
       bytesQ sp dq' pm' (qword ra) -∗ swrK E Φ sp ra dq' pm' Gr os0 fp fd u af src dq p bs -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -161,7 +161,7 @@ theorem sw_store (hpr' : pm'.r = true) (hpr : p.r = true) {f : Regs} {os : OS} {
   · rw [(sw_d hn hi).2 hl, if_pos (by decide)] at hrip
     iapply (sw_exit hpr' hcfg hrip (by rg; exact h4) hk1 hs) $$ Hc HF Hos HFl Hb Hr K
   rw [beq_eq_false_iff_ne.mpr (fun h => hl ((sw_d hn hi).1 h)), if_neg (by decide)] at hrip
-  have hpre : Cfg f ∧ f .RIP = 0x40fe2a#64 ∧ (f .GPR)[4]! = sp - 24 ∧
+  have hpre : Cfg f ∧ f .RIP = 0x40a48a#64 ∧ (f .GPR)[4]! = sp - 24 ∧
       (f .GPR)[3]! = src + BitVec.ofNat 64 (i + 1) ∧ (f .GPR)[12]! = src + BitVec.ofNat 64 bs.length ∧
       (f .GPR)[5]! = G0[5]! ∧ (f .GPR)[1]! = BitVec.ofNat 64 (q + 1) ∧ flKeep Gr (f .GPR) ∧
       SameFds os0 os ∧ i + 1 < bs.length ∧ q + 1 ≤ 4096 := by
@@ -171,7 +171,7 @@ theorem sw_store (hpr' : pm'.r = true) (hpr : p.r = true) {f : Regs} {os : OS} {
   iapply L $$ %f %os %(i + 1) %(q + 1) %hpre HF Hos HFl Hb Hr K
 
 set_option maxHeartbeats 16000000 in
-/-- The loop at `0x40fe2a`: flush a full buffer, then append the next byte. -/
+/-- The loop at `0x40a48a`: flush a full buffer, then append the next byte. -/
 theorem sw_loop (hpr' : pm'.r = true) (hpr : p.r = true) (hout : OutFd os0 fd) (hn : bs.length < 2 ^ 64) :
     ⊢ textCode -∗ swLoop E Φ sp ra dq' pm' Gr os0 fp fd u af src dq p bs := by
   iintro #Ht
@@ -202,7 +202,7 @@ theorem sw_loop (hpr' : pm'.r = true) (hpr : p.r = true) (hout : OutFd os0 fd) (
   clear hgpr
   generalize hG1 : f .GPR = G1 at *
   xstep Hc
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40fe3e#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40a49e#64 := ⟨_, rfl⟩
   have a32 : G1[4]! - 8 = sp - 32 := by rw [g4]; bv_omega
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (rw [a32]; subst hra1; pside)
@@ -267,7 +267,7 @@ theorem sw_main {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' :
     ⊢ textCode -∗ slots ((f .GPR)[4]! - 80) 10 -∗ osIs os -∗ fileAt (f .GPR)[7]! fd u af pos -∗ bytesQ (f .GPR)[6]! dq p bs -∗ bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun _ => iprop(∃ os' pos', ⌜SameFds os os'⌝ ∗ slots ((f .GPR)[4]! - 80) 10 ∗ osIs os' ∗ fileAt (f .GPR)[7]! fd u af pos' ∗ bytesQ (f .GPR)[6]! dq p bs)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
-  replace hrip : f .RIP = 0x40fdf0#64 := hrip
+  replace hrip : f .RIP = 0x40a450#64 := hrip
   generalize hG : f .GPR = Gr at *
   generalize hsp : Gr[4]! = sp at *
   have hn : bs.length < 2 ^ 64 := hlen ▸ Gr[2]!.isLt
@@ -313,7 +313,7 @@ theorem sw_main {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' :
   all_goals try pside
   xstep Hc
   have e2 : BitVec.ofNat 64 bs.length = Gr[2]! := by rw [hlen]; simp
-  have hpre : Cfg f ∧ f .RIP = 0x40fe2a#64 ∧ (f .GPR)[4]! = sp - 24 ∧
+  have hpre : Cfg f ∧ f .RIP = 0x40a48a#64 ∧ (f .GPR)[4]! = sp - 24 ∧
       (f .GPR)[3]! = Gr[6]! + BitVec.ofNat 64 0 ∧ (f .GPR)[12]! = Gr[6]! + BitVec.ofNat 64 bs.length ∧
       (f .GPR)[5]! = Gr[7]! ∧ (f .GPR)[1]! = BitVec.ofNat 64 pos ∧ flKeep Gr (f .GPR) ∧
       SameFds os os ∧ 0 < bs.length ∧ pos ≤ 4096 := by

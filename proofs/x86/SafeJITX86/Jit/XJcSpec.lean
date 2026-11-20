@@ -2,7 +2,7 @@ import SafeJITX86.SpecParam
 import SafeJITX86.Jit.Intf.XJc
 import SafeJITX86.Sep.Intf.JitEntry
 
-/-! # `jit_compile` (`0x40b280`)
+/-! # `jit_compile` (`0x40e780`)
 
 `xjit_compile` is `jit_compile_spec` (`Sep/Intf/JitEntry`) for the x86 JIT (`J := x86Jit`), from
 its two halves `xjc_main` and `xjc_end`: the function's body is opened in the runtime's world
@@ -41,7 +41,7 @@ theorem xjc_rtWorld_fnOs {p : Addr} {fi : FnInfo} :
 
 variable [SafeJIT.Holds xjc_main.Stmt] [SafeJIT.Holds xjc_end.Stmt]
 
-/-- **`jit_compile(fn)`** (`0x40b280`) for the x86 JIT: `jit_compile_spec` with `J := x86Jit`. -/
+/-- **`jit_compile(fn)`** (`0x40e780`) for the x86 JIT: `jit_compile_spec` with `J := x86Jit`. -/
 theorem xjit_compile {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm}
     {f : Regs} {nj : Nat} {pm : Perm} {Ee : Addr} {ob : List Byte} {p : Addr} {fi : FnInfo}
     (hcfg : Cfg f) (hrip : f .RIP = &jit_compile#64) (hpr' : pm'.r = true)

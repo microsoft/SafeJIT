@@ -1,7 +1,7 @@
 import SafeJITX86.Jit.XJcIterOpUnDblA1
 import SafeJITX86.Jit.XJcIterOpUnDblP
 
-/-! # `xji_case`, unary operators with double feedback: `NEG` (`0x40db5d`): `MOVQ rax, xmm0`,
+/-! # `xji_case`, unary operators with double feedback: `NEG` (`0x41105d`): `MOVQ rax, xmm0`,
 `BTC rax, 63`, then the shared tail -/
 
 set_option linter.unusedSectionVars false
@@ -21,12 +21,12 @@ variable [HG : HeapGS] [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.canon_nan_spec.Stmt] [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt]
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40db5d`: `emit(j, 0x66, 1, 0xf7e, 0, 0, 0, 0)` (`MOVQ rax, xmm0`),
+/-- `0x41105d`: `emit(j, 0x66, 1, 0xf7e, 0, 0, 0, 0)` (`MOVQ rax, xmm0`),
 `emit(j, 0, 1, 0xfba, 7, 0, 0, 0)` and `put8(j, 63)` (`BTC rax, 63`), then the shared tail. -/
 theorem xjo15_N {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : Perm}
     {S p pmp : Addr} {fi : FnInfo} {fb : List Byte} {pc op k : Nat} {s : Jit.JS}
     (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40db5d#64) (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x41105d#64) (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p)
     (h13 : (g .GPR)[13]! = BitVec.ofNat 64 pc) (h3 : (g .GPR)[3]! = BitVec.ofNat 64 (pc + 1))
     (h12 : (g .GPR)[12]! = BitVec.ofNat 64 (pc + opSize op))
     (h5 : (g .GPR)[5]! = BitVec.ofNat 64 k)
@@ -71,7 +71,7 @@ theorem xjo15_N {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : Pe
   have hsp3 : (f .GPR)[4]! = S - 16#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, hsp']
   generalize hF1 : f .GPR = F1 at *
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40db80#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x411080#64 := ⟨_, rfl⟩
   xstep Hc with Ha writes (bytesOf 8 ra1)
   all_goals try (rw [hsp3, show S - 16#64 - 8 = S - 24#64 by bv_omega]; subst hra1; mside)
   have h4c : (f .GPR)[4]! = S - 24#64 := by
@@ -139,7 +139,7 @@ theorem xjo15_N {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : Pe
   have hsp3 : (f .GPR)[4]! = S - 32#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, hsp']
   generalize hF2 : f .GPR = F2 at *
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40dba6#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x4110a6#64 := ⟨_, rfl⟩
   xstep Hc with Ha writes (bytesOf 8 ra2)
   all_goals try (rw [hsp3, show S - 32#64 - 8 = S - 40#64 by bv_omega]; subst hra2; mside)
   have h4c : (f .GPR)[4]! = S - 40#64 := by

@@ -9,8 +9,8 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-theorem curAddr_x86 : (curAddr : Addr) = 0x43cb00#64 := rfl
-theorem endAddr_x86 : (endAddr : Addr) = 0x43caf8#64 := rfl
+theorem curAddr_x86 : (curAddr : Addr) = 0x447b00#64 := rfl
+theorem endAddr_x86 : (endAddr : Addr) = 0x447af8#64 := rfl
 
 variable [G : EngineGS]
 
@@ -20,15 +20,15 @@ section
 variable {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm' : Perm}
 
 set_option maxHeartbeats 4000000 in
-/-- Carving a block off the zeros at `c` (`0x40f939`): bump `cur` to `c + cap + 16` and
+/-- Carving a block off the zeros at `c` (`0x409f99`): bump `cur` to `c + cap + 16` and
 return `c + 16`. -/
 theorem m_carve (hpr' : pm'.r = true) {Gr : Vector (BitVec 64) 16} {f : Regs} {n : Nat}
     {c : Addr} {L : Nat} (w : BitVec (8 * 8)) (hn : n ≤ 2 ^ 40) (hcfg : Cfg f)
-    (hrip : f .RIP = 0x40f939#64) (hfr : MFr Gr sp (f .GPR)) (h2 : (f .GPR)[2]! = c)
+    (hrip : f .RIP = 0x409f99#64) (hfr : MFr Gr sp (f .GPR)) (h2 : (f .GPR)[2]! = c)
     (h7 : (f .GPR)[7]! = c) (h5 : (f .GPR)[5]! = BitVec.ofNat 64 (mcap n + 16))
     (h3 : (f .GPR)[3]! = BitVec.ofNat 64 n)
     (hc : c.toNat % 16 = 0) (hL : mcap n + 16 ≤ L) (hcL : c.toNat + L < 2 ^ 64) :
-    ⊢ codeAt 0x40f7f0#64 mallocCode -∗ ptsN curAddr (.own 1) rwPerm 8 w -∗
+    ⊢ codeAt 0x409e50#64 mallocCode -∗ ptsN curAddr (.own 1) rwPerm 8 w -∗
       bytesAt c rwPerm (List.replicate L 0) -∗
       slots (sp - 32) 2 -∗ ptsN (sp - 16) (.own 1) rwPerm 8 Gr[3]! -∗
       ptsN (sp - 8) (.own 1) rwPerm 8 Gr[5]! -∗ bytesQ sp dq' pm' (qword ra) -∗
@@ -91,13 +91,13 @@ theorem slots2_close {a : Addr} {w : BitVec 64} :
   iapply (slots_cat 1 1 (by simp)) $$ H0 H1
 
 set_option maxHeartbeats 8000000 in
-/-- Mapping a new 64 MiB chunk (`0x40f958`) and carving the block off it. -/
+/-- Mapping a new 64 MiB chunk (`0x409fb8`) and carving the block off it. -/
 theorem m_chunk (hpr' : pm'.r = true) {Gr : Vector (BitVec 64) 16} {f : Regs} {n : Nat} {os : OS}
-    {c e : Addr} (hn : n ≤ 2 ^ 40) (hcfg : Cfg f) (hrip : f .RIP = 0x40f958#64)
+    {c e : Addr} (hn : n ≤ 2 ^ 40) (hcfg : Cfg f) (hrip : f .RIP = 0x409fb8#64)
     (hfr : MFr Gr sp (f .GPR))
     (h5 : (f .GPR)[5]! = BitVec.ofNat 64 (mcap n + 16)) (h3 : (f .GPR)[3]! = BitVec.ofNat 64 n)
     (hsm : mcap n + 16 ≤ 67108864) (hce : c.toNat ≤ e.toNat ∧ c.toNat % 16 = 0) :
-    ⊢ codeAt 0x40f7f0#64 mallocCode -∗ textCode -∗
+    ⊢ codeAt 0x409e50#64 mallocCode -∗ textCode -∗
       ptsN curAddr (.own 1) rwPerm 8 c -∗ ptsN endAddr (.own 1) rwPerm 8 e -∗
       bytesAt c rwPerm (List.replicate (e.toNat - c.toNat) 0) -∗
       binsFrom 0 95 -∗ osIs os -∗ errno -∗
@@ -114,7 +114,7 @@ theorem m_chunk (hpr' : pm'.r = true) {Gr : Vector (BitVec 64) 16} {f : Regs} {n
   icases Hs with ⟨⟨%w0, H0⟩, Hs1⟩
   rw [ptsN_eq_bytes 8 (sp - 32) w0]
   have hsp : G[4]! - 8 = sp - 32 := by rw [h4]; bv_omega
-  obtain ⟨ra', hra'⟩ : ∃ v : BitVec 64, v = 0x40f977#64 := ⟨_, rfl⟩
+  obtain ⟨ra', hra'⟩ : ∃ v : BitVec 64, v = 0x409fd7#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra')
   all_goals try (rw [hsp])
   all_goals try (subst hra'; mside)
@@ -199,13 +199,13 @@ theorem m_chunk (hpr' : pm'.r = true) {Gr : Vector (BitVec 64) 16} {f : Regs} {n
       (by subst hve; bv_omega) (by subst hve; bv_omega) (by bv_omega)) $$ Hcur Hend Har HB
 
 set_option maxHeartbeats 8000000 in
-/-- A fresh block of at most a chunk (`0x40f920`): carve it off the arena, after mapping
+/-- A fresh block of at most a chunk (`0x409f80`): carve it off the arena, after mapping
 a new chunk if it doesn't fit. -/
 theorem m_bump (hpr' : pm'.r = true) {Gr : Vector (BitVec 64) 16} {f : Regs} {n : Nat} {os : OS}
-    (hn : n ≤ 2 ^ 40) (hcfg : Cfg f) (hrip : f .RIP = 0x40f920#64) (hfr : MFr Gr sp (f .GPR))
+    (hn : n ≤ 2 ^ 40) (hcfg : Cfg f) (hrip : f .RIP = 0x409f80#64) (hfr : MFr Gr sp (f .GPR))
     (h5 : (f .GPR)[5]! = BitVec.ofNat 64 (mcap n + 16)) (h3 : (f .GPR)[3]! = BitVec.ofNat 64 n)
     (hsm : mcap n + 16 ≤ 67108864) :
-    ⊢ codeAt 0x40f7f0#64 mallocCode -∗ textCode -∗ arenaInv -∗
+    ⊢ codeAt 0x409e50#64 mallocCode -∗ textCode -∗ arenaInv -∗
       binsFrom 0 95 -∗ osIs os -∗ errno -∗
       slots (sp - 32) 2 -∗ ptsN (sp - 16) (.own 1) rwPerm 8 Gr[3]! -∗
       ptsN (sp - 8) (.own 1) rwPerm 8 Gr[5]! -∗ bytesQ sp dq' pm' (qword ra) -∗

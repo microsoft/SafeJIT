@@ -1,6 +1,6 @@
 /-
 `gen_binop`, integer path, MOD: `CQO` (two inlined `put8`s with grow paths) and `IDIV rcx`
-(`0x40a8e6` → `0x40a93f`), adapted from the DIV versions (`xgbi10_*`).
+(`0x40dde6` → `0x40de3f`), adapted from the DIV versions (`xgbi10_*`).
 -/
 import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XhGenBinopIDivR
@@ -19,14 +19,14 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS] {E : CoPset} {Φ : Byte → IP}
 
 set_option maxHeartbeats 8000000 in
-/-- `lea ecx, [rax+1]; mov [rbx+0x10], ecx; mov byte [rdx+rax], 0x48` (`0x40a8f9` → `0x40a903`). -/
+/-- `lea ecx, [rax+1]; mov [rbx+0x10], ecx; mov byte [rdx+rax], 0x48` (`0x40ddf9` → `0x40de03`). -/
 theorem xgbi14m_Ds {f : Regs} {j b : Addr} {cap : Nat} {code : List Byte}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40a8f9#64) (h3 : (f .GPR)[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40ddf9#64) (h3 : (f .GPR)[3]! = j)
     (h0 : (f .GPR)[0]! = BitVec.ofNat 64 code.length) (h2 : (f .GPR)[2]! = b)
     (hlt : code.length < cap) (hc : cap < 2 ^ 31) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗
       ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 code.length) -∗ gbuf b cap code -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40a903#64 ∧ ∀ i, i ≠ 1 → (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40de03#64 ∧ ∀ i, i ≠ 1 → (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
         ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 (code.length + 1)) -∗
         gbuf b cap (code ++ [0x48#8]) -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -58,14 +58,14 @@ theorem xgbi14m_Ds {f : Regs} {j b : Addr} {cap : Nat} {code : List Byte}
 
 set_option maxHeartbeats 8000000 in
 /-- `lea ecx, [rax+1]; xor r9d, r9d; mov r8d, 7; xor esi, esi; mov [rbx+0x10], ecx; mov rdi, rbx;
-mov ecx, 0xf7; mov byte [rdx+rax], 0x99` (`0x40a914` → `0x40a931`). -/
+mov ecx, 0xf7; mov byte [rdx+rax], 0x99` (`0x40de14` → `0x40de31`). -/
 theorem xgbi14m_Es {f : Regs} {j b : Addr} {cap : Nat} {code : List Byte}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40a914#64) (h3 : (f .GPR)[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40de14#64) (h3 : (f .GPR)[3]! = j)
     (h0 : (f .GPR)[0]! = BitVec.ofNat 64 code.length) (h2 : (f .GPR)[2]! = b)
     (hlt : code.length < cap) (hc : cap < 2 ^ 31) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗
       ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 code.length) -∗ gbuf b cap code -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40a931#64 ∧
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40de31#64 ∧
           (∀ i, i ≠ 1 → i ≠ 6 → i ≠ 7 → i ≠ 8 → i ≠ 9 → (f' .GPR)[i]! = (f .GPR)[i]!) ∧
           (f' .GPR)[7]! = j ∧ (f' .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 0 ∧
           (f' .GPR)[1]!.setWidth 32 = BitVec.ofNat 32 0xf7 ∧ (f' .GPR)[8]!.setWidth 32 = BitVec.ofNat 32 7 ∧
@@ -121,17 +121,17 @@ theorem xgbi14m_Es {f : Regs} {j b : Addr} {cap : Nat} {code : List Byte}
     Hlen Bc
 
 set_option maxHeartbeats 8000000 in
-/-- From the store of the first `put8` (`0x40a8f9`) to `0x40a903`. -/
+/-- From the store of the first `put8` (`0x40ddf9`) to `0x40de03`. -/
 theorem xgbi14m_Dt {f : Regs} {sp j p pmp b : Addr} {dq : DFrac} {os : OS} {s : Jit.JS} {cap : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40a8f9#64) (h4 : (f .GPR)[4]! = sp - 56 - BitVec.ofNat 64 (8 * 0))
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40ddf9#64) (h4 : (f .GPR)[4]! = sp - 56 - BitVec.ofNat 64 (8 * 0))
     (h3 : (f .GPR)[3]! = j) (h0 : (f .GPR)[0]! = BitVec.ofNat 64 s.buf.length) (h2 : (f .GPR)[2]! = b)
     (hlt : s.buf.length < cap) (hcap : cap ≤ max 4096 (2 * (s.buf.length + 1)))
     (hl : s.buf.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ xgboPool sp [] -∗ ptsN j dq rwPerm 8 p -∗ xjOs os -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ xgboPool sp [] -∗ ptsN j dq rwPerm 8 p -∗ xjOs os -∗
       (∀ bs, xjBuf j bs -∗ xjSt j pmp { s with buf := bs }) -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
       ptsN (j + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf b cap s.buf -∗
-      (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40a903#64 ∧ ∀ k ∈ calleeSaved, (f' .GPR)[k]! = (f .GPR)[k]!⌝ -∗
+      (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40de03#64 ∧ ∀ k ∈ calleeSaved, (f' .GPR)[k]! = (f .GPR)[k]!⌝ -∗
         xgboF sp j p pmp dq os [] { s with buf := s.buf ++ [0x48#8] } -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -146,12 +146,12 @@ theorem xgbi14m_Dt {f : Regs} {sp j p pmp b : Addr} {dq : DFrac} {os : OS} {s : 
 variable [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt]
 
 set_option maxHeartbeats 8000000 in
-/-- `call xrealloc` of a grow path (`0x40b228`, `0x40b254`), pool empty. -/
+/-- `call xrealloc` of a grow path (`0x40e728`, `0x40e754`), pool empty. -/
 theorem xgbi14m_xr {f : Regs} {pm : Perm} {sp j b : Addr} {os : OS} {bs : List Byte} {cap nc : Nat}
-    {a : BitVec 64} (ha : a = 0x40b228#64 ∨ a = 0x40b254#64)
+    {a : BitVec 64} (ha : a = 0x40e728#64 ∨ a = 0x40e754#64)
     (hR : xgboR sp j 0 f) (hrip : f .RIP = a) (h7 : (f .GPR)[7]! = b)
     (h6 : (f .GPR)[6]! = BitVec.ofNat 64 nc) (hn : bs.length ≤ nc) (hn0 : 0 < nc) (hn1 : nc < 2 ^ 31) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboPool sp [] -∗ xjOs os -∗ gbuf b cap bs -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboPool sp [] -∗ xjOs os -∗ gbuf b cap bs -∗
       (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = a + 5#64 ∧ ∀ k ∈ calleeSaved, (f' .GPR)[k]! = (f .GPR)[k]!⌝ -∗
         xgboPool sp [] -∗ xjOs os -∗ gbuf (f' .GPR)[0]! nc bs -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -178,15 +178,15 @@ theorem xgbi14m_xr {f : Regs} {pm : Perm} {sp j b : Addr} {os : OS} {bs : List B
     hrip3, hk⟩ Hp Hos Bc
 
 set_option maxHeartbeats 8000000 in
-/-- The grow path of the second `put8` (`0x40b211` → `0x40a914`). -/
+/-- The grow path of the second `put8` (`0x40e711` → `0x40de14`). -/
 theorem xgbi14m_Eg {f : Regs} {pm : Perm} {sp j b : Addr} {os : OS} {bs : List Byte} {wc : BitVec 32}
-    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40b211#64)
+    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40e711#64)
     (h0 : (f .GPR)[0]! = BitVec.ofNat 64 bs.length) (hl : bs.length < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboPool sp [] -∗ xjOs os -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboPool sp [] -∗ xjOs os -∗
       ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 bs.length) -∗
       ptsN (j + 20#64) (.own 1) rwPerm 4 wc -∗ gbuf b bs.length bs -∗
-      (∀ f' (b' : Addr), ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40a914#64 ∧ (f' .GPR)[0]! = BitVec.ofNat 64 bs.length ∧
+      (∀ f' (b' : Addr), ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40de14#64 ∧ (f' .GPR)[0]! = BitVec.ofNat 64 bs.length ∧
           (f' .GPR)[2]! = b' ∧ ∀ k ∈ calleeSaved, (f' .GPR)[k]! = (f .GPR)[k]!⌝ -∗
         xgboPool sp [] -∗ xjOs os -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b' -∗
         ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 bs.length) -∗
@@ -242,7 +242,7 @@ theorem xgbi14m_Eg {f : Regs} {pm : Perm} {sp j b : Addr} {os : OS} {bs : List B
   have hkc : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]! := fun i hi => by
     have : i ≠ 6 := by simp [calleeSaved] at hi; omega
     rw [hgpr]; simp (disch := omega) only [vector_set!_getElem!_ne]; exact hk1 i hi
-  iapply xgbi14m_xr (j := j) (sp := sp) (a := 0x40b228#64) (Or.inl rfl)
+  iapply xgbi14m_xr (j := j) (sp := sp) (a := 0x40e728#64) (Or.inl rfl)
     ⟨hcfg, by simp (disch := decide) only [hgpr, eS, vector_set!_getElem!_ne, hf4, h4],
       by simp (disch := decide) only [hgpr, eS, vector_set!_getElem!_ne, hf3]⟩ hrip
     (by simp (disch := decide) only [hgpr, eS, vector_set!_getElem!_ne, hf7])
@@ -276,15 +276,15 @@ theorem xgbi14m_Eg {f : Regs} {pm : Perm} {sp j b : Addr} {os : OS} {bs : List B
     Hp Hos Hpb Hlen Hcap Bc
 
 set_option maxHeartbeats 8000000 in
-/-- The grow path of the first `put8` (`0x40b23d` → `0x40a8f9`). -/
+/-- The grow path of the first `put8` (`0x40e73d` → `0x40ddf9`). -/
 theorem xgbi14m_Dg {f : Regs} {pm : Perm} {sp j b : Addr} {os : OS} {bs : List Byte} {wc : BitVec 32}
-    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40b23d#64)
+    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40e73d#64)
     (h0 : (f .GPR)[0]! = BitVec.ofNat 64 bs.length) (hl : bs.length < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboPool sp [] -∗ xjOs os -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboPool sp [] -∗ xjOs os -∗
       ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 bs.length) -∗
       ptsN (j + 20#64) (.own 1) rwPerm 4 wc -∗ gbuf b bs.length bs -∗
-      (∀ f' (b' : Addr), ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40a8f9#64 ∧ (f' .GPR)[0]! = BitVec.ofNat 64 bs.length ∧
+      (∀ f' (b' : Addr), ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40ddf9#64 ∧ (f' .GPR)[0]! = BitVec.ofNat 64 bs.length ∧
           (f' .GPR)[2]! = b' ∧ ∀ k ∈ calleeSaved, (f' .GPR)[k]! = (f .GPR)[k]!⌝ -∗
         xgboPool sp [] -∗ xjOs os -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b' -∗
         ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 bs.length) -∗
@@ -340,7 +340,7 @@ theorem xgbi14m_Dg {f : Regs} {pm : Perm} {sp j b : Addr} {os : OS} {bs : List B
   have hkc : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]! := fun i hi => by
     have : i ≠ 6 := by simp [calleeSaved] at hi; omega
     rw [hgpr]; simp (disch := omega) only [vector_set!_getElem!_ne]; exact hk1 i hi
-  iapply xgbi14m_xr (j := j) (sp := sp) (a := 0x40b254#64) (Or.inr rfl)
+  iapply xgbi14m_xr (j := j) (sp := sp) (a := 0x40e754#64) (Or.inr rfl)
     ⟨hcfg, by simp (disch := decide) only [hgpr, eS, vector_set!_getElem!_ne, hf4, h4],
       by simp (disch := decide) only [hgpr, eS, vector_set!_getElem!_ne, hf3]⟩ hrip
     (by simp (disch := decide) only [hgpr, eS, vector_set!_getElem!_ne, hf7])
@@ -374,11 +374,11 @@ theorem xgbi14m_Dg {f : Regs} {pm : Perm} {sp j b : Addr} {os : OS} {bs : List B
     Hp Hos Hpb Hlen Hcap Bc
 
 set_option maxHeartbeats 8000000 in
-/-- `pop rcx; movslq rax, [rbx+0x10]; pop rsi` and the first `put8(j, 0x48)` (`0x40a8e6` → `0x40a903`). -/
+/-- `pop rcx; movslq rax, [rbx+0x10]; pop rsi` and the first `put8(j, 0x48)` (`0x40dde6` → `0x40de03`). -/
 theorem xgbi14m_D {f : Regs} {pm : Perm} {sp j p pmp : Addr} {dq : DFrac} {os : OS} {s : Jit.JS}
-    {va vd : BitVec 64} (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40a8e6#64) (hl : s.buf.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [va, vd] s -∗
-      (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40a903#64 ∧ ∀ k ∈ calleeSaved, (f' .GPR)[k]! = (f .GPR)[k]!⌝ -∗
+    {va vd : BitVec 64} (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40dde6#64) (hl : s.buf.length + 1 < 2 ^ 29) :
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [va, vd] s -∗
+      (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40de03#64 ∧ ∀ k ∈ calleeSaved, (f' .GPR)[k]! = (f .GPR)[k]!⌝ -∗
         xgboF sp j p pmp dq os [] { s with buf := s.buf ++ [0x48#8] } -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -477,15 +477,15 @@ section emit
 variable [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
-/-- `mov edx, 1; push 0; push 1; call emit` (`0x40a931` → `0x40a93f`): `IDIV rcx`. -/
+/-- `mov edx, 1; push 0; push 1; call emit` (`0x40de31` → `0x40de3f`): `IDIV rcx`. -/
 theorem xgbi14m_Ee {f : Regs} {pm : Perm} {sp j p pmp : Addr} {dq : DFrac} {os : OS} {s : Jit.JS}
-    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40a931#64)
+    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40de31#64)
     (h7 : (f .GPR)[7]! = j) (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 0)
     (h1 : (f .GPR)[1]!.setWidth 32 = BitVec.ofNat 32 0xf7) (h8 : (f .GPR)[8]!.setWidth 32 = BitVec.ofNat 32 7)
     (h9 : (f .GPR)[9]!.setWidth 8 = (if false then 1#8 else 0#8))
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hl : s.buf.length + 16 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [] s -∗
-      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40a93f#64 ∧ ∀ k ∈ calleeSaved, (f' .GPR)[k]! = (f .GPR)[k]!⌝ -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [] s -∗
+      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40de3f#64 ∧ ∀ k ∈ calleeSaved, (f' .GPR)[k]! = (f .GPR)[k]!⌝ -∗
         xgboF sp j p pmp dq os (1#64 :: 0#64 :: []) { s with buf := s.buf ++ Jit.emitB 0 1 0xf7 7 false 1 0 } -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -540,17 +540,17 @@ theorem xgbi14m_Ee {f : Regs} {pm : Perm} {sp j p pmp : Addr} {dq : DFrac} {os :
   iframe
 
 set_option maxHeartbeats 8000000 in
-/-- From the store of the second `put8` (`0x40a914`) to after `call emit` (`0x40a93f`). -/
+/-- From the store of the second `put8` (`0x40de14`) to after `call emit` (`0x40de3f`). -/
 theorem xgbi14m_Et {f : Regs} {pm : Perm} {sp j p pmp b : Addr} {dq : DFrac} {os : OS} {s : Jit.JS} {cap : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40a914#64) (h4 : (f .GPR)[4]! = sp - 56 - BitVec.ofNat 64 (8 * 0))
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40de14#64) (h4 : (f .GPR)[4]! = sp - 56 - BitVec.ofNat 64 (8 * 0))
     (h3 : (f .GPR)[3]! = j) (h0 : (f .GPR)[0]! = BitVec.ofNat 64 s.buf.length) (h2 : (f .GPR)[2]! = b)
     (hlt : s.buf.length < cap) (hcap : cap ≤ max 4096 (2 * (s.buf.length + 1)))
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hl : s.buf.length + 17 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboPool sp [] -∗ ptsN j dq rwPerm 8 p -∗ xjOs os -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboPool sp [] -∗ ptsN j dq rwPerm 8 p -∗ xjOs os -∗
       (∀ bs, xjBuf j bs -∗ xjSt j pmp { s with buf := bs }) -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
       ptsN (j + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf b cap s.buf -∗
-      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40a93f#64 ∧ ∀ k ∈ calleeSaved, (f' .GPR)[k]! = (f .GPR)[k]!⌝ -∗
+      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40de3f#64 ∧ ∀ k ∈ calleeSaved, (f' .GPR)[k]! = (f .GPR)[k]!⌝ -∗
         xgboF sp j p pmp dq os (1#64 :: 0#64 :: [])
           { s with buf := s.buf ++ [0x99#8] ++ Jit.emitB 0 1 0xf7 7 false 1 0 } -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -570,12 +570,12 @@ theorem xgbi14m_Et {f : Regs} {pm : Perm} {sp j p pmp b : Addr} {dq : DFrac} {os
     rw [hk2 k hk, hk' k this.1 this.2.1 this.2.2.1 this.2.2.2.1 this.2.2.2.2]⟩ HF
 
 set_option maxHeartbeats 8000000 in
-/-- The second `put8(j, 0x99)` and `IDIV rcx` (`0x40a903` → `0x40a93f`). -/
+/-- The second `put8(j, 0x99)` and `IDIV rcx` (`0x40de03` → `0x40de3f`). -/
 theorem xgbi14m_E {f : Regs} {pm : Perm} {sp j p pmp : Addr} {dq : DFrac} {os : OS} {s : Jit.JS}
-    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40a903#64)
+    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40de03#64)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hl : s.buf.length + 17 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [] s -∗
-      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40a93f#64 ∧ ∀ k ∈ calleeSaved, (f' .GPR)[k]! = (f .GPR)[k]!⌝ -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [] s -∗
+      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40de3f#64 ∧ ∀ k ∈ calleeSaved, (f' .GPR)[k]! = (f .GPR)[k]!⌝ -∗
         xgboF sp j p pmp dq os (1#64 :: 0#64 :: [])
           { s with buf := s.buf ++ [0x99#8] ++ Jit.emitB 0 1 0xf7 7 false 1 0 } -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -649,12 +649,12 @@ theorem xgbi14m_E {f : Regs} {pm : Perm} {sp j p pmp : Addr} {dq : DFrac} {os : 
 
 
 set_option maxHeartbeats 8000000 in
-/-- MOD: `CQO; IDIV rcx` (`0x40a8e6` → `0x40a93f`). -/
+/-- MOD: `CQO; IDIV rcx` (`0x40dde6` → `0x40de3f`). -/
 theorem xgbi14m_seg {f : Regs} {pm : Perm} {sp j p pmp : Addr} {dq : DFrac} {os : OS} {s : Jit.JS}
-    {va vd : BitVec 64} (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40a8e6#64)
+    {va vd : BitVec 64} (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40dde6#64)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hl : s.buf.length + 18 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [va, vd] s -∗
-      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40a93f#64 ∧ ∀ k ∈ calleeSaved, (f' .GPR)[k]! = (f .GPR)[k]!⌝ -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [va, vd] s -∗
+      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40de3f#64 ∧ ∀ k ∈ calleeSaved, (f' .GPR)[k]! = (f .GPR)[k]!⌝ -∗
         xgboF sp j p pmp dq os (1#64 :: 0#64 :: [])
           { s with buf := s.buf ++ [0x48#8] ++ [0x99#8] ++ Jit.emitB 0 1 0xf7 7 false 1 0 } -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗

@@ -15,7 +15,7 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-/-- The bytes of `out`, `0x40e400`–`0x40e475`. -/
+/-- The bytes of `out`, `0x408a60`–`0x408ad5`. -/
 def outCode : List Byte :=
   [0x55, 0x48, 0x89, 0xd5, 0x53, 0x48, 0x89, 0xfb, 0x48, 0x83, 0xec, 0x08, 0x48, 0x8b, 0x3f, 0x48,
    0x85, 0xff, 0x74, 0x1c, 0xe8, 0xd7, 0x19, 0x00, 0x00, 0x48, 0x8b, 0x4b, 0x18, 0x48, 0x01, 0xcd,
@@ -28,7 +28,7 @@ def outCode : List Byte :=
 
 variable [G : EngineGS]
 
-theorem out_code : textCode ⊢ codeAt 0x40e400#64 outCode := textCode_code (by decide +kernel)
+theorem out_code : textCode ⊢ codeAt 0x408a60#64 outCode := textCode_code (by decide +kernel)
 
 variable [SafeJIT.Holds SafeJIT.X86.Sep.stdio_write_spec.Stmt]
 
@@ -36,13 +36,13 @@ section out
 variable {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm' : Perm}
 
 set_option maxHeartbeats 4000000 in
-/-- `out`'s exit (`0x40e41d`, duplicated at `0x40e467`): `len += n`, restore RBX and RBP,
+/-- `out`'s exit (`0x408a7d`, duplicated at `0x408ac7`): `len += n`, restore RBX and RBP,
 return. -/
 theorem out_exit (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f)
-    (hrip : f .RIP = 0x40e41d#64 ∨ f .RIP = 0x40e467#64) {o len n b c : BitVec 64}
+    (hrip : f .RIP = 0x408a7d#64 ∨ f .RIP = 0x408ac7#64) {o len n b c : BitVec 64}
     (h4 : (f .GPR)[4]! = sp - 24) (h3 : (f .GPR)[3]! = o) (h1 : (f .GPR)[1]! = len)
     (h5 : (f .GPR)[5]! = n) :
-    ⊢ codeAt 0x40e400#64 outCode -∗ ptsN (sp - 16) (.own 1) rwPerm 8 b -∗
+    ⊢ codeAt 0x408a60#64 outCode -∗ ptsN (sp - 16) (.own 1) rwPerm 8 b -∗
       ptsN (sp - 8) (.own 1) rwPerm 8 c -∗ ptsN (o + 8 + 8 + 8) (.own 1) rwPerm 8 len -∗
       bytesQ sp dq' pm' (qword ra) -∗
       (∀ f', ⌜Cfg f' ∧ f' .RIP = ra ∧ (f' .GPR)[4]! = sp + 8 ∧ (f' .GPR)[3]! = b ∧
@@ -93,7 +93,7 @@ abbrev outK (E : CoPset) (Φ : Byte → IP) (sp ra : Addr) (dq' : DFrac) (pm' : 
     sinkBuf o (acc ++ bs) (r - bs.length) -∗ bytesQ q dq pp bs -∗ bytesQ sp dq' pm' (qword ra) -∗
     WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }})
 
-/-- `out`'s buffer loop at `pc` (`0x40e440` or `0x40e45e`), at byte `i`, with `k` bytes
+/-- `out`'s buffer loop at `pc` (`0x408aa0` or `0x408abe`), at byte `i`, with `k` bytes
 copied. -/
 def outLoop (E : CoPset) (Φ : Byte → IP) (sp ra : Addr) (dq' : DFrac) (pm' : Perm)
     (G0 : Vector (BitVec 64) 16) (o len n q buf cap : BitVec 64) (dq : DFrac) (pp : Perm)
@@ -103,7 +103,7 @@ def outLoop (E : CoPset) (Φ : Byte → IP) (sp ra : Addr) (dq' : DFrac) (pm' : 
     (f .GPR)[6]! = q → (∀ j ∈ calleeSaved, j ≠ 3 → j ≠ 5 → (f .GPR)[j]! = G0[j]!) →
     ∀ ws : List Byte, ws.length = min (acc.length + r) (cap.toNat - 1) →
     (∀ j, j < acc.length + k → j < cap.toNat - 1 → ws.getD j 0 = (acc ++ bs).getD j 0) →
-    ⊢ codeAt 0x40e400#64 outCode -∗ ptsN (sp - 16) (.own 1) rwPerm 8 G0[3]! -∗
+    ⊢ codeAt 0x408a60#64 outCode -∗ ptsN (sp - 16) (.own 1) rwPerm 8 G0[3]! -∗
       ptsN (sp - 8) (.own 1) rwPerm 8 G0[5]! -∗ ptsN (o + 8 + 8 + 8) (.own 1) rwPerm 8 len -∗
       ptsN (o + 8) sinkQ rwPerm 8 buf -∗ ptsN (o + 8 + 8) sinkQ rwPerm 8 cap -∗
       bytesAt buf rwPerm ws -∗ bytesQ q dq pp bs -∗ bytesQ sp dq' pm' (qword ra) -∗
@@ -122,14 +122,14 @@ theorem sinkBuf_fin {acc bs ws : List Byte} {r cap : Nat} (hr : bs.length ≤ r)
   exact ⟨by omega, by rw [hws]; congr 1; omega, hpre⟩
 
 set_option maxHeartbeats 4000000 in
-/-- The tail of `out`'s buffer loop (`0x40e45e`): `i++`, then loop or exit. -/
+/-- The tail of `out`'s buffer loop (`0x408abe`): `i++`, then loop or exit. -/
 theorem out_tail {G0 : Vector (BitVec 64) 16} {o len n q buf cap : BitVec 64} {dq : DFrac} {pp : Perm}
     {bs acc : List Byte} {r : Nat} (hpr' : pm'.r = true)
     (hn : n.toNat = bs.length) (hlr : acc.length + r + 1 < 2 ^ 64) (hr : bs.length ≤ r)
     (i : Nat) (hi : i < bs.length)
     (hnext : i + 1 < bs.length →
-      outLoop E Φ sp ra dq' pm' G0 o len n q buf cap dq pp bs acc r 0x40e440#64 (i + 1) (i + 1)) :
-    outLoop E Φ sp ra dq' pm' G0 o len n q buf cap dq pp bs acc r 0x40e45e#64 i (i + 1) := by
+      outLoop E Φ sp ra dq' pm' G0 o len n q buf cap dq pp bs acc r 0x408aa0#64 (i + 1) (i + 1)) :
+    outLoop E Φ sp ra dq' pm' G0 o len n q buf cap dq pp bs acc r 0x408abe#64 i (i + 1) := by
   intro f hcfg hrip h0 h1 h3 h4 h5 h6 hcs ws hws hpre
   generalize hG : f .GPR = Gr at *
   have hlt : bs.length < 2 ^ 64 := hn ▸ n.isLt
@@ -177,8 +177,8 @@ theorem out_iter {G0 : Vector (BitVec 64) 16} {o len n q buf cap : BitVec 64} {d
     (hn : n.toNat = bs.length) (hl : len = BitVec.ofNat 64 acc.length)
     (hlr : acc.length + r + 1 < 2 ^ 64) (hr : bs.length ≤ r) (i : Nat) (hi : i < bs.length)
     (hnext : i + 1 < bs.length →
-      outLoop E Φ sp ra dq' pm' G0 o len n q buf cap dq pp bs acc r 0x40e440#64 (i + 1) (i + 1)) :
-    outLoop E Φ sp ra dq' pm' G0 o len n q buf cap dq pp bs acc r 0x40e440#64 i i := by
+      outLoop E Φ sp ra dq' pm' G0 o len n q buf cap dq pp bs acc r 0x408aa0#64 (i + 1) (i + 1)) :
+    outLoop E Φ sp ra dq' pm' G0 o len n q buf cap dq pp bs acc r 0x408aa0#64 i i := by
   intro f hcfg hrip h0 h1 h3 h4 h5 h6 hcs ws hws hpre
   generalize hG : f .GPR = Gr at *
   rw [ptsN_eq_bytes 8 (o + 8 + 8), ptsN_eq_bytes 8 (o + 8), ptsN_eq_bytes 8 (o + 8 + 8 + 8)]
@@ -269,7 +269,7 @@ theorem out_loop {G0 : Vector (BitVec 64) 16} {o len n q buf cap : BitVec 64} {d
     (hn : n.toNat = bs.length) (hl : len = BitVec.ofNat 64 acc.length)
     (hlr : acc.length + r + 1 < 2 ^ 64) (hr : bs.length ≤ r) :
     ∀ k i, i + k + 1 = bs.length →
-      outLoop E Φ sp ra dq' pm' G0 o len n q buf cap dq pp bs acc r 0x40e440#64 i i := by
+      outLoop E Φ sp ra dq' pm' G0 o len n q buf cap dq pp bs acc r 0x408aa0#64 i i := by
   intro k
   induction k with
   | zero =>
@@ -310,7 +310,7 @@ theorem out_fin {Gr : Vector (BitVec 64) 16} {os os' : OS} {o q : Addr} {acc bs 
 
 set_option maxHeartbeats 8000000 in
 spec_holds out_spec := by
-  replace hrip : f .RIP = 0x40e400#64 := hrip
+  replace hrip : f .RIP = 0x408a60#64 := hrip
   generalize hG : f .GPR = Gr at *
   generalize hsp : Gr[4]! = sp at *
   iintro #Ht Hs Hos HK HS Hr K
@@ -457,7 +457,7 @@ spec_holds out_spec := by
     · exact absurd h hf
     icases H10 with ⟨%w10, H10⟩
     rw [ptsN_eq_bytes 8 (sp - 32) w10]
-    obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40e419#64 := ⟨_, rfl⟩
+    obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x408a79#64 := ⟨_, rfl⟩
     xstep Hc with H10 writes (bytesOf 8 ra1)
     all_goals try rw [g4, show sp - 24 - 8 = sp - 32 by bv_omega]
     all_goals try (subst hra1; mside)

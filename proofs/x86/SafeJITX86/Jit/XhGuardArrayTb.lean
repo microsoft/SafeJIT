@@ -1,5 +1,5 @@
 /-
-`guard_array`: the whole tag block (`0x409de0`–`0x409e3e`).
+`guard_array`: the whole tag block (`0x40d2e0`–`0x40d33e`).
 -/
 import SafeJITX86.Jit.XhGuardArrayT
 
@@ -19,10 +19,10 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt] [SafeJIT.Holds SafeJI
 
 set_option maxHeartbeats 8000000 in
 theorem xga_tb {G0 : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp j : Addr} {os : OS} {bs : List Byte}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x409de0#64) (h4 : (f .GPR)[4]! = sp - 40)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40d2e0#64) (h4 : (f .GPR)[4]! = sp - 40)
     (hal : sp.toNat % 16 = 8) (hsl : 344 ≤ sp.toNat)
     (h3 : (f .GPR)[3]! = j) (hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!) (hl : bs.length + 64 < 2 ^ 29) :
-    ⊢ codeAt 0x409c60#64 xgaCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 336) 37 -∗ xjOs os -∗ xjBuf j bs -∗
+    ⊢ codeAt 0x40d160#64 xgaCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 336) 37 -∗ xjOs os -∗ xjBuf j bs -∗
       (∀ f', ⌜xgaJ3 sp j G0 f'⌝ -∗ slots (sp - 336) 37 -∗ xjOs os -∗ xjBuf j (bs ++ xgaTB) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -74,7 +74,7 @@ theorem xga_tb {G0 : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp j : Addr}
   have qk1' : ∀ i ∈ calleeSaved, (f1 .GPR)[i]! = G0[i]! := fun i hi => by rw [qk1 i hi, hkf i hi]
   have q31 : (f1 .GPR)[3]! = j := by rw [qk1' 3 (by decide), ← hk 3 (by decide), h3]
   clear hcfg hrip
-  have r1' : f1 .RIP = 0x409e01#64 := by rw [r1]; rfl
+  have r1' : f1 .RIP = 0x40d301#64 := by rw [r1]; rfl
   clear r1
   have hlb := xp_emitB_len 0 0 0x8b 11 true 7 0
   generalize hG1 : f1 .GPR = G2 at *

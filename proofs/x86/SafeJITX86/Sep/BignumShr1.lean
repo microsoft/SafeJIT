@@ -14,7 +14,7 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
 
-/-- The bytes of `__bn_shr1`, `0x40e0b0`–`0x40e100`. -/
+/-- The bytes of `__bn_shr1`, `0x408710`–`0x408760`. -/
 def bnShr1Code : List Byte :=
   [0x4c, 0x63, 0x87, 0x00, 0x02, 0x00, 0x00, 0xb8, 0x01, 0x00, 0x00, 0x00, 0x4c, 0x89, 0xc6, 0x45,
    0x85, 0xc0, 0x7f, 0x07, 0xc3, 0x0f, 0x1f, 0x00, 0x48, 0x89, 0xd0, 0x31, 0xc9, 0x39, 0xc6, 0x7e,
@@ -24,7 +24,7 @@ def bnShr1Code : List Byte :=
 
 variable [G : EngineGS]
 
-theorem bn_shr1_code : textCode ⊢ codeAt 0x40e0b0#64 bnShr1Code := textCode_code (by decide +kernel)
+theorem bn_shr1_code : textCode ⊢ codeAt 0x408710#64 bnShr1Code := textCode_code (by decide +kernel)
 
 theorem sx_pred {n : Nat} (hn : 1 ≤ n) (hn' : n ≤ 128) :
     BitVec.signExtend 64 (BitVec.setWidth 32 (BitVec.setWidth 64 (BitVec.setWidth 32 (BitVec.ofNat 64 n) - 1#32))) =
@@ -51,12 +51,12 @@ variable {E : CoPset} {Φ : Byte → IP} {sp ra a : Addr} {dq' : DFrac} {pm' : P
   {Gr : Vector (BitVec 64) 16}
 
 set_option maxHeartbeats 4000000 in
-/-- `__bn_shr1`'s exit (`0x40e0ec`): trim the top limb. -/
+/-- `__bn_shr1`'s exit (`0x40874c`): trim the top limb. -/
 theorem sr_exit (hpr' : pm'.r = true) (ha : a.toNat % 4 = 0 ∧ a.toNat + 516 < 2 ^ 64) {n : Nat}
-    (hn : 1 ≤ n) (hn' : n ≤ 128) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40e0ec#64)
+    (hn : 1 ≤ n) (hn' : n ≤ 128) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40874c#64)
     (h4 : (f .GPR)[4]! = sp) (hcs : Keep Gr (f .GPR)) (h7 : (f .GPR)[7]! = a)
     (h6 : (f .GPR)[6]! = BitVec.ofNat 64 n) :
-    ⊢ codeAt 0x40e0b0#64 bnShr1Code -∗ limbs a -∗ cnt a -∗ bytesQ sp dq' pm' (qword ra) -∗
+    ⊢ codeAt 0x408710#64 bnShr1Code -∗ limbs a -∗ cnt a -∗ bytesQ sp dq' pm' (qword ra) -∗
       retK E Φ sp ra dq' pm' Gr (fun _ => bnAt a) -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc HL HN Hr K
   generalize hG : f .GPR = G0 at *
@@ -102,11 +102,11 @@ theorem sr_exit (hpr' : pm'.r = true) (ha : a.toNat % 4 = 0 ∧ a.toNat + 516 < 
     iapply (bn_pack ha hv) $$ HL HN
 
 set_option maxHeartbeats 4000000 in
-/-- `__bn_shr1`'s loop body (`0x40e0d7`), shifting limb `i - 1`. -/
+/-- `__bn_shr1`'s loop body (`0x408737`), shifting limb `i - 1`. -/
 theorem sr_body (hpr' : pm'.r = true) (ha : a.toNat % 4 = 0 ∧ a.toNat + 516 < 2 ^ 64) {n : Nat}
     (hn' : n ≤ 128) :
-    ⊢ codeAt 0x40e0b0#64 bnShr1Code -∗
-      ∀ f i, ⌜Cfg f ∧ f .RIP = 0x40e0d7#64 ∧ (f .GPR)[4]! = sp ∧ Keep Gr (f .GPR) ∧ (f .GPR)[7]! = a ∧
+    ⊢ codeAt 0x408710#64 bnShr1Code -∗
+      ∀ f i, ⌜Cfg f ∧ f .RIP = 0x408737#64 ∧ (f .GPR)[4]! = sp ∧ Keep Gr (f .GPR) ∧ (f .GPR)[7]! = a ∧
           (f .GPR)[0]! = BitVec.ofNat 64 i ∧ (f .GPR)[8]! = BitVec.ofNat 64 n ∧
           (f .GPR)[6]! = BitVec.ofNat 64 n ∧ 1 ≤ i ∧ i ≤ n⌝ -∗
       limbs a -∗ cnt a -∗ bytesQ sp dq' pm' (qword ra) -∗
@@ -185,7 +185,7 @@ end shr1
 
 set_option maxHeartbeats 4000000 in
 spec_holds bn_shr1_spec := by
-  replace hrip : f .RIP = 0x40e0b0#64 := hrip
+  replace hrip : f .RIP = 0x408710#64 := hrip
   generalize hG : f .GPR = Gr at *
   iintro #Ht ⟨%ha, HL, ⟨%k, %hk, HN⟩⟩ Hr K
   ihave #Hc := bn_shr1_code $$ Ht

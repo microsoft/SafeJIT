@@ -114,7 +114,7 @@ theorem xst_entry {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x404080#64) (hpr' 
   have k4 : (f .GPR)[4]! = sp - 360 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne]
     bv_omega
-  have k6 : (f .GPR)[6]! = 0x41211b#64 := by
+  have k6 : (f .GPR)[6]! = 0x41811b#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne]
   have k7 : (f .GPR)[7]! = Gr[7]! := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne]
@@ -133,7 +133,7 @@ theorem xst_entry {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x404080#64) (hpr' 
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]; rw [k4, hsp]; bv_omega
   have c7 : (f .GPR)[7]! = Gr[7]! := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact k7
-  have c6 : (f .GPR)[6]! = 0x41211b#64 := by
+  have c6 : (f .GPR)[6]! = 0x41811b#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact k6
   have r13 : (f .GPR)[13]! = Gr[7]! := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact k13

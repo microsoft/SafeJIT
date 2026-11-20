@@ -23,7 +23,7 @@ theorem pkp_adr1 (a : Addr) (q : Nat) :
     a + BitVec.ofNat 64 q + 1#64 = a + BitVec.ofNat 64 (q + 1) := by
   apply BitVec.eq_of_toNat_eq; simp; omega
 
-theorem pkp_aw0 : pkAW 0 = 0x412210#64 := by decide
+theorem pkp_aw0 : pkAW 0 = 0x418212#64 := by decide
 
 theorem pkp_eq0 {x y : BitVec 32} (h : ¬BitVec.ofBool (x - y == 0) = 0#1) : x = y := by
   revert h; bv_decide

@@ -123,7 +123,7 @@ theorem ppj_glob {off len : Nat} (hb : off + len ≤ bs.length) (hbs : bs.length
   generalize hG3 : f2 .GPR = G3 at *
   ihave #HT := cstr_sub off len hb $$ Hsrc
   iapply (pp_call (E := E) (Φ := Φ) hn hsl 0 (by unfold ppS at *; omega) (a := 0x402e33#64)
-    (t := 0x410660#64) (by decide) hcfg hrip (by rw [hG3]; exact hP3.h4)) $$ Hc Lo
+    (t := 0x40acc0#64) (by decide) hcfg hrip (by rw [hG3]; exact hP3.h4)) $$ Hc Lo
   iintro %f' %⟨hcfg', hrip', h4', hk'⟩ Hsp Hr Lo
   have M := memcpy_spec (E := E) (Φ := Φ) (bs := (bs.drop off).take len)
     (ds := List.replicate len 0) (ra := 0x402e33#64 + 5) (dq := .discard) (dq' := .own 1)

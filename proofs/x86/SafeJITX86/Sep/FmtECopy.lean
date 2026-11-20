@@ -1,5 +1,5 @@
 /-
-`fmt_e`: trimming the digits and copying them to `edig` (`0x40e852`–`0x40e8ab`, `0x40ee18`).
+`fmt_e`: trimming the digits and copying them to `edig` (`0x408eb2`–`0x408f0b`, `0x409478`).
 -/
 import SafeJITX86.Sep.FmtERnd
 
@@ -58,14 +58,14 @@ theorem fe_cp_e (a : BitVec 64) (m : Nat) : a + BitVec.ofNat 64 (m + 1) - 1#64 -
 omit G in
 theorem fe_inc_dec (a : BitVec 64) : a + 1#64 + 18446744073709551615#64 = a := by bv_omega
 
-/-- The copy loop at `0x40e898`, at digit `j`. -/
+/-- The copy loop at `0x408ef8`, at digit `j`. -/
 def eCP (P : EP) (Pn neg nd : Nat) (up ex : BitVec 32) (j : Nat) : Prop :=
   ∀ {st ds : List Byte} (_ : st.length = 808) (_ : ds.length = 780)
     {f : Regs} {os : OS} {acc : List Byte} {r B : Nat} {zero : BitVec 32} (_ : eRK P Pn neg up f os acc r B zero)
-    (_ : f .RIP = 0x40e898#64) (_ : (f .GPR)[0]! = P.S + 64 + BitVec.ofNat 64 (nd - j))
+    (_ : f .RIP = 0x408ef8#64) (_ : (f .GPR)[0]! = P.S + 64 + BitVec.ofNat 64 (nd - j))
     (_ : (f .GPR)[2]! = eDig + BitVec.ofNat 64 j) (_ : (f .GPR)[3]! = P.S + 64)
     (_ : (f .GPR)[1]! = BitVec.ofNat 64 nd) (_ : gpr32 f 7 = BitVec.ofNat 32 nd),
-    ⊢ codeAt 0x40e730#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"."#64 .discard P.pm [46] -∗
+    ⊢ codeAt 0x408d90#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"."#64 .discard P.pm [46] -∗
       □ bytesQ &"--"+0x1#64 .discard P.pm [45] -∗ eMS P Pn neg up ex st ds -∗ osIs os -∗
       sinkAt os P.o acc r -∗ specAt P.spc P.left zero P.width -∗ eEnd P B P.W os acc r -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }}
@@ -133,19 +133,19 @@ theorem e_copy {P : EP} (hP : EOk P) {Pn neg nd : Nat} {up ex : BitVec 32} (hnd 
     intro j h1 h2
     exact e_copy_step hP hnd j h2 (fun h => ih (j + 1) (by omega) h)
 
-/-- The trimmed digit count `c` at `0x40e873` (or `0x40e86e`, still trimming). -/
+/-- The trimmed digit count `c` at `0x408ed3` (or `0x408ece`, still trimming). -/
 def eTR (P : EP) (Pn neg : Nat) (up ex : BitVec 32) (pc : Addr) (c : Nat) : Prop :=
   ∀ {st ds : List Byte} (_ : st.length = 808) (_ : ds.length = 780)
     {f : Regs} {os : OS} {acc : List Byte} {r B : Nat} {zero : BitVec 32} (_ : eRK P Pn neg up f os acc r B zero)
     (_ : f .RIP = pc) (_ : (f .GPR)[1]! = BitVec.ofNat 64 c) (_ : (f .GPR)[2]! = 0),
-    ⊢ codeAt 0x40e730#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"."#64 .discard P.pm [46] -∗
+    ⊢ codeAt 0x408d90#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"."#64 .discard P.pm [46] -∗
       □ bytesQ &"--"+0x1#64 .discard P.pm [45] -∗ eMS P Pn neg up ex st ds -∗ osIs os -∗
       sinkAt os P.o acc r -∗ specAt P.spc P.left zero P.width -∗ eEnd P B P.W os acc r -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }}
 
 set_option maxHeartbeats 8000000 in
 theorem e_trimmed {P : EP} (hP : EOk P) {Pn neg : Nat} {up ex : BitVec 32} (c : Nat) (hc : c ≤ 780) :
-    eTR P Pn neg up ex 0x40e873#64 c := by
+    eTR P Pn neg up ex 0x408ed3#64 c := by
   intro st ds hst hds f os acc r B zero hK hrip h1 h2
   obtain ⟨hcfg, h4, h15, h14, h12, hW, hneg, hPn, hB, hBw, hBr, hr⟩ := hK
   iintro #Hc #Ht #Hro #Hdot #Hm ⟨Hs, H0, H24, H8, H12, H16, H20, H28, H32, H40, H48, H64, HD⟩ Hos Hk HS K
@@ -206,8 +206,8 @@ theorem e_trimmed {P : EP} (hP : EOk P) {Pn neg : Nat} {up ex : BitVec 32} (c : 
 
 set_option maxHeartbeats 8000000 in
 theorem e_trim_step {P : EP} (hP : EOk P) {Pn neg : Nat} {up ex : BitVec 32} (c : Nat) (hc : c ≤ 780)
-    (hprev : ∀ c', c' < c → eTR P Pn neg up ex 0x40e86e#64 c') :
-    eTR P Pn neg up ex 0x40e86e#64 c := by
+    (hprev : ∀ c', c' < c → eTR P Pn neg up ex 0x408ece#64 c') :
+    eTR P Pn neg up ex 0x408ece#64 c := by
   intro st ds hst hds f os acc r B zero hK hrip h1 h2
   obtain ⟨hcfg, h4, h15, h14, h12, hW, hneg, hPn, hB, hBw, hBr, hr⟩ := hK
   iintro #Hc #Ht #Hro #Hdot #Hm ⟨Hs, H0, H24, H8, H12, H16, H20, H28, H32, H40, H48, H64, HD⟩ Hos Hk HS K
@@ -256,8 +256,8 @@ theorem e_trim_step {P : EP} (hP : EOk P) {Pn neg : Nat} {up ex : BitVec 32} (c 
       unfold eMS; iframe
 
 theorem e_trim {P : EP} (hP : EOk P) {Pn neg : Nat} {up ex : BitVec 32} (c : Nat) (hc : c ≤ 780) :
-    eTR P Pn neg up ex 0x40e86e#64 c := by
-  have key : ∀ n c, c < n → c ≤ 780 → eTR P Pn neg up ex 0x40e86e#64 c := by
+    eTR P Pn neg up ex 0x408ece#64 c := by
+  have key : ∀ n c, c < n → c ≤ 780 → eTR P Pn neg up ex 0x408ece#64 c := by
     intro n
     induction n with
     | zero => intro c h; omega
@@ -265,12 +265,12 @@ theorem e_trim {P : EP} (hP : EOk P) {Pn neg : Nat} {up ex : BitVec 32} (c : Nat
   intro st ds; exact key (c + 1) c (by omega) hc
 
 set_option maxHeartbeats 8000000 in
-/-- Entry of the trimming loop at `0x40e852` with `nb` digits on the stack. -/
+/-- Entry of the trimming loop at `0x408eb2` with `nb` digits on the stack. -/
 theorem e_trim0 {P : EP} (hP : EOk P) {Pn neg : Nat} {up ex : BitVec 32} (nb : Nat) (hnb : nb ≤ 780)
     {st ds : List Byte} (hst : st.length = 808) (hds : ds.length = 780)
     {f : Regs} {os : OS} {acc : List Byte} {r B : Nat} {zero : BitVec 32} (hK : eRK P Pn neg up f os acc r B zero)
-    (hrip : f .RIP = 0x40e852#64) (h5 : gpr32 f 5 = BitVec.ofNat 32 nb) :
-    ⊢ codeAt 0x40e730#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"."#64 .discard P.pm [46] -∗
+    (hrip : f .RIP = 0x408eb2#64) (h5 : gpr32 f 5 = BitVec.ofNat 32 nb) :
+    ⊢ codeAt 0x408d90#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"."#64 .discard P.pm [46] -∗
       □ bytesQ &"--"+0x1#64 .discard P.pm [45] -∗ eMS P Pn neg up ex st ds -∗ osIs os -∗
       sinkAt os P.o acc r -∗ specAt P.spc P.left zero P.width -∗ eEnd P B P.W os acc r -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by

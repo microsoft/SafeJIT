@@ -2,7 +2,7 @@ import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XJcIterOpObjGL
 
 /-! # `xji_case` for `GET_PROP`: the helper call, `patchHere(done)` and the result store
-(`0x40d4d3`); this file has the model, the code and the inlined `patchHere` byte loop. -/
+(`0x4109d3`); this file has the model, the code and the inlined `patchHere` byte loop. -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -43,20 +43,20 @@ def xjoGeCode : List Byte :=
    0x04, 0x88, 0xff, 0xff, 0xff, 0xff, 0x8b, 0x84, 0x24, 0xa8, 0x01, 0x00, 0x00, 0x41, 0x5b, 0x5d,
    0xe9, 0x98, 0xe1, 0xff, 0xff]
 
-theorem xjo10_ge_code : textCode ⊢ codeAt 0x40d4d3#64 xjoGeCode := textCode_code (by decide +kernel)
+theorem xjo10_ge_code : textCode ⊢ codeAt 0x4109d3#64 xjoGeCode := textCode_code (by decide +kernel)
 
 variable [HG : HeapGS]
 
 omit HG in
 set_option maxHeartbeats 4000000 in
-/-- One byte store of the loop at `0x40d514`: `buf[a + k] = D >> 8k`. -/
+/-- One byte store of the loop at `0x410a14`: `buf[a + k] = D >> 8k`. -/
 theorem xjo10_geB {E : CoPset} {Φ : Byte → IP} {g : Regs} {a k : Nat} {D : BitVec 32} {bs : List Byte}
     {cap : Nat} {b : Addr}
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40d514#64) (h0 : (g .GPR)[0]! = b + BitVec.ofNat 64 (a + k))
+    (hcfg : Cfg g) (hrip : g .RIP = 0x410a14#64) (h0 : (g .GPR)[0]! = b + BitVec.ofNat 64 (a + k))
     (h1 : (g .GPR)[1]! = BitVec.ofNat 64 (8 * k)) (hD : gpr32 g 2 = D) (hk : k < 4) (hak : a + k < bs.length)
     (hc : bs.length ≤ cap) :
-    ⊢ codeAt 0x40d4d3#64 xjoGeCode -∗ gbuf b cap bs -∗
-      (∀ g', ⌜Cfg g' ∧ g' .RIP = (if k = 3 then 0x40d528#64 else 0x40d514#64) ∧
+    ⊢ codeAt 0x4109d3#64 xjoGeCode -∗ gbuf b cap bs -∗
+      (∀ g', ⌜Cfg g' ∧ g' .RIP = (if k = 3 then 0x410a28#64 else 0x410a14#64) ∧
           (g' .GPR)[0]! = b + BitVec.ofNat 64 (a + (k + 1)) ∧ (g' .GPR)[1]! = BitVec.ofNat 64 (8 * (k + 1)) ∧
           gpr32 g' 2 = D ∧ ∀ i, i ≠ 1 → i ≠ 0 → i ≠ 6 → (g' .GPR)[i]! = (g .GPR)[i]!⌝ -∗
         gbuf b cap (bs.set (a + k) (D.extractLsb' (8 * k) 8)) -∗
@@ -87,7 +87,7 @@ theorem xjo10_geB {E : CoPset} {Φ : Byte → IP} {g : Regs} {a k : Nat} {D : Bi
   xstep Hc
   xstep Hc
   rw [t1] at hrip
-  have hr' : f .RIP = if k = 3 then 0x40d528#64 else 0x40d514#64 := by
+  have hr' : f .RIP = if k = 3 then 0x410a28#64 else 0x410a14#64 := by
     rw [hrip]; by_cases h3 : k = 3
     · rw [if_pos h3, if_neg (by rw [xjf_cmp32 hk]; simpa using h3)]
     · rw [if_neg h3, if_pos ((xjf_cmp32 hk).2 h3)]
@@ -107,13 +107,13 @@ theorem xjo10_geB {E : CoPset} {Φ : Byte → IP} {g : Regs} {a k : Nat} {D : Bi
   iapply K $$ %f %⟨hcfg, hr', r0, r1', r2, rk⟩ Hb
 
 omit HG in
-/-- The whole inner loop at `0x40d514`: `buf[a .. a + 3] = D`. -/
+/-- The whole inner loop at `0x410a14`: `buf[a .. a + 3] = D`. -/
 theorem xjo10_geP {E : CoPset} {Φ : Byte → IP} {g : Regs} {a : Nat} {D : BitVec 32} {bs : List Byte}
     {cap : Nat} {b : Addr}
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40d514#64) (h0 : (g .GPR)[0]! = b + BitVec.ofNat 64 a)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x410a14#64) (h0 : (g .GPR)[0]! = b + BitVec.ofNat 64 a)
     (h1 : (g .GPR)[1]! = 0#64) (hD : gpr32 g 2 = D) (hak : a + 4 ≤ bs.length) (hc : bs.length ≤ cap) :
-    ⊢ codeAt 0x40d4d3#64 xjoGeCode -∗ gbuf b cap bs -∗
-      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40d528#64 ∧
+    ⊢ codeAt 0x4109d3#64 xjoGeCode -∗ gbuf b cap bs -∗
+      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x410a28#64 ∧
           ∀ i, i ≠ 1 → i ≠ 0 → i ≠ 6 → (g' .GPR)[i]! = (g .GPR)[i]!⌝ -∗
         gbuf b cap (xjSet4 bs a D) -∗
         WP (AExpr.run g') @ Stuckness.NotStuck; E {{ Φ }}) -∗

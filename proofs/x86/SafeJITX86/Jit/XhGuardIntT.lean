@@ -1,5 +1,5 @@
 /-
-`guard_int`: the tail (`0x409575`–`0x4095a1`): `emit(movsxd r, r)` and the epilogue.
+`guard_int`: the tail (`0x40ca75`–`0x40caa1`): `emit(movsxd r, r)` and the epilogue.
 -/
 import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XhGuardIntC
@@ -23,9 +23,9 @@ theorem xgi_sw {r : Nat} (hr : r < 16) : BitVec.setWidth 32 (BitVec.ofNat 64 r) 
 set_option maxHeartbeats 8000000 in
 theorem xgi_tl {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {S j ra : Addr} {dq' : DFrac} {pm' : Perm}
     {os : OS} {bs : List Byte} {k r : Nat}
-    (hf : xgiR (S - 16) j k r f) (hrip : f .RIP = 0x409575#64) (hal : (S - 16).toNat % 16 = 8)
+    (hf : xgiR (S - 16) j k r f) (hrip : f .RIP = 0x40ca75#64) (hal : (S - 16).toNat % 16 = 8)
     (hsl : 344 ≤ (S - 16).toNat) (hr : r < 16) (hl : bs.length + 16 < 2 ^ 29) (hpr' : pm'.r = true) :
-    ⊢ codeAt 0x409550#64 xgiCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (S - 16 - 336) 37 -∗ xjOs os -∗ xjBuf j bs -∗
+    ⊢ codeAt 0x40ca50#64 xgiCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (S - 16 - 336) 37 -∗ xjOs os -∗ xjBuf j bs -∗
       bytesAt (S - 48) rwPerm (bytesOf 8 Gr[3]!) -∗ bytesAt (S - 40) rwPerm (bytesOf 8 Gr[5]!) -∗
       bytesAt (S - 32) rwPerm (bytesOf 8 Gr[12]!) -∗ bytesAt (S - 24) rwPerm (bytesOf 8 Gr[13]!) -∗
       bytesAt (S - 16) rwPerm (bytesOf 8 Gr[14]!) -∗ bytesAt (S - 8) rwPerm (bytesOf 8 Gr[15]!) -∗
@@ -73,7 +73,7 @@ theorem xgi_tl {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {S j ra : Add
     (by omega) (by omega) (by omega) hr hr (by omega) (by omega) hl
     $$ Hc HR HΦ Hs Pa Pd HW HB
   iintro %f3 %⟨c3, r3, q43, -⟩ Hs Pa Pd HW HB
-  have r3' : f3 .RIP = 0x409593#64 := by rw [r3]; rfl
+  have r3' : f3 .RIP = 0x40ca93#64 := by rw [r3]; rfl
   clear hgpr hcfg hrip r3
   generalize hG3 : f3 .GPR = G3 at *
   xstep Hc

@@ -1,7 +1,7 @@
 /-
 `flush_buf`, `__stdio_write` and `fflush` (`src/libc/stdio.c`) in the x86 separation logic.
 
-`flush_buf` (`0x40fd70`) writes the pending bytes with `__syscall(SYS_write, …)`,
+`flush_buf` (`0x40a3d0`) writes the pending bytes with `__syscall(SYS_write, …)`,
 retrying on `EINTR` (`-4`) and setting the error flag on any other failure.
 -/
 import SafeJITX86.SpecParam
@@ -19,7 +19,7 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
 
-/-- The bytes of `flush_buf`, `0x40fd70`–`0x40fdee`. -/
+/-- The bytes of `flush_buf`, `0x40a3d0`–`0x40a44e`. -/
 def fbufCode : List Byte :=
   [0x41, 0x54, 0x45, 0x31, 0xe4, 0x55, 0x48, 0x8d, 0x6f, 0x18, 0x53, 0x48, 0x8b, 0x4f, 0x10, 0x48,
    0x89, 0xfb, 0x48, 0x85, 0xc9, 0x75, 0x15, 0xeb, 0x58, 0x0f, 0x1f, 0x80, 0x00, 0x00, 0x00, 0x00,
@@ -32,7 +32,7 @@ def fbufCode : List Byte :=
 
 variable [G : EngineGS]
 
-theorem fl_code : textCode ⊢ codeAt 0x40fd70#64 fbufCode := textCode_code (by decide +kernel)
+theorem fl_code : textCode ⊢ codeAt 0x40a3d0#64 fbufCode := textCode_code (by decide +kernel)
 
 /-- R13–R15 of `G` are those of `Gr` (the other callee-saved registers are on the stack). -/
 def flKeep (Gr G : Vector (BitVec 64) 16) : Prop := G[13]! = Gr[13]! ∧ G[14]! = Gr[14]! ∧ G[15]! = Gr[15]!
@@ -65,10 +65,10 @@ theorem fl_slots {sp : Addr} {a b c : BitVec 64} :
   ihave H := slots_cat (a := sp - 24) 1 2 (by bv_omega) $$ Ha H
   iapply slots_cat (a := sp - 48) 3 3 (by bv_omega) $$ HL H
 
-/-- `flush_buf`'s loop at `0x40fd9c`, with `w < pos` bytes written. -/
+/-- `flush_buf`'s loop at `0x40a3fc`, with `w < pos` bytes written. -/
 abbrev flLoop (E : CoPset) (Φ : Byte → IP) (sp ra : Addr) (dq' : DFrac) (pm' : Perm)
     (Gr : Vector (BitVec 64) 16) (os0 : OS) (fp : Addr) (fd u af : BitVec 32) (pos : Nat) : IP :=
-  iprop(∀ (f : Regs) (os : OS) (w : Nat), ⌜Cfg f ∧ f .RIP = 0x40fd9c#64 ∧ (f .GPR)[4]! = sp - 24 ∧
+  iprop(∀ (f : Regs) (os : OS) (w : Nat), ⌜Cfg f ∧ f .RIP = 0x40a3fc#64 ∧ (f .GPR)[4]! = sp - 24 ∧
       (f .GPR)[3]! = fp ∧ (f .GPR)[5]! = fp + 24 ∧ (f .GPR)[12]! = BitVec.ofNat 64 w ∧
       (f .GPR)[1]! = BitVec.ofNat 64 pos ∧ flKeep Gr (f .GPR) ∧ SameFds os0 os ∧ w < pos⌝ -∗
     flFr sp Gr -∗ osIs os -∗ fileAt fp fd u af pos -∗ bytesQ sp dq' pm' (qword ra) -∗
@@ -141,11 +141,11 @@ variable {E : CoPset} {Φ : Byte → IP} {sp ra fp : Addr} {dq' : DFrac} {pm' : 
   {Gr : Vector (BitVec 64) 16} {os0 : OS} {fd u af : BitVec 32}
 
 set_option maxHeartbeats 4000000 in
-/-- `0x40fde1`: `pos = 0`, restore the saved registers and return. -/
+/-- `0x40a441`: `pos = 0`, restore the saved registers and return. -/
 theorem fl_exit (hpr' : pm'.r = true) {f : Regs} {os : OS} {pos : Nat} (hcfg : Cfg f)
-    (hrip : f .RIP = 0x40fde1#64) (h4 : (f .GPR)[4]! = sp - 24) (h3 : (f .GPR)[3]! = fp)
+    (hrip : f .RIP = 0x40a441#64) (h4 : (f .GPR)[4]! = sp - 24) (h3 : (f .GPR)[3]! = fp)
     (hk : flKeep Gr (f .GPR)) (hs : SameFds os0 os) :
-    ⊢ codeAt 0x40fd70#64 fbufCode -∗ flFr sp Gr -∗ osIs os -∗ fileAt fp fd u af pos -∗
+    ⊢ codeAt 0x40a3d0#64 fbufCode -∗ flFr sp Gr -∗ osIs os -∗ fileAt fp fd u af pos -∗
       bytesQ sp dq' pm' (qword ra) -∗ flK E Φ sp ra dq' pm' Gr os0 fp fd u af -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc ⟨HL, H3, H5, H12⟩ Hos ⟨%hfp, Hfd, Hu, Haf, Herr, Hpos, Hbuf⟩ Hr K
@@ -181,12 +181,12 @@ theorem fl_exit (hpr' : pm'.r = true) {f : Regs} {os : OS} {pos : Nat} (hcfg : C
   ipureintro; exact ⟨hfp.1, hfp.2.1, by omega⟩
 
 set_option maxHeartbeats 4000000 in
-/-- `0x40fd93`: reload `pos` and loop while `w < pos`. -/
+/-- `0x40a3f3`: reload `pos` and loop while `w < pos`. -/
 theorem fl_next (hpr' : pm'.r = true) {f : Regs} {os : OS} {w pos : Nat} (hcfg : Cfg f)
-    (hrip : f .RIP = 0x40fd93#64) (h4 : (f .GPR)[4]! = sp - 24) (h3 : (f .GPR)[3]! = fp)
+    (hrip : f .RIP = 0x40a3f3#64) (h4 : (f .GPR)[4]! = sp - 24) (h3 : (f .GPR)[3]! = fp)
     (h5 : (f .GPR)[5]! = fp + 24) (h12 : (f .GPR)[12]! = BitVec.ofNat 64 w)
     (hk : flKeep Gr (f .GPR)) (hs : SameFds os0 os) (hw : w ≤ pos) :
-    ⊢ codeAt 0x40fd70#64 fbufCode -∗ flLoop E Φ sp ra dq' pm' Gr os0 fp fd u af pos -∗ flFr sp Gr -∗
+    ⊢ codeAt 0x40a3d0#64 fbufCode -∗ flLoop E Φ sp ra dq' pm' Gr os0 fp fd u af pos -∗ flFr sp Gr -∗
       osIs os -∗ fileAt fp fd u af pos -∗ bytesQ sp dq' pm' (qword ra) -∗
       flK E Φ sp ra dq' pm' Gr os0 fp fd u af -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc L HF Hos ⟨%hfp, Hfd, Hu, Haf, Herr, Hpos, Hbuf⟩ Hr K
@@ -213,7 +213,7 @@ theorem fl_next (hpr' : pm'.r = true) {f : Regs} {os : OS} {w pos : Nat} (hcfg :
     iframe Hfd Hu Haf Herr Hpos Hbuf; ipureintro; exact hfp
 
 set_option maxHeartbeats 16000000 in
-/-- The loop at `0x40fd9c`: stop on the error flag, else `write` the pending bytes. -/
+/-- The loop at `0x40a3fc`: stop on the error flag, else `write` the pending bytes. -/
 theorem fbuf_loop (hpr' : pm'.r = true) {pos : Nat} (hout : OutFd os0 fd) :
     ⊢ textCode -∗ flLoop E Φ sp ra dq' pm' Gr os0 fp fd u af pos := by
   iintro #Ht
@@ -270,7 +270,7 @@ theorem fbuf_loop (hpr' : pm'.r = true) {pos : Nat} (hout : OutFd os0 fd) :
   xstep Hc
   xstep Hc
   xstep Hc
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40fdc4#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40a424#64 := ⟨_, rfl⟩
   have a48 : G1[4]! - 8#64 - 8 - 8 = sp - 48 := by rw [g4]; bv_omega
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (rw [a48]; subst hra1; pside)
@@ -391,7 +391,7 @@ end flush
 
 set_option maxHeartbeats 4000000 in
 spec_holds flush_buf_spec := by
-  replace hrip : f .RIP = 0x40fd70#64 := hrip
+  replace hrip : f .RIP = 0x40a3d0#64 := hrip
   generalize hG : f .GPR = Gr at *
   generalize hsp : Gr[4]! = sp at *
   iintro #Ht Hs Hos ⟨%hfa, Hfd, Hu, Haf, ⟨%e, Herr⟩, Hpos, Hbuf⟩ Hr K
@@ -449,7 +449,7 @@ spec_holds flush_buf_spec := by
   rw [if_pos (fl_ne0 hp4 hp0)] at hrip
   ihave L := fbuf_loop (E := E) (Φ := Φ) (sp := sp) (ra := ra) (dq' := dq') (Gr := Gr) (fd := fd) (u := u)
     (af := af) (fp := Gr[7]!) (pos := pos) hpr' (hout hp0) $$ Ht
-  have hpre : Cfg f ∧ f .RIP = 0x40fd9c#64 ∧ (f .GPR)[4]! = sp - 24 ∧ (f .GPR)[3]! = Gr[7]! ∧
+  have hpre : Cfg f ∧ f .RIP = 0x40a3fc#64 ∧ (f .GPR)[4]! = sp - 24 ∧ (f .GPR)[3]! = Gr[7]! ∧
       (f .GPR)[5]! = Gr[7]! + 24 ∧ (f .GPR)[12]! = BitVec.ofNat 64 0 ∧
       (f .GPR)[1]! = BitVec.ofNat 64 pos ∧ flKeep Gr (f .GPR) ∧ SameFds os os ∧ 0 < pos :=
     ⟨hcfg, hrip, k4, k3, k5, k12, k1, hk, SameFds.refl os, Nat.pos_of_ne_zero hp0⟩

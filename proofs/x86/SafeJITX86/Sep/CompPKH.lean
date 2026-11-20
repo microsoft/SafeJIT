@@ -16,7 +16,7 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 open Em
 
 theorem pkh_addr : ∀ j < 22, (BitVec.ofNat 64 j + 1#64) <<< (4#8 &&& 63#8) + 4271616#64 =
-    0x412e00#64 + BitVec.ofNat 64 (16 * (j + 1)) := by
+    0x418d00#64 + BitVec.ofNat 64 (16 * (j + 1)) := by
   decide
 
 theorem pkh_sx : ∀ j < 22, BitVec.signExtend 64 (BitVec.setWidth 32 (BitVec.ofNat 64 j + 1#64)) =
@@ -30,7 +30,7 @@ theorem pkh_sx0 : ∀ j < 22, BitVec.signExtend 64 (BitVec.setWidth 32 (BitVec.o
 theorem pkh_inc : ∀ j < 22, BitVec.ofNat 64 j + 1#64 = BitVec.ofNat 64 (j + 1) := by
   decide
 
-theorem pkh_bw0 : pkBW 0 = 0x41214b#64 := by decide
+theorem pkh_bw0 : pkBW 0 = 0x41814b#64 := by decide
 
 set_option hygiene false in
 /-- A register fact after a step, kept or recomputed through `hgpr`. -/

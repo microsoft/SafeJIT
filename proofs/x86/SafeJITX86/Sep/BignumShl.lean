@@ -13,7 +13,7 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
 
-/-- The bytes of `__bn_shl`, `0x40df70`–`0x40e0a2`. -/
+/-- The bytes of `__bn_shl`, `0x4085d0`–`0x408702`. -/
 def bnShlCode : List Byte :=
   [0x8b, 0x87, 0x00, 0x02, 0x00, 0x00, 0x85, 0xc0, 0x0f, 0x84, 0x1a, 0x01, 0x00, 0x00, 0x41, 0x89,
    0xf2, 0x55, 0x49, 0x89, 0xf8, 0x41, 0xc1, 0xea, 0x05, 0x81, 0xfe, 0xff, 0x0f, 0x00, 0x00, 0x53,
@@ -38,7 +38,7 @@ def bnShlCode : List Byte :=
 
 variable [G : EngineGS]
 
-theorem bn_shl_code : textCode ⊢ codeAt 0x40df70#64 bnShlCode := textCode_code (by decide +kernel)
+theorem bn_shl_code : textCode ⊢ codeAt 0x4085d0#64 bnShlCode := textCode_code (by decide +kernel)
 
 theorem sh_q1 : ∀ x : BitVec 64, BitVec.ofBool (x + 4#64 - (x + BitVec.ofNat 64 (4 * 1)) == 0) = 1#1 := by
   intro x; rw [show x + 4#64 - (x + BitVec.ofNat 64 (4 * 1)) = 0#64 by bv_omega]; rfl
@@ -152,10 +152,10 @@ macro "shi" : tactic => `(tactic| (
     by rg; try exact i15⟩))
 
 set_option maxHeartbeats 4000000 in
-/-- `__bn_shl`'s exit (`0x40e08f`): restore RBX and RBP, return. -/
-theorem sh_exit (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40e08f#64)
+/-- `__bn_shl`'s exit (`0x4086ef`): restore RBX and RBP, return. -/
+theorem sh_exit (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x4086ef#64)
     (hI : ShI sp a Gr (f .GPR)) :
-    ⊢ codeAt 0x40df70#64 bnShlCode -∗ bnAt a -∗ shFr sp Gr -∗ bytesQ sp dq' pm' (qword ra) -∗
+    ⊢ codeAt 0x4085d0#64 bnShlCode -∗ bnAt a -∗ shFr sp Gr -∗ bytesQ sp dq' pm' (qword ra) -∗
       retK E Φ sp ra dq' pm' Gr (fun _ => iprop(bnAt a ∗ slots (sp - 16) 2)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc HB ⟨H3, H5⟩ Hr K
@@ -187,10 +187,10 @@ theorem sh_exit (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP =
   unfold shFr; iframe H3 H5
 
 set_option maxHeartbeats 4000000 in
-/-- `__bn_shl`'s overflow exit (`0x40e09b`). -/
-theorem sh_fail (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40e09b#64)
+/-- `__bn_shl`'s overflow exit (`0x4086fb`). -/
+theorem sh_fail (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x4086fb#64)
     (hI : ShI sp a Gr (f .GPR)) :
-    ⊢ codeAt 0x40df70#64 bnShlCode -∗ bnAt a -∗ shFr sp Gr -∗ bytesQ sp dq' pm' (qword ra) -∗
+    ⊢ codeAt 0x4085d0#64 bnShlCode -∗ bnAt a -∗ shFr sp Gr -∗ bytesQ sp dq' pm' (qword ra) -∗
       retK E Φ sp ra dq' pm' Gr (fun _ => iprop(bnAt a ∗ slots (sp - 16) 2)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc HB HF Hr K
@@ -199,11 +199,11 @@ theorem sh_fail (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP =
   iapply (sh_exit hpr' hcfg hrip (by shi)) $$ Hc HB HF Hr K
 
 set_option maxHeartbeats 4000000 in
-/-- `__bn_shl`'s count store (`0x40e086`). -/
+/-- `__bn_shl`'s count store (`0x4086e6`). -/
 theorem sh_fin (hpr' : pm'.r = true) (ha : a.toNat % 4 = 0 ∧ a.toNat + 516 < 2 ^ 64) {f : Regs} {c : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40e086#64) (hI : ShI sp a Gr (f .GPR))
+    (hcfg : Cfg f) (hrip : f .RIP = 0x4086e6#64) (hI : ShI sp a Gr (f .GPR))
     (h11 : (f .GPR)[11]! = BitVec.ofNat 64 c) (hc : c ≤ 128) :
-    ⊢ codeAt 0x40df70#64 bnShlCode -∗ limbs a -∗ cnt a -∗ shFr sp Gr -∗ bytesQ sp dq' pm' (qword ra) -∗
+    ⊢ codeAt 0x4085d0#64 bnShlCode -∗ limbs a -∗ cnt a -∗ shFr sp Gr -∗ bytesQ sp dq' pm' (qword ra) -∗
       retK E Φ sp ra dq' pm' Gr (fun _ => iprop(bnAt a ∗ slots (sp - 16) 2)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc HL HN HF Hr K
@@ -222,11 +222,11 @@ theorem sh_fin (hpr' : pm'.r = true) (ha : a.toNat % 4 = 0 ∧ a.toNat + 516 < 2
   iapply (bn_pack ha hv) $$ HL HN
 
 set_option maxHeartbeats 4000000 in
-/-- `__bn_shl`'s zeroing loop (`0x40e070`), at limb `j`. -/
+/-- `__bn_shl`'s zeroing loop (`0x4086d0`), at limb `j`. -/
 theorem sh_zloop (hpr' : pm'.r = true) (ha : a.toNat % 4 = 0 ∧ a.toNat + 516 < 2 ^ 64) {q c : Nat}
     (hq : q ≤ 128) (hc : c ≤ 128) :
-    ⊢ codeAt 0x40df70#64 bnShlCode -∗
-      ∀ f j, ⌜Cfg f ∧ f .RIP = 0x40e070#64 ∧ ShI sp a Gr (f .GPR) ∧ (f .GPR)[11]! = BitVec.ofNat 64 c ∧
+    ⊢ codeAt 0x4085d0#64 bnShlCode -∗
+      ∀ f j, ⌜Cfg f ∧ f .RIP = 0x4086d0#64 ∧ ShI sp a Gr (f .GPR) ∧ (f .GPR)[11]! = BitVec.ofNat 64 c ∧
           (f .GPR)[0]! = a + BitVec.ofNat 64 (4 * j) ∧ (f .GPR)[2]! = a + BitVec.ofNat 64 (4 * q) ∧
           j + 2 ≤ q ∧ (q - j) % 2 = 0⌝ -∗
       limbs a -∗ cnt a -∗ shFr sp Gr -∗ bytesQ sp dq' pm' (qword ra) -∗
@@ -265,11 +265,11 @@ theorem sh_zloop (hpr' : pm'.r = true) (ha : a.toNat % 4 = 0 ∧ a.toNat + 516 <
     by omega⟩ HL HN HF Hr K
 
 set_option maxHeartbeats 4000000 in
-/-- `__bn_shl`'s zeroing of the low `q` limbs (`0x40e048`). -/
+/-- `__bn_shl`'s zeroing of the low `q` limbs (`0x4086a8`). -/
 theorem sh_zero (hpr' : pm'.r = true) (ha : a.toNat % 4 = 0 ∧ a.toNat + 516 < 2 ^ 64) {f : Regs} {q c : Nat}
-    (hq : q ≤ 128) (hc : c ≤ 128) (hcfg : Cfg f) (hrip : f .RIP = 0x40e048#64) (hI : ShI sp a Gr (f .GPR))
+    (hq : q ≤ 128) (hc : c ≤ 128) (hcfg : Cfg f) (hrip : f .RIP = 0x4086a8#64) (hI : ShI sp a Gr (f .GPR))
     (h11 : (f .GPR)[11]! = BitVec.ofNat 64 c) (h10 : (f .GPR)[10]! = BitVec.ofNat 64 q) :
-    ⊢ codeAt 0x40df70#64 bnShlCode -∗ limbs a -∗ cnt a -∗ shFr sp Gr -∗ bytesQ sp dq' pm' (qword ra) -∗
+    ⊢ codeAt 0x4085d0#64 bnShlCode -∗ limbs a -∗ cnt a -∗ shFr sp Gr -∗ bytesQ sp dq' pm' (qword ra) -∗
       retK E Φ sp ra dq' pm' Gr (fun _ => iprop(bnAt a ∗ slots (sp - 16) 2)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc HL HN HF Hr K
@@ -337,11 +337,11 @@ theorem sh_zero (hpr' : pm'.r = true) (ha : a.toNat % 4 = 0 ∧ a.toNat + 516 < 
     by rg; exact g2, by omega, by omega⟩ HL HN HF Hr K
 
 set_option maxHeartbeats 8000000 in
-/-- `__bn_shl`'s shifting loop (`0x40dfff`), at limb `i`. -/
+/-- `__bn_shl`'s shifting loop (`0x40865f`), at limb `i`. -/
 theorem sh_loop (hpr' : pm'.r = true) (ha : a.toNat % 4 = 0 ∧ a.toNat + 516 < 2 ^ 64) {n q c : Nat}
     (hnq : n + q ≤ 128) (hc : c ≤ 128) :
-    ⊢ codeAt 0x40df70#64 bnShlCode -∗
-      ∀ f i, ⌜Cfg f ∧ f .RIP = 0x40dfff#64 ∧ ShI sp a Gr (f .GPR) ∧ (f .GPR)[11]! = BitVec.ofNat 64 c ∧
+    ⊢ codeAt 0x4085d0#64 bnShlCode -∗
+      ∀ f i, ⌜Cfg f ∧ f .RIP = 0x40865f#64 ∧ ShI sp a Gr (f .GPR) ∧ (f .GPR)[11]! = BitVec.ofNat 64 c ∧
           (f .GPR)[10]! = BitVec.ofNat 64 q ∧ (f .GPR)[9]! = a + BitVec.ofNat 64 (4 * q) ∧
           (f .GPR)[0]! = BitVec.ofNat 64 i ∧ i < n⌝ -∗
       limbs a -∗ cnt a -∗ shFr sp Gr -∗ bytesQ sp dq' pm' (qword ra) -∗
@@ -436,12 +436,12 @@ theorem sh_loop (hpr' : pm'.r = true) (ha : a.toNat % 4 = 0 ∧ a.toNat + 516 < 
       by rg; rw [g0]; bv_omega, by omega⟩ HL HN HF Hr K
 
 set_option maxHeartbeats 4000000 in
-/-- `__bn_shl`'s loop setup (`0x40dfb5`). -/
+/-- `__bn_shl`'s loop setup (`0x408615`). -/
 theorem sh_setup (hpr' : pm'.r = true) (ha : a.toNat % 4 = 0 ∧ a.toNat + 516 < 2 ^ 64) {f : Regs} {n q c : Nat}
-    (hn : 1 ≤ n) (hnq : n + q ≤ 128) (hc : c ≤ 128) (hcfg : Cfg f) (hrip : f .RIP = 0x40dfb5#64)
+    (hn : 1 ≤ n) (hnq : n + q ≤ 128) (hc : c ≤ 128) (hcfg : Cfg f) (hrip : f .RIP = 0x408615#64)
     (hI : ShI sp a Gr (f .GPR)) (h11 : (f .GPR)[11]! = BitVec.ofNat 64 c)
     (h10 : (f .GPR)[10]! = BitVec.ofNat 64 q) (h2 : (f .GPR)[2]! = BitVec.ofNat 64 (n - 1)) :
-    ⊢ codeAt 0x40df70#64 bnShlCode -∗ limbs a -∗ cnt a -∗ shFr sp Gr -∗ bytesQ sp dq' pm' (qword ra) -∗
+    ⊢ codeAt 0x4085d0#64 bnShlCode -∗ limbs a -∗ cnt a -∗ shFr sp Gr -∗ bytesQ sp dq' pm' (qword ra) -∗
       retK E Φ sp ra dq' pm' Gr (fun _ => iprop(bnAt a ∗ slots (sp - 16) 2)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc HL HN HF Hr K
@@ -477,13 +477,13 @@ theorem sh_setup (hpr' : pm'.r = true) (ha : a.toNat % 4 = 0 ∧ a.toNat + 516 <
   · exact sh_sx (by omega)
 
 set_option maxHeartbeats 4000000 in
-/-- `__bn_shl`'s range checks (`0x40dfa0`) when no carry limb is needed. -/
+/-- `__bn_shl`'s range checks (`0x408600`) when no carry limb is needed. -/
 theorem sh_mid (hpr' : pm'.r = true) (ha : a.toNat % 4 = 0 ∧ a.toNat + 516 < 2 ^ 64) {f : Regs} {n q : Nat}
-    (hn : 1 ≤ n) (hn' : n ≤ 128) (hq : q < 2 ^ 27) (hcfg : Cfg f) (hrip : f .RIP = 0x40dfa0#64)
+    (hn : 1 ≤ n) (hn' : n ≤ 128) (hq : q < 2 ^ 27) (hcfg : Cfg f) (hrip : f .RIP = 0x408600#64)
     (hI : ShI sp a Gr (f .GPR)) (h0 : (f .GPR)[0]! = BitVec.ofNat 64 n)
     (h11 : (f .GPR)[11]! = BitVec.ofNat 64 (n + q))
     (h10 : (f .GPR)[10]! = BitVec.ofNat 64 q) (h9 : (f .GPR)[9]! = BitVec.ofNat 64 (n + q - 1)) :
-    ⊢ codeAt 0x40df70#64 bnShlCode -∗ limbs a -∗ cnt a -∗ shFr sp Gr -∗ bytesQ sp dq' pm' (qword ra) -∗
+    ⊢ codeAt 0x4085d0#64 bnShlCode -∗ limbs a -∗ cnt a -∗ shFr sp Gr -∗ bytesQ sp dq' pm' (qword ra) -∗
       retK E Φ sp ra dq' pm' Gr (fun _ => iprop(bnAt a ∗ slots (sp - 16) 2)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc HL HN HF Hr K

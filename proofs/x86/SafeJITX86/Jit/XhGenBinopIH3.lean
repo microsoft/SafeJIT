@@ -1,6 +1,6 @@
 /-
 `gen_binop`, integer path, MUL/MOD: the models, `branch_fwd(j, CC_NE)`, `add rsp, 0x20` and the inlined
-`patchHere(nz)` loop (`0x40ae37`, `0x40a9ca`; after the DIV versions on branch x86-w1).
+`patchHere(nz)` loop (`0x40e337`, `0x40deca`; after the DIV versions on branch x86-w1).
 -/
 import SafeJITX86.Jit.XhGenBinopIH2
 
@@ -116,7 +116,7 @@ theorem xgbi11_closeS {j b : Addr} {bs bs' : List Byte} {cap : Nat} (he : bs'.le
 
 /-- The patch loops `(start, loop, exit)`. -/
 def xgbi11PL : List (BitVec 64 × BitVec 64 × BitVec 64) :=
-  [(0x40ae37, 0x40ae44, 0x40ae5c), (0x40a9ca, 0x40a9d7, 0x40a9ef)]
+  [(0x40e337, 0x40e344, 0x40e35c), (0x40deca, 0x40ded7, 0x40deef)]
 
 set_option maxHeartbeats 16000000 in
 /-- One byte store of a patch loop: `buf[a + k] = D >> 8k`. -/
@@ -125,7 +125,7 @@ theorem xgbi11_cB {E : CoPset} {Φ : Byte → IP} {g : Regs} {j b : Addr} {a k :
     (hcfg : Cfg g) (hrip : g .RIP = L) (h0 : (g .GPR)[0]! = BitVec.ofNat 64 (a + k))
     (h1 : (g .GPR)[1]! = BitVec.ofNat 64 (8 * k)) (hD : gpr32 g 7 = D) (h3 : (g .GPR)[3]! = j)
     (hk : k < 4) (hak : a + k < bs.length) (hc : bs.length ≤ cap) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗ gbuf b cap bs -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗ gbuf b cap bs -∗
       (∀ g', ⌜Cfg g' ∧ g' .RIP = (if k = 3 then e else L) ∧
           (g' .GPR)[0]! = BitVec.ofNat 64 (a + (k + 1)) ∧ (g' .GPR)[1]! = BitVec.ofNat 64 (8 * (k + 1)) ∧
           gpr32 g' 7 = D ∧ ∀ i, i ≠ 0 → i ≠ 1 → i ≠ 2 → i ≠ 6 → (g' .GPR)[i]! = (g .GPR)[i]!⌝ -∗
@@ -201,7 +201,7 @@ theorem xgbi11_cP {E : CoPset} {Φ : Byte → IP} {g : Regs} {j b : Addr} {a : N
     (hcfg : Cfg g) (hrip : g .RIP = L) (h0 : (g .GPR)[0]! = BitVec.ofNat 64 a)
     (h1 : (g .GPR)[1]! = 0#64) (hD : gpr32 g 7 = D) (h3 : (g .GPR)[3]! = j)
     (hak : a + 4 ≤ bs.length) (hc : bs.length ≤ cap) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗ gbuf b cap bs -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗ gbuf b cap bs -∗
       (∀ g', ⌜Cfg g' ∧ g' .RIP = e ∧
           ∀ i, i ≠ 0 → i ≠ 1 → i ≠ 2 → i ≠ 6 → (g' .GPR)[i]! = (g .GPR)[i]!⌝ -∗
         ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗ gbuf b cap (xgbi11Set4 bs a D) -∗
@@ -242,7 +242,7 @@ theorem xgbi11_C {E : CoPset} {Φ : Byte → IP} {f : Regs} {sp j p pmp : Addr} 
     {s : Jit.JS} {nz : Nat} {a0 L e : BitVec 64} (hL : (a0, L, e) ∈ xgbi11PL)
     (hR : xgboR sp j 0 f) (hrip : f .RIP = a0) (h5 : (f .GPR)[5]!.setWidth 32 = BitVec.ofNat 32 nz)
     (hnz : nz + 4 ≤ s.buf.length) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ xgboF sp j p pmp dq os [] s -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ xgboF sp j p pmp dq os [] s -∗
       (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = e ∧
           ∀ i, i ≠ 0 → i ≠ 1 → i ≠ 2 → i ≠ 6 → i ≠ 7 → (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
         xgboF sp j p pmp dq os [] (xgbi11sC nz s) -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗

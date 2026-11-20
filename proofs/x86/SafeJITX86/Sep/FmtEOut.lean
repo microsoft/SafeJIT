@@ -55,9 +55,9 @@ abbrev eOR (P : EP) (Pn neg nt : Nat) (w : List Byte) : IP :=
     ptsN (P.S + 40) (.own 1) rwPerm 8 (BitVec.ofNat 64 nt) ∗ bytesAt (P.S + 48) rwPerm w ∗
     anyBytes (P.S + 64) 32 ∗ anyBytes eDig 780)
 
-/-- `0x40ea7d`: reaching the epilogue. -/
+/-- `0x4090dd`: reaching the epilogue. -/
 theorem e_fin {P : EP} {Pn neg nt : Nat} {w : List Byte} (hw : w.length = 16) {f : Regs} {os : OS}
-    {acc : List Byte} {r B : Nat} {zero : BitVec 32} (hcfg : Cfg f) (hrip : f .RIP = 0x40ea7d#64)
+    {acc : List Byte} {r B : Nat} {zero : BitVec 32} (hcfg : Cfg f) (hrip : f .RIP = 0x4090dd#64)
     (h4 : (f .GPR)[4]! = P.S) :
     ⊢ eOR P Pn neg nt w -∗ osIs os -∗ sinkAt os P.o acc r -∗ specAt P.spc P.left zero P.width -∗
       eEnd P B False os acc r -∗ WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
@@ -77,10 +77,10 @@ set_option maxHeartbeats 4000000 in
 /-- `movaps %xmm0, 0x40(%rsp); movaps %xmm0, 0x50(%rsp)`: fill `fmt_e`'s pad buffer. -/
 theorem e_fill {P : EP} (hP : EOk P) {V : BitVec 128} {c : Byte}
     (hV : bytesOf 16 V = List.replicate 16 c) {pc : Addr}
-    (hpc : pc = 0x40ecfa#64 ∨ pc = 0x40eca0#64 ∨ pc = 0x40ed6c#64 ∨ pc = 0x40edcd#64)
+    (hpc : pc = 0x40935a#64 ∨ pc = 0x409300#64 ∨ pc = 0x4093cc#64 ∨ pc = 0x40942d#64)
     {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = pc) (h4 : (f .GPR)[4]! = P.S)
     (hx : ((f .ZMM)[0]!).extractLsb' 0 128 = V) :
-    ⊢ codeAt 0x40e730#64 feCode -∗ anyBytes (P.S + 64) 32 -∗
+    ⊢ codeAt 0x408d90#64 feCode -∗ anyBytes (P.S + 64) 32 -∗
       (∀ f', ⌜Cfg f' ∧ f' .RIP = pc + 10 ∧ f' .GPR = f .GPR⌝ -∗
         bytesAt (P.S + 64) rwPerm (List.replicate 32 c) -∗ WP (AExpr.run f') @ Stuckness.NotStuck; P.E {{ P.Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
@@ -120,12 +120,12 @@ theorem e_fill {P : EP} (hP : EOk P) {V : BitVec 128} {c : Byte}
     iapply K $$ %f %⟨hcfg, by rw [hrip]; rfl, by rw [hgpr]⟩ Hb
 
 set_option maxHeartbeats 4000000 in
-/-- `0x40ed5f`: the trailing spaces (`fl` of them). -/
+/-- `0x4093bf`: the trailing spaces (`fl` of them). -/
 theorem e_rpad {P : EP} (hP : EOk P) {Pn neg nt fl : Nat} {w : List Byte} (hw : w.length = 16) {f : Regs}
-    {os : OS} {acc : List Byte} {r B : Nat} {zero : BitVec 32} (hcfg : Cfg f) (hrip : f .RIP = 0x40ed5f#64)
+    {os : OS} {acc : List Byte} {r B : Nat} {zero : BitVec 32} (hcfg : Cfg f) (hrip : f .RIP = 0x4093bf#64)
     (h4 : (f .GPR)[4]! = P.S) (h15 : (f .GPR)[15]! = P.o) (h5 : (f .GPR)[5]! = BitVec.ofNat 64 fl)
     (hB : fl ≤ B) (hBr : B ≤ r) (hr : r < 2 ^ 64) :
-    ⊢ codeAt 0x40e730#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ eOR P Pn neg nt w -∗ osIs os -∗
+    ⊢ codeAt 0x408d90#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ eOR P Pn neg nt w -∗ osIs os -∗
       sinkAt os P.o acc r -∗ specAt P.spc P.left zero P.width -∗ eEnd P B False os acc r -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
   iintro #Hc #Ht #Hro ⟨Hs, HR, H8, H16, H28, H32, H40, H48, H64, HD⟩ Hos Hk HS K
@@ -139,7 +139,7 @@ theorem e_rpad {P : EP} (hP : EOk P) {Pn neg nt fl : Nat} {w : List Byte} (hw : 
   xstep Hc
   have hx : ((f .ZMM)[0]!).extractLsb' 0 128 = spc16 := by rw [hzmm]; exact xmm0_lo _ (by decide) _
   clear hzmm
-  iapply (e_fill hP spc16_bytes (pc := 0x40ed6c#64) (.inr (.inr (.inl rfl))) hcfg hrip (by pfxreg; exact h4) hx)
+  iapply (e_fill hP spc16_bytes (pc := 0x4093cc#64) (.inr (.inr (.inl rfl))) hcfg hrip (by pfxreg; exact h4) hx)
     $$ Hc H64
   iintro %f2 %⟨hcfg2, hrip2, hgpr2⟩ Hbuf
   rw [hgpr] at hgpr2
@@ -204,13 +204,13 @@ theorem EW.mem {P : EP} {nt : Nat} {w : List Byte} (hw : EW P nt w) (h : P.W) :
   exact List.mem_of_getElem? h2
 
 set_option maxHeartbeats 4000000 in
-/-- `0x40ea60`: the exponent tail, then the trailing spaces if left-justified. -/
+/-- `0x4090c0`: the exponent tail, then the trailing spaces if left-justified. -/
 theorem e_tail {P : EP} (hP : EOk P) {Pn neg nt fl : Nat} {w : List Byte} (hw : EW P nt w) {f : Regs}
-    {os : OS} {acc : List Byte} {r B : Nat} {zero : BitVec 32} (hcfg : Cfg f) (hrip : f .RIP = 0x40ea60#64)
+    {os : OS} {acc : List Byte} {r B : Nat} {zero : BitVec 32} (hcfg : Cfg f) (hrip : f .RIP = 0x4090c0#64)
     (h4 : (f .GPR)[4]! = P.S) (h15 : (f .GPR)[15]! = P.o) (h14 : (f .GPR)[14]! = P.spc)
     (h5 : P.left ≠ 0 → (f .GPR)[5]! = BitVec.ofNat 64 fl)
     (hB : nt + fl ≤ B) (hBr : B ≤ r) (hr : r < 2 ^ 64) :
-    ⊢ codeAt 0x40e730#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ eOR P Pn neg nt w -∗ osIs os -∗
+    ⊢ codeAt 0x408d90#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ eOR P Pn neg nt w -∗ osIs os -∗
       sinkAt os P.o acc r -∗ specAt P.spc P.left zero P.width -∗ eEnd P B P.W os acc r -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
   iintro #Hc #Ht #Hro ⟨Hs, HR, H8, H16, H28, H32, H40, H48, H64, HD⟩ Hos Hk ⟨HL, HZ, HW⟩ K
@@ -223,7 +223,7 @@ theorem e_tail {P : EP} (hP : EOk P) {Pn neg nt fl : Nat} {w : List Byte} (hw : 
   all_goals try mside
   xstep Hc
   xstep Hc
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40ea72#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x4090d2#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try rw [h4]
   all_goals try (subst hra1; mside)
@@ -246,7 +246,7 @@ theorem e_tail {P : EP} (hP : EOk P) {Pn neg nt fl : Nat} {w : List Byte} (hw : 
   have gC : ∀ j ∈ calleeSaved, (f' .GPR)[j]! = (f .GPR)[j]! := hcs'
   rw [hgpr] at gC
   clear hcfg hrip hzmm hgpr hcs'
-  have hrip : f' .RIP = 0x40ea72#64 := by rw [hrip', hra1]
+  have hrip : f' .RIP = 0x4090d2#64 := by rw [hrip', hra1]
   have hcfg := hcfg'
   have e14 : (f' .GPR)[14]! = P.spc := by
     rw [gC 14 (by decide)]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact h14
@@ -287,13 +287,13 @@ theorem e_tail {P : EP} (hP : EOk P) {Pn neg nt fl : Nat} {w : List Byte} (hw : 
     · unfold eOR; iframe
 
 set_option maxHeartbeats 4000000 in
-/-- `0x40ec93`: the zeros after the fraction digits (`z` of them). -/
+/-- `0x4092f3`: the zeros after the fraction digits (`z` of them). -/
 theorem e_zp2 {P : EP} (hP : EOk P) {Pn neg nt fl z : Nat} {w : List Byte} (hw : EW P nt w) {f : Regs}
-    {os : OS} {acc : List Byte} {r B : Nat} {zero : BitVec 32} (hcfg : Cfg f) (hrip : f .RIP = 0x40ec93#64)
+    {os : OS} {acc : List Byte} {r B : Nat} {zero : BitVec 32} (hcfg : Cfg f) (hrip : f .RIP = 0x4092f3#64)
     (h4 : (f .GPR)[4]! = P.S) (h15 : (f .GPR)[15]! = P.o) (h14 : (f .GPR)[14]! = P.spc)
     (h12 : (f .GPR)[12]! = BitVec.ofNat 64 z) (h5 : P.left ≠ 0 → (f .GPR)[5]! = BitVec.ofNat 64 fl)
     (hB : z + nt + fl ≤ B) (hBr : B ≤ r) (hr : r < 2 ^ 64) :
-    ⊢ codeAt 0x40e730#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ eOR P Pn neg nt w -∗ osIs os -∗
+    ⊢ codeAt 0x408d90#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ eOR P Pn neg nt w -∗ osIs os -∗
       sinkAt os P.o acc r -∗ specAt P.spc P.left zero P.width -∗ eEnd P B P.W os acc r -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
   iintro #Hc #Ht #Hro ⟨Hs, HR, H8, H16, H28, H32, H40, H48, H64, HD⟩ Hos Hk HS K
@@ -307,7 +307,7 @@ theorem e_zp2 {P : EP} (hP : EOk P) {Pn neg nt fl z : Nat} {w : List Byte} (hw :
   xstep Hc
   have hx : ((f .ZMM)[0]!).extractLsb' 0 128 = zer16 := by rw [hzmm]; exact xmm0_lo _ (by decide) _
   clear hzmm
-  iapply (e_fill hP zer16_bytes (pc := 0x40eca0#64) (.inr (.inl rfl)) hcfg hrip (by pfxreg; exact h4) hx)
+  iapply (e_fill hP zer16_bytes (pc := 0x409300#64) (.inr (.inl rfl)) hcfg hrip (by pfxreg; exact h4) hx)
     $$ Hc H64
   iintro %f2 %⟨hcfg2, hrip2, hgpr2⟩ Hbuf
   rw [hgpr] at hgpr2

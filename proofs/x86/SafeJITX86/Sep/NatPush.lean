@@ -31,7 +31,7 @@ variable [G : EngineGS] [J : SafeJIT.Sep.JitModel]
 theorem nat_push_code : textCode ⊢ codeAt 0x407e20#64 pushCode := textCode_code (by decide +kernel)
 
 theorem np_msg {pm : Perm} :
-    rtCtx pm ⊢ bytesQ 0x412498#64 .discard pm (sb "TypeError: push: not an array" ++ [0]) :=
+    rtCtx pm ⊢ bytesQ 0x41849a#64 .discard pm (sb "TypeError: push: not an array" ++ [0]) :=
   rtCtx_ro.trans (roImg_bytes (by decide +kernel))
 
 /-- The 196 words below `sp - 32` that `js_error` needs. -/
@@ -112,7 +112,7 @@ theorem np_err {E : CoPset} {Φ : Byte → IP} {sp : Addr} {nj : Nat} {pm : Perm
   rw [bytesOf_qword ra1]
   have h4c : (f .GPR)[4]! = sp - 32 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, hs8]
-  have h7c : (f .GPR)[7]! = 0x412498#64 := by
+  have h7c : (f .GPR)[7]! = 0x41849a#64 := by
     rw [hgpr]; simp (disch := decide) only [e2, vector_set!_getElem!_ne, vector_set!_getElem!_self]
   unfold rtWorld
   icases HW with ⟨%os, Hos, HSt, -, -, -, Hb, Hd, -⟩

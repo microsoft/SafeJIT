@@ -23,7 +23,7 @@ set_option maxHeartbeats 8000000 in
 `sp - 56` / `sp - 48`. -/
 theorem xgi_ec {f : Regs} {pm : Perm} {sp j : Addr} {os : OS} {bs : List Byte} {a : BitVec 64}
     {pfx w opc reg rm : Nat} {mem : Bool} {disp : Int} {va vd : BitVec 64}
-    (ha : a = 0x40958e#64 ∨ a = 0x4095ce#64)
+    (ha : a = 0x40ca8e#64 ∨ a = 0x40cace#64)
     (hcfg : Cfg f) (hrip : f .RIP = a) (h4 : (f .GPR)[4]! = sp - 56)
     (hal : sp.toNat % 16 = 8) (hsl : 344 ≤ sp.toNat)
     (h7 : (f .GPR)[7]! = j) (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 pfx)
@@ -33,7 +33,7 @@ theorem xgi_ec {f : Regs} {pm : Perm} {sp j : Addr} {os : OS} {bs : List Byte} {
     (hva : va.setWidth 32 = BitVec.ofNat 32 rm) (hvd : vd.setWidth 32 = BitVec.ofInt 32 disp)
     (hpfx : pfx < 256) (hw : w < 2) (hopc : opc < 65536) (hreg : reg < 16) (hrm : rm < 16)
     (hd1 : -2 ^ 31 ≤ disp) (hd2 : disp < 2 ^ 31) (hl : bs.length + 16 < 2 ^ 29) :
-    ⊢ codeAt 0x409550#64 xgiCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 336) 35 -∗
+    ⊢ codeAt 0x40ca50#64 xgiCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 336) 35 -∗
       ptsN (sp - 56) (.own 1) rwPerm 8 va -∗ ptsN (sp - 48) (.own 1) rwPerm 8 vd -∗ xjOs os -∗ xjBuf j bs -∗
       (∀ f', ⌜Cfg f' ∧ f' .RIP = a + 5#64 ∧ (f' .GPR)[4]! = sp - 56 ∧
           ∀ i ∈ calleeSaved, (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
@@ -84,17 +84,17 @@ theorem xgi_ec {f : Regs} {pm : Perm} {sp j : Addr} {os : OS} {bs : List Byte} {
 variable [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt]
 
 set_option maxHeartbeats 8000000 in
-/-- The `xrealloc` tail of the loop's growth path (`0x409669`; the buffer is already in `rdi`). -/
+/-- The `xrealloc` tail of the loop's growth path (`0x40cb69`; the buffer is already in `rdi`). -/
 theorem xgi_xr2 {f : Regs} {pm : Perm} {sp j b : Addr} {os : OS} {code : List Byte} {nc : Nat} {wc : BitVec 32}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x409669#64) (h4 : (f .GPR)[4]! = sp - 40) (hsl : 344 ≤ sp.toNat)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40cb69#64) (h4 : (f .GPR)[4]! = sp - 40) (hsl : 344 ≤ sp.toNat)
     (h3 : (f .GPR)[3]! = j) (h7 : (f .GPR)[7]! = b)
     (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofNat 32 nc) (h6 : (f .GPR)[6]! = BitVec.ofNat 64 nc)
     (hn : code.length < nc) (hn1 : nc < 2 ^ 31) :
-    ⊢ codeAt 0x409550#64 xgiCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 336) 37 -∗ xjOs os -∗
+    ⊢ codeAt 0x40ca50#64 xgiCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 336) 37 -∗ xjOs os -∗
       ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 code.length) -∗
       ptsN (j + 20#64) (.own 1) rwPerm 4 wc -∗ gbuf b code.length code -∗
-      (∀ f' (b' : Addr), ⌜Cfg f' ∧ f' .RIP = 0x4095ea#64 ∧ (f' .GPR)[4]! = sp - 40 ∧ (f' .GPR)[7]! = b' ∧
+      (∀ f' (b' : Addr), ⌜Cfg f' ∧ f' .RIP = 0x40caea#64 ∧ (f' .GPR)[4]! = sp - 40 ∧ (f' .GPR)[7]! = b' ∧
           (f' .GPR)[2]! = BitVec.ofNat 64 code.length ∧ ∀ i ∈ calleeSaved, (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
         slots (sp - 336) 37 -∗ xjOs os -∗
         ptsN (j + 8#64) (.own 1) rwPerm 8 b' -∗
@@ -110,7 +110,7 @@ theorem xgi_xr2 {f : Regs} {pm : Perm} {sp j b : Addr} {os : OS} {code : List By
   rw [ptsN_eq_bytes 4 (j + 20#64) wc, ptsN_eq_bytes 8 (j + 8#64) b,
     ptsN_eq_bytes 4 (j + 16#64) (BitVec.ofNat 32 code.length), ptsN_eq_bytes 8 (sp - 48) w1]
   have hx : gpr32 f 2 = BitVec.ofNat 32 nc := by simp only [gpr32, hG]; exact h2
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x409671#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40cb71#64 := ⟨_, rfl⟩
   (
   xstep Hc with Hcap writes (bytesOf 4 (BitVec.ofNat 32 nc))
   all_goals try (rw [h3])
@@ -170,9 +170,9 @@ theorem xgi_xr2 {f : Regs} {pm : Perm} {sp j b : Addr} {os : OS} {code : List By
         simp (disch := decide) only [vector_set!_getElem!_ne] <;> simp_all⟩
     Hs HW Hpb Hlen Hcap Bc)
 
-/-- The loop head after `n` bytes of `put32(j, 0xfff9)` (`0x4095d5`, or the exit `0x4095fc`). -/
+/-- The loop head after `n` bytes of `put32(j, 0xfff9)` (`0x40cad5`, or the exit `0x40cafc`). -/
 def xgiLN (sp j : Addr) (G0 : Vector (BitVec 64) 16) (n : Nat) (f : Regs) : Prop :=
-  Cfg f ∧ f .RIP = (if n = 4 then 0x4095fc#64 else 0x4095d5#64) ∧ (f .GPR)[4]! = sp - 40 ∧
+  Cfg f ∧ f .RIP = (if n = 4 then 0x40cafc#64 else 0x40cad5#64) ∧ (f .GPR)[4]! = sp - 40 ∧
     (f .GPR)[3]! = j ∧ (f .GPR)[5]! = BitVec.ofNat 64 (8 * n) ∧ (f .GPR)[15]! = 0xfff9#64 ∧
     (f .GPR)[12]! = G0[12]! ∧ (f .GPR)[13]! = G0[13]!
 
@@ -183,13 +183,13 @@ theorem xgi_lb_le32 : [xgiLB 0, xgiLB 1, xgiLB 2, xgiLB 3] = Jit.le32 (BitVec.of
 
 set_option maxHeartbeats 4000000 in
 theorem xgi_jl {G0 : Vector (BitVec 64) 16} {f : Regs} {sp j b : Addr} {cap n : Nat} {code : List Byte}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x4095ea#64) (h4 : (f .GPR)[4]! = sp - 40) (h3 : (f .GPR)[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40caea#64) (h4 : (f .GPR)[4]! = sp - 40) (h3 : (f .GPR)[3]! = j)
     (h7 : (f .GPR)[7]! = b) (h2 : (f .GPR)[2]! = BitVec.ofNat 64 code.length)
     (h5 : (f .GPR)[5]! = BitVec.ofNat 64 (8 * n)) (h15 : (f .GPR)[15]! = 0xfff9#64)
     (h12 : (f .GPR)[12]! = G0[12]!) (h13 : (f .GPR)[13]! = G0[13]!)
     (h14 : (f .GPR)[14]!.setWidth 8 = xgiLB n) (hn : n < 4)
     (hlt : code.length < cap) (hc : cap < 2 ^ 31) :
-    ⊢ codeAt 0x409550#64 xgiCode -∗
+    ⊢ codeAt 0x40ca50#64 xgiCode -∗
       ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 code.length) -∗ gbuf b cap code -∗
       (∀ f', ⌜xgiLN sp j G0 (n + 1) f'⌝ -∗
         ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 (code.length + 1)) -∗
@@ -230,7 +230,7 @@ theorem xgi_jl {G0 : Vector (BitVec 64) 16} {f : Regs} {sp j b : Addr} {cap n : 
   xstep Hc
   rw [hb7] at hzf
   xstep Hc
-  have hr : f .RIP = (if n + 1 = 4 then 0x4095fc#64 else 0x4095d5#64) := by
+  have hr : f .RIP = (if n + 1 = 4 then 0x40cafc#64 else 0x40cad5#64) := by
     rw [hrip]; rcases (by omega : n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3) with rfl | rfl | rfl | rfl <;> rfl
   have hJ : xgiLN sp j G0 (n + 1) f := by
     refine ⟨hcfg, hr, ?_, ?_, ?_, ?_, ?_, ?_⟩

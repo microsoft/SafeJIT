@@ -137,7 +137,7 @@ set_option maxHeartbeats 16000000 in
 /-- A call `strncmp(p, src + off, len)` from the body, `p` a local's name. -/
 theorem ppk_strncmp {p : Addr} {nm : List Byte} {off len : Nat} (hoff : off ≤ bs.length)
     (hn : n ≤ 1000) (hsl : 8 * (ppS n - 16) + 8 ≤ G0[4]!.toNat) {a : Addr}
-    (hc : (a, 0x4107d0#64) ∈ ppCalls) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = a)
+    (hc : (a, 0x40ae30#64) ∈ ppCalls) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = a)
     (h4 : (f .GPR)[4]! = G0[4]! - 120) (h7 : (f .GPR)[7]! = p)
     (h6 : (f .GPR)[6]! = src + BitVec.ofNat 64 off) (h2 : (f .GPR)[2]!.toNat = len) :
     ⊢ codeAt 0x402620#64 ppCode -∗ □ cCtx pm fa fn -∗ □ cstrQ src .discard rwPerm bs -∗

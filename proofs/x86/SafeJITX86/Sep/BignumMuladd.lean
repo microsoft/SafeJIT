@@ -26,11 +26,11 @@ theorem off_step (a : Addr) {i n : Nat} (h : i < n) (hn : n ≤ 128) :
   · simp [hin]; bv_omega
 
 set_option maxHeartbeats 4000000 in
-/-- `__bn_muladd`'s main loop (`0x40de20`), at limb `i` of `n`. -/
+/-- `__bn_muladd`'s main loop (`0x408480`), at limb `i` of `n`. -/
 theorem ma_loop (hpr' : pm'.r = true) {a : Addr} (ha : a.toNat % 4 = 0 ∧ a.toNat + 516 < 2 ^ 64)
     {n : Nat} (hn : n ≤ 128) :
-    ⊢ codeAt 0x40de00#64 bnMuladdCode -∗
-      ∀ f i, ⌜Cfg f ∧ f .RIP = 0x40de20#64 ∧ (f .GPR)[7]! = a ∧ (f .GPR)[4]! = sp ∧ Keep Gr (f .GPR) ∧
+    ⊢ codeAt 0x408460#64 bnMuladdCode -∗
+      ∀ f i, ⌜Cfg f ∧ f .RIP = 0x408480#64 ∧ (f .GPR)[7]! = a ∧ (f .GPR)[4]! = sp ∧ Keep Gr (f .GPR) ∧
           (f .GPR)[2]! = a + BitVec.ofNat 64 (4 * i) ∧ (f .GPR)[10]! = a + BitVec.ofNat 64 (4 * n) ∧
           (f .GPR)[8]! = BitVec.ofNat 64 n ∧ (f .GPR)[9]! = BitVec.ofNat 64 n ∧ i < n ∧
           (f .GPR)[11]! = Gr[11]!⌝ -∗
@@ -127,7 +127,7 @@ theorem ma_jle {k : BitVec 32} (hk : k ≤ 128#32) :
 
 set_option maxHeartbeats 4000000 in
 spec_holds bn_muladd_spec := by
-  replace hrip : f .RIP = 0x40de00#64 := hrip
+  replace hrip : f .RIP = 0x408460#64 := hrip
   generalize hG : f .GPR = Gr at *
   iintro #Ht ⟨%ha, HL, ⟨%k, %hk, HN⟩⟩ Hr K
   ihave #Hc := bn_muladd_code $$ Ht

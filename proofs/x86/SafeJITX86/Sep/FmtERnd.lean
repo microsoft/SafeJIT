@@ -1,5 +1,5 @@
 /-
-`fmt_e`: rounding dispatch (`0x40e8ad`–`0x40e8dd`, `0x40ee67`).
+`fmt_e`: rounding dispatch (`0x408f0d`–`0x408f3d`, `0x4094c7`).
 -/
 import SafeJITX86.Sep.FmtEHalf
 
@@ -34,12 +34,12 @@ theorem fe_jae64 {Pn nd : Nat} (hPn : Pn < 2 ^ 31) (hnd : nd ≤ 780) :
   by_cases h : Pn + 1 < nd <;> simp [h] <;> omega
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40e8ad`: round the `nd` digits in `edig` to `Pn + 1` digits. -/
+/-- `0x408f0d`: round the `nd` digits in `edig` to `Pn + 1` digits. -/
 theorem e_round {P : EP} (hP : EOk P) {Pn neg nd : Nat} {up ex : BitVec 32} {ds : List Byte} (hds : ds.length = 780)
     {f : Regs} {os : OS} {acc : List Byte} {r B : Nat} {zero : BitVec 32} (hK : eRK P Pn neg up f os acc r B zero)
-    (hrip : f .RIP = 0x40e8ad#64) (h1 : (f .GPR)[1]! = BitVec.ofNat 64 nd)
+    (hrip : f .RIP = 0x408f0d#64) (h1 : (f .GPR)[1]! = BitVec.ofNat 64 nd)
     (h7 : gpr32 f 7 = BitVec.ofNat 32 nd) (hnd : nd ≤ 780) :
-    ⊢ codeAt 0x40e730#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"."#64 .discard P.pm [46] -∗
+    ⊢ codeAt 0x408d90#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"."#64 .discard P.pm [46] -∗
       □ bytesQ &"--"+0x1#64 .discard P.pm [45] -∗ eMD P Pn neg up ex ds -∗ osIs os -∗
       sinkAt os P.o acc r -∗ specAt P.spc P.left zero P.width -∗ eEnd P B P.W os acc r -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
@@ -88,7 +88,7 @@ theorem e_round {P : EP} (hP : EOk P) {Pn neg nd : Nat} {up ex : BitVec 32} {ds 
     have g13 : gpr32 f 13 = BitVec.ofNat 32 (Pn + 1) := by
       simp only [gpr32]; pfxreg; apply BitVec.eq_of_toNat_eq; simp <;> omega
     have ea : BitVec.signExtend 64 (gpr32 f 13) + 4441312#64 = eDig + BitVec.ofNat 64 (Pn + 1) := by
-      rw [g13, fe_sext (by omega), show eDig = 0x43c4e0#64 from rfl, BitVec.add_comm]
+      rw [g13, fe_sext (by omega), show eDig = 0x4474e0#64 from rfl, BitVec.add_comm]
     xstep Hc
     have hl : Pn + 1 < ds.length := by rw [hds]; omega
     xstep Hc with HD (v := ds.getD (Pn + 1) 0)

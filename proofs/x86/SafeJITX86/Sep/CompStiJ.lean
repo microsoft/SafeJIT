@@ -118,7 +118,7 @@ theorem xst_wh_cond (hx : XsE pm' G0 src bs n tb) (hI : e.Inv (B ++ chOpn L e.sp
   have d7 : (f2 .GPR)[7]! = G0[7]! := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, s6]
     exact g13
-  have d6 : (f2 .GPR)[6]! = 0x412598#64 := by
+  have d6 : (f2 .GPR)[6]! = 0x418529#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, s6]
   have d13 : (f2 .GPR)[13]! = G0[7]! := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, s6]; exact g13
@@ -226,7 +226,7 @@ theorem xst_wh (hx : XsE pm' G0 src bs n tb) (hI : e.Inv (B ++ chOpn L e.sp)) (h
   have r1 : ((f .GPR)[1]!).toNat = 12 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
     rfl
-  have r6 : (f .GPR)[6]! = 0x412104#64 := by
+  have r6 : (f .GPR)[6]! = 0x418104#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
   have hG1 : XsG G0 (f .GPR) := by xsg
   clear hgpr
@@ -239,7 +239,7 @@ theorem xst_wh (hx : XsE pm' G0 src bs n tb) (hI : e.Inv (B ++ chOpn L e.sp)) (h
   simp only [vectorUpdate, Functions.RDI, Functions.RCX] at hg3
   have hG2 : XsG G0 (f3 .GPR) := by
     rw [hg3]; repeat (first | assumption | refine XsG.set ?_ (by decide) _)
-  have s6 : (f3 .GPR)[6]! = 0x412104#64 := by
+  have s6 : (f3 .GPR)[6]! = 0x418104#64 := by
     rw [hg3]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact r6
   replace hrip3 : f3 .RIP = 0x40443c#64 := by rw [hrip3]; rfl
   clear hg3 hG1 r0 r1 r6 r7 hrip hcfg hG h4 h13 hG'
@@ -289,7 +289,7 @@ theorem xst_wh (hx : XsE pm' G0 src bs n tb) (hI : e.Inv (B ++ chOpn L e.sp)) (h
     xsreg; apply BitVec.eq_of_toNat_eq; simp
   have v13 : (f3 .GPR)[13]! = G0[7]! := by xsreg; exact g13
   have v4 : (f3 .GPR)[4]! = G0[4]! - 360 := by xsreg; exact g4
-  have v6 : (f3 .GPR)[6]! = 0x412104#64 := by xsreg; exact s6
+  have v6 : (f3 .GPR)[6]! = 0x418104#64 := by xsreg; exact s6
   have v7 : (f3 .GPR)[7]! = G0[7]! := by xsreg; exact g13
   clear hgpr t0 t0' t5 u5
   -- `expect(c, "(")`
@@ -306,7 +306,7 @@ theorem xst_wh (hx : XsE pm' G0 src bs n tb) (hI : e.Inv (B ++ chOpn L e.sp)) (h
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]; exact hs8
   have k7 : (f3 .GPR)[7]! = G0[7]! := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact v7
-  have k6 : (f3 .GPR)[6]! = 0x412104#64 := by
+  have k6 : (f3 .GPR)[6]! = 0x418104#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact v6
   have k13 : (f3 .GPR)[13]! = G0[7]! := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact v13

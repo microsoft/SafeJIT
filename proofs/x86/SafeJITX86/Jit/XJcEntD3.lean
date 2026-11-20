@@ -1,7 +1,7 @@
 import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XJcEntD2
 
-/-! # The entry of `jit_compile`, part D: the prologue's loads (`0x40b400` → `0x40b510`) -/
+/-! # The entry of `jit_compile`, part D: the prologue's loads (`0x40e900` → `0x40ea10`) -/
 
 namespace SafeJIT.X86.Sep
 open SafeJIT.Sep
@@ -18,12 +18,12 @@ variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS] {E : CoPset} {�
 variable [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt]
 
 set_option maxHeartbeats 2000000 in
-/-- `0x40b400`: `emit(j, 0, 1, 0x8b, RBX, true, RDI, 8)` (`mov rbx, [rdi + 8]`). -/
+/-- `0x40e900`: `emit(j, 0, 1, 0x8b, RBX, true, RDI, 8)` (`mov rbx, [rdi + 8]`). -/
 theorem xjd7_sc {f : Regs} {pm : Perm} {S p : Addr} {os : OS} {bs : List Byte}
-    (hI : xjd7I p 0x40b400#64 (S - 16#64) f) (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
+    (hI : xjd7I p 0x40e900#64 (S - 16#64) f) (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
     (hl : bs.length + 16 < 2 ^ 29) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots (S - 2056#64) 257 -∗ xjOs os -∗ xjBuf (S + 0x60#64) bs -∗
-      (∀ f', ⌜xjd7I p 0x40b429#64 (S - 32#64) f'⌝ -∗ slots (S - 2056#64) 257 -∗ xjOs os -∗
+      (∀ f', ⌜xjd7I p 0x40e929#64 (S - 32#64) f'⌝ -∗ slots (S - 2056#64) 257 -∗ xjOs os -∗
         xjBuf (S + 0x60#64) (bs ++ Jit.emitB 0 1 0x8b 3 true 7 8) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -51,7 +51,7 @@ theorem xjd7_sc {f : Regs} {pm : Perm} {S p : Addr} {os : OS} {bs : List Byte}
   xstep Hc
   xstep Hc
   xstep Hc
-  obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x40b429#64 := ⟨_, rfl⟩
+  obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x40e929#64 := ⟨_, rfl⟩
   xstep Hc with P5 writes (bytesOf 8 ra)
   all_goals try (rw [h4])
   all_goals try (subst hra; xd7m)
@@ -82,20 +82,20 @@ theorem xjd7_liB_len {d : Nat} {v : Int} : (Jit.liB d v).length ≤ 14 := by
     · simp [Jit.le32]
 
 set_option maxHeartbeats 4000000 in
-/-- `0x40b429`: `add rsp, 0x20` and the four `LI`s of the pinned registers. -/
+/-- `0x40e929`: `add rsp, 0x20` and the four `LI`s of the pinned registers. -/
 theorem xjd7_sd {f : Regs} {pm : Perm} {S p : Addr} {os : OS} {bs : List Byte}
-    (hI : xjd7I p 0x40b429#64 (S - 32#64) f) (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
+    (hI : xjd7I p 0x40e929#64 (S - 32#64) f) (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
     (hl : bs.length + 64 < 2 ^ 29) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots (S - 2056#64) 257 -∗ xjOs os -∗ xjBuf (S + 0x60#64) bs -∗
-      (∀ f', ⌜xjd7I p 0x40b487#64 S f'⌝ -∗ slots (S - 2056#64) 257 -∗ xjOs os -∗
+      (∀ f', ⌜xjd7I p 0x40e987#64 S f'⌝ -∗ slots (S - 2056#64) 257 -∗ xjOs os -∗
         xjBuf (S + 0x60#64) (bs ++ Jit.liB 14 (0xfff9000000000000#64).toInt ++ Jit.liB 15 (0xfffa000000000000#64).toInt ++
-          Jit.liB 13 0x413a20 ++ Jit.liB 12 0x42a320) -∗
+          Jit.liB 13 0x419c80 ++ Jit.liB 12 0x435320) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   obtain ⟨hcfg, hrip, h4, h14⟩ := hI
   have l1 := xjd7_liB_len (d := 14) (v := (0xfff9000000000000#64).toInt)
   have l2 := xjd7_liB_len (d := 15) (v := (0xfffa000000000000#64).toInt)
-  have l3 := xjd7_liB_len (d := 13) (v := 0x413a20)
+  have l3 := xjd7_liB_len (d := 13) (v := 0x419c80)
   iintro #HR #HΦ Hs Hos HB K
   ihave #Ht := (@SafeJIT.X86.Sep.rtCtx_text G pm) $$ HR
   ihave #Hc := xje_cC $$ Ht
@@ -109,7 +109,7 @@ theorem xjd7_sd {f : Regs} {pm : Perm} {S p : Addr} {os : OS} {bs : List Byte}
   xstep Hc
   xstep Hc
   ihave ⟨Hs, %w1, P1⟩ := x14_top 256 (b := S - 8#64) (by bv_omega) $$ Hs
-  obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x40b446#64 := ⟨_, rfl⟩
+  obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x40e946#64 := ⟨_, rfl⟩
   xstep Hc with P1 writes (bytesOf 8 ra)
   all_goals try (rw [h4])
   all_goals try (subst hra; xd7m)
@@ -128,7 +128,7 @@ theorem xjd7_sd {f : Regs} {pm : Perm} {S p : Addr} {os : OS} {bs : List Byte}
   xstep Hc
   xstep Hc
   ihave ⟨Hs, %w1, P1⟩ := x14_top 256 (b := S - 8#64) (by bv_omega) $$ Hs
-  obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x40b45f#64 := ⟨_, rfl⟩
+  obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x40e95f#64 := ⟨_, rfl⟩
   xstep Hc with P1 writes (bytesOf 8 ra)
   all_goals try (rw [h4])
   all_goals try (subst hra; xd7m)
@@ -147,12 +147,12 @@ theorem xjd7_sd {f : Regs} {pm : Perm} {S p : Addr} {os : OS} {bs : List Byte}
   xstep Hc
   xstep Hc
   ihave ⟨Hs, %w1, P1⟩ := x14_top 256 (b := S - 8#64) (by bv_omega) $$ Hs
-  obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x40b473#64 := ⟨_, rfl⟩
+  obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x40e973#64 := ⟨_, rfl⟩
   xstep Hc with P1 writes (bytesOf 8 ra)
   all_goals try (rw [h4])
   all_goals try (subst hra; xd7m)
   have M := xjd7_li (n := 0) (E := E) (Φ := Φ) (pm := pm) (os := os) (S := S) (j := S + 0x60#64) (ra := ra)
-    (d := 13) (v := 0x413a20) (bs := bs ++ Jit.liB 14 (0xfff9000000000000#64).toInt ++ Jit.liB 15 (0xfffa000000000000#64).toInt) (Or.inl rfl) hcfg hrip (by xd7r [h4]) hS hsl (by xd7r [h4]) (by xrg) (by xd7r [])
+    (d := 13) (v := 0x419c80) (bs := bs ++ Jit.liB 14 (0xfff9000000000000#64).toInt ++ Jit.liB 15 (0xfffa000000000000#64).toInt) (Or.inl rfl) hcfg hrip (by xd7r [h4]) hS hsl (by xd7r [h4]) (by xrg) (by xd7r [])
     (by decide) (by decide) (by decide) (by (try simp only [List.length_append]); omega)
   try simp only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceSub] at M
   ihave Hz := (slots_zero (a := S - BitVec.ofNat 64 0))
@@ -166,12 +166,12 @@ theorem xjd7_sd {f : Regs} {pm : Perm} {S p : Addr} {os : OS} {bs : List Byte}
   xstep Hc
   xstep Hc
   ihave ⟨Hs, %w1, P1⟩ := x14_top 256 (b := S - 8#64) (by bv_omega) $$ Hs
-  obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x40b487#64 := ⟨_, rfl⟩
+  obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x40e987#64 := ⟨_, rfl⟩
   xstep Hc with P1 writes (bytesOf 8 ra)
   all_goals try (rw [h4])
   all_goals try (subst hra; xd7m)
   have M := xjd7_li (n := 0) (E := E) (Φ := Φ) (pm := pm) (os := os) (S := S) (j := S + 0x60#64) (ra := ra)
-    (d := 12) (v := 0x42a320) (bs := bs ++ Jit.liB 14 (0xfff9000000000000#64).toInt ++ Jit.liB 15 (0xfffa000000000000#64).toInt ++ Jit.liB 13 0x413a20) (Or.inl rfl) hcfg hrip (by xd7r [h4]) hS hsl (by xd7r [h4]) (by xrg) (by xd7r [])
+    (d := 12) (v := 0x435320) (bs := bs ++ Jit.liB 14 (0xfff9000000000000#64).toInt ++ Jit.liB 15 (0xfffa000000000000#64).toInt ++ Jit.liB 13 0x419c80) (Or.inl rfl) hcfg hrip (by xd7r [h4]) hS hsl (by xd7r [h4]) (by xrg) (by xd7r [])
     (by decide) (by decide) (by decide) (by (try simp only [List.length_append]); omega)
   try simp only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceSub] at M
   ihave Hz := (slots_zero (a := S - BitVec.ofNat 64 0))

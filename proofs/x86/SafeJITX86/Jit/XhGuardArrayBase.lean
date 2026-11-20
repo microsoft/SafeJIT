@@ -1,5 +1,5 @@
 /-
-`guard_array.constprop.0` (`0x409c60`, `src/x86_64/jit.c` `guard_array(j, RDI, k)`): shared
+`guard_array.constprop.0` (`0x40d160`, `src/x86_64/jit.c` `guard_array(j, RDI, k)`): shared
 definitions, byte/word access to the `struct J` arrays, and the two epilogues.
 -/
 import SafeJITX86.SpecParam
@@ -16,7 +16,7 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-/-- The bytes of `guard_array.constprop.0`, `0x409c60`–`0x409f84`. -/
+/-- The bytes of `guard_array.constprop.0`, `0x40d160`–`0x40d484`. -/
 def xgaCode : List Byte :=
   [0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x4c, 0x63, 0xe6, 0x55, 0x53, 0x48, 0x8b, 0x87, 0x40, 0x01,
    0x00, 0x00, 0x48, 0x89, 0xfb, 0x42, 0x80, 0x3c, 0x20, 0x04, 0x0f, 0x85, 0xa0, 0x00, 0x00, 0x00,
@@ -72,7 +72,7 @@ def xgaCode : List Byte :=
 
 variable [G : EngineGS] {E : CoPset} {Φ : Byte → IP}
 
-theorem xga_code : textCode ⊢ codeAt 0x409c60#64 xgaCode := textCode_code (by decide +kernel)
+theorem xga_code : textCode ⊢ codeAt 0x40d160#64 xgaCode := textCode_code (by decide +kernel)
 
 theorem xga_bytesOf1 (b : BitVec 8) : bytesOf 1 (b : BitVec (8 * 1)) = [b] := by
   simp [bytesOf]
@@ -257,11 +257,11 @@ section epi
 variable [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
 
 set_option maxHeartbeats 8000000 in
-/-- The two epilogues (`0x409d0e`, `0x409e99`): `pop rbx; pop rbp; pop r12; pop r13; pop r14; ret`. -/
+/-- The two epilogues (`0x40d20e`, `0x40d399`): `pop rbx; pop rbp; pop r12; pop r13; pop r14; ret`. -/
 theorem xga_end {Gr : Vector (BitVec 64) 16} {f : Regs} {sp ra : Addr} {dq' : DFrac} {pm' : Perm}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x409d0e#64 ∨ f .RIP = 0x409e99#64) (h4 : (f .GPR)[4]! = sp - 40)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40d20e#64 ∨ f .RIP = 0x40d399#64) (h4 : (f .GPR)[4]! = sp - 40)
     (h15 : (f .GPR)[15]! = Gr[15]!) (hpr' : pm'.r = true) :
-    ⊢ codeAt 0x409c60#64 xgaCode -∗
+    ⊢ codeAt 0x40d160#64 xgaCode -∗
       bytesAt (sp - 40) rwPerm (bytesOf 8 Gr[3]!) -∗ bytesAt (sp - 32) rwPerm (bytesOf 8 Gr[5]!) -∗
       bytesAt (sp - 24) rwPerm (bytesOf 8 Gr[12]!) -∗ bytesAt (sp - 16) rwPerm (bytesOf 8 Gr[13]!) -∗
       bytesAt (sp - 8) rwPerm (bytesOf 8 Gr[14]!) -∗ bytesQ sp dq' pm' (qword ra) -∗

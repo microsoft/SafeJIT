@@ -1,5 +1,5 @@
 /-
-`gen_binop`, `S_DOUBLE` path (`0x40a520`): both `load_double` calls (`xgbd_lds`), then the
+`gen_binop`, `S_DOUBLE` path (`0x40da20`): both `load_double` calls (`xgbd_lds`), then the
 arithmetic branch (`xgbd_ar`) or the compare branch (`xgbd_cmp_spec`).
 -/
 import SafeJITX86.SpecParam
@@ -36,7 +36,7 @@ variable [SafeJIT.Holds canon_nan_spec.Stmt] [SafeJIT.Holds xgbd_cmp_spec.Stmt]
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 8000000 in
 spec_holds xgbo_dbl_spec := by
-  replace hrip : f .RIP = 0x40a520#64 := hrip
+  replace hrip : f .RIP = 0x40da20#64 := hrip
   obtain ⟨S1, S2, S3, S4⟩ := xgbd_s2 i s d
   have hnl' : fi.fc.nlocals + d < 2 ^ 20 := by rw [← hfc]; exact hnl
   by_cases ha : op = 8 ∨ op = 9 ∨ op = 10 ∨ op = 11

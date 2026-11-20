@@ -39,14 +39,14 @@ def textByte (k : Nat) : Byte :=
 
 /-- The bytes `bs` lie in `.text` at `a`. -/
 def TextHas (a : Addr) (bs : List Byte) : Prop :=
-  0x401000 ≤ a.toNat ∧ a.toNat - 0x401000 + bs.length ≤ 0x102d3 ∧
+  0x401000 ≤ a.toNat ∧ a.toNat - 0x401000 + bs.length ≤ 0x17000 ∧
     ∀ i < bs.length, textByte (a.toNat - 0x401000 + i) = bs.getD i 0
 
 instance (a : Addr) (bs : List Byte) : Decidable (TextHas a bs) := by
   unfold TextHas; infer_instance
 
 omit G in
-theorem segBytes_seg1_getD {k : Nat} (hk : k < 0x102d3) :
+theorem segBytes_seg1_getD {k : Nat} (hk : k < 0x17000) :
     (segBytes Image.seg1).getD k 0 = textByte k := by
   rw [segBytes_getD (by simpa [Image.seg1] using hk)]
   simp only [Image.seg1]
@@ -76,7 +76,7 @@ theorem bytesQ_of_getD {L : List Byte} {p : Perm} {base a : Addr} {bs : List Byt
 /-- **A function's code**, cut out of `.text`. -/
 theorem textCode_code {a : Addr} {bs : List Byte} (h : TextHas a bs) : textCode ⊢ codeAt a bs := by
   obtain ⟨hlo, hn, hb⟩ := h
-  have hlen : (segBytes Image.seg1).length = 0x102d3 := segBytes_length _
+  have hlen : (segBytes Image.seg1).length = 0x17000 := segBytes_length _
   have hget : ∀ i < bs.length, (segBytes Image.seg1).getD (a.toNat - (0x401000#64 : Addr).toNat + i) 0
       = bs.getD i 0 := fun i hi => by
     rw [segBytes_seg1_getD (by simp; omega)]; simpa using hb i hi

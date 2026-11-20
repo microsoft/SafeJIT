@@ -1,6 +1,6 @@
 import SafeJITX86.Jit.XJcIterOpUnDblU1
 
-/-! # `xji_case`, unary operators with double feedback, `TONUM`: the loop head `0x40d1b9` of the inlined
+/-! # `xji_case`, unary operators with double feedback, `TONUM`: the loop head `0x4106b9` of the inlined
 `put32(j, 0xfff9)` and the whole loop -/
 
 set_option linter.unusedSectionVars false
@@ -22,12 +22,12 @@ section g
 variable [HG : HeapGS] [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt] {E : CoPset} {Φ : Byte → IP}
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40d1b9`: one iteration of the inlined `put32(j, 0xfff9)`. -/
+/-- `0x4106b9`: one iteration of the inlined `put32(j, 0xfff9)`. -/
 theorem xjo15_tI {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {os : OS}
     {S b : Addr} {code : List Byte} {w0 : BitVec 32} {i : Nat}
     (hp : xjo15LPost Gr S b code.length i f) (hi : i < 4) (hn0 : 0 < code.length)
     (hn1 : code.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x40d110#64 xjo15TnCode -∗ codeAt 0x40d9c9#64 xjo15DbCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗
+    ⊢ codeAt 0x410610#64 xjo15TnCode -∗ codeAt 0x410ec9#64 xjo15DbCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗
       slots (S - 152#64) 19 -∗ xjOs os -∗ bytesAt (S + 8#64) rwPerm (bytesOf 4 w0) -∗
       xjBufAt (S + 0x60#64) b code -∗
       (∀ f' (b' : Addr), ⌜xjo15LPost Gr S b' (code.length + 1) (i + 1) f'⌝ -∗ slots (S - 152#64) 19 -∗
@@ -121,7 +121,7 @@ theorem xjo15_sb4 : (List.range' 0 4).map xjo15Sb = [0xf9#8, 0xff#8, 0#8, 0#8] :
 theorem xjo15_tLoop {Gr : Vector (BitVec 64) 16} {pm : Perm} {os : OS} {S : Addr} :
     ∀ (n i : Nat) (code : List Byte) (b : Addr) (f : Regs), i + n = 4 →
     xjo15LPost Gr S b code.length i f → 0 < code.length → code.length + n < 2 ^ 29 →
-    ⊢ codeAt 0x40d110#64 xjo15TnCode -∗ codeAt 0x40d9c9#64 xjo15DbCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗
+    ⊢ codeAt 0x410610#64 xjo15TnCode -∗ codeAt 0x410ec9#64 xjo15DbCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗
       slots (S - 152#64) 19 -∗ xjOs os -∗ (∃ w : BitVec 32, bytesAt (S + 8#64) rwPerm (bytesOf 4 w)) -∗
       xjBufAt (S + 0x60#64) b code -∗
       (∀ f' (b' : Addr), ⌜xjo15LPost Gr S b' (code.length + n) 4 f'⌝ -∗ slots (S - 152#64) 19 -∗

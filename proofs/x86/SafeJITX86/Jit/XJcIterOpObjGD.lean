@@ -1,7 +1,7 @@
 import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XJcIterOpObjGP
 
-/-! # `xji_case` for `GET_PROP`: `add T0, rcx; mov rax, [T0]; jmp` (`0x40d434`) -/
+/-! # `xji_case` for `GET_PROP`: `add T0, rcx; mov rax, [T0]; jmp` (`0x410934`) -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -36,22 +36,22 @@ def xjoGpDCode : List Byte :=
    0x48, 0x83, 0xc4, 0x20, 0xbe, 0xff, 0xff, 0xff, 0xff, 0x48, 0x8d, 0x7c, 0x24, 0x60, 0xe8, 0xc9,
    0xb0, 0xff, 0xff]
 
-theorem xjo10_gpD_code : textCode ⊢ codeAt 0x40d434#64 xjoGpDCode := textCode_code (by decide +kernel)
+theorem xjo10_gpD_code : textCode ⊢ codeAt 0x410934#64 xjoGpDCode := textCode_code (by decide +kernel)
 
 section
 variable [HG : HeapGS] [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt]
   [SafeJIT.Holds SafeJIT.X86.Sep.branch_fwd_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
-/-- `0x40d434` → `0x40d487`: `ALU ADD T0 RCX; LOAD RAX T0 0; done = jumpFwd`. -/
+/-- `0x410934` → `0x410987`: `ALU ADD T0 RCX; LOAD RAX T0 0; done = jumpFwd`. -/
 theorem xjo10_gpD {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {pm : Perm}
     {S pmp : Addr} {i : Jit.JIn} {s : Jit.JS}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40d434#64) (h4 : (f .GPR)[4]! = S)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x410934#64) (h4 : (f .GPR)[4]! = S)
     (h8 : (f .GPR)[8]! = 1#64) (h9 : (f .GPR)[9]! = 0#64)
     (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat) (hl : s.buf.length + 2048 < 2 ^ 29) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ codeAt 0x40d434#64 xjoGpDCode -∗
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ codeAt 0x410934#64 xjoGpDCode -∗
       slots (S - 360#64) 45 -∗ xjOs os -∗ xjSt (S + 0x60#64) pmp s -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40d487#64 ∧ (f' .GPR)[4]! = S ∧
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x410987#64 ∧ (f' .GPR)[4]! = S ∧
           (f' .GPR)[0]!.setWidth 32 = BitVec.ofNat 32 (Jit.jexec Jit.xo10GpD i s).1 ∧
           (∀ i ∈ calleeSaved, (f' .GPR)[i]! = (f .GPR)[i]!)⌝ -∗
         slots (S - 360#64) 45 -∗ xjOs os -∗ xjSt (S + 0x60#64) pmp (Jit.jexec Jit.xo10GpD i s).2 -∗
@@ -75,7 +75,7 @@ theorem xjo10_gpD {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {pm : Per
   xstep Hc with Hb writes (bytesOf 8 (11#64))
   all_goals try (rw [hsp, show S - 8 - 8 = S - 24#64 + 8#64 by bv_omega]; mside)
   xstep Hc
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40d44e#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x41094e#64 := ⟨_, rfl⟩
   xstep Hc with Ha writes (bytesOf 8 ra1)
   all_goals try (rw [hsp, show S - 8 - 8 - 8 = S - 24#64 by bv_omega]; subst hra1; mside)
   have h4c : (f .GPR)[4]! = S - 24#64 := by
@@ -137,7 +137,7 @@ theorem xjo10_gpD {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {pm : Per
   xstep Hc
   xstep Hc
   xstep Hc
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40d474#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x410974#64 := ⟨_, rfl⟩
   xstep Hc with Ha writes (bytesOf 8 ra2)
   all_goals try (rw [hsp, show S - 24#64 - 8 - 8 = S - 40#64 by bv_omega]; subst hra2; mside)
   have h4c : (f .GPR)[4]! = S - 40#64 := by
@@ -206,7 +206,7 @@ theorem xjo10_gpD {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {pm : Per
       simp (disch := decide) only [vector_set!_getElem!_ne]
   clear hgpr
   generalize hF7 : f .GPR = F7 at *
-  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x40d487#64 := ⟨_, rfl⟩
+  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x410987#64 := ⟨_, rfl⟩
   have hs8 : F7[4]! - 8 = S - 8#64 := by rw [hsp]; rfl
   xstep Hc with Ha writes (bytesOf 8 ra3)
   all_goals try (rw [hs8])

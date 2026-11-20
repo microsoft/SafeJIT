@@ -16,7 +16,7 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-/-- The bytes of `perror`, `0x410570`–`0x410652`. -/
+/-- The bytes of `perror`, `0x40abd0`–`0x40acb2`. -/
 def perrCode : List Byte :=
   [0x55, 0x53, 0x48, 0x83, 0xec, 0x08, 0x8b, 0x2d, 0x08, 0xcd, 0x02, 0x00, 0x48, 0x85, 0xff, 0x74,
    0x0c, 0x80, 0x3f, 0x00, 0x48, 0x89, 0xfb, 0x0f, 0x85, 0x93, 0x00, 0x00, 0x00, 0x8d, 0x45, 0xfe,
@@ -96,12 +96,12 @@ def tblN (i : Nat) : Nat := (wordOf ((perrTbl.drop (8 * i)).take 8)).toNat
 set_option maxRecDepth 100000 in
 /-- `CSWTCH.26`, indexed by `errno - 2`: `NULL` or a string of `perrA` or `perrB`. -/
 theorem perr_tbl : ∀ i < 39, tblN i = 0 ∨
-    (0x41259a ≤ tblN i ∧ PStrOk perrA (tblN i - 0x41259a) ∧ (pStr perrA (tblN i - 0x41259a)).length < 300) ∨
-    (0x412cb8 ≤ tblN i ∧ PStrOk perrB (tblN i - 0x412cb8) ∧ (pStr perrB (tblN i - 0x412cb8)).length < 300) := by
+    (0x41852b ≤ tblN i ∧ PStrOk perrA (tblN i - 0x41852b) ∧ (pStr perrA (tblN i - 0x41852b)).length < 300) ∨
+    (0x418bd0 ≤ tblN i ∧ PStrOk perrB (tblN i - 0x418bd0) ∧ (pStr perrB (tblN i - 0x418bd0)).length < 300) := by
   decide +kernel
 
 theorem perr_ea (x : BitVec 32) :
-    x.setWidth 64 <<< 3#2 + 4275072#64 = 0x413b80#64 + BitVec.ofNat 64 (8 * x.toNat) := by
+    x.setWidth 64 <<< 3#2 + 4275072#64 = 0x419660#64 + BitVec.ofNat 64 (8 * x.toNat) := by
   have : BitVec.ofNat 64 (8 * x.toNat) = x.setWidth 64 * 8#64 := by
     apply BitVec.eq_of_toNat_eq
     simp only [BitVec.toNat_ofNat, BitVec.toNat_mul, BitVec.toNat_setWidth]
@@ -126,8 +126,8 @@ theorem perr_cstr {L : List Byte} {a : Addr} {pm : Perm} {i : Nat} (h : PStrOk L
 
 set_option maxRecDepth 100000 in
 theorem perr_tblw {pm : Perm} (i : Nat) (hi : i < 39) :
-    bytesQ 0x413b80#64 .discard pm perrTbl ⊢ ∃ w : BitVec (8 * 8), ⌜w.toNat = tblN i⌝ ∗
-      ptsN (0x413b80#64 + BitVec.ofNat 64 (8 * i)) .discard pm 8 w := by
+    bytesQ 0x419660#64 .discard pm perrTbl ⊢ ∃ w : BitVec (8 * 8), ⌜w.toNat = tblN i⌝ ∗
+      ptsN (0x419660#64 + BitVec.ofNat 64 (8 * i)) .discard pm 8 w := by
   have hB : perrTbl.length = 312 := rfl
   iintro H
   ihave ⟨-, Hw, -⟩ := (bytes_word perrTbl (8 * i) 8 _ (by omega)).1 $$ H
@@ -165,7 +165,7 @@ theorem perr_str {pm : Perm} {i : Nat} (hi : i < 39) {w : BitVec 64} (hw : w.toN
   · iintro ⟨-, HB, -, -, -⟩
     iapply (perr_str_gen hok hl (perr_addr hw hb)); iexact HB
 
-theorem perr_code : textCode ⊢ codeAt 0x410570#64 perrCode := textCode_code (by decide +kernel)
+theorem perr_code : textCode ⊢ codeAt 0x40abd0#64 perrCode := textCode_code (by decide +kernel)
 
 variable [SafeJIT.Holds SafeJIT.X86.Sep.flush_buf_spec.Stmt]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.fprintf_spec.Stmt]
@@ -221,10 +221,10 @@ variable {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm' : Per
   {Gr : Vector (BitVec 64) 16} {os : OS} {pe : Addr} {dqe dqs : DFrac} {ps : Perm} {s : List Byte}
 
 set_option maxHeartbeats 4000000 in
-/-- `perror`'s epilogue and return (`0x410613`). -/
+/-- `perror`'s epilogue and return (`0x40ac73`). -/
 theorem perr_ret (hpr' : pm'.r = true) (hsl : 1608 ≤ sp.toNat) {os' : OS} (hs : SameFds os os')
-    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x410613#64) (hp : PR sp Gr (f .GPR)) :
-    ⊢ codeAt 0x410570#64 perrCode -∗ peFr sp Gr -∗ osIs os' -∗
+    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40ac73#64) (hp : PR sp Gr (f .GPR)) :
+    ⊢ codeAt 0x40abd0#64 perrCode -∗ peFr sp Gr -∗ osIs os' -∗
       (∃ fd u af pos, ⌜OutFd os fd⌝ ∗ fileAt pe fd u af pos) -∗ pRest Gr[7]! pe dqe dqs ps s -∗
       bytesQ sp dq' pm' (qword ra) -∗ peK E Φ sp ra dq' pm' Gr os pe dqe dqs ps s -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -266,12 +266,12 @@ theorem perr_ret (hpr' : pm'.r = true) (hsl : 1608 ≤ sp.toNat) {os' : OS} (hs 
   iframe
 
 set_option maxHeartbeats 4000000 in
-/-- `perror`'s epilogue and tail call of `flush_buf(stderr)` (`0x4105e0`). -/
+/-- `perror`'s epilogue and tail call of `flush_buf(stderr)` (`0x40ac40`). -/
 theorem perr_fl (hpr' : pm'.r = true) (hsl : 1608 ≤ sp.toNat) {os' : OS} (hs : SameFds os os')
     {fd u af : BitVec 32} {pos : Nat} (hout : OutFd os fd)
-    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x4105e0#64) (hp : PR sp Gr (f .GPR))
+    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40ac40#64) (hp : PR sp Gr (f .GPR))
     (h7 : (f .GPR)[7]! = pe) :
-    ⊢ codeAt 0x410570#64 perrCode -∗ textCode -∗ peFr sp Gr -∗ osIs os' -∗ fileAt pe fd u af pos -∗
+    ⊢ codeAt 0x40abd0#64 perrCode -∗ textCode -∗ peFr sp Gr -∗ osIs os' -∗ fileAt pe fd u af pos -∗
       pRest Gr[7]! pe dqe dqs ps s -∗
       bytesQ sp dq' pm' (qword ra) -∗ peK E Φ sp ra dq' pm' Gr os pe dqe dqs ps s -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -330,10 +330,10 @@ theorem perr_fl (hpr' : pm'.r = true) (hsl : 1608 ≤ sp.toNat) {os' : OS} (hs :
   iexact HR
 
 set_option maxHeartbeats 4000000 in
-/-- `perror`'s final check (`0x4105d2`): flush `stderr` if it is unbuffered. -/
+/-- `perror`'s final check (`0x40ac32`): flush `stderr` if it is unbuffered. -/
 theorem perr_chk1 (hpr' : pm'.r = true) (hsl : 1608 ≤ sp.toNat) {os' : OS} (hs : SameFds os os')
-    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x4105d2#64) (hp : PR sp Gr (f .GPR)) :
-    ⊢ codeAt 0x410570#64 perrCode -∗ textCode -∗ peFr sp Gr -∗ osIs os' -∗
+    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40ac32#64) (hp : PR sp Gr (f .GPR)) :
+    ⊢ codeAt 0x40abd0#64 perrCode -∗ textCode -∗ peFr sp Gr -∗ osIs os' -∗
       (∃ fd u af pos, ⌜OutFd os fd⌝ ∗ fileAt pe fd u af pos) -∗ pRest Gr[7]! pe dqe dqs ps s -∗
       bytesQ sp dq' pm' (qword ra) -∗ peK E Φ sp ra dq' pm' Gr os pe dqe dqs ps s -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -392,10 +392,10 @@ theorem perr_chk1 (hpr' : pm'.r = true) (hsl : 1608 ≤ sp.toNat) {os' : OS} (hs
       $$ Hc Ht Hfr Hos HF HR Hr K
 
 set_option maxHeartbeats 4000000 in
-/-- `perror`'s check after `fprintf` (`0x410605`): flush `stderr` if it is unbuffered. -/
+/-- `perror`'s check after `fprintf` (`0x40ac65`): flush `stderr` if it is unbuffered. -/
 theorem perr_chk2 (hpr' : pm'.r = true) (hsl : 1608 ≤ sp.toNat) {os' : OS} (hs : SameFds os os')
-    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x410605#64) (hp : PR sp Gr (f .GPR)) :
-    ⊢ codeAt 0x410570#64 perrCode -∗ textCode -∗ peFr sp Gr -∗ osIs os' -∗
+    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40ac65#64) (hp : PR sp Gr (f .GPR)) :
+    ⊢ codeAt 0x40abd0#64 perrCode -∗ textCode -∗ peFr sp Gr -∗ osIs os' -∗
       (∃ fd u af pos, ⌜OutFd os fd⌝ ∗ fileAt pe fd u af pos) -∗ pRest Gr[7]! pe dqe dqs ps s -∗
       bytesQ sp dq' pm' (qword ra) -∗ peK E Φ sp ra dq' pm' Gr os pe dqe dqs ps s -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -456,7 +456,7 @@ theorem perr_chk2 (hpr' : pm'.r = true) (hsl : 1608 ≤ sp.toNat) {os' : OS} (hs
 /-- A call to `__stdio_write(stderr, p, n)` from `perror` (RSP = `sp - 32` after the push). -/
 theorem perr_sw (_hsl : 1608 ≤ sp.toNat) {os' : OS} (hs : SameFds os os') {fd u af : BitVec 32}
     {pos : Nat} (hout : OutFd os fd) {dq : DFrac} {p : Perm} {bs : List Byte} {ra1 : Addr}
-    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40fdf0#64) (h4 : (f .GPR)[4]! = sp - 32)
+    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40a450#64) (h4 : (f .GPR)[4]! = sp - 32)
     (h7 : (f .GPR)[7]! = pe) (hlen : bs.length = (f .GPR)[2]!.toNat) (hpr : p.r = true) :
     ⊢ textCode -∗ slots (sp - 1600) 196 -∗ bytesQ (sp - 32) (.own 1) rwPerm (qword ra1) -∗
       osIs os' -∗ fileAt pe fd u af pos -∗ bytesQ (f .GPR)[6]! dq p bs -∗
@@ -477,10 +477,10 @@ theorem perr_sw (_hsl : 1608 ≤ sp.toNat) {os' : OS} (hs : SameFds os os') {fd 
   iexists ra1; rw [ptsN_eq_bytes, bytesOf_qword]; iexact H0
 
 set_option maxHeartbeats 4000000 in
-/-- `perror` writes the final newline (`0x4105bc`). -/
+/-- `perror` writes the final newline (`0x40ac1c`). -/
 theorem perr_nl (hpr' : pm'.r = true) (hsl : 1608 ≤ sp.toNat) {os' : OS} (hs : SameFds os os') {pm : Perm} (hpm : pm.r = true)
-    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x4105bc#64) (hp : PR sp Gr (f .GPR)) :
-    ⊢ codeAt 0x410570#64 perrCode -∗ textCode -∗ □ perrRo pm -∗ peFr sp Gr -∗ osIs os' -∗
+    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40ac1c#64) (hp : PR sp Gr (f .GPR)) :
+    ⊢ codeAt 0x40abd0#64 perrCode -∗ textCode -∗ □ perrRo pm -∗ peFr sp Gr -∗ osIs os' -∗
       (∃ fd u af pos, ⌜OutFd os fd⌝ ∗ fileAt pe fd u af pos) -∗ pRest Gr[7]! pe dqe dqs ps s -∗
       bytesQ sp dq' pm' (qword ra) -∗ peK E Φ sp ra dq' pm' Gr os pe dqe dqs ps s -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -495,7 +495,7 @@ theorem perr_nl (hpr' : pm'.r = true) (hsl : 1608 ≤ sp.toNat) {os' : OS} (hs :
   rw [← ptsN_eq_bytes 8 _ pe]
   ihave ⟨%w0, H0⟩ := H0
   rw [ptsN_eq_bytes 8 (sp - 32) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x4105d2#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40ac32#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try rw [h4, show sp - 24 - 8 = sp - 32 by bv_omega]
   all_goals try (subst hra1; mside)
@@ -505,7 +505,7 @@ theorem perr_nl (hpr' : pm'.r = true) (hsl : 1608 ≤ sp.toNat) {os' : OS} (hs :
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
   have k2 : (f .GPR)[2]! = 1#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
-  have k6 : (f .GPR)[6]! = 0x412396#64 := by
+  have k6 : (f .GPR)[6]! = 0x418398#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
   have kcs : ∀ i ∈ [12, 13, 14, 15], (f .GPR)[i]! = Gr[i]! := by
     intro i hi
@@ -542,11 +542,11 @@ theorem perr_nl (hpr' : pm'.r = true) (hsl : 1608 ≤ sp.toNat) {os' : OS} (hs :
     iexact Hd
 
 set_option maxHeartbeats 4000000 in
-/-- `perror`'s `fprintf(stderr, "Unknown error %d\n", errno)` (`0x4105f0`). -/
+/-- `perror`'s `fprintf(stderr, "Unknown error %d\n", errno)` (`0x40ac50`). -/
 theorem perr_unk (hpr' : pm'.r = true) (hsl : 1608 ≤ sp.toNat) (hal : sp.toNat % 16 = 8)
     (hpe : pe ≠ 0) {pm : Perm} (hpm : pm.r = true) {os' : OS} (hs : SameFds os os')
-    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x4105f0#64) (hp : PR sp Gr (f .GPR)) :
-    ⊢ codeAt 0x410570#64 perrCode -∗ textCode -∗ □ fmtRo pm -∗ □ perrRo pm -∗ peFr sp Gr -∗ osIs os' -∗
+    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40ac50#64) (hp : PR sp Gr (f .GPR)) :
+    ⊢ codeAt 0x40abd0#64 perrCode -∗ textCode -∗ □ fmtRo pm -∗ □ perrRo pm -∗ peFr sp Gr -∗ osIs os' -∗
       (∃ fd u af pos, ⌜OutFd os fd⌝ ∗ fileAt pe fd u af pos) -∗ pRest Gr[7]! pe dqe dqs ps s -∗
       bytesQ sp dq' pm' (qword ra) -∗ peK E Φ sp ra dq' pm' Gr os pe dqe dqs ps s -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -561,7 +561,7 @@ theorem perr_unk (hpr' : pm'.r = true) (hsl : 1608 ≤ sp.toNat) (hal : sp.toNat
   xstep Hc; xstep Hc; xstep Hc
   ihave ⟨%w0, H0⟩ := H0
   rw [ptsN_eq_bytes 8 (sp - 32) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x410605#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40ac65#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try rw [h4, show sp - 24 - 8 = sp - 32 by bv_omega]
   all_goals try (subst hra1; mside)
@@ -569,7 +569,7 @@ theorem perr_unk (hpr' : pm'.r = true) (hsl : 1608 ≤ sp.toNat) (hal : sp.toNat
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]; rw [h4]; bv_omega
   have k7 : (f .GPR)[7]! = pe := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
-  have k6 : (f .GPR)[6]! = 0x41259a#64 := by
+  have k6 : (f .GPR)[6]! = 0x41852b#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
   have kcs : ∀ i ∈ [12, 13, 14, 15], (f .GPR)[i]! = Gr[i]! := by
     intro i hi
@@ -619,12 +619,12 @@ theorem perr_unk (hpr' : pm'.r = true) (hsl : 1608 ≤ sp.toNat) (hal : sp.toNat
     iexact Hd
 
 set_option maxHeartbeats 4000000 in
-/-- `perror` writes the message `str` (after `strlen`, `0x4105aa`). -/
+/-- `perror` writes the message `str` (after `strlen`, `0x40ac0a`). -/
 theorem perr_msg2 (hpr' : pm'.r = true) (hsl : 1608 ≤ sp.toNat) {os' : OS} (hs : SameFds os os')
     {pm : Perm} {str : List Byte} {w : Addr} (hpm : pm.r = true)
-    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x4105aa#64) (hp : PR sp Gr (f .GPR))
+    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40ac0a#64) (hp : PR sp Gr (f .GPR))
     (h3 : (f .GPR)[3]! = w) (h0 : (f .GPR)[0]! = BitVec.ofNat 64 str.length) (hls : str.length < 300) :
-    ⊢ codeAt 0x410570#64 perrCode -∗ textCode -∗ □ perrRo pm -∗ peFr sp Gr -∗ osIs os' -∗
+    ⊢ codeAt 0x40abd0#64 perrCode -∗ textCode -∗ □ perrRo pm -∗ peFr sp Gr -∗ osIs os' -∗
       (∃ fd u af pos, ⌜OutFd os fd⌝ ∗ fileAt pe fd u af pos) -∗ pRest Gr[7]! pe dqe dqs ps s -∗
       bytesQ sp dq' pm' (qword ra) -∗ peK E Φ sp ra dq' pm' Gr os pe dqe dqs ps s -∗
       bytesQ w .discard pm str -∗
@@ -640,7 +640,7 @@ theorem perr_msg2 (hpr' : pm'.r = true) (hsl : 1608 ≤ sp.toNat) {os' : OS} (hs
   xstep Hc; xstep Hc
   ihave ⟨%w0, H0⟩ := H0
   rw [ptsN_eq_bytes 8 (sp - 32) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x4105bc#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40ac1c#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try rw [h4, show sp - 24 - 8 = sp - 32 by bv_omega]
   all_goals try (subst hra1; mside)
@@ -687,11 +687,11 @@ theorem perr_msg2 (hpr' : pm'.r = true) (hsl : 1608 ≤ sp.toNat) {os' : OS} (hs
     iexact Hd
 
 set_option maxHeartbeats 4000000 in
-/-- `perror`'s message for `errno` (`0x41058d`). -/
+/-- `perror`'s message for `errno` (`0x40abed`). -/
 theorem perr_msg (hpr' : pm'.r = true) (hsl : 1608 ≤ sp.toNat) (hal : sp.toNat % 16 = 8)
     (hpe : pe ≠ 0) {pm : Perm} (hpm : pm.r = true) {os' : OS} (hs : SameFds os os')
-    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x41058d#64) (hp : PR sp Gr (f .GPR)) :
-    ⊢ codeAt 0x410570#64 perrCode -∗ textCode -∗ □ fmtRo pm -∗ □ perrRo pm -∗ peFr sp Gr -∗ osIs os' -∗
+    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40abed#64) (hp : PR sp Gr (f .GPR)) :
+    ⊢ codeAt 0x40abd0#64 perrCode -∗ textCode -∗ □ fmtRo pm -∗ □ perrRo pm -∗ peFr sp Gr -∗ osIs os' -∗
       (∃ fd u af pos, ⌜OutFd os fd⌝ ∗ fileAt pe fd u af pos) -∗ pRest Gr[7]! pe dqe dqs ps s -∗
       bytesQ sp dq' pm' (qword ra) -∗ peK E Φ sp ra dq' pm' Gr os pe dqe dqs ps s -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -722,7 +722,7 @@ theorem perr_msg (hpr' : pm'.r = true) (hsl : 1608 ≤ sp.toNat) (hal : sp.toNat
   rw [if_neg (by revert hx'; bv_decide)] at hrip
   replace hx : x.toNat < 39 := by omega
   ihave HT : (∃ w : BitVec (8 * 8), ⌜w.toNat = tblN x.toNat⌝ ∗
-      ptsN (0x413b80#64 + BitVec.ofNat 64 (8 * x.toNat)) .discard pm 8 w) $$ []
+      ptsN (0x419660#64 + BitVec.ofNat 64 (8 * x.toNat)) .discard pm 8 w) $$ []
   · icases Hro with ⟨-, -, HT, -, -⟩; iapply (perr_tblw x.toNat hx); iexact HT
   icases HT with ⟨%w, %hw, HT⟩
   have hea := perr_ea x
@@ -756,7 +756,7 @@ theorem perr_msg (hpr' : pm'.r = true) (hsl : 1608 ≤ sp.toNat) (hal : sp.toNat
   xstep Hc
   ihave ⟨%w0, H0⟩ := H0
   rw [ptsN_eq_bytes 8 (sp - 32) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x4105aa#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40ac0a#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try rw [h4, show sp - 24 - 8 = sp - 32 by bv_omega]
   all_goals try (subst hra1; mside)
@@ -799,11 +799,11 @@ theorem perr_msg (hpr' : pm'.r = true) (hsl : 1608 ≤ sp.toNat) (hal : sp.toNat
   isplitl [H2]; · iexact H2
   iexact H3
 set_option maxHeartbeats 4000000 in
-/-- `perror` writes `": "` after the prefix (`0x410637`), then the message. -/
+/-- `perror` writes `": "` after the prefix (`0x40ac97`), then the message. -/
 theorem perr_colon (hpr' : pm'.r = true) (hsl : 1608 ≤ sp.toNat) (hal : sp.toNat % 16 = 8)
     (hpe : pe ≠ 0) {pm : Perm} (hpm : pm.r = true) {os' : OS} (hs : SameFds os os')
-    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x410637#64) (hp : PR sp Gr (f .GPR)) :
-    ⊢ codeAt 0x410570#64 perrCode -∗ textCode -∗ □ fmtRo pm -∗ □ perrRo pm -∗ peFr sp Gr -∗ osIs os' -∗
+    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40ac97#64) (hp : PR sp Gr (f .GPR)) :
+    ⊢ codeAt 0x40abd0#64 perrCode -∗ textCode -∗ □ fmtRo pm -∗ □ perrRo pm -∗ peFr sp Gr -∗ osIs os' -∗
       (∃ fd u af pos, ⌜OutFd os fd⌝ ∗ fileAt pe fd u af pos) -∗ pRest Gr[7]! pe dqe dqs ps s -∗
       bytesQ sp dq' pm' (qword ra) -∗ peK E Φ sp ra dq' pm' Gr os pe dqe dqs ps s -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -818,7 +818,7 @@ theorem perr_colon (hpr' : pm'.r = true) (hsl : 1608 ≤ sp.toNat) (hal : sp.toN
   rw [← ptsN_eq_bytes 8 _ pe]
   ihave ⟨%w0, H0⟩ := H0
   rw [ptsN_eq_bytes 8 (sp - 32) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x41064d#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40acad#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try rw [h4, show sp - 24 - 8 = sp - 32 by bv_omega]
   all_goals try (subst hra1; mside)
@@ -828,7 +828,7 @@ theorem perr_colon (hpr' : pm'.r = true) (hsl : 1608 ≤ sp.toNat) (hal : sp.toN
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
   have k2 : (f .GPR)[2]! = 2#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
-  have k6 : (f .GPR)[6]! = 0x412012#64 := by
+  have k6 : (f .GPR)[6]! = 0x418012#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
   have kcs : ∀ i ∈ [12, 13, 14, 15], (f .GPR)[i]! = Gr[i]! := by
     intro i hi
@@ -868,12 +868,12 @@ theorem perr_colon (hpr' : pm'.r = true) (hsl : 1608 ≤ sp.toNat) (hal : sp.toN
     iexact Hd
 
 set_option maxHeartbeats 4000000 in
-/-- `perror` writes the prefix `s` (after `strlen`, `0x410625`). -/
+/-- `perror` writes the prefix `s` (after `strlen`, `0x40ac85`). -/
 theorem perr_pre (hpr' : pm'.r = true) (hsl : 1608 ≤ sp.toNat) (hal : sp.toNat % 16 = 8)
     (hpe : pe ≠ 0) {pm : Perm} (hpm : pm.r = true) (hps : ps.r = true) (hsn : s.length < 2 ^ 64) {os' : OS} (hs : SameFds os os')
-    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x410625#64) (hp : PR sp Gr (f .GPR))
+    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40ac85#64) (hp : PR sp Gr (f .GPR))
     (h3 : (f .GPR)[3]! = Gr[7]!) (h0 : (f .GPR)[0]! = BitVec.ofNat 64 s.length) :
-    ⊢ codeAt 0x410570#64 perrCode -∗ textCode -∗ □ fmtRo pm -∗ □ perrRo pm -∗ peFr sp Gr -∗ osIs os' -∗
+    ⊢ codeAt 0x40abd0#64 perrCode -∗ textCode -∗ □ fmtRo pm -∗ □ perrRo pm -∗ peFr sp Gr -∗ osIs os' -∗
       (∃ fd u af pos, ⌜OutFd os fd⌝ ∗ fileAt pe fd u af pos) -∗ pRest Gr[7]! pe dqe dqs ps s -∗
       bytesQ sp dq' pm' (qword ra) -∗ peK E Φ sp ra dq' pm' Gr os pe dqe dqs ps s -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -892,7 +892,7 @@ theorem perr_pre (hpr' : pm'.r = true) (hsl : 1608 ≤ sp.toNat) (hal : sp.toNat
   xstep Hc; xstep Hc
   ihave ⟨%w0, H0⟩ := H0
   rw [ptsN_eq_bytes 8 (sp - 32) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x410637#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40ac97#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try rw [h4, show sp - 24 - 8 = sp - 32 by bv_omega]
   all_goals try (subst hra1; mside)
@@ -957,15 +957,15 @@ theorem pe_slots4 {sp : Addr} :
   isplitl [H2]; · iexact H2
   iexact H3
 
-theorem pe_errno_open : errno ⊢ ∃ w : BitVec (8 * 4), bytesAt 0x43d284#64 rwPerm (bytesOf 4 w) := by
+theorem pe_errno_open : errno ⊢ ∃ w : BitVec (8 * 4), bytesAt 0x448284#64 rwPerm (bytesOf 4 w) := by
   unfold errno; iintro ⟨%w, H⟩; iexists w; rw [ptsN_eq_bytes]; iexact H
 
-theorem pe_errno_intro {w : BitVec (8 * 4)} : bytesAt 0x43d284#64 rwPerm (bytesOf 4 w) ⊢ errno := by
+theorem pe_errno_intro {w : BitVec (8 * 4)} : bytesAt 0x448284#64 rwPerm (bytesOf 4 w) ⊢ errno := by
   unfold errno; iintro H; iexists w; rw [ptsN_eq_bytes]; iexact H
 
 set_option maxHeartbeats 4000000 in
 spec_holds perror_spec := by
-  replace hrip : f .RIP = 0x410570#64 := hrip
+  replace hrip : f .RIP = 0x40abd0#64 := hrip
   generalize hGr : f .GPR = Gr at *
   generalize hsp : Gr[4]! = sp at *
   iintro #Ht #Hfm #Hro Hs Hos HF HR Hr K
@@ -1047,7 +1047,7 @@ spec_holds perror_spec := by
   have h4 := hpr2.1
   ihave ⟨%w0, H0⟩ := H0
   rw [ptsN_eq_bytes 8 (sp - 32) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x410625#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40ac85#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try rw [hsp, show sp - 8 - 8 - 8#64 - 8 = sp - 32 by bv_omega]
   all_goals try (subst hra1; mside)

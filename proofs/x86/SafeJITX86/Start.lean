@@ -28,15 +28,15 @@ def startCode : List Byte :=
 /-- `__libc_start_main` up to its call of `main`. -/
 def startMainCode : List Byte := [0x50, 0x58, 0x48, 0x83, 0xec, 0x08, 0xe8, 0x15, 0xfe, 0xfe, 0xff]
 
-theorem start_code {μ : Mem} (h : Image.seg1.loaded μ) : (codeSeg 0x4112ba#64 startCode).loaded μ :=
+theorem start_code {μ : Mem} (h : Image.seg1.loaded μ) : (codeSeg 0x40b91a#64 startCode).loaded μ :=
   seg1_slice h 0x102ba startCode (by decide) (by decide +kernel)
 
 theorem startMain_code {μ : Mem} (h : Image.seg1.loaded μ) :
-    (codeSeg 0x411210#64 startMainCode).loaded μ :=
+    (codeSeg 0x40b870#64 startMainCode).loaded μ :=
   seg1_slice h 0x10210 startMainCode (by decide) (by decide +kernel)
 
 /-- `__libc_stack_top` (`_end`): the top of the 64 MiB static stack in `.bss`. -/
-abbrev stackTop : Addr := 0x443d290#64
+abbrev stackTop : Addr := 0x4448290#64
 
 theorem canonical_of_lt {a : Addr} (h : a.toNat < 2 ^ 47) : Canonical a :=
   .inl (by
@@ -73,8 +73,8 @@ structure MainEntry (σ : PState) : Prop where
     StackFrame μ₀ sp₀ lo hi argv ∧ Sane μ₀ ∧ (∀ a ∈ argv, 0 ∉ a) ∧ σ.os = initOS fs ∧
     (σ.regs .GPR)[7]! = BitVec.ofNat 64 argv.length ∧
     (σ.regs .GPR)[6]! = sp₀ + 8 ∧
-    σ.mem = ((μ₀.store (stackTop - 8) 8 0x4112d1#64).store (stackTop - 16) 8 0#64).store
-      (stackTop - 24) 8 0x41121b#64
+    σ.mem = ((μ₀.store (stackTop - 8) 8 0x40b931#64).store (stackTop - 16) 8 0#64).store
+      (stackTop - 24) 8 0x40b87b#64
 
 /-- **Start-up**: the binary is safe if `main` is safe from every `MainEntry` state. -/
 theorem safe_of_main (h : ∀ n σ, MainEntry σ → SafeN n σ) : Safe Image.entry Image.segments := by
@@ -83,7 +83,7 @@ theorem safe_of_main (h : ∀ n σ, MainEntry σ → SafeN n σ) : Safe Image.en
   have hep := execPost_of_initRegs hr
   obtain ⟨f, μ, os⟩ := σ
   have hcfg := hep.cfg
-  have hrip : f .RIP = 0x4112ba#64 := hep.RIP
+  have hrip : f .RIP = 0x40b91a#64 := hep.RIP
   have hgpr := hep.GPR
   have hseg1 := hs Image.seg1 (by simp [Image.segments])
   have hseg3 := hs Image.seg3 (by simp [Image.segments])

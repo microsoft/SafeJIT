@@ -1,5 +1,5 @@
 /-
-`__fmt`: the precision (`0x40f048`).
+`__fmt`: the precision (`0x4096a8`).
 -/
 import SafeJITX86.Sep.PrintfP3
 import SafeJITX86.Sep.PrintfP4
@@ -44,14 +44,14 @@ abbrev fWRes (P : FP) (i k : Nat) (out : List Byte) (c : VaCur) (os' : OS) (Pv :
     fRes P out (vaTake P.R P.O (List.replicate (nW P i) false) c).2 os')
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40f048`: the precision after the `.` at `q`. -/
+/-- `0x4096a8`: the precision after the `.` at `q`. -/
 theorem f_prec {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {out : List Byte} {c c' : VaCur}
     {s1 ss' : List StrR} {b m' : Nat} {os' : OS} {f : Regs} (hD : DS P i k js out c c' s1 ss' b m')
-    (hos : SameFds P.os os') (hcfg : Cfg f) (hrip : f .RIP = 0x40f048#64) (hF : FR P (f .GPR))
+    (hos : SameFds P.os os') (hcfg : Cfg f) (hrip : f .RIP = 0x4096a8#64) (hF : FR P (f .GPR))
     (h7 : (f .GPR)[7]! = P.fmt + BitVec.ofNat 64 i) {q : Nat} (hq : q < P.fs.length)
     (h13 : (f .GPR)[13]! = P.fmt + BitVec.ofNat 64 q) (hdot : (P.fs ++ [0]).getD q 0 = 46#8)
     (hpw : (pw (P.fs.drop (i + 1))).2.2 = P.fs.drop q) {Pv : BitVec 32} :
-    ⊢ textCode -∗ codeAt 0x40ee80#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
+    ⊢ textCode -∗ codeAt 0x4094e0#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
       fWRes P i k out c os' Pv -∗ WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
   generalize hG : f .GPR = G1 at *
   iintro #Ht #Hc #HR HB Hres

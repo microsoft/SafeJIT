@@ -1,5 +1,5 @@
 /-
-`__fmt`: the unbounded `%s` scan and the scan entry `0x40f22d`.
+`__fmt`: the unbounded `%s` scan and the scan entry `0x40988d`.
 -/
 import SafeJITX86.Sep.PrintfS
 
@@ -18,17 +18,17 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.out_spec.Stmt]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.field_spec.Stmt]
 
 set_option maxHeartbeats 8000000 in
-/-- The unbounded scan at `0x40f238` (negative precision in ECX): RAX = `j`. -/
+/-- The unbounded scan at `0x409898` (negative precision in ECX): RAX = `j`. -/
 theorem f_sul {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : VaCur} {s1 ss' : List StrR}
     {b m' : Nat} {os' : OS} (hD : DS P i k js out c c' s1 ss' b m') (hos : SameFds P.os os')
     (hIH : fIH P i) (hne : (parseDir (P.fs.drop (i + 1))).conv ≠ 101)
     {a : Addr} {dq : DFrac} {p : Perm} {bs : List Byte} {Q : IP}
     (h0s : (0 : Byte) ∉ bs) (hbb : max ((parseDir (P.fs.drop (i + 1))).widthA (P.args.drop k)).toNat bs.length ≤ b)
     (hp : p.r = true) :
-    ∀ (d j : Nat) (f : Regs), bs.length - j = d → j ≤ bs.length → Cfg f → f .RIP = 0x40f238#64 →
+    ∀ (d j : Nat) (f : Regs), bs.length - j = d → j ≤ bs.length → Cfg f → f .RIP = 0x409898#64 →
     FR P (f .GPR) → (f .GPR)[13]! = P.fmt + BitVec.ofNat 64 (nxt P i) →
     (f .GPR)[0]! = BitVec.ofNat 64 j → ((f .GPR)[1]!.setWidth 32).msb = true → (f .GPR)[9]! = a →
-    ⊢ textCode -∗ codeAt 0x40ee80#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
+    ⊢ textCode -∗ codeAt 0x4094e0#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
       fSt P i k out c' os' a dq p bs Q -∗ WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
   intro d
   induction d with
@@ -89,17 +89,17 @@ theorem sext_pos (x : BitVec 32) (h : x.msb = false) : x.signExtend 64 = BitVec.
   rw [BitVec.signExtend_eq_setWidth_of_msb_false h]; apply BitVec.eq_of_toNat_eq; simp
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40f22d`: scan the string at R9 (precision in ECX), then call `field`. -/
+/-- `0x40988d`: scan the string at R9 (precision in ECX), then call `field`. -/
 theorem f_s22d {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : VaCur} {s1 ss' : List StrR}
     {b m' : Nat} {os' : OS} {f : Regs} (hD : DS P i k js out c c' s1 ss' b m') (hos : SameFds P.os os')
     (hIH : fIH P i) (hne : (parseDir (P.fs.drop (i + 1))).conv ≠ 101)
     {a : Addr} {dq : DFrac} {p : Perm} {bs : List Byte} {Q : IP}
     (h0s : (0 : Byte) ∉ bs) (hbb : max ((parseDir (P.fs.drop (i + 1))).widthA (P.args.drop k)).toNat bs.length ≤ b)
-    (hp : p.r = true) (hcfg : Cfg f) (hrip : f .RIP = 0x40f22d#64) (hF : FR P (f .GPR))
+    (hp : p.r = true) (hcfg : Cfg f) (hrip : f .RIP = 0x40988d#64) (hF : FR P (f .GPR))
     (h13 : (f .GPR)[13]! = P.fmt + BitVec.ofNat 64 (nxt P i))
     (h1 : (f .GPR)[1]!.setWidth 32 = (parseDir (P.fs.drop (i + 1))).precVA (P.args.drop k))
     (h9 : (f .GPR)[9]! = a) :
-    ⊢ textCode -∗ codeAt 0x40ee80#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
+    ⊢ textCode -∗ codeAt 0x4094e0#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
       fSt P i k out c' os' a dq p bs Q -∗ WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
   generalize hPv : (parseDir (P.fs.drop (i + 1))).precVA (P.args.drop k) = Pv at *
   generalize hG : f .GPR = G1 at *

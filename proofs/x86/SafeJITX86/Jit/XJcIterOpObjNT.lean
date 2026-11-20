@@ -3,7 +3,7 @@ import SafeJITX86.Jit.XJcIterOpObjD
 import SafeJITX86.Jit.XJcIterModel
 import SafeJITX86.Jit.XJcIterOpGlob
 
-/-! # `xji_case` for `NEW_OBJECT` (`0x40d598`): code and the tail after `emit` -/
+/-! # `xji_case` for `NEW_OBJECT` (`0x410a98`): code and the tail after `emit` -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -27,7 +27,7 @@ def xjoNoCode : List Byte :=
    0x82, 0xff, 0xff, 0xff, 0xff, 0x8b, 0x84, 0x24, 0xa8, 0x01, 0x00, 0x00, 0x41, 0x58, 0x41, 0x59,
    0xe9, 0x13, 0xe1, 0xff, 0xff]
 
-theorem xjo10_no_code : textCode ⊢ codeAt 0x40d598#64 xjoNoCode := textCode_code (by decide +kernel)
+theorem xjo10_no_code : textCode ⊢ codeAt 0x410a98#64 xjoNoCode := textCode_code (by decide +kernel)
 
 theorem xjo10_sx (d : Nat) (h : d < 2 ^ 15) :
     BitVec.signExtend 64 (BitVec.setWidth 16 (BitVec.setWidth 64 (BitVec.ofNat 32 d))) = BitVec.ofNat 64 d := by
@@ -48,14 +48,14 @@ section
 variable [HG : HeapGS]
 
 set_option maxHeartbeats 16000000 in
-/-- `NEW_OBJECT`'s tail (`0x40d5da`–`0x40d60d`): record the result's type and source, reload the
+/-- `NEW_OBJECT`'s tail (`0x410ada`–`0x410b0d`): record the result's type and source, reload the
 number of guards, pop `emit`'s arguments and jump to the loop's tail. -/
 theorem xjo10_no_tail {E : CoPset} {Φ : Byte → IP} {f : Regs} {S pmp : Addr} {s2 : Jit.JS} {d : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40d5da#64) (h4 : (f .GPR)[4]! = S - 16#64) (hd : d < 2 ^ 15)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x410ada#64) (h4 : (f .GPR)[4]! = S - 16#64) (hd : d < 2 ^ 15)
     (hsd : d < s2.stype.length) :
-    ⊢ □ codeAt 0x40d598#64 xjoNoCode -∗ bytesAt (S + 8#64) rwPerm (bytesOf 4 (BitVec.ofNat 32 d)) -∗
+    ⊢ □ codeAt 0x410a98#64 xjoNoCode -∗ bytesAt (S + 8#64) rwPerm (bytesOf 4 (BitVec.ofNat 32 d)) -∗
       xjSt (S + 0x60#64) pmp s2 -∗ slots (S - 248#64) 31 -∗
-      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40b720#64 ∧ (g' .GPR)[4]! = S ∧
+      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40ec20#64 ∧ (g' .GPR)[4]! = S ∧
           (∀ i ∈ [3, 12, 13, 14], (g' .GPR)[i]! = (f .GPR)[i]!) ∧
           gpr32 g' 0 = BitVec.ofNat 32 s2.guards.length⌝ -∗
         bytesAt (S + 8#64) rwPerm (bytesOf 4 (BitVec.ofNat 32 d)) -∗

@@ -42,7 +42,7 @@ set_option maxHeartbeats 16000000 in
 /-- A call `strlen(p)` from the body, `p` a C string in `.rodata`. -/
 theorem pp_strlen {pw : Addr} {ps : List Byte} (hro : RoHas pw (ps ++ [0])) (hp0 : 0 ∉ ps)
     (hn : n ≤ 1000) (hsl : 8 * (ppS n - 16) + 8 ≤ G0[4]!.toNat) {a : Addr}
-    (hc : (a, 0x410760#64) ∈ ppCalls) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = a)
+    (hc : (a, 0x40adc0#64) ∈ ppCalls) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = a)
     (h4 : (f .GPR)[4]! = G0[4]! - 120) (h7 : (f .GPR)[7]! = pw) :
     ⊢ codeAt 0x402620#64 ppCode -∗ □ cCtx pm fa fn -∗ ppLo G0 n -∗
       (∀ f2, ⌜ppRet f f2 a G0 ∧ (f2 .GPR)[0]! = BitVec.ofNat 64 ps.length⌝ -∗ ppLo G0 n -∗
@@ -74,7 +74,7 @@ set_option maxHeartbeats 16000000 in
 theorem pp_strncmp {pw : Addr} {ps : List Byte} (hro : RoHas pw (ps ++ [0])) (hp0 : 0 ∉ ps)
     {off len : Nat} (hoff : off ≤ bs.length)
     (hn : n ≤ 1000) (hsl : 8 * (ppS n - 16) + 8 ≤ G0[4]!.toNat) {a : Addr}
-    (hc : (a, 0x4107d0#64) ∈ ppCalls) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = a)
+    (hc : (a, 0x40ae30#64) ∈ ppCalls) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = a)
     (h4 : (f .GPR)[4]! = G0[4]! - 120) (h7 : (f .GPR)[7]! = src + BitVec.ofNat 64 off)
     (h6 : (f .GPR)[6]! = pw) (h2 : (f .GPR)[2]!.toNat = len) :
     ⊢ codeAt 0x402620#64 ppCode -∗ □ cCtx pm fa fn -∗ □ cstrQ src .discard rwPerm bs -∗
@@ -134,7 +134,7 @@ theorem pp_unexp {off : Nat} (hoff : off ≤ bs.length) (hbs : bs.length ≤ 2 ^
   have s3 := hgpr
   xstep Hc
   have c4 : (f .GPR)[4]! = G0[4]! - 120 := by ppk h4
-  have c7 : (f .GPR)[7]! = 0x412126#64 := by
+  have c7 : (f .GPR)[7]! = 0x418126#64 := by
     simp (disch := decide) only [hgpr, s3, s2, s1, vector_set!_getElem!_ne, vector_set!_getElem!_self]
     try rfl
   have c2 : (f .GPR)[2]! = src + BitVec.ofNat 64 off := by
@@ -188,7 +188,7 @@ theorem pp_fnchk {off len : Nat} (hb : off + len ≤ bs.length) (hbs : bs.length
   have c7 : (f .GPR)[7]! = src + BitVec.ofNat 64 off := by
     simp (disch := decide) only [hgpr, s2, s1, vector_set!_getElem!_ne, vector_set!_getElem!_self]
     try exact h14
-  have c6 : (f .GPR)[6]! = 0x41211d#64 := by
+  have c6 : (f .GPR)[6]! = 0x41811d#64 := by
     simp (disch := decide) only [hgpr, s2, s1, vector_set!_getElem!_ne, vector_set!_getElem!_self]
     try rfl
   have c2 : (f .GPR)[2]!.toNat = 8 := by
@@ -215,7 +215,7 @@ theorem pp_fnchk {off len : Nat} (hb : off + len ≤ bs.length) (hbs : bs.length
   xstep Hc
   have s1 := hgpr
   xstep Hc
-  have c7 : (f2 .GPR)[7]! = 0x412770#64 := by
+  have c7 : (f2 .GPR)[7]! = 0x418700#64 := by
     simp (disch := decide) only [hgpr, s1, vector_set!_getElem!_ne, vector_set!_getElem!_self]
     try rfl
   iapply (pp_err_lit (E := E) (Φ := Φ) (pm := pm) (fa := fa) (fn := fn)
@@ -258,7 +258,7 @@ def ppwNx (E : CoPset) (Φ : Byte → IP) (ra : Addr) (dq' : DFrac) (pm' : Perm)
     (opn : List (Nat × Nat)) (ls : List Loc) (n : Nat) (G0 : Vector (BitVec 64) 16)
     (off len j : Nat) : Prop :=
   ∀ f : Regs, Cfg f → f .RIP = 0x402d1c#64 → PW G0 src off len (f .GPR) →
-    (f .GPR)[12]! = 0x412f80#64 + BitVec.ofNat 64 (8 * j) →
+    (f .GPR)[12]! = 0x418e80#64 + BitVec.ofNat 64 (8 * j) →
     ⊢ ppB E Φ ra dq' pm' pm fa fn src bs s e0 opn ls n G0 f
 
 /-- The identifier (no keyword), at `0x402d70`. -/
@@ -279,7 +279,7 @@ theorem ppw_hd {off len : Nat} (hb : off + len ≤ bs.length) (hbs : bs.length �
     {j : Nat} {pw : Addr} {ps : List Byte} (hro : RoHas pw (ps ++ [0])) (hp0 : 0 ∉ ps)
     (hnext : ppwNx E Φ ra dq' pm' pm fa fn src bs s e0 opn ls n G0 off len (j + 1))
     {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x402d31#64) (hP : PW G0 src off len (f .GPR))
-    (h5 : (f .GPR)[5]! = pw) (h12 : (f .GPR)[12]! = 0x412f80#64 + BitVec.ofNat 64 (8 * (j + 1))) :
+    (h5 : (f .GPR)[5]! = pw) (h12 : (f .GPR)[12]! = 0x418e80#64 + BitVec.ofNat 64 (8 * (j + 1))) :
     ⊢ ppB E Φ ra dq' pm' pm fa fn src bs s e0 opn ls n G0 f := by
   iintro #HP HF Lo HW HGl HV HPs HN
   ihave ⟨#Hc, #HPI, #HC, #HΦ, #Hsrc, #IH⟩ := HP
@@ -303,13 +303,13 @@ theorem ppw_hd {off len : Nat} (hb : off + len ≤ bs.length) (hbs : bs.length �
     simp (disch := decide) only [hgpr, s2, s1, vector_set!_getElem!_ne, vector_set!_getElem!_self]
     rw [hP.h15]; simp; omega
   have hP1 : PW G0 src off len (f .GPR) := by pwinv hP
-  have g12 : (f .GPR)[12]! = 0x412f80#64 + BitVec.ofNat 64 (8 * (j + 1)) := by ppk h12
+  have g12 : (f .GPR)[12]! = 0x418e80#64 + BitVec.ofNat 64 (8 * (j + 1)) := by ppk h12
   iapply (pp_strncmp (E := E) (Φ := Φ) (pm := pm) (fa := fa) (fn := fn) hro hp0
     (by omega : off ≤ bs.length) hn hsl (a := 0x402d3f#64) (by decide) hcfg hrip hP1.h4 c7 c6 c2)
     $$ Hc HC Hsrc Lo
   iintro %f2 %hr Lo
   have hP2 := hP1.ret hr
-  have g12' : (f2 .GPR)[12]! = 0x412f80#64 + BitVec.ofNat 64 (8 * (j + 1)) := by
+  have g12' : (f2 .GPR)[12]! = 0x418e80#64 + BitVec.ofNat 64 (8 * (j + 1)) := by
     rw [hr.2.2.2 12 (by decide)]; exact g12
   obtain ⟨hcfg2, hrip2, -, -⟩ := hr
   clear c7 c6 c2 s1 s2 hP1 g12
@@ -330,12 +330,12 @@ set_option maxRecDepth 200000 in
 set_option maxHeartbeats 16000000 in
 theorem ppw_nx' {off len : Nat} (hn : n ≤ 1000) (hsl : 8 * (ppS n - 16) + 8 ≤ G0[4]!.toNat)
     {j : Nat} {pw : Addr} {ps : List Byte}
-    (hw : RoHas (0x412f80#64 + BitVec.ofNat 64 (8 * j)) (bytesOf 8 pw))
+    (hw : RoHas (0x418e80#64 + BitVec.ofNat 64 (8 * j)) (bytesOf 8 pw))
     (hid : pw = 0 → ppwId E Φ ra dq' pm' pm fa fn src bs s e0 opn ls n G0 off len)
     (hcase : pw ≠ 0 → RoHas pw (ps ++ [0]) ∧ 0 ∉ ps ∧
       ∀ f : Regs, Cfg f → f .RIP = 0x402d31#64 → PW G0 src off len (f .GPR) → (f .GPR)[5]! = pw →
         (f .GPR)[0]! = BitVec.ofNat 64 ps.length →
-        (f .GPR)[12]! = 0x412f80#64 + BitVec.ofNat 64 (8 * (j + 1)) →
+        (f .GPR)[12]! = 0x418e80#64 + BitVec.ofNat 64 (8 * (j + 1)) →
         ⊢ ppB E Φ ra dq' pm' pm fa fn src bs s e0 opn ls n G0 f) :
     ppwNx E Φ ra dq' pm' pm fa fn src bs s e0 opn ls n G0 off len j := by
   intro f hcfg hrip hP h12
@@ -370,7 +370,7 @@ theorem ppw_nx' {off len : Nat} (hn : n ≤ 1000) (hsl : 8 * (ppS n - 16) + 8 �
     simp (disch := decide) only [hgpr, e2, e1, vector_set!_getElem!_ne, vector_set!_getElem!_self]
   have c5 : (f .GPR)[5]! = pw := by
     simp (disch := decide) only [hgpr, e2, e1, vector_set!_getElem!_ne, vector_set!_getElem!_self]
-  have c12 : (f .GPR)[12]! = 0x412f80#64 + BitVec.ofNat 64 (8 * (j + 1)) := by
+  have c12 : (f .GPR)[12]! = 0x418e80#64 + BitVec.ofNat 64 (8 * (j + 1)) := by
     simp (disch := decide) only [hgpr, e2, e1, vector_set!_getElem!_ne, vector_set!_getElem!_self]
     rw [h12, BitVec.add_assoc, ← BitVec.ofNat_add]; congr 2
   have hP1 : PW G0 src off len (f .GPR) := by pwinv hP

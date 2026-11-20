@@ -10,12 +10,12 @@ namespace SafeJIT.X86.WalkExample
 open LeanX86 Sail Sail.ConcurrencyInterfaceV1
 
 def f0 : Regs :=
-  match regRunD (execProg 0x4112ba 0x7fff0000) someRegs with
+  match regRunD (execProg 0x40b91a 0x7fff0000) someRegs with
   | some (_, f) => f
   | none => someRegs
 
 example (g : Vector (BitVec 64) 16) :
-    TFin (fun _ f' _ _ => f' .RIP = 0x4112bc#64 ∧ (f' .GPR)[5] = 0#64) default
+    TFin (fun _ f' _ _ => f' .RIP = 0x40b91c#64 ∧ (f' .GPR)[5] = 0#64) default
       [⟨1, 0x31#8⟩, ⟨1, 0xed#8⟩] (f0.set .GPR g) cycle := by
   twalk
   all_goals

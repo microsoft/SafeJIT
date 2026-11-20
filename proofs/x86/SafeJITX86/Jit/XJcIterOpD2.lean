@@ -1,6 +1,6 @@
 import SafeJITX86.Jit.XJcIterOpD2It
 
-/-! # `xji_case` for `DUP2` (`0x40c7a8`)
+/-! # `xji_case` for `DUP2` (`0x40fca8`)
 
 A two-iteration loop over `k = d, d + 1` (`xjo5_d2it`), then `eax = nguards`. -/
 
@@ -33,9 +33,9 @@ def xjoD2LCode : List Byte :=
   [0x48, 0x39, 0x6c, 0x24, 0x08, 0x0f, 0x85, 0x5d, 0xff, 0xff, 0xff, 0x8b, 0x84, 0x24, 0x98, 0x01,
    0x00, 0x00, 0xe9, 0xb9, 0xee, 0xff, 0xff]
 
-theorem xjo5_d2e_code : textCode ⊢ codeAt 0x40c7a8#64 xjoD2ECode := textCode_code (by decide +kernel)
+theorem xjo5_d2e_code : textCode ⊢ codeAt 0x40fca8#64 xjoD2ECode := textCode_code (by decide +kernel)
 
-theorem xjo5_d2l_code : textCode ⊢ codeAt 0x40c850#64 xjoD2LCode := textCode_code (by decide +kernel)
+theorem xjo5_d2l_code : textCode ⊢ codeAt 0x40fd50#64 xjoD2LCode := textCode_code (by decide +kernel)
 
 section
 variable [HG : HeapGS] [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt]
@@ -57,7 +57,7 @@ theorem xjo5_dup2 {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : 
   generalize Jit.xjPreInsn pc (xjcIn fi fb) (Jit.xjTraj (xjcIn fi fb) n).2 = s at *
   have hb0 := Jit.xjo5_d2_buf (xjcIn fi fb) ((d : Int) - 1) ((d : Int) + 1) (Jit.xjoD2 (xjcIn fi fb) ((d : Int) - 2) d s)
   obtain ⟨hcfg, hrip, h4, h14, h13, h3, h12, h5, h0, h1, h6, h10, h15, hlo⟩ := hg
-  replace hrip : g .RIP = 0x40c7a8#64 := hrip
+  replace hrip : g .RIP = 0x40fca8#64 := hrip
   unfold xjoGoal
   iintro #HR #HΦ #Hfn Hpc Hfr Hos Hfb Hst K
   ihave %⟨hwf, -⟩ := xjo5_fnro $$ Hfn

@@ -1,5 +1,5 @@
 /-
-`gen_binop`: the prologue and dispatch (`0x40a3d0`–`0x40a415`), the epilogue and the tail call
+`gen_binop`: the prologue and dispatch (`0x40d8d0`–`0x40d915`), the epilogue and the tail call
 of `jump_to_pc_if`.
 -/
 import SafeJITX86.Jit.XhGenBinopBase
@@ -25,7 +25,7 @@ def xgboSv (sp : Addr) (Gr : Vector (BitVec 64) 16) : IP :=
 
 /-- The dispatch on the strategy. -/
 def xgboDisp (st : Nat) : BitVec 64 :=
-  if st = 1 then 0x40a610#64 else if st = 2 then 0x40a520#64 else 0x40a415#64
+  if st = 1 then 0x40db10#64 else if st = 2 then 0x40da20#64 else 0x40d915#64
 
 theorem xgbo_st_lt (i : Jit.JIn) (pc : Nat) : Jit.strategy i pc < 16 := by
   unfold Jit.strategy; dsimp only; repeat' split
@@ -73,12 +73,12 @@ theorem xgbo_sv_mk {sp : Addr} {Gr : Vector (BitVec 64) 16} :
 set_option maxHeartbeats 8000000 in
 theorem xgbo_pro {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp j p : Addr} {dq dqf : DFrac}
     {fi : FnInfo} {fb : List Byte} {i : Jit.JIn} {pc op d : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40a3d0#64) (hG : f .GPR = Gr) (h4 : Gr[4]! = sp) (h7 : Gr[7]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40d8d0#64) (hG : f .GPR = Gr) (h4 : Gr[4]! = sp) (h7 : Gr[7]! = j)
     (h6 : Gr[6]!.setWidth 32 = BitVec.ofNat 32 pc)
     (h2 : Gr[2]!.setWidth 32 = BitVec.ofNat 32 op) (h1 : Gr[1]!.setWidth 32 = BitVec.ofNat 32 d)
     (hfc : i.fc = fi.fc) (hfb : i.fb = fb) (hpc : pc < fi.fc.len) (hpf : pc < fb.length) (hpc' : pc < 2 ^ 31)
     (hd : 2 ≤ d) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ □ fnRo p fi -∗ slots (sp - 56) 7 -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ □ fnRo p fi -∗ slots (sp - 56) 7 -∗
       xgboPool sp [] -∗ ptsN j dq rwPerm 8 p -∗ bytesQ fi.fbP dqf rwPerm fb -∗
       (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = xgboDisp (Jit.strategy i pc) ∧ (f' .GPR)[8]! = p ∧
           (f' .GPR)[12]!.setWidth 32 = BitVec.ofNat 32 (d - 2) ∧
@@ -168,7 +168,7 @@ theorem xgbo_pro {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp j p : A
   generalize hG1 : f .GPR = G1 at *
   have r4 : G1[4]! = sp - 56 := by
     rw [e1]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, h4]; bv_omega
-  obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x40a403#64 := ⟨_, rfl⟩
+  obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x40d903#64 := ⟨_, rfl⟩
   xstep Hc with Pr writes (bytesOf 8 ra)
   all_goals try (rw [r4, show sp - 56 - 8 = sp - 64 by bv_omega])
   all_goals try (subst hra; mside)

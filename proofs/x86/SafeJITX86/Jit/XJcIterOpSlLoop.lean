@@ -1,6 +1,6 @@
 import SafeJITX86.Jit.XJcIterOpDupT
 
-/-! # `xji_case`: `SET_LOCAL`'s `ssrc` loop (`0x40c6b4`)
+/-! # `xji_case`: `SET_LOCAL`'s `ssrc` loop (`0x40fbb4`)
 
 `for (k = 0; k < d - 1; k++) if (j->ssrc[k] == l) j->ssrc[k] = -1;` -/
 
@@ -48,25 +48,25 @@ def xjoSlTCode : List Byte :=
    0xb0, 0x01, 0x00, 0x00, 0x41, 0x0f, 0xb7, 0xc3, 0x88, 0x0c, 0x02, 0x8b, 0x84, 0x24, 0x98, 0x01,
    0x00, 0x00, 0xe9, 0x2d, 0xf0, 0xff, 0xff]
 
-theorem xjo5_slt_code : textCode ⊢ codeAt 0x40c68c#64 xjoSlTCode := textCode_code (by decide +kernel)
+theorem xjo5_slt_code : textCode ⊢ codeAt 0x40fb8c#64 xjoSlTCode := textCode_code (by decide +kernel)
 
 variable {E : CoPset} {Φ : Byte → IP}
 
 set_option maxHeartbeats 4000000 in
-/-- From `0x40c6bf` (word `k` done): the loop's test and the rest of the loop. -/
+/-- From `0x40fbbf` (word `k` done): the loop's test and the rest of the loop. -/
 theorem xjo5_slbf {pq : Addr} {n k : Nat} {w : BitVec 32} (hn : n < 2 ^ 28)
-    (IH : k + 1 < n → ∀ (f : Regs) (ws : List (BitVec 32)), n ≤ ws.length → Cfg f → f .RIP = 0x40c6b4#64 →
+    (IH : k + 1 < n → ∀ (f : Regs) (ws : List (BitVec 32)), n ≤ ws.length → Cfg f → f .RIP = 0x40fbb4#64 →
       (f .GPR)[1]! = pq + BitVec.ofNat 64 (4 * (k + 1)) → (f .GPR)[2]! = pq + BitVec.ofNat 64 (4 * (k + 1 + 1)) →
       (f .GPR)[6]! = pq + BitVec.ofNat 64 (4 * n) → gpr32 f 15 = w →
-      ⊢ codeAt 0x40c68c#64 xjoSlTCode -∗ bytesAt pq rwPerm (xjI32 ws) -∗
-        (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40c6c7#64 ∧ ∀ i, i ≠ 1 → i ≠ 2 → (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
+      ⊢ codeAt 0x40fb8c#64 xjoSlTCode -∗ bytesAt pq rwPerm (xjI32 ws) -∗
+        (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40fbc7#64 ∧ ∀ i, i ≠ 1 → i ≠ 2 → (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
           bytesAt pq rwPerm (xjI32 (xjoClr ws w (k + 1) n)) -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
         WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}) :
-    ∀ (f : Regs) (ws : List (BitVec 32)), k + 1 ≤ n → n ≤ ws.length → Cfg f → f .RIP = 0x40c6bf#64 →
+    ∀ (f : Regs) (ws : List (BitVec 32)), k + 1 ≤ n → n ≤ ws.length → Cfg f → f .RIP = 0x40fbbf#64 →
       (f .GPR)[2]! = pq + BitVec.ofNat 64 (4 * (k + 1)) → (f .GPR)[6]! = pq + BitVec.ofNat 64 (4 * n) →
       gpr32 f 15 = w →
-      ⊢ codeAt 0x40c68c#64 xjoSlTCode -∗ bytesAt pq rwPerm (xjI32 ws) -∗
-        (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40c6c7#64 ∧ ∀ i, i ≠ 1 → i ≠ 2 → (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
+      ⊢ codeAt 0x40fb8c#64 xjoSlTCode -∗ bytesAt pq rwPerm (xjI32 ws) -∗
+        (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40fbc7#64 ∧ ∀ i, i ≠ 1 → i ≠ 2 → (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
           bytesAt pq rwPerm (xjI32 (xjoClr ws w (k + 1) n)) -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
         WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   intro f ws hkn hnl hcfg hrip h2 h6 h15
@@ -104,22 +104,22 @@ theorem xjo5_slbf {pq : Addr} {n k : Nat} {w : BitVec 32} (hn : n < 2 ^ 28)
 set_option maxHeartbeats 4000000 in
 theorem xjo5_slloop {pq : Addr} {n : Nat} {w : BitVec 32} (hn : n < 2 ^ 28) :
     ∀ (m k : Nat) (f : Regs) (ws : List (BitVec 32)), k + 1 + m = n → n ≤ ws.length → Cfg f →
-      f .RIP = 0x40c6b4#64 → (f .GPR)[1]! = pq + BitVec.ofNat 64 (4 * k) →
+      f .RIP = 0x40fbb4#64 → (f .GPR)[1]! = pq + BitVec.ofNat 64 (4 * k) →
       (f .GPR)[2]! = pq + BitVec.ofNat 64 (4 * (k + 1)) → (f .GPR)[6]! = pq + BitVec.ofNat 64 (4 * n) →
       gpr32 f 15 = w →
-      ⊢ codeAt 0x40c68c#64 xjoSlTCode -∗ bytesAt pq rwPerm (xjI32 ws) -∗
-        (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40c6c7#64 ∧ ∀ i, i ≠ 1 → i ≠ 2 → (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
+      ⊢ codeAt 0x40fb8c#64 xjoSlTCode -∗ bytesAt pq rwPerm (xjI32 ws) -∗
+        (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40fbc7#64 ∧ ∀ i, i ≠ 1 → i ≠ 2 → (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
           bytesAt pq rwPerm (xjI32 (xjoClr ws w k n)) -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
         WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   intro m
   induction m using Nat.strongRecOn with
   | _ m ih =>
   intro k f ws hm hnl hcfg hrip h1 h2 h6 h15
-  have IH' : k + 1 < n → ∀ (f : Regs) (ws : List (BitVec 32)), n ≤ ws.length → Cfg f → f .RIP = 0x40c6b4#64 →
+  have IH' : k + 1 < n → ∀ (f : Regs) (ws : List (BitVec 32)), n ≤ ws.length → Cfg f → f .RIP = 0x40fbb4#64 →
       (f .GPR)[1]! = pq + BitVec.ofNat 64 (4 * (k + 1)) → (f .GPR)[2]! = pq + BitVec.ofNat 64 (4 * (k + 1 + 1)) →
       (f .GPR)[6]! = pq + BitVec.ofNat 64 (4 * n) → gpr32 f 15 = w →
-      ⊢ codeAt 0x40c68c#64 xjoSlTCode -∗ bytesAt pq rwPerm (xjI32 ws) -∗
-        (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40c6c7#64 ∧ ∀ i, i ≠ 1 → i ≠ 2 → (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
+      ⊢ codeAt 0x40fb8c#64 xjoSlTCode -∗ bytesAt pq rwPerm (xjI32 ws) -∗
+        (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40fbc7#64 ∧ ∀ i, i ≠ 1 → i ≠ 2 → (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
           bytesAt pq rwPerm (xjI32 (xjoClr ws w (k + 1) n)) -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
         WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} :=
     fun hlt f' ws' a b c d e g h => ih (m - 1) (by omega) (k + 1) f' ws' (by omega) a b c d e g h

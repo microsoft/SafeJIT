@@ -1,5 +1,5 @@
 /-
-`LI` (`0x408dd0`, `src/x86_64/jit.c`): the `mov r64, imm64` path from `0x408e8c` to the epilogue.
+`LI` (`0x40c2d0`, `src/x86_64/jit.c`): the `mov r64, imm64` path from `0x40c38c` to the epilogue.
 -/
 import SafeJITX86.Jit.XLiLoopC
 import SafeJITX86.Jit.XLiS2
@@ -37,11 +37,11 @@ theorem xli_rb (x : BitVec 64) (d : Nat) (hd : d < 16) (h : x.setWidth 32 = BitV
 
 set_option maxHeartbeats 8000000 in
 theorem xli_pC {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Addr} {bs : List Byte} {d : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x408e8c#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40c38c#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
     (h7 : (f .GPR)[7]! = j) (h6 : gpr32 f 6 = BitVec.ofNat 32 d)
     (h5 : Gr[5]!.setWidth 32 = BitVec.ofNat 32 d) (hd : d < 16) (hr : xpK Gr f) (hl : bs.length + 10 < 2 ^ 29) :
-    ⊢ codeAt 0x408dd0#64 xliCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x408e43#64 ∧ (f' .GPR)[4]! = s ∧ xliK Gr f'⌝ -∗
+    ⊢ codeAt 0x40c2d0#64 xliCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40c343#64 ∧ (f' .GPR)[4]! = s ∧ xliK Gr f'⌝ -∗
         slots (s - 152) 19 -∗ xjOs os -∗
         xjBuf j (bs ++ [BitVec.ofNat 8 (0x48 ||| d / 8 % 2), BitVec.ofNat 8 (0xb8 ||| d % 8)] ++ xliB Gr[12]! 0 8) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -109,7 +109,7 @@ theorem xli_pC {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Addr} 
   rw [hb5]
   unfold xpK at hk2
   clear hgpr hcfg hrip
-  have hrip : f2 .RIP = 0x408ed4#64 := hr2
+  have hrip : f2 .RIP = 0x40c3d4#64 := hr2
   have hcfg := hc2'
   generalize hG2' : f2 .GPR = G1 at *
   xstep Hc

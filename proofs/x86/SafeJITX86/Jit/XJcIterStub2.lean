@@ -3,7 +3,7 @@ import SafeJITX86.Jit.PutBase
 
 /-! # One iteration of `jit_compile`'s main loop: the deopt stub, part 2
 
-`0x40bd47` → `0x40bd6e`: `LI(j, RAX, pc)` and `LI(j, RCX, fn->depth[pc])`. -/
+`0x40f247` → `0x40f26e`: `LI(j, RAX, pc)` and `LI(j, RCX, fn->depth[pc])`. -/
 
 namespace SafeJIT.X86.Sep
 open SafeJIT.Sep
@@ -52,16 +52,16 @@ variable [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.li_spec.Stmt]
 
 set_option maxHeartbeats 4000000 in
-/-- The second `LI` call (`0x40bd69`). -/
+/-- The second `LI` call (`0x40f269`). -/
 theorem xji_licall {E : CoPset} {Φ : Byte → IP} {g : Regs} {os : OS} {pm : Perm} {S : Addr}
     {bs : List Byte} {d : Nat} {v : Int} {w0 : BitVec (8 * 8)}
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40bd69#64) (h4 : (g .GPR)[4]! = S) (hS : S.toNat % 16 = 0)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x40f269#64) (h4 : (g .GPR)[4]! = S) (hS : S.toNat % 16 = 0)
     (hsl : 2056 ≤ S.toNat) (h7 : (g .GPR)[7]! = S + 0x60#64)
     (h6 : (g .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 d) (h2 : (g .GPR)[2]! = BitVec.ofInt 64 v)
     (hd : d < 16) (hv1 : -2 ^ 63 ≤ v) (hv2 : v < 2 ^ 63) (hl : bs.length + 16 < 2 ^ 29) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ codeAt 0x40bce0#64 xjiStCode -∗ slots (S - 312#64) 38 -∗
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ codeAt 0x40f1e0#64 xjiStCode -∗ slots (S - 312#64) 38 -∗
       bytesQ (S - 8#64) (.own 1) rwPerm (bytesOf 8 w0) -∗ xjOs os -∗ xjBuf (S + 0x60#64) bs -∗
-      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40bd6e#64 ∧ (g' .GPR)[4]! = S ∧
+      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40f26e#64 ∧ (g' .GPR)[4]! = S ∧
           ∀ i ∈ calleeSaved, (g' .GPR)[i]! = (g .GPR)[i]!⌝ -∗
         slots (S - 312#64) 39 -∗ xjOs os -∗ xjBuf (S + 0x60#64) (bs ++ Jit.liB d v) -∗
         WP (AExpr.run g') @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -69,7 +69,7 @@ theorem xji_licall {E : CoPset} {Φ : Byte → IP} {g : Regs} {os : OS} {pm : Pe
   iintro #HR #HΦ #Hc Hs38 H0 Hos Hbuf K
   generalize hG : g .GPR = G0 at *
   have hs8 : G0[4]! - 8 = S - 8#64 := by rw [h4]; rfl
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40bd6e#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40f26e#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra2)
   all_goals try (rw [hs8])
   all_goals try (subst hra2; mside)
@@ -100,15 +100,15 @@ theorem xji_licall {E : CoPset} {Φ : Byte → IP} {g : Regs} {os : OS} {pm : Pe
   iframe
 
 set_option maxHeartbeats 8000000 in
-/-- The stub's two `LI`s (`0x40bd47` → `0x40bd6e`). -/
+/-- The stub's two `LI`s (`0x40f247` → `0x40f26e`). -/
 theorem xji_st2 {E : CoPset} {Φ : Byte → IP} {g : Regs} {os : OS} {pm : Perm} {S p : Addr}
     {fi : FnInfo} {bs : List Byte} {pc : Nat}
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40bd47#64) (h4 : (g .GPR)[4]! = S) (hS : S.toNat % 16 = 0)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x40f247#64) (h4 : (g .GPR)[4]! = S) (hS : S.toNat % 16 = 0)
     (hsl : 2056 ≤ S.toNat) (h13 : (g .GPR)[13]! = BitVec.ofNat 64 pc) (h14 : (g .GPR)[14]! = p)
     (hpc : pc < fi.fc.len) (hl : bs.length + 64 < 2 ^ 29) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ fnRo p fi -∗ codeAt 0x40bce0#64 xjiStCode -∗ slots (S - 312#64) 39 -∗
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ fnRo p fi -∗ codeAt 0x40f1e0#64 xjiStCode -∗ slots (S - 312#64) 39 -∗
       xjOs os -∗ xjBuf (S + 0x60#64) bs -∗
-      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40bd6e#64 ∧ (g' .GPR)[4]! = S ∧
+      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40f26e#64 ∧ (g' .GPR)[4]! = S ∧
           ∀ i ∈ calleeSaved, (g' .GPR)[i]! = (g .GPR)[i]!⌝ -∗
         slots (S - 312#64) 39 -∗ xjOs os -∗
         xjBuf (S + 0x60#64) (bs ++ Jit.liB 0 pc ++ Jit.liB 1 (fi.fc.depthAt pc)) -∗
@@ -131,7 +131,7 @@ theorem xji_st2 {E : CoPset} {Φ : Byte → IP} {g : Regs} {os : OS} {pm : Perm}
   have hs8 : (f .GPR)[4]! - 8 = S - 8#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h4]; rfl
   generalize hG1 : f .GPR = G1 at *
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40bd56#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40f256#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (rw [hs8])
   all_goals try (subst hra1; mside)

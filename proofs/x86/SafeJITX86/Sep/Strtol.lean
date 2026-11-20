@@ -1,5 +1,5 @@
 /-
-The wrappers `strtoull` (`0x410f10`), `strtol` (`0x410f50`) and `atoi` (`0x410fc0`) of
+The wrappers `strtoull` (`0x40b570`), `strtol` (`0x40b5b0`) and `atoi` (`0x40b620`) of
 `parse_int` in the separation logic.  Each reserves 16 bytes of stack for `*neg`
 (`sp - 8`) and `*ovf` (`sp - 4`), calls `parse_int` and reads the flags back; `strtol`
 and `atoi` may also write `errno`.  Only safety is specified.
@@ -16,14 +16,14 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-/-- The bytes of `strtoull`, `0x410f10`–`0x410f42`. -/
+/-- The bytes of `strtoull`, `0x40b570`–`0x40b5a2`. -/
 def strtoullCode : List Byte :=
   [0x48, 0x83, 0xec, 0x10, 0x49, 0xc7, 0xc0, 0xff, 0xff, 0xff, 0xff, 0x48, 0x8d, 0x4c, 0x24, 0x08,
    0x4c, 0x8d, 0x4c, 0x24, 0x0c, 0xe8, 0x26, 0xf9, 0xff, 0xff, 0x8b, 0x4c, 0x24, 0x08, 0x85, 0xc9,
    0x74, 0x0b, 0x8b, 0x54, 0x24, 0x0c, 0x85, 0xd2, 0x75, 0x03, 0x48, 0xf7, 0xd8, 0x48, 0x83, 0xc4,
    0x10, 0xc3]
 
-/-- The bytes of `strtol`, `0x410f50`–`0x410fb9`. -/
+/-- The bytes of `strtol`, `0x40b5b0`–`0x40b619`. -/
 def strtolCode : List Byte :=
   [0x49, 0xb8, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80, 0x48, 0x83, 0xec, 0x10, 0x4c, 0x8d,
    0x4c, 0x24, 0x0c, 0x48, 0x8d, 0x4c, 0x24, 0x08, 0xe8, 0xe3, 0xf8, 0xff, 0xff, 0x8b, 0x54, 0x24,
@@ -33,7 +33,7 @@ def strtolCode : List Byte :=
    0xc7, 0x05, 0xda, 0xc2, 0x02, 0x00, 0x22, 0x00, 0x00, 0x00, 0x48, 0x83, 0xc4, 0x10, 0x48, 0xb8,
    0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x7f, 0xc3]
 
-/-- The bytes of `atoi`, `0x410fc0`–`0x411038`. -/
+/-- The bytes of `atoi`, `0x40b620`–`0x40b698`. -/
 def atoiCode : List Byte :=
   [0x48, 0x83, 0xec, 0x10, 0xba, 0x0a, 0x00, 0x00, 0x00, 0x31, 0xf6, 0x49, 0xb8, 0x00, 0x00, 0x00,
    0x00, 0x00, 0x00, 0x00, 0x80, 0x4c, 0x8d, 0x4c, 0x24, 0x0c, 0x48, 0x8d, 0x4c, 0x24, 0x08, 0xe8,
@@ -46,12 +46,12 @@ def atoiCode : List Byte :=
 
 variable [G : EngineGS]
 
-theorem strtoull_code : textCode ⊢ codeAt 0x410f10#64 strtoullCode := textCode_code (by decide +kernel)
-theorem strtol_code : textCode ⊢ codeAt 0x410f50#64 strtolCode := textCode_code (by decide +kernel)
-theorem atoi_code : textCode ⊢ codeAt 0x410fc0#64 atoiCode := textCode_code (by decide +kernel)
+theorem strtoull_code : textCode ⊢ codeAt 0x40b570#64 strtoullCode := textCode_code (by decide +kernel)
+theorem strtol_code : textCode ⊢ codeAt 0x40b5b0#64 strtolCode := textCode_code (by decide +kernel)
+theorem atoi_code : textCode ⊢ codeAt 0x40b620#64 atoiCode := textCode_code (by decide +kernel)
 
 /-- The `add $0x10,%rsp; ret` epilogues of the wrappers. -/
-abbrev wTails : List Addr := [0x410f3d#64, 0x410f7a#64, 0x410f92#64, 0x410ff1#64, 0x411011#64, 0x41102f#64]
+abbrev wTails : List Addr := [0x40b59d#64, 0x40b5da#64, 0x40b5f2#64, 0x40b651#64, 0x40b671#64, 0x40b68f#64]
 
 theorem w_tail_code {pc : Addr} (hpc : pc ∈ wTails) :
     textCode ⊢ codeAt pc [0x48, 0x83, 0xc4, 0x10, 0xc3] := by
@@ -107,7 +107,7 @@ theorem w_close (sp : Addr) {r : BitVec 64} :
   ihave Hb := slots_cat (b := sp - 16) 1 2 (by bv_omega) $$ H3 Hb
   iapply (slots_cat (b := sp - 24) 3 3 (by bv_omega)) $$ Ha Hb
 
-theorem w_ret_code : textCode ⊢ codeAt 0x410fb8#64 [0xc3] := textCode_code (by decide +kernel)
+theorem w_ret_code : textCode ⊢ codeAt 0x40b618#64 [0xc3] := textCode_code (by decide +kernel)
 
 section
 variable {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm}
@@ -136,9 +136,9 @@ theorem w_tail (hpr' : pm'.r = true) {G0 : Vector (BitVec 64) 16} {P : IP} {f : 
     · csk hk'
 
 set_option maxHeartbeats 4000000 in
-/-- The `ret` at `0x410fb8` (`strtol`'s overflow path). -/
+/-- The `ret` at `0x40b618` (`strtol`'s overflow path). -/
 theorem w_ret (hpr' : pm'.r = true) {G0 : Vector (BitVec 64) 16} {P : IP} {f : Regs}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x410fb8#64) (h4 : (f .GPR)[4]! = G0[4]!)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40b618#64) (h4 : (f .GPR)[4]! = G0[4]!)
     (hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!) :
     ⊢ textCode -∗ P -∗ bytesQ G0[4]! dq' pm' (qword ra) -∗
       retK E Φ G0[4]! ra dq' pm' G0 (fun _ => P) -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -182,7 +182,7 @@ macro "wfin" : tactic => `(tactic|
 
 set_option maxHeartbeats 8000000 in
 spec_holds strtoull_spec := by
-  replace hrip : f .RIP = 0x410f10#64 := hrip
+  replace hrip : f .RIP = 0x40b570#64 := hrip
   generalize hG : f .GPR = G0 at *
   iintro #Ht Hs Herr HE HS Hr K
   ihave #Hc := strtoull_code $$ Ht
@@ -193,7 +193,7 @@ spec_holds strtoull_spec := by
   xstep Hc
   xstep Hc
   xstep Hc
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x410f2a#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40b58a#64 := ⟨_, rfl⟩
   have hs : (f .GPR)[4]! = G0[4]! - 16 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self] <;>
       bv_omega
@@ -249,7 +249,7 @@ spec_holds strtoull_spec := by
 
 set_option maxHeartbeats 8000000 in
 spec_holds strtol_spec := by
-  replace hrip : f .RIP = 0x410f50#64 := hrip
+  replace hrip : f .RIP = 0x40b5b0#64 := hrip
   generalize hG : f .GPR = G0 at *
   iintro #Ht Hs Herr HE HS Hr K
   ihave #Hc := strtol_code $$ Ht
@@ -260,7 +260,7 @@ spec_holds strtol_spec := by
   xstep Hc
   xstep Hc
   xstep Hc
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x410f6d#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40b5cd#64 := ⟨_, rfl⟩
   have hs : (f .GPR)[4]! = G0[4]! - 16 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self] <;>
       bv_omega
@@ -332,7 +332,7 @@ spec_holds strtol_spec := by
 
 set_option maxHeartbeats 8000000 in
 spec_holds atoi_spec := by
-  replace hrip : f .RIP = 0x410fc0#64 := hrip
+  replace hrip : f .RIP = 0x40b620#64 := hrip
   generalize hG : f .GPR = G0 at *
   iintro #Ht Hs Herr HS Hr K
   ihave #Hc := atoi_code $$ Ht
@@ -345,7 +345,7 @@ spec_holds atoi_spec := by
   xstep Hc
   xstep Hc
   xstep Hc
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x410fe4#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40b644#64 := ⟨_, rfl⟩
   have hs : (f .GPR)[4]! = G0[4]! - 16 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self] <;>
       bv_omega

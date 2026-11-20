@@ -1,5 +1,5 @@
 /-
-`strtod`'s decimal mantissa loop (`0x410ac3`).
+`strtod`'s decimal mantissa loop (`0x40b123`).
 -/
 import SafeJITX86.Sep.StrtodParse
 
@@ -19,7 +19,7 @@ section
 variable {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm' : Perm}
   {Gr : Vector (BitVec 64) 16} {s e : Addr} {dq : DFrac} {ps : Perm} {str : List Byte}
 
-/-- The decimal loop at `pc` (`0x410ac3`, or `0x410abf` one character earlier), at
+/-- The decimal loop at `pc` (`0x40b123`, or `0x40b11f` one character earlier), at
 `rax = s + i`, with `nd` digits stored in `ds`. -/
 abbrev sdDecL (E : CoPset) (Φ : Byte → IP) (sp ra : Addr) (dq' : DFrac) (pm' : Perm)
     (Gr : Vector (BitVec 64) 16) (s e : Addr) (dq : DFrac) (ps : Perm) (str : List Byte)
@@ -28,17 +28,17 @@ abbrev sdDecL (E : CoPset) (Φ : Byte → IP) (sp ra : Addr) (dq' : DFrac) (pm' 
     (f .GPR)[0]! = s + BitVec.ofNat 64 i → (f .GPR)[7]! = s → (f .GPR)[8]! = e →
     (f .GPR)[1]! = BitVec.ofNat 64 nd →
     (f .GPR)[4]! = sp - 40 → (f .GPR)[15]! = Gr[15]! →
-    ⊢ codeAt 0x4109e0#64 strtodCode -∗ textCode -∗
+    ⊢ codeAt 0x40b040#64 strtodCode -∗ textCode -∗
       sdFr sp Gr -∗ slots (sp - 80) 5 -∗
       bytesQ sp dq' pm' (qword ra) -∗ bytesQ s dq ps (str ++ [0]) -∗ endOut e -∗
-      bytesAt 0x43cf60#64 rwPerm ds -∗ errno -∗ bnAt 0x43cd40#64 -∗
-      bnAt 0x43cb20#64 -∗ sdK E Φ sp ra dq' pm' Gr s e dq ps str -∗
+      bytesAt 0x447f60#64 rwPerm ds -∗ errno -∗ bnAt 0x447d40#64 -∗
+      bnAt 0x447b20#64 -∗ sdK E Φ sp ra dq' pm' Gr s e dq ps str -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
 set_option maxHeartbeats 4000000 in
 theorem sd_abf {ds : List Byte} {nd i : Nat}
-    (IH : sdDecL E Φ sp ra dq' pm' Gr s e dq ps str ds nd 0x410ac3#64 (i + 1)) :
-    sdDecL E Φ sp ra dq' pm' Gr s e dq ps str ds nd 0x410abf#64 i := by
+    (IH : sdDecL E Φ sp ra dq' pm' Gr s e dq ps str ds nd 0x40b123#64 (i + 1)) :
+    sdDecL E Φ sp ra dq' pm' Gr s e dq ps str ds nd 0x40b11f#64 i := by
   intro f hcfg hrip h0 h7 h8 h1 h4 h15
   generalize hG : f .GPR = G0 at *
   iintro #Hc #Ht HF Hs Hr HS HE Hd He HN HM K
@@ -64,7 +64,7 @@ set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
 theorem sd_dec (hpr' : pm'.r = true) (hr : ps.r = true) :
     ∀ i, i ≤ str.length → ∀ (ds : List Byte) (nd : Nat), ds.length = 801 → nd ≤ 800 →
-      (0 < nd → ds.getD 0 0 ≠ 0) → sdDecL E Φ sp ra dq' pm' Gr s e dq ps str ds nd 0x410ac3#64 i
+      (0 < nd → ds.getD 0 0 ≠ 0) → sdDecL E Φ sp ra dq' pm' Gr s e dq ps str ds nd 0x40b123#64 i
   | i, hi => by
     intro ds nd hl hnd hd0 f hcfg hrip h0 h7 h8 h1 h4 h15
     have k1 : gpr32 f 1 = BitVec.ofNat 32 nd := by simp only [gpr32]; rw [h1]; simp
@@ -135,7 +135,7 @@ theorem sd_dec (hpr' : pm'.r = true) (hr : ps.r = true) :
           rcases Nat.lt_or_eq_of_le hnd with h' | h'
           · exact h'
           · subst h'; revert hle; decide
-        have ha2 : G0[1]! + 0x43cf60#64 = 0x43cf60#64 + BitVec.ofNat 64 nd := by
+        have ha2 : G0[1]! + 0x447f60#64 = 0x447f60#64 + BitVec.ofNat 64 nd := by
           rw [h1, BitVec.add_comm]
         xstep Hc with Hd writes (ds.set nd
           (BitVec.setWidth 8 (BitVec.setWidth 64

@@ -2,7 +2,7 @@ import SafeJITX86.Jit.XJcIterStub2
 
 /-! # One iteration of `jit_compile`'s main loop: the deopt stub, part 3
 
-`0x40bd6e` → `0x40b72d`: `jump_back(j, deopt_exit)` and `patch_here(j, over)`. -/
+`0x40f26e` → `0x40ec2d`: `jump_back(j, deopt_exit)` and `patch_here(j, over)`. -/
 
 namespace SafeJIT.X86.Sep
 open SafeJIT.Sep
@@ -26,15 +26,15 @@ variable [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.branch_fwd_spec.Stmt]
 
 set_option maxHeartbeats 4000000 in
-/-- The `branch_fwd` call at `0x40bd80`. -/
+/-- The `branch_fwd` call at `0x40f280`. -/
 theorem xji_bfcall {E : CoPset} {Φ : Byte → IP} {g : Regs} {os : OS} {pm : Perm} {S : Addr}
     {bs : List Byte} {w0 : BitVec (8 * 8)}
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40bd80#64) (h4 : (g .GPR)[4]! = S) (hS : S.toNat % 16 = 0)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x40f280#64) (h4 : (g .GPR)[4]! = S) (hS : S.toNat % 16 = 0)
     (hsl : 2056 ≤ S.toNat) (h7 : (g .GPR)[7]! = S + 0x60#64)
     (h6 : (g .GPR)[6]!.setWidth 32 = 0xffffffff#32) (hl : bs.length + 16 < 2 ^ 29) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ codeAt 0x40bce0#64 xjiStCode -∗ slots (S - 312#64) 38 -∗
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ codeAt 0x40f1e0#64 xjiStCode -∗ slots (S - 312#64) 38 -∗
       bytesQ (S - 8#64) (.own 1) rwPerm (bytesOf 8 w0) -∗ xjOs os -∗ xjBuf (S + 0x60#64) bs -∗
-      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40bd85#64 ∧ (g' .GPR)[4]! = S ∧
+      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40f285#64 ∧ (g' .GPR)[4]! = S ∧
           (g' .GPR)[0]!.setWidth 32 = BitVec.ofNat 32 (bs.length + 1) ∧
           ∀ i ∈ calleeSaved, (g' .GPR)[i]! = (g .GPR)[i]!⌝ -∗
         slots (S - 312#64) 39 -∗ xjOs os -∗ xjBuf (S + 0x60#64) (bs ++ Jit.branchFwdB none) -∗
@@ -44,7 +44,7 @@ theorem xji_bfcall {E : CoPset} {Φ : Byte → IP} {g : Regs} {os : OS} {pm : Pe
   ihave ⟨Hs14, Hs24⟩ := (slots_split (b := S - 200#64) 14 24 (by bv_omega)).1 $$ Hs38
   generalize hG : g .GPR = G0 at *
   have hs8 : G0[4]! - 8 = S - 8#64 := by rw [h4]; rfl
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40bd85#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40f285#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra2)
   all_goals try (rw [hs8])
   all_goals try (subst hra2; mside)
@@ -77,15 +77,15 @@ theorem xji_bfcall {E : CoPset} {Φ : Byte → IP} {g : Regs} {os : OS} {pm : Pe
   · iexact H0
 
 set_option maxHeartbeats 8000000 in
-/-- The rest of the stub (`0x40bd6e` → `0x40b72d`). -/
+/-- The rest of the stub (`0x40f26e` → `0x40ec2d`). -/
 theorem xji_st3 {E : CoPset} {Φ : Byte → IP} {g : Regs} {os : OS} {pm : Perm} {S pmp : Addr}
     {bs : List Byte} {P : List Int} {L de ep : Nat}
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40bd6e#64) (h4 : (g .GPR)[4]! = S) (hS : S.toNat % 16 = 0)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x40f26e#64) (h4 : (g .GPR)[4]! = S) (hS : S.toNat % 16 = 0)
     (hsl : 2056 ≤ S.toNat) (h5 : (g .GPR)[5]! = BitVec.ofNat 64 (L + 1)) (hL : L + 5 ≤ bs.length)
     (hl : bs.length + 64 < 2 ^ 29) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ codeAt 0x40bce0#64 xjiStCode -∗ slots (S - 312#64) 39 -∗ xjOs os -∗
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ codeAt 0x40f1e0#64 xjiStCode -∗ slots (S - 312#64) 39 -∗ xjOs os -∗
       xjBuf (S + 0x60#64) bs -∗ xjDE (S + 0x60#64) de ep -∗ xjPcMap (S + 0x60#64) pmp P -∗
-      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40b72d#64 ∧ (g' .GPR)[4]! = S ∧ (g' .GPR)[1]! = pmp ∧
+      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40ec2d#64 ∧ (g' .GPR)[4]! = S ∧ (g' .GPR)[1]! = pmp ∧
           ∀ i ∈ calleeSaved, i ≠ 5 → i ≠ 13 → (g' .GPR)[i]! = (g .GPR)[i]!⌝ -∗
         slots (S - 312#64) 39 -∗ xjOs os -∗
         xjBuf (S + 0x60#64) (Jit.xjSet4 (Jit.xjSet4 (bs ++ Jit.branchFwdB none) (bs.length + 1)

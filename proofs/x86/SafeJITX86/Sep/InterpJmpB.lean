@@ -159,7 +159,7 @@ theorem vb_jtrace {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {H : IP
   rw [bytesOf_qword ra1]
   have r4 : (f .GPR)[4]! = S - 8 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, h4]
-  have rr : (f .GPR)[7]! = pe ∧ (f .GPR)[6]! = 0x41237c#64 ∧ (f .GPR)[2]! = nm ∧
+  have rr : (f .GPR)[7]! = pe ∧ (f .GPR)[6]! = 0x41837e#64 ∧ (f .GPR)[2]! = nm ∧
       (f .GPR)[1]! = BitVec.ofNat 64 t := by
     refine ⟨?_, ?_, ?_, ?_⟩ <;> rw [hgpr] <;>
       simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, e3]
@@ -171,7 +171,7 @@ theorem vb_jtrace {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {H : IP
     rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;> simp (disch := decide) only [vector_set!_getElem!_ne]
   have hV := vt_osF_fmt nm (BitVec.ofNat 64 t) ⟨nm, .discard, pn, sn⟩ hnm rfl hpn hsn0
   have M := vt_fprintf (E := E) (Φ := Φ) (H := H) (pm := pm) (ra := ra1) (pe := pe)
-    (fa := 0x41237c#64) (fs := vtOsF) (args := [nm, BitVec.ofNat 64 t])
+    (fa := 0x41837e#64) (fs := vtOsF) (args := [nm, BitVec.ofNat 64 t])
     (ss := [⟨nm, .discard, pn, sn⟩])
     hcfg (by rw [hrip]) (by rw [r4]; bv_omega) (by rw [r4]; bv_omega) r7 r6 vt_osF_ro
     vt_fs_ok.2.2.1 vt_fs_ok.2.2.2 (by dsimp only; omega)

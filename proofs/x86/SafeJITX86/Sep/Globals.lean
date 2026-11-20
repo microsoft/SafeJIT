@@ -41,9 +41,9 @@ theorem leBytes_bytesOf4' (w : BitVec 32) : leBytes 4 (fun j => (bytesOf 4 w).ge
   simp [bytesOf, leBytes]
   bv_decide
 
-theorem gCount_x86 : (gCount : Addr) = 0x422310#64 := rfl
-theorem gNames_x86 : (gNames : Addr) = 0x422320#64 := rfl
-theorem gVals_x86 : (gVals : Addr) = 0x42a320#64 := rfl
+theorem gCount_x86 : (gCount : Addr) = 0x42d310#64 := rfl
+theorem gNames_x86 : (gNames : Addr) = 0x42d320#64 := rfl
+theorem gVals_x86 : (gVals : Addr) = 0x435320#64 := rfl
 
 theorem gi_code : textCode ⊢ codeAt 0x405290#64 giCode := textCode_code (by decide +kernel)
 
@@ -243,7 +243,7 @@ theorem gi_add {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
     · imodintro; iapply special_valOk; subst hu; unfold IsSpecial undefV ptrMask; decide
 
 theorem gi_msg {pm : Perm} :
-    rtCtx pm ⊢ bytesQ 0x412364#64 .discard pm (sb "too many globals" ++ [0]) :=
+    rtCtx pm ⊢ bytesQ 0x418366#64 .discard pm (sb "too many globals" ++ [0]) :=
   rtCtx_ro.trans (roImg_bytes (by decide +kernel))
 
 set_option maxHeartbeats 8000000 in
@@ -287,7 +287,7 @@ theorem gi_miss {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
     rw [bytesOf_qword ra1]
     have h4c : (f .GPR)[4]! = sp - 48 := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, hs48]
-    have h7c : (f .GPR)[7]! = 0x412364#64 := by
+    have h7c : (f .GPR)[7]! = 0x418366#64 := by
       rw [hgpr, e1]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
     ihave #Hm := gi_msg $$ HC
     unfold rtWorld

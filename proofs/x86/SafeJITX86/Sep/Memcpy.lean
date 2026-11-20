@@ -1,5 +1,5 @@
 /-
-`memcpy` (at `0x410660`, `src/libc/string.c`) in the separation logic: it reads
+`memcpy` (at `0x40acc0`, `src/libc/string.c`) in the separation logic: it reads
 the source and overwrites the (owned) destination with it.
 
     410660: mov    %rdi,%rax
@@ -75,16 +75,16 @@ def memcpyCode : List Byte :=
 
 variable [G : EngineGS]
 
-theorem memcpy_code : textCode ⊢ codeAt 0x410660#64 memcpyCode := textCode_code (by decide +kernel)
+theorem memcpy_code : textCode ⊢ codeAt 0x40acc0#64 memcpyCode := textCode_code (by decide +kernel)
 
 section
 variable {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {bs ds : List Byte} {dq dq' : DFrac}
   {pm pd pm' : Perm} {Gr : Vector (BitVec 64) 16}
 
 theorem memcpy_exit (hsp : Gr[4]! = sp) (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f)
-    (hrip : f .RIP = 0x410682#64) (r1 r8 : BitVec 64)
+    (hrip : f .RIP = 0x40ace2#64) (r1 r8 : BitVec 64)
     (hgpr : f .GPR = ((Gr.set! 0 Gr[7]!).set! 8 r8).set! 1 r1) :
-    ⊢ codeAt 0x410660#64 memcpyCode -∗ bytesQ Gr[6]! dq pm bs -∗ bytesAt Gr[7]! pd bs -∗
+    ⊢ codeAt 0x40acc0#64 memcpyCode -∗ bytesQ Gr[6]! dq pm bs -∗ bytesAt Gr[7]! pd bs -∗
       bytesQ sp dq' pm' (qword ra) -∗ memcpyK E Φ sp ra bs dq dq' pm pd pm' Gr -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc Hs Hd Hr HK
@@ -94,12 +94,12 @@ theorem memcpy_exit (hsp : Gr[4]! = sp) (hpr' : pm'.r = true) {f : Regs} (hcfg :
   · simpa using hdat.readable hfit hpr' (n := 8) (off := 0) (by simp [qword])
   iapply HK $$ %f %⟨hcfg, hrip, r1, r8, hgpr⟩ Hs Hd Hr
 
-/-- The loop at `0x410670`, from RCX = `i`. -/
+/-- The loop at `0x40acd0`, from RCX = `i`. -/
 abbrev memcpyLoop (E : CoPset) (Φ : Byte → IP) (sp ra : Addr) (bs ds : List Byte) (dq dq' : DFrac)
     (pm pd pm' : Perm) (Gr : Vector (BitVec 64) 16) (i : Nat) : Prop :=
-  ∀ f : Regs, Cfg f → f .RIP = 0x410670#64 → ∀ r : BitVec 64,
+  ∀ f : Regs, Cfg f → f .RIP = 0x40acd0#64 → ∀ r : BitVec 64,
     f .GPR = ((Gr.set! 0 Gr[7]!).set! 8 r).set! 1 (BitVec.ofNat 64 i) →
-    ⊢ codeAt 0x410660#64 memcpyCode -∗ bytesQ Gr[6]! dq pm bs -∗
+    ⊢ codeAt 0x40acc0#64 memcpyCode -∗ bytesQ Gr[6]! dq pm bs -∗
       bytesAt Gr[7]! pd (bs.take i ++ ds.drop i) -∗ bytesQ sp dq' pm' (qword ra) -∗
       memcpyK E Φ sp ra bs dq dq' pm pd pm' Gr -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
@@ -156,7 +156,7 @@ theorem memcpy_loop (hlen : Gr[2]!.toNat = bs.length) (hdl : ds.length = bs.leng
 end
 
 spec_holds memcpy_spec := by
-  replace hrip : f .RIP = 0x410660#64 := hrip
+  replace hrip : f .RIP = 0x40acc0#64 := hrip
   generalize hG : f .GPR = Gr at *
   have hloop := memcpy_loop (E := E) (Φ := Φ) (ra := ra) (dq := dq) (dq' := dq')
     hlen hdl (rfl : Gr[4]! = _) hpr hpd hpr'

@@ -2,7 +2,7 @@ import SafeJITX86.Jit.XJcIterOpArr5Z
 import SafeJITX86.Jit.XJcIterOpUn
 import SafeJITX86.Jit.XJcIterOpCase
 
-/-! # `xji_case` for `SET_ELEM` (40) (`0x40c27e`): three `loadStack`s (`RDI`, `RSI`, `RDX`), the
+/-! # `xji_case` for `SET_ELEM` (40) (`0x40f77e`): three `loadStack`s (`RDI`, `RSI`, `RDX`), the
 strategy test, then the array branch (`xjo5a_a40`) or the helper call (`xjo5a_g40`). -/
 
 set_option linter.unusedSectionVars false
@@ -31,7 +31,7 @@ theorem xjo5_ok40 : XjoOK 40 := ⟨by
   have hfk' : ¬ Jit.fbAt (xjcIn fi fb) pc = 0 := fun h => hfk ⟨by decide, h⟩
   obtain ⟨hcfg, hrip, h4, h14, h13, h3, h12, h5, h0, h1, h6, h10, h15, hlo⟩ := hg
   obtain ⟨h11, h2, h7⟩ := hlo (by decide)
-  replace hrip : g .RIP = 0x40c27e#64 := hrip
+  replace hrip : g .RIP = 0x40f77e#64 := hrip
   rw [show opSize 40 = 1 from rfl] at h12
   unfold xjoGoal
   iintro #HR #HΦ #Hfn Hpc Hfr Hos Hfb Hst K
@@ -183,7 +183,7 @@ theorem xjo5_ok40 : XjoOK 40 := ⟨by
   xstep Hc with Hb writes (bytesOf 8 (3#64))
   all_goals try (rw [s4, show S - 8 - 8 = S - 16#64 by bv_omega]; mside)
   xstep Hc
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40c2c1#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40f7c1#64 := ⟨_, rfl⟩
   xstep Hc with Ha writes (bytesOf 8 ra2)
   all_goals try (rw [s4, show S - 8 - 8 - 8 = S - 24#64 by bv_omega]; subst hra2; mside)
   have h4c : (f .GPR)[4]! = S - 24#64 := by

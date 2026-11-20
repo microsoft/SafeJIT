@@ -2,7 +2,7 @@ import SafeJITX86.Jit.XJcIterOpArr5U
 import SafeJITX86.Jit.XJcIterOpArr5G
 import SafeJITX86.Jit.XJcIterOpUn
 
-/-! # `xji_case` for `SET_ELEM` (40) without the array strategy (`0x40c369`):
+/-! # `xji_case` for `SET_ELEM` (40) without the array strategy (`0x40f869`):
 `callHelper(H_SET_ELEM)`, `storeStack(RAX, k, stype[d-1])` -/
 
 set_option linter.unusedSectionVars false
@@ -24,7 +24,7 @@ set_option maxHeartbeats 8000000 in
 theorem xjo5a_g40 {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : Perm}
     {S p pmp : Addr} {fi : FnInfo} {fb : List Byte} {pc k t : Nat} {s : Jit.JS}
     (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40c369#64) (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x40f869#64) (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p)
     (h13 : (g .GPR)[13]! = BitVec.ofNat 64 pc) (h3 : (g .GPR)[3]! = BitVec.ofNat 64 (pc + 1))
     (h12 : (g .GPR)[12]! = BitVec.ofNat 64 (pc + 1))
     (h0 : (g .GPR)[0]! = BitVec.ofNat 64 k) (h15 : (g .GPR)[15]! = BitVec.ofNat 64 k)
@@ -58,7 +58,7 @@ theorem xjo5a_g40 {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : 
   have hs8 : (f .GPR)[4]! - 8 = S - 8#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h4]; rfl
   generalize hG1 : f .GPR = G1 at *
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40c37d#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40f87d#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (rw [hs8])
   all_goals try (subst hra1; mside)
@@ -141,7 +141,7 @@ theorem xjo5a_g40 {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : 
   all_goals try (rw [hsp])
   all_goals try (rw [show S - 8 - 8 = S - 16#64 by bv_omega]; mside)
   xstep Hc
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40c3ae#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40f8ae#64 := ⟨_, rfl⟩
   xstep Hc with Ha writes (bytesOf 8 ra2)
   all_goals try (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, hsp])
   all_goals try (rw [hsp])

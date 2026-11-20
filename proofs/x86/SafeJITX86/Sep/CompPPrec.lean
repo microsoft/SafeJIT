@@ -25,7 +25,7 @@ def pprCode : List Byte :=
    0xab, 0x88, 0x00, 0x00, 0x00, 0x01, 0x5b, 0xc3, 0xbf, 0x06, 0x21, 0x41, 0x00, 0x31, 0xc0, 0xe8,
    0xbc, 0xdb, 0xff, 0xff]
 
-theorem nest_msg : RoHas 0x412106#64 (cMsg "nesting too deep" ++ [0]) := by decide +kernel
+theorem nest_msg : RoHas 0x418106#64 (cMsg "nesting too deep" ++ [0]) := by decide +kernel
 
 set_option hygiene false in
 /-- Side goals of a 4-byte access. -/
@@ -141,7 +141,7 @@ spec_holds parse_prec_spec := by
     all_goals try (subst hra1; mside)
     have h4c : (f .GPR)[4]! = G0[4]! - 16 := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, hs8]; bv_omega
-    have h7c : (f .GPR)[7]! = 0x412106#64 := by
+    have h7c : (f .GPR)[7]! = 0x418106#64 := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
     have hp243 : ppS (1000 + 1) = 21 + 224 := by decide
     rw [hp243]

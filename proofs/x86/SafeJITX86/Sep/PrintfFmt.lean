@@ -34,7 +34,7 @@ theorem f_loop {P : FP} (hP : FOk P) : ∀ d i, P.fs.length + 1 - i = d → fLoo
 
 set_option maxHeartbeats 8000000 in
 spec_holds fmt_spec := by
-  replace hrip : f .RIP = 0x40ee80#64 := hrip
+  replace hrip : f .RIP = 0x4094e0#64 := hrip
   generalize hG : f .GPR = Gr at *
   let P : FP := ⟨E, Φ, ra, dq', pm', Gr, os, acc, r, m, dqf, pf, fs, dqr, pr, dqa, pa, rsa, ov, R, O, args, ss, pm⟩
   have hP : FOk P :=

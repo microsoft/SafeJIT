@@ -42,7 +42,7 @@ def lenPost : List Byte := sb " (reading 'length')"
 
 def lenFs : List Byte := lenPre ++ 37 :: 115 :: lenPost
 
-theorem len_ro {pm : Perm} : roImg pm ⊢ bytesQ 0x412bc8#64 .discard pm (lenFs ++ [0]) :=
+theorem len_ro {pm : Perm} : roImg pm ⊢ bytesQ 0x418b58#64 .discard pm (lenFs ++ [0]) :=
   roImg_bytes (by decide +kernel)
 
 theorem len_vaF_lits {R O : List (BitVec 64)} {t : List Byte} {c : VaCur} {args : List (BitVec 64)} :
@@ -146,7 +146,7 @@ theorem len_err {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {sp : Add
     exact (le_a sp).2.2.2.2
   have h6 : (f2 .GPR)[6]! = G2[0]! := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
-  have h7 : (f2 .GPR)[7]! = 0x412bc8#64 := by
+  have h7 : (f2 .GPR)[7]! = 0x418b58#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
   clear hgpr
   generalize hG3 : f2 .GPR = G3 at *
@@ -161,7 +161,7 @@ theorem len_err {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {sp : Add
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, hs16]
   have h6' : (f2 .GPR)[6]! = G2[0]! := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h6]
-  have h7' : (f2 .GPR)[7]! = 0x412bc8#64 := by
+  have h7' : (f2 .GPR)[7]! = 0x418b58#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h7]
   ihave ⟨%s, %⟨ha, h37, hsl'⟩, %h0s, HT⟩ := (show tyName pm G2[0]! ⊢ iprop(∃ s : List Byte, ⌜G2[0]! ≠ 0 ∧ 37 ∉ s ∧
     s.length < 2 ^ 32⌝ ∗ ⌜0 ∉ s⌝ ∗ bytesQ G2[0]! .discard pm (s ++ [0])) from .rfl) $$ HT

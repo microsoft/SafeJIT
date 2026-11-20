@@ -1,5 +1,5 @@
 /-
-`gen_binop`, `S_DOUBLE` path: the two `load_double` calls (`0x40a520` to `0x40a53d`).
+`gen_binop`, `S_DOUBLE` path: the two `load_double` calls (`0x40da20` to `0x40da3d`).
 -/
 import SafeJITX86.Jit.XhGenBinopDS
 
@@ -19,12 +19,12 @@ set_option maxHeartbeats 8000000 in
 /-- A `call load_double` at `a` with an empty pool. -/
 theorem xgbd_ldc [SafeJIT.Holds xh_load_double_spec.Stmt] {f : Regs} {pm : Perm} {sp j p pmp : Addr} {dq : DFrac}
     {os : OS} {fi : FnInfo} {i : Jit.JIn} {s : Jit.JS} {a : BitVec 64} {x k : Nat}
-    (ha : (a, 0x409f90#64) ∈ xgboCS) (hR : xgboR sp j 0 f) (hrip : f .RIP = a)
+    (ha : (a, 0x40d490#64) ∈ xgboCS) (hR : xgboR sp j 0 f) (hrip : f .RIP = a)
     (h7 : (f .GPR)[7]! = j) (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 x)
     (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofNat 32 k) (hfc : i.fc = fi.fc) (hx : x < 16)
     (hk : k < s.stype.length) (hnl : fi.fc.nlocals + k < 2 ^ 20)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hl : s.buf.length + 1024 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ □ fnRo p fi -∗ xgboF sp j p pmp dq os [] s -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ □ fnRo p fi -∗ xgboF sp j p pmp dq os [] s -∗
       (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = a + 5#64 ∧ ∀ i ∈ calleeSaved, (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
         xgboF sp j p pmp dq os [] (Jit.jexec (Jit.loadDouble x (k : Int)) i s).2 -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -33,7 +33,7 @@ theorem xgbd_ldc [SafeJIT.Holds xh_load_double_spec.Stmt] {f : Regs} {pm : Perm}
   simp only [Nat.mul_zero, BitVec.ofNat_eq_ofNat, BitVec.sub_zero] at h4
   unfold xgboF
   iintro #Hc #HR #HΦ #Hfn ⟨Hp, Pj, Hos, HS⟩ K
-  iapply xgbo_cl (l := []) (a := a) (t := 0x409f90#64) 42 ha
+  iapply xgbo_cl (l := []) (a := a) (t := 0x40d490#64) 42 ha
     ⟨hcfg, by rw [h4]; simp, h3⟩ hrip (by simp) $$ Hc Hp
   iintro %f2 %⟨hcfg2, hrip2, h42, hk2⟩ Hs Hra Kp
   simp only [List.length_nil, Nat.zero_add, Nat.mul_one, BitVec.ofNat_eq_ofNat] at h42
@@ -55,16 +55,16 @@ theorem xgbd_ldc [SafeJIT.Holds xh_load_double_spec.Stmt] {f : Regs} {pm : Perm}
   iframe
 
 set_option maxHeartbeats 8000000 in
-/-- Both loads: `0x40a520` to the dispatch at `0x40a53d`. -/
+/-- Both loads: `0x40da20` to the dispatch at `0x40da3d`. -/
 theorem xgbd_lds [SafeJIT.Holds xh_load_double_spec.Stmt] {f : Regs} {pm : Perm} {sp j p pmp : Addr}
     {dq : DFrac} {os : OS} {fi : FnInfo} {i : Jit.JIn} {s : Jit.JS} {d : Nat}
-    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40a520#64)
+    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40da20#64)
     (h12 : (f .GPR)[12]!.setWidth 32 = BitVec.ofNat 32 (d - 2))
     (h15 : (f .GPR)[15]!.setWidth 32 = BitVec.ofNat 32 (d - 1))
     (hfc : i.fc = fi.fc) (hd : 2 ≤ d) (hds : d ≤ s.stype.length) (hnl : fi.fc.nlocals + d < 2 ^ 20)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hl : s.buf.length + 2048 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ □ fnRo p fi -∗ xgboF sp j p pmp dq os [] s -∗
-      (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40a53d#64 ∧ ∀ i ∈ calleeSaved, (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ □ fnRo p fi -∗ xgboF sp j p pmp dq os [] s -∗
+      (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40da3d#64 ∧ ∀ i ∈ calleeSaved, (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
         xgboF sp j p pmp dq os [] (xgbdS2 i s d) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -83,7 +83,7 @@ theorem xgbd_lds [SafeJIT.Holds xh_load_double_spec.Stmt] {f : Regs} {pm : Perm}
   have hg : ∀ i, i ≠ 2 → i ≠ 6 → i ≠ 7 → G1[i]! = G0[i]! := by
     intro i h2 h6 h7; rw [e1]; simp (disch := omega) only [vector_set!_getElem!_ne]
   obtain ⟨L1, -, -, -, -⟩ := xgbd_ld 0 (d - 2) i s
-  iapply xgbd_ldc (a := 0x40a528#64) (x := 0) (k := d - 2) (i := i) (by simp [xgboCS])
+  iapply xgbd_ldc (a := 0x40da28#64) (x := 0) (k := d - 2) (i := i) (by simp [xgboCS])
     ⟨hcfg, by rw [hG1, hg 4 (by decide) (by decide) (by decide), h4], by rw [hG1, hg 3 (by decide) (by decide) (by decide), h3]⟩
     hrip (by rw [hG1, e1]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]; exact h3)
     (by rw [hG1, e1]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]; rfl)
@@ -109,7 +109,7 @@ theorem xgbd_lds [SafeJIT.Holds xh_load_double_spec.Stmt] {f : Regs} {pm : Perm}
   generalize hG2 : f .GPR = G2 at *
   have hg2 : ∀ i, i ≠ 2 → i ≠ 6 → i ≠ 7 → G2[i]! = Ga[i]! := by
     intro i h2 h6 h7; rw [e2]; simp (disch := omega) only [vector_set!_getElem!_ne]
-  iapply xgbd_ldc (a := 0x40a538#64) (x := 1) (k := d - 1) (i := i) (s := r1) (by simp [xgboCS])
+  iapply xgbd_ldc (a := 0x40da38#64) (x := 1) (k := d - 1) (i := i) (s := r1) (by simp [xgboCS])
     ⟨hcfg, by rw [hG2, hg2 4 (by decide) (by decide) (by decide), h42],
       by rw [hG2, hg2 3 (by decide) (by decide) (by decide), g3]⟩
     hrip (by rw [hG2, e2]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]; exact g3)

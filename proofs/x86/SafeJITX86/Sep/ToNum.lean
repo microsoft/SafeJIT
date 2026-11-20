@@ -66,21 +66,21 @@ elab "tn_noniris " t:tactic : tactic => do
 set_option maxRecDepth 100000 in
 theorem to_number_code : textCode ⊢ codeAt 0x406d80#64 tnCode := textCode_code (by decide +kernel)
 
-theorem tn_inf_c {pm : Perm} : rtCtx pm ⊢ bytesQ 0x413600#64 .discard pm (qword 0x7ff0000000000000#64) :=
+theorem tn_inf_c {pm : Perm} : rtCtx pm ⊢ bytesQ 0x419500#64 .discard pm (qword 0x7ff0000000000000#64) :=
   rtCtx_ro.trans (roImg_bytes (by decide +kernel))
-theorem tn_ninf_c {pm : Perm} : rtCtx pm ⊢ bytesQ 0x413608#64 .discard pm (qword 0xfff0000000000000#64) :=
+theorem tn_ninf_c {pm : Perm} : rtCtx pm ⊢ bytesQ 0x419508#64 .discard pm (qword 0xfff0000000000000#64) :=
   rtCtx_ro.trans (roImg_bytes (by decide +kernel))
-theorem tn_nan_c {pm : Perm} : rtCtx pm ⊢ bytesQ 0x413610#64 .discard pm (qword 0x7ff8000000000000#64) :=
+theorem tn_nan_c {pm : Perm} : rtCtx pm ⊢ bytesQ 0x419510#64 .discard pm (qword 0x7ff8000000000000#64) :=
   rtCtx_ro.trans (roImg_bytes (by decide +kernel))
-theorem tn_one_c {pm : Perm} : rtCtx pm ⊢ bytesQ 0x413618#64 .discard pm (qword 0x3ff0000000000000#64) :=
+theorem tn_one_c {pm : Perm} : rtCtx pm ⊢ bytesQ 0x419518#64 .discard pm (qword 0x3ff0000000000000#64) :=
   rtCtx_ro.trans (roImg_bytes (by decide +kernel))
 
 /-- `"Infinity"`. -/
 def infB : List Byte := [73, 110, 102, 105, 110, 105, 116, 121]
 
-theorem tn_infS {pm : Perm} : rtCtx pm ⊢ bytesQ 0x412408#64 .discard pm (infB ++ [0]) :=
+theorem tn_infS {pm : Perm} : rtCtx pm ⊢ bytesQ 0x41840a#64 .discard pm (infB ++ [0]) :=
   rtCtx_ro.trans (roImg_bytes (by decide +kernel))
-theorem tn_ninfS {pm : Perm} : rtCtx pm ⊢ bytesQ 0x412407#64 .discard pm ((45 :: infB) ++ [0]) :=
+theorem tn_ninfS {pm : Perm} : rtCtx pm ⊢ bytesQ 0x418409#64 .discard pm ((45 :: infB) ++ [0]) :=
   rtCtx_ro.trans (roImg_bytes (by decide +kernel))
 theorem tn_sdRo {pm : Perm} : rtCtx pm ⊢ sdRo pm :=
   rtCtx_ro.trans (roImg_bytes (by decide +kernel))
@@ -531,8 +531,8 @@ set_option maxHeartbeats 16000000 in
 /-- `0x406e3f` and `0x406e59`: `strncmp(s, sb, n)` for `sb` = `"Infinity"` or `"-Infinity"`. -/
 theorem tn_strn {f : Regs} {pm : Perm} {s : Addr} {u : List Byte} {dq : DFrac}
     {pc rb a : Addr} {n : Nat} {sb : List Byte}
-    (hpc : (pc = 0x406e3f#64 ∧ rb = 0x406e51#64 ∧ a = 0x412408#64 ∧ n = 8) ∨
-      (pc = 0x406e59#64 ∧ rb = 0x406e6b#64 ∧ a = 0x412407#64 ∧ n = 9))
+    (hpc : (pc = 0x406e3f#64 ∧ rb = 0x406e51#64 ∧ a = 0x41840a#64 ∧ n = 8) ∨
+      (pc = 0x406e59#64 ∧ rb = 0x406e6b#64 ∧ a = 0x418409#64 ∧ n = 9))
     (h0 : (0 : Byte) ∉ u) (h0b : (0 : Byte) ∉ sb)
     (hcfg : Cfg f) (hrip : f .RIP = pc) (h4 : (f .GPR)[4]! = S - 40) (hk : TK Gr f)
     (h3r : (f .GPR)[3]! = s) :

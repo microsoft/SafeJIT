@@ -1,6 +1,6 @@
 /-
 `gen_binop`, `S_DOUBLE` compare branch: the tails after the `MOVZX8` emit (from the `r13`
-branches at `0x40af4e` / `0x40b085`), fused and unfused.
+branches at `0x40e44e` / `0x40e585`), fused and unfused.
 -/
 import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XhGenBinopD7B
@@ -24,10 +24,10 @@ variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS] {E : CoPset} {�
 set_option maxHeartbeats 8000000 in
 theorem xgbd7_c21 [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt] {f : Regs} {pm : Perm} {sp j p pmp : Addr}
     {dq : DFrac} {os : OS} {s : Jit.JS} {V : Vector (BitVec 64) 16} 
-    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40aef0#64) (hV : xgbd7V V f) (h15 : V[15]! = 0x15#64)
+    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40e3f0#64) (hV : xgbd7V V f) (h15 : V[15]! = 0x15#64)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hl : s.buf.length + 64 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [] s -∗
-      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40af4e#64 ∧ xgbd7V V f'⌝ -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [] s -∗
+      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40e44e#64 ∧ xgbd7V V f'⌝ -∗
         xgboF sp j p pmp dq os [0#64, 0#64] { s with buf := s.buf ++ (xgbdCmpB 21 ++ Jit.emitB 0 0 0xfb6 0 false 0 0) } -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -73,10 +73,10 @@ theorem xgbd7_c21 [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt] {f : Regs} {
 set_option maxHeartbeats 8000000 in
 theorem xgbd7_c19 [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt] {f : Regs} {pm : Perm} {sp j p pmp : Addr}
     {dq : DFrac} {os : OS} {s : Jit.JS} {V : Vector (BitVec 64) 16} 
-    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40b150#64) (hV : xgbd7V V f)
+    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40e650#64) (hV : xgbd7V V f)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hl : s.buf.length + 64 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [] s -∗
-      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40af4e#64 ∧ xgbd7V V f'⌝ -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [] s -∗
+      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40e44e#64 ∧ xgbd7V V f'⌝ -∗
         xgboF sp j p pmp dq os [0#64, 0#64] { s with buf := s.buf ++ (xgbdCmpB 19 ++ Jit.emitB 0 0 0xfb6 0 false 0 0) } -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -122,10 +122,10 @@ theorem xgbd7_c19 [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt] {f : Regs} {
 set_option maxHeartbeats 8000000 in
 theorem xgbd7_c20 [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt] {f : Regs} {pm : Perm} {sp j p pmp : Addr}
     {dq : DFrac} {os : OS} {s : Jit.JS} {V : Vector (BitVec 64) 16} 
-    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40afa4#64) (hV : xgbd7V V f)
+    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40e4a4#64) (hV : xgbd7V V f)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hl : s.buf.length + 64 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [] s -∗
-      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40af4e#64 ∧ xgbd7V V f'⌝ -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [] s -∗
+      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40e44e#64 ∧ xgbd7V V f'⌝ -∗
         xgboF sp j p pmp dq os [0#64, 0#64] { s with buf := s.buf ++ (xgbdCmpB 20 ++ Jit.emitB 0 0 0xfb6 0 false 0 0) } -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -171,10 +171,10 @@ theorem xgbd7_c20 [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt] {f : Regs} {
 set_option maxHeartbeats 8000000 in
 theorem xgbd7_c22 [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt] {f : Regs} {pm : Perm} {sp j p pmp : Addr}
     {dq : DFrac} {os : OS} {s : Jit.JS} {V : Vector (BitVec 64) 16} 
-    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40b139#64) (hV : xgbd7V V f)
+    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40e639#64) (hV : xgbd7V V f)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hl : s.buf.length + 64 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [] s -∗
-      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40af4e#64 ∧ xgbd7V V f'⌝ -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [] s -∗
+      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40e44e#64 ∧ xgbd7V V f'⌝ -∗
         xgboF sp j p pmp dq os [0#64, 0#64] { s with buf := s.buf ++ (xgbdCmpB 22 ++ Jit.emitB 0 0 0xfb6 0 false 0 0) } -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -220,10 +220,10 @@ theorem xgbd7_c22 [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt] {f : Regs} {
 set_option maxHeartbeats 8000000 in
 theorem xgbd7_ceq [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt] {f : Regs} {pm : Perm} {sp j p pmp : Addr}
     {dq : DFrac} {os : OS} {s : Jit.JS} {V : Vector (BitVec 64) 16} {op : Nat} 
-    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40aff0#64) (hV : xgbd7V V f) (h19 : op ≠ 19) (h20 : op ≠ 20) (h21 : op ≠ 21) (h22 : op ≠ 22)
+    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40e4f0#64) (hV : xgbd7V V f) (h19 : op ≠ 19) (h20 : op ≠ 20) (h21 : op ≠ 21) (h22 : op ≠ 22)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hl : s.buf.length + 64 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [] s -∗
-      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40b085#64 ∧ xgbd7V V f'⌝ -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [] s -∗
+      (∀ f', ⌜xgboR sp j 2 f' ∧ f' .RIP = 0x40e585#64 ∧ xgbd7V V f'⌝ -∗
         xgboF sp j p pmp dq os [0#64, 0#64] { s with buf := s.buf ++ (xgbdCmpB op ++ Jit.emitB 0 0 0xfb6 0 false 0 0) } -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by

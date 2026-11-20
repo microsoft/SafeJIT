@@ -76,7 +76,7 @@ theorem xfor_iconst (hx : XsE pm' G0 src bs n tb) (hI : e.Inv (B ++ chOpn L e.sp
   have c7 : (f .GPR)[7]! = G0[7]! := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, s6]
     exact h13
-  have c6 : (f .GPR)[6]! = 0x412180#64 := by
+  have c6 : (f .GPR)[6]! = 0x418182#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, s6]
   have r13 : (f .GPR)[13]! = G0[7]! := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, s6]; exact h13
@@ -138,7 +138,7 @@ theorem xfor_ilet (hx : XsE pm' G0 src bs n tb) (hI : e.Inv (B ++ chOpn L e.sp))
   have c7 : (f .GPR)[7]! = G0[7]! := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, s6]
     exact h13
-  have c6 : (f .GPR)[6]! = 0x41217c#64 := by
+  have c6 : (f .GPR)[6]! = 0x41817e#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, s6]
   have r13 : (f .GPR)[13]! = G0[7]! := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, s6]; exact h13
@@ -201,7 +201,7 @@ theorem xst_for (hx : XsE pm' G0 src bs n tb) (hI : e.Inv (B ++ chOpn L e.sp)) (
   ihave Hfs := ptsN_of_bytes $$ Hfs
   ihave Hlc := Hlk $$ %(sd + 1#32) Hsd
   have hG1 : XsG G0 (f .GPR) := by xsg
-  have v6 : (f .GPR)[6]! = 0x412104#64 := by xsreg
+  have v6 : (f .GPR)[6]! = 0x418104#64 := by xsreg
   have v7 : (f .GPR)[7]! = G0[7]! := by xsreg; try exact h13
   clear d0 d0' hgpr
   -- `expect(c, "(")`
@@ -219,7 +219,7 @@ theorem xst_for (hx : XsE pm' G0 src bs n tb) (hI : e.Inv (B ++ chOpn L e.sp)) (
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]; exact hs8
   have k7 : (f .GPR)[7]! = G0[7]! := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact v7
-  have k6 : (f .GPR)[6]! = 0x412104#64 := by
+  have k6 : (f .GPR)[6]! = 0x418104#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact v6
   have k13 : (f .GPR)[13]! = G0[7]! := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact g13
@@ -253,7 +253,7 @@ theorem xst_for (hx : XsE pm' G0 src bs n tb) (hI : e.Inv (B ++ chOpn L e.sp)) (
   have c7 : (f2 .GPR)[7]! = G0[7]! := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, s6]
     exact h13
-  have c6 : (f2 .GPR)[6]! = 0x412082#64 := by
+  have c6 : (f2 .GPR)[6]! = 0x418082#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, s6]
   have r13 : (f2 .GPR)[13]! = G0[7]! := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, s6]; exact h13

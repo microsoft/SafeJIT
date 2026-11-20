@@ -1,5 +1,5 @@
 /-
-`guard_array`: the `stype[k] == AT_ARRAY` test after the shift block (`0x409cfc`).
+`guard_array`: the `stype[k] == AT_ARRAY` test after the shift block (`0x40d1fc`).
 -/
 import SafeJITX86.Jit.XhGuardArrayS2
 
@@ -18,8 +18,8 @@ variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS] {E : CoPset} {�
 set_option maxHeartbeats 8000000 in
 theorem xga_ck {G0 : Vector (BitVec 64) 16} {f : Regs} {sp j pmp : Addr} {k : Nat} {s : Jit.JS}
     (hf : xgaJ2 sp j G0 f) (h12 : G0[12]! = BitVec.ofNat 64 k) (hk : k < s.stype.length) :
-    ⊢ codeAt 0x409c60#64 xgaCode -∗ xjSt j pmp s -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = (if s.stype.getD k 0 = 4 then 0x409d0e#64 else 0x409de0#64) ∧
+    ⊢ codeAt 0x40d160#64 xgaCode -∗ xjSt j pmp s -∗
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = (if s.stype.getD k 0 = 4 then 0x40d20e#64 else 0x40d2e0#64) ∧
           (f' .GPR)[4]! = sp - 40 ∧ (f' .GPR)[3]! = j ∧ ∀ i ∈ calleeSaved, (f' .GPR)[i]! = G0[i]!⌝ -∗
         xjSt j pmp s -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -63,7 +63,7 @@ theorem xga_ck {G0 : Vector (BitVec 64) 16} {f : Regs} {sp j pmp : Addr} {k : Na
     simp only [calleeSaved, List.mem_cons, List.mem_nil_iff, _root_.or_false] at hi
     rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
       simp (disch := decide) only [hgpr, vector_set!_getElem!_ne]
-  have hr : f .RIP = (if s.stype.getD k 0 = 4 then 0x409d0e#64 else 0x409de0#64) := by
+  have hr : f .RIP = (if s.stype.getD k 0 = 4 then 0x40d20e#64 else 0x40d2e0#64) := by
     rw [hrip]; by_cases h : s.stype.getD k 0 = 4 <;> simp only [h, decide_true, decide_false, ↓reduceIte] <;> decide
   ihave Ms := Kb $$ %((s.stype.map (BitVec.ofNat 8))[k]! : BitVec (8 * 1)) Bk
   ihave Pps := ptsN_of_bytes $$ Pps

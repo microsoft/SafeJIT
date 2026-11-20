@@ -1,6 +1,6 @@
 import SafeJITX86.Jit.Xh14LdBase
 
-/-! `load_double` (`0x409f90`): the three copies of the epilogue
+/-! `load_double` (`0x40d490`): the three copies of the epilogue
 `pop rbx; pop rbp; pop r12; pop r13; pop r14; ret`. -/
 
 set_option linter.unusedSectionVars false
@@ -17,11 +17,11 @@ variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
 variable {E : CoPset} {Φ : Byte → IP}
 
 set_option maxHeartbeats 8000000 in
-/-- The epilogue at `0x40a13d`. -/
+/-- The epilogue at `0x40d63d`. -/
 theorem xld_epiA {Gr : Vector (BitVec 64) 16} {f : Regs} {pm' : Perm} {dq' : DFrac} {sp ra : Addr}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40a13d#64) (h4 : (f .GPR)[4]! = sp - 40)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40d63d#64) (h4 : (f .GPR)[4]! = sp - 40)
     (h15 : (f .GPR)[15]! = Gr[15]!) (hpr' : pm'.r = true) :
-    ⊢ codeAt 0x409f90#64 xldCode -∗ slots (sp - 336) 37 -∗
+    ⊢ codeAt 0x40d490#64 xldCode -∗ slots (sp - 336) 37 -∗
       bytesAt (sp - 40) rwPerm (bytesOf 8 Gr[3]!) -∗ bytesAt (sp - 32) rwPerm (bytesOf 8 Gr[5]!) -∗
       bytesAt (sp - 24) rwPerm (bytesOf 8 Gr[12]!) -∗ bytesAt (sp - 16) rwPerm (bytesOf 8 Gr[13]!) -∗
       bytesAt (sp - 8) rwPerm (bytesOf 8 Gr[14]!) -∗ bytesQ sp dq' pm' (qword ra) -∗
@@ -75,11 +75,11 @@ theorem xld_epiA {Gr : Vector (BitVec 64) 16} {f : Regs} {pm' : Perm} {dq' : DFr
   iapply K $$ %f %hret Hs Hra
 
 set_option maxHeartbeats 8000000 in
-/-- The epilogue at `0x40a1f1`. -/
+/-- The epilogue at `0x40d6f1`. -/
 theorem xld_epiB {Gr : Vector (BitVec 64) 16} {f : Regs} {pm' : Perm} {dq' : DFrac} {sp ra : Addr}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40a1f1#64) (h4 : (f .GPR)[4]! = sp - 40)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40d6f1#64) (h4 : (f .GPR)[4]! = sp - 40)
     (h15 : (f .GPR)[15]! = Gr[15]!) (hpr' : pm'.r = true) :
-    ⊢ codeAt 0x409f90#64 xldCode -∗ slots (sp - 336) 37 -∗
+    ⊢ codeAt 0x40d490#64 xldCode -∗ slots (sp - 336) 37 -∗
       bytesAt (sp - 40) rwPerm (bytesOf 8 Gr[3]!) -∗ bytesAt (sp - 32) rwPerm (bytesOf 8 Gr[5]!) -∗
       bytesAt (sp - 24) rwPerm (bytesOf 8 Gr[12]!) -∗ bytesAt (sp - 16) rwPerm (bytesOf 8 Gr[13]!) -∗
       bytesAt (sp - 8) rwPerm (bytesOf 8 Gr[14]!) -∗ bytesQ sp dq' pm' (qword ra) -∗
@@ -133,11 +133,11 @@ theorem xld_epiB {Gr : Vector (BitVec 64) 16} {f : Regs} {pm' : Perm} {dq' : DFr
   iapply K $$ %f %hret Hs Hra
 
 set_option maxHeartbeats 8000000 in
-/-- The epilogue at `0x40a1c4`. -/
+/-- The epilogue at `0x40d6c4`. -/
 theorem xld_epiC {Gr : Vector (BitVec 64) 16} {f : Regs} {pm' : Perm} {dq' : DFrac} {sp ra : Addr}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40a1c4#64) (h4 : (f .GPR)[4]! = sp - 40)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40d6c4#64) (h4 : (f .GPR)[4]! = sp - 40)
     (h15 : (f .GPR)[15]! = Gr[15]!) (hpr' : pm'.r = true) :
-    ⊢ codeAt 0x409f90#64 xldCode -∗ slots (sp - 336) 37 -∗
+    ⊢ codeAt 0x40d490#64 xldCode -∗ slots (sp - 336) 37 -∗
       bytesAt (sp - 40) rwPerm (bytesOf 8 Gr[3]!) -∗ bytesAt (sp - 32) rwPerm (bytesOf 8 Gr[5]!) -∗
       bytesAt (sp - 24) rwPerm (bytesOf 8 Gr[12]!) -∗ bytesAt (sp - 16) rwPerm (bytesOf 8 Gr[13]!) -∗
       bytesAt (sp - 8) rwPerm (bytesOf 8 Gr[14]!) -∗ bytesQ sp dq' pm' (qword ra) -∗
@@ -194,14 +194,14 @@ section emit
 variable [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt] {os : OS} {pm : Perm}
 
 set_option maxHeartbeats 8000000 in
-/-- The `AT_INT` path at `0x40a1d0`: `CVTSI2SD32 x T1`, then the epilogue. -/
+/-- The `AT_INT` path at `0x40d6d0`: `CVTSI2SD32 x T1`, then the epilogue. -/
 theorem xld_ie {Gr : Vector (BitVec 64) 16} {f : Regs} {pm' : Perm} {dq' : DFrac} {sp ra j : Addr} {x : Nat}
     {bs : List Byte}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40a1d0#64) (h4 : (f .GPR)[4]! = sp - 40)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40d6d0#64) (h4 : (f .GPR)[4]! = sp - 40)
     (h3 : (f .GPR)[3]! = j) (h5 : (f .GPR)[5]!.setWidth 32 = BitVec.ofNat 32 x)
     (h15 : (f .GPR)[15]! = Gr[15]!) (hpr' : pm'.r = true) (hx : x < 16)
     (hal : sp.toNat % 16 = 8) (hsl : 344 ≤ sp.toNat) (hl : bs.length + 16 < 2 ^ 29) :
-    ⊢ codeAt 0x409f90#64 xldCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 336) 37 -∗
+    ⊢ codeAt 0x40d490#64 xldCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 336) 37 -∗
       bytesAt (sp - 40) rwPerm (bytesOf 8 Gr[3]!) -∗ bytesAt (sp - 32) rwPerm (bytesOf 8 Gr[5]!) -∗
       bytesAt (sp - 24) rwPerm (bytesOf 8 Gr[12]!) -∗ bytesAt (sp - 16) rwPerm (bytesOf 8 Gr[13]!) -∗
       bytesAt (sp - 8) rwPerm (bytesOf 8 Gr[14]!) -∗ bytesQ sp dq' pm' (qword ra) -∗ xjOs os -∗ xjBuf j bs -∗
@@ -230,7 +230,7 @@ theorem xld_ie {Gr : Vector (BitVec 64) 16} {f : Regs} {pm' : Perm} {dq' : DFrac
   xstep Hc
   xstep Hc
   ihave ⟨Hs, %qd, Sd⟩ := x14_top 34 (b := sp - 64) (by bv_omega) $$ Hs
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40a1ee#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40d6ee#64 := ⟨_, rfl⟩
   xstep Hc with Sd writes (bytesOf 8 ra2)
   all_goals try (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, h4])
   all_goals try (subst hra2; xq)
@@ -269,14 +269,14 @@ theorem xld_ie {Gr : Vector (BitVec 64) 16} {f : Regs} {pm' : Perm} {dq' : DFrac
   iapply K $$ %f' %hret Hs Hra HW HB
 
 set_option maxHeartbeats 8000000 in
-/-- The `AT_INT` path at `0x40a1a0`: `CVTSI2SD32 x T1`, then the epilogue. -/
+/-- The `AT_INT` path at `0x40d6a0`: `CVTSI2SD32 x T1`, then the epilogue. -/
 theorem xld_de {Gr : Vector (BitVec 64) 16} {f : Regs} {pm' : Perm} {dq' : DFrac} {sp ra j : Addr} {x : Nat}
     {bs : List Byte}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40a1a0#64) (h4 : (f .GPR)[4]! = sp - 40)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40d6a0#64) (h4 : (f .GPR)[4]! = sp - 40)
     (h3 : (f .GPR)[3]! = j) (h5 : (f .GPR)[5]!.setWidth 32 = BitVec.ofNat 32 x)
     (h15 : (f .GPR)[15]! = Gr[15]!) (hpr' : pm'.r = true) (hx : x < 16)
     (hal : sp.toNat % 16 = 8) (hsl : 344 ≤ sp.toNat) (hl : bs.length + 16 < 2 ^ 29) :
-    ⊢ codeAt 0x409f90#64 xldCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 336) 37 -∗
+    ⊢ codeAt 0x40d490#64 xldCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 336) 37 -∗
       bytesAt (sp - 40) rwPerm (bytesOf 8 Gr[3]!) -∗ bytesAt (sp - 32) rwPerm (bytesOf 8 Gr[5]!) -∗
       bytesAt (sp - 24) rwPerm (bytesOf 8 Gr[12]!) -∗ bytesAt (sp - 16) rwPerm (bytesOf 8 Gr[13]!) -∗
       bytesAt (sp - 8) rwPerm (bytesOf 8 Gr[14]!) -∗ bytesQ sp dq' pm' (qword ra) -∗ xjOs os -∗ xjBuf j bs -∗
@@ -305,7 +305,7 @@ theorem xld_de {Gr : Vector (BitVec 64) 16} {f : Regs} {pm' : Perm} {dq' : DFrac
   xstep Hc
   xstep Hc
   ihave ⟨Hs, %qd, Sd⟩ := x14_top 34 (b := sp - 64) (by bv_omega) $$ Hs
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40a1c1#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40d6c1#64 := ⟨_, rfl⟩
   xstep Hc with Sd writes (bytesOf 8 ra2)
   all_goals try (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, h4])
   all_goals try (subst hra2; xq)

@@ -1,6 +1,6 @@
 import SafeJITX86.Jit.Xh14IcC2
 
-/-! `gen_ic_check.constprop.0` (`0x409950`): from `0x409aab` to the return from `branch_fwd` at `0x409ad7`. -/
+/-! `gen_ic_check.constprop.0` (`0x40ce50`): from `0x40cfab` to the return from `branch_fwd` at `0x40cfd7`. -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -20,12 +20,12 @@ variable {E : CoPset} {Φ : Byte → IP}
 
 set_option maxHeartbeats 16000000 in
 theorem xic_c3 {V : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Addr} {bs : List Byte}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x409aab#64) (h4 : (f .GPR)[4]! = s - 32) (hj : V[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40cfab#64) (h4 : (f .GPR)[4]! = s - 32) (hj : V[3]! = j)
     (hr : xpK V f) (hal : s.toNat % 16 = 0) (hsl : 296 ≤ s.toNat)
     (hl : bs.length + 64 < 2 ^ 29) :
-    ⊢ codeAt 0x409950#64 xicCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 296) 37 -∗ xjOs os -∗
+    ⊢ codeAt 0x40ce50#64 xicCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 296) 37 -∗ xjOs os -∗
       xjBuf j bs -∗
-      (∀ f', ⌜xpPost V s (fun r => r = 0x409ad7#64) f' ∧
+      (∀ f', ⌜xpPost V s (fun r => r = 0x40cfd7#64) f' ∧
           (f' .GPR)[0]!.setWidth 32 = BitVec.ofNat 32 (((bs ++ [4]) ++ Jit.branchFwdB (some 5)).length - 4)⌝ -∗
         slots (s - 296) 37 -∗ xjOs os -∗ xjBuf j ((bs ++ [4]) ++ Jit.branchFwdB (some 5)) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -73,7 +73,7 @@ theorem xic_c3 {V : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Addr} {
   all_goals try (subst hy; pside)
   ihave Hs := slots_cat 18 19 (by bv_omega) $$ Hs1 Hs
   ihave ⟨Hs, %q8, S8⟩ := x14_top 36 (b := s - 8) (by bv_omega) $$ Hs
-  obtain ⟨ra4, hra4⟩ : ∃ v : BitVec 64, v = 0x409ad7#64 := ⟨_, rfl⟩
+  obtain ⟨ra4, hra4⟩ : ∃ v : BitVec 64, v = 0x40cfd7#64 := ⟨_, rfl⟩
   xstep Hc with S8 writes (bytesOf 8 ra4)
   all_goals try (rw [h45])
   all_goals try (subst hra4; xq)

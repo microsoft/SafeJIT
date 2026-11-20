@@ -3,7 +3,7 @@ import SafeJITX86.Jit.XJcEntC
 import SafeJITX86.Jit.Intf.Helpers
 import SafeJITX86.Jit.Intf.XJcEnt
 
-/-! # The entry of `jit_compile`, part D (`0x40b395` → `0x40b650`): the calls
+/-! # The entry of `jit_compile`, part D (`0x40e895` → `0x40eb50`): the calls
 
 The wrappers of the calls the second half of the entry makes (`emit`, `LI`, `xrealloc`), each
 entered right after its `call` (the return address stored), with the frame below `S` handed back

@@ -1,5 +1,5 @@
 /-
-`__fmt`: the precision (`0x40f048`).
+`__fmt`: the precision (`0x4096a8`).
 -/
 import SafeJITX86.Sep.PrintfP1
 
@@ -24,15 +24,15 @@ abbrev fPR (P : FP) (i k : Nat) (out : List Byte) (c : VaCur) (os' : OS) (Pv : B
   iprop(fFr P.sp ((parseDir (P.fs.drop (i + 1))).widthA (P.args.drop k)) Pv ∗ fRes P out c os')
 
 set_option maxHeartbeats 1000000 in
-/-- `0x40f08d`: store the numeric precision `v`. -/
+/-- `0x4096ed`: store the numeric precision `v`. -/
 theorem f_pend {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {out : List Byte} {c c' : VaCur}
     {s1 ss' : List StrR} {b m' : Nat} {os' : OS} {f : Regs} (hD : DS P i k js out c c' s1 ss' b m')
-    (hos : SameFds P.os os') (hcfg : Cfg f) (hrip : f .RIP = 0x40f08d#64) (hF : FR P (f .GPR))
+    (hos : SameFds P.os os') (hcfg : Cfg f) (hrip : f .RIP = 0x4096ed#64) (hF : FR P (f .GPR))
     (h7 : (f .GPR)[7]! = P.fmt + BitVec.ofNat 64 i) {q v : Nat} (hq : q ≤ P.fs.length)
     (h13 : (f .GPR)[13]! = P.fmt + BitVec.ofNat 64 q) (h0 : (f .GPR)[0]! = BitVec.setWidth 64 ((P.fs ++ [0]).getD q 0))
     (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofNat 32 v)
     (hpp : pprec (pw (P.fs.drop (i + 1))).2.2 = (some (some v), P.fs.drop q)) {Pv : BitVec 32} :
-    ⊢ textCode -∗ codeAt 0x40ee80#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
+    ⊢ textCode -∗ codeAt 0x4094e0#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
       fPR P i k out (cStar P i c) os' Pv -∗ WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
   have hpv : (parseDir (P.fs.drop (i + 1))).precVA (P.args.drop k) = BitVec.ofNat 32 v := by
     unfold Dir.precVA; rw [pd_prec, hpp]

@@ -5,7 +5,7 @@ import SafeJITX86.Jit.XJcIterModel
 import SafeJITX86.Jit.XJcIterOpGlob
 import SafeJITX86.Jit.XJcIterOpObjNT
 
-/-! # `xji_case` for `SET_PROP` (`0x40b94c`): the segments put together -/
+/-! # `xji_case` for `SET_PROP` (`0x40ee4c`): the segments put together -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -62,7 +62,7 @@ theorem xjo10_setprop {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {p
   clear hL
   obtain ⟨htl1, -⟩ := htl
   obtain ⟨hcfg, hrip, h4, h14, h13, h3, h12, h5, h0, h1, h6, h10, h15, -⟩ := hg
-  replace hrip : g .RIP = 0x40b91d#64 := hrip
+  replace hrip : g .RIP = 0x40ee1d#64 := hrip
   unfold xjoGoal
   simp only [Int.toNat_natCast]
   iintro #HR #HΦ #Hfn Hpc Hfr Hos Hfb Hst K

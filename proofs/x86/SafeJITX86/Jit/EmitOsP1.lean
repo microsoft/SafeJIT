@@ -1,6 +1,6 @@
 import SafeJITX86.Jit.EmitOsL
 
-/-! `emit` (`0x4088c0`): the SIB and displacement bytes of a memory operand. -/
+/-! `emit` (`0x40bdc0`): the SIB and displacement bytes of a memory operand. -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -37,12 +37,12 @@ def xeoPR (md : Nat) (disp : Int) : List Byte :=
   (if md = 1 then [BitVec.ofInt 8 disp] else []) ++ xeoPR2 md disp
 
 set_option maxHeartbeats 8000000 in
-/-- The disp8 byte (`0x408a38`). -/
+/-- The disp8 byte (`0x40bf38`). -/
 theorem xeo12_pD8 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Addr} {bs : List Byte}
     {disp : Int}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x408a38#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40bf38#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
     (hr : xpK Gr f) (h12 : Gr[12]!.setWidth 32 = BitVec.ofInt 32 disp) (hl : bs.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x4088c0#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
+    ⊢ codeAt 0x40bdc0#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
       xeoK E Φ os s j (bs ++ [BitVec.ofInt 8 disp]) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   have h3 : (f .GPR)[3]! = j := (hr 3 (by decide)).trans hj
@@ -81,13 +81,13 @@ theorem xeo12_pD8 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Add
   iexact HB
 
 set_option maxHeartbeats 8000000 in
-/-- The disp32 test `0x408988`: `cmp r14d, 2; je 0x408bc0`. -/
+/-- The disp32 test `0x40be88`: `cmp r14d, 2; je 0x40c0c0`. -/
 theorem xeo12_pR2 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Addr} {bs : List Byte}
     {disp : Int} {md : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x408988#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40be88#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
     (hr : xpK Gr f) (h12 : Gr[12]!.setWidth 32 = BitVec.ofInt 32 disp)
     (h14 : Gr[14]!.setWidth 32 = BitVec.ofNat 32 md) (hmd : md ≤ 2) (hl : bs.length + 4 < 2 ^ 29) :
-    ⊢ codeAt 0x4088c0#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
+    ⊢ codeAt 0x40bdc0#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
       xeoK E Φ os s j (bs ++ xeoPR2 md disp) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   have hx : gpr32 f 14 = BitVec.ofNat 32 md := by simp only [gpr32]; rw [hr 14 (by decide)]; exact h14
@@ -98,23 +98,23 @@ theorem xeo12_pR2 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Add
   rw [xeo_beq _ _ (by omega) (by omega)] at hrip
   by_cases hm : md = 2
   · subst hm
-    replace hrip : f .RIP = 0x408bc0#64 := by rw [hrip]; decide
+    replace hrip : f .RIP = 0x40c0c0#64 := by rw [hrip]; decide
     rw [show xeoPR2 2 disp = SafeJIT.X86.Jit.le32 (BitVec.ofInt 32 disp) by simp [xeoPR2]]
     iapply xeo12_pD32 (E := E) (Φ := Φ) (os := os) (pm := pm) (Gr := Gr) hcfg hrip (by rw [hgpr]; exact h4) hj
       (fun i hi => by rw [hgpr]; exact hr i hi) h12 hl $$ Hc HR HΦ Hs HW HB K
-  · replace hrip : f .RIP = 0x408992#64 := by rw [hrip]; simp [hm]
+  · replace hrip : f .RIP = 0x40be92#64 := by rw [hrip]; simp [hm]
     rw [show xeoPR2 md disp = [] by simp [xeoPR2, hm], List.append_nil]
     unfold xeoK
     iapply K $$ %f %⟨hcfg, Or.inl hrip, by rw [hgpr]; exact h4⟩ Hs HW HB
 
 set_option maxHeartbeats 8000000 in
-/-- The disp8 test `0x40897e`: `cmp r14d, 1; je 0x408a38`. -/
+/-- The disp8 test `0x40be7e`: `cmp r14d, 1; je 0x40bf38`. -/
 theorem xeo12_pR {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Addr} {bs : List Byte}
     {disp : Int} {md : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40897e#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40be7e#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
     (hr : xpK Gr f) (h12 : Gr[12]!.setWidth 32 = BitVec.ofInt 32 disp)
     (h14 : Gr[14]!.setWidth 32 = BitVec.ofNat 32 md) (hmd : md ≤ 2) (hl : bs.length + 4 < 2 ^ 29) :
-    ⊢ codeAt 0x4088c0#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
+    ⊢ codeAt 0x40bdc0#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
       xeoK E Φ os s j (bs ++ xeoPR md disp) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   have hx : gpr32 f 14 = BitVec.ofNat 32 md := by simp only [gpr32]; rw [hr 14 (by decide)]; exact h14
@@ -125,23 +125,23 @@ theorem xeo12_pR {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Addr
   rw [xeo_beq _ _ (by omega) (by omega)] at hrip
   by_cases hm : md = 1
   · subst hm
-    replace hrip : f .RIP = 0x408a38#64 := by rw [hrip]; decide
+    replace hrip : f .RIP = 0x40bf38#64 := by rw [hrip]; decide
     rw [show xeoPR 1 disp = [BitVec.ofInt 8 disp] by simp [xeoPR, xeoPR2]]
     iapply xeo12_pD8 (E := E) (Φ := Φ) (os := os) (pm := pm) (Gr := Gr) hcfg hrip (by rw [hgpr]; exact h4) hj
       (fun i hi => by rw [hgpr]; exact hr i hi) h12 (by omega) $$ Hc HR HΦ Hs HW HB K
-  · replace hrip : f .RIP = 0x408988#64 := by rw [hrip]; simp [hm]
+  · replace hrip : f .RIP = 0x40be88#64 := by rw [hrip]; simp [hm]
     rw [show xeoPR md disp = xeoPR2 md disp by simp [xeoPR, hm]]
     iapply xeo12_pR2 (E := E) (Φ := Φ) (os := os) (pm := pm) (Gr := Gr) hcfg hrip (by rw [hgpr]; exact h4) hj
       (fun i hi => by rw [hgpr]; exact hr i hi) h12 h14 hmd hl $$ Hc HR HΦ Hs HW HB K
 
 set_option maxHeartbeats 8000000 in
-/-- The SIB byte (`0x408a13`). -/
+/-- The SIB byte (`0x40bf13`). -/
 theorem xeo12_pSIB {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Addr} {bs : List Byte}
     {disp : Int} {md : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x408a13#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40bf13#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
     (hr : xpK Gr f) (h12 : Gr[12]!.setWidth 32 = BitVec.ofInt 32 disp)
     (h14 : Gr[14]!.setWidth 32 = BitVec.ofNat 32 md) (hmd : md ≤ 2) (hl : bs.length + 5 < 2 ^ 29) :
-    ⊢ codeAt 0x4088c0#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
+    ⊢ codeAt 0x40bdc0#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
       xeoK E Φ os s j (bs ++ ((0x24#8 : BitVec 8) :: xeoPR md disp)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   have h3 : (f .GPR)[3]! = j := (hr 3 (by decide)).trans hj
@@ -184,11 +184,11 @@ theorem xeo12_pSIB {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Ad
   rw [show bs ++ ((0x24#8 : BitVec 8) :: xeoPR md disp) = (bs ++ [0x24#8]) ++ xeoPR md disp by simp]
   by_cases hm : md = 1
   · subst hm
-    replace hrip : f .RIP = 0x408a38#64 := by rw [hrip]; decide
+    replace hrip : f .RIP = 0x40bf38#64 := by rw [hrip]; decide
     rw [show xeoPR 1 disp = [BitVec.ofInt 8 disp] by simp [xeoPR, xeoPR2]]
     iapply xeo12_pD8 (E := E) (Φ := Φ) (os := os) (pm := pm) (Gr := Gr) hcfg hrip (by rw [hgpr]; exact h42) hj
       (fun i hi => by rw [hgpr]; exact hk2 i hi) h12 (by simp; omega) $$ Hc HR HΦ Hs HW HB K
-  · replace hrip : f .RIP = 0x408988#64 := by rw [hrip]; simp [hm]
+  · replace hrip : f .RIP = 0x40be88#64 := by rw [hrip]; simp [hm]
     rw [show xeoPR md disp = xeoPR2 md disp by simp [xeoPR, hm]]
     iapply xeo12_pR2 (E := E) (Φ := Φ) (os := os) (pm := pm) (Gr := Gr) hcfg hrip (by rw [hgpr]; exact h42) hj
       (fun i hi => by rw [hgpr]; exact hk2 i hi) h12 h14 hmd (by simp; omega) $$ Hc HR HΦ Hs HW HB K
@@ -198,15 +198,15 @@ def xeoPRm (r8 md : Nat) (disp : Int) : List Byte :=
   (if r8 = 4 then [(0x24#8 : BitVec 8)] else []) ++ xeoPR md disp
 
 set_option maxHeartbeats 8000000 in
-/-- The SIB test (`0x408974` / `0x408a09`): `cmp r13d, 4`. -/
+/-- The SIB test (`0x40be74` / `0x40bf09`): `cmp r13d, 4`. -/
 theorem xeo12_pRm {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Addr} {bs : List Byte}
     {disp : Int} {md r8 : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x408974#64 ∨ f .RIP = 0x408a09#64) (h4 : (f .GPR)[4]! = s)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40be74#64 ∨ f .RIP = 0x40bf09#64) (h4 : (f .GPR)[4]! = s)
     (hj : Gr[3]! = j)
     (hr : xpK Gr f) (h12 : Gr[12]!.setWidth 32 = BitVec.ofInt 32 disp)
     (h13 : Gr[13]!.setWidth 32 = BitVec.ofNat 32 r8) (hr8 : r8 < 8)
     (h14 : Gr[14]!.setWidth 32 = BitVec.ofNat 32 md) (hmd : md ≤ 2) (hl : bs.length + 5 < 2 ^ 29) :
-    ⊢ codeAt 0x4088c0#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
+    ⊢ codeAt 0x40bdc0#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
       xeoK E Φ os s j (bs ++ xeoPRm r8 md disp) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   have hx : gpr32 f 13 = BitVec.ofNat 32 r8 := by simp only [gpr32]; rw [hr 13 (by decide)]; exact h13
@@ -219,12 +219,12 @@ theorem xeo12_pRm {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Add
     rw [xeo_beq _ _ (by omega) (by omega)] at hrip
     by_cases hm : r8 = 4
     · subst hm
-      replace hrip : f .RIP = 0x408a13#64 := by rw [hrip]; decide
+      replace hrip : f .RIP = 0x40bf13#64 := by rw [hrip]; decide
       rw [show xeoPRm 4 md disp = (0x24#8 : BitVec 8) :: xeoPR md disp by simp [xeoPRm]]
       iapply xeo12_pSIB (E := E) (Φ := Φ) (os := os) (pm := pm) (Gr := Gr) hcfg hrip
         (by rw [hgpr]; exact h4) hj (fun i hi => by rw [hgpr]; exact hr i hi) h12 h14 hmd hl
         $$ Hc HR HΦ Hs HW HB K
-    · replace hrip : f .RIP = 0x40897e#64 := by rw [hrip]; simp [hm]
+    · replace hrip : f .RIP = 0x40be7e#64 := by rw [hrip]; simp [hm]
       rw [show xeoPRm r8 md disp = xeoPR md disp by simp [xeoPRm, hm]]
       iapply xeo12_pR (E := E) (Φ := Φ) (os := os) (pm := pm) (Gr := Gr) hcfg hrip
         (by rw [hgpr]; exact h4) hj (fun i hi => by rw [hgpr]; exact hr i hi) h12 h14 hmd (by omega)

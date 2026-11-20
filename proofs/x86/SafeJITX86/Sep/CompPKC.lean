@@ -115,7 +115,7 @@ theorem pk_binop (hal : G0[4]!.toNat % 16 = 8) (hn : n ≤ 1000)
     (hsrc : 0 < src.toNat ∧ src.toNat + bs.length < 2 ^ 64) {j : Nat} (hj3 : 3 ≤ j) (hj : j < 22)
     {e : Em} (hok : ExprOk e0 e opn 1) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40325c#64)
     (h4 : (f .GPR)[4]! = G0[4]! - 120) (h5 : (f .GPR)[5]! = G0[7]!)
-    (h12 : (f .GPR)[12]! = 0x412e00#64 + BitVec.ofNat 64 (16 * j))
+    (h12 : (f .GPR)[12]! = 0x418d00#64 + BitVec.ofNat 64 (16 * j))
     (h13 : (f .GPR)[13]!.setWidth 32 = BitVec.ofNat 32 (pkBP j + 1)) :
     ⊢ □ pkP E Φ ra dq' pm' pm fa fn src bs s e0 opn ls n G0 -∗
       pkFr E Φ ra dq' pm' fa src bs s e0 opn ls n G0 -∗ pkLo G0 n -∗ rtWorld -∗ globalsInv -∗
@@ -129,7 +129,7 @@ theorem pk_binop (hal : G0[4]!.toNat % 16 = 8) (hn : n ≤ 1000)
   iintro %f1 %⟨hcfg1, hrip1, hn1, hk1⟩ Lo HV HW HN
   have g4 : (f1 .GPR)[4]! = G0[4]! - 120 := by rw [hk1 4 (by decide), h4]
   have g5 : (f1 .GPR)[5]! = G0[7]! := by rw [hk1 5 (by decide), h5]
-  have g12 : (f1 .GPR)[12]! = 0x412e00#64 + BitVec.ofNat 64 (16 * j) := by rw [hk1 12 (by decide), h12]
+  have g12 : (f1 .GPR)[12]! = 0x418d00#64 + BitVec.ofNat 64 (16 * j) := by rw [hk1 12 (by decide), h12]
   have g13 : (f1 .GPR)[13]!.setWidth 32 = BitVec.ofNat 32 (pkBP j + 1) := by
     rw [hk1 13 (by decide), h13]
   clear hk1 hrip hcfg h4 h5 h12 h13
@@ -150,7 +150,7 @@ theorem pk_binop (hal : G0[4]!.toNat % 16 = 8) (hn : n ≤ 1000)
   iintro %f2 %e' %⟨⟨hcfg2, hrip2, h42, hk2⟩, hok2⟩ Lo HW HGl HV HPs HN
   have k5 : (f2 .GPR)[5]! = G0[7]! := by
     rw [hk2 5 (by decide)]; simp (disch := decide) only [hgpr, s1, vector_set!_getElem!_ne]; exact g5
-  have k12 : (f2 .GPR)[12]! = 0x412e00#64 + BitVec.ofNat 64 (16 * j) := by
+  have k12 : (f2 .GPR)[12]! = 0x418d00#64 + BitVec.ofNat 64 (16 * j) := by
     rw [hk2 12 (by decide)]; simp (disch := decide) only [hgpr, s1, vector_set!_getElem!_ne]; exact g12
   clear hk2 s1 hrip hcfg
   have hcfg := hcfg2
@@ -169,7 +169,7 @@ theorem pk_binop (hal : G0[4]!.toNat % 16 = 8) (hn : n ≤ 1000)
   generalize hG3 : f3 .GPR = G3 at *
   ihave %hpm := lx_pm' $$ HC
   ihave #Hw := lx_ro (pm := pm) (fa := fa) (fn := fn) (pk_bo j hj) $$ HC
-  have q12 : G3[12]! + 12#64 = 0x412e00#64 + BitVec.ofNat 64 (16 * j) + 12#64 := by rw [k12]
+  have q12 : G3[12]! + 12#64 = 0x418d00#64 + BitVec.ofNat 64 (16 * j) + 12#64 := by rw [k12]
   xstep Hc with Hw (v := pkBO j)
   all_goals try exact canonical_at (user_canonical0 (by simp) huser) q12
   all_goals try exact load_at q12 (hdat.load4 hfit)

@@ -18,10 +18,10 @@ variable [G : EngineGS]
 
 def sqrtCode : List Byte := [0xf2, 0x0f, 0x51, 0xc0, 0xc3]
 
-theorem sqrt_code : textCode ⊢ codeAt 0x40fa90#64 sqrtCode := textCode_code (by decide +kernel)
+theorem sqrt_code : textCode ⊢ codeAt 0x40a0f0#64 sqrtCode := textCode_code (by decide +kernel)
 
 spec_holds sqrt_spec := by
-  replace hrip : f .RIP = 0x40fa90#64 := hrip
+  replace hrip : f .RIP = 0x40a0f0#64 := hrip
   generalize hG : f .GPR = Gr at *
   have hI : MInv Gr (f .GPR) := hG ▸ MInv.rfl' Gr
   clear hG
@@ -39,22 +39,22 @@ def truncCode : List Byte :=
    0x48, 0x85, 0xc0, 0x74, 0xed, 0x48, 0xb8, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80, 0x48,
    0x21, 0xc2, 0x66, 0x48, 0x0f, 0x6e, 0xc2, 0xc3]
 
-theorem trunc_code : textCode ⊢ codeAt 0x40faa0#64 truncCode := textCode_code (by decide +kernel)
+theorem trunc_code : textCode ⊢ codeAt 0x40a100#64 truncCode := textCode_code (by decide +kernel)
 
 set_option maxHeartbeats 4000000 in
 spec_holds trunc_spec := by
-  replace hrip : f .RIP = 0x40faa0#64 := hrip
+  replace hrip : f .RIP = 0x40a100#64 := hrip
   generalize hG : f .GPR = Gr at *
   have hI : MInv Gr (f .GPR) := hG ▸ MInv.rfl' Gr
   clear hG
   iintro #Ht Hr K
   ihave #Hc := trunc_code $$ Ht
   repeat' first
-    | (guard_hyp hrip : f .RIP = 0x40faa0#64; msse 0xc2)
-    | (guard_hyp hrip : f .RIP = 0x40fadd#64; msse 0xc0)
-    | (guard_hyp hrip : f .RIP = 0x40fb02#64; msse 0xc2)
-    | (guard_hyp hrip : f .RIP = 0x40fae2#64; mexit)
-    | (guard_hyp hrip : f .RIP = 0x40fb07#64; mexit)
+    | (guard_hyp hrip : f .RIP = 0x40a100#64; msse 0xc2)
+    | (guard_hyp hrip : f .RIP = 0x40a13d#64; msse 0xc0)
+    | (guard_hyp hrip : f .RIP = 0x40a162#64; msse 0xc2)
+    | (guard_hyp hrip : f .RIP = 0x40a142#64; mexit)
+    | (guard_hyp hrip : f .RIP = 0x40a167#64; mexit)
     | mstep
 
 def floorCode : List Byte :=
@@ -67,22 +67,22 @@ def floorCode : List Byte :=
    0x00, 0x00, 0x00, 0x00, 0x00, 0xf0, 0xbf, 0x48, 0x85, 0xc0, 0xb8, 0x00, 0x00, 0x00, 0x00, 0x48,
    0x0f, 0x49, 0xd0, 0x66, 0x48, 0x0f, 0x6e, 0xc2, 0xc3]
 
-theorem floor_code : textCode ⊢ codeAt 0x40fb10#64 floorCode := textCode_code (by decide +kernel)
+theorem floor_code : textCode ⊢ codeAt 0x40a170#64 floorCode := textCode_code (by decide +kernel)
 
 set_option maxHeartbeats 4000000 in
 spec_holds floor_spec := by
-  replace hrip : f .RIP = 0x40fb10#64 := hrip
+  replace hrip : f .RIP = 0x40a170#64 := hrip
   generalize hG : f .GPR = Gr at *
   have hI : MInv Gr (f .GPR) := hG ▸ MInv.rfl' Gr
   clear hG
   iintro #Ht Hr K
   ihave #Hc := floor_code $$ Ht
   repeat' first
-    | (guard_hyp hrip : f .RIP = 0x40fb10#64; msse 0xc0)
-    | (guard_hyp hrip : f .RIP = 0x40fb57#64; msse 0xc2)
-    | (guard_hyp hrip : f .RIP = 0x40fb83#64; msse 0xc2)
-    | (guard_hyp hrip : f .RIP = 0x40fb5c#64; mexit)
-    | (guard_hyp hrip : f .RIP = 0x40fb88#64; mexit)
+    | (guard_hyp hrip : f .RIP = 0x40a170#64; msse 0xc0)
+    | (guard_hyp hrip : f .RIP = 0x40a1b7#64; msse 0xc2)
+    | (guard_hyp hrip : f .RIP = 0x40a1e3#64; msse 0xc2)
+    | (guard_hyp hrip : f .RIP = 0x40a1bc#64; mexit)
+    | (guard_hyp hrip : f .RIP = 0x40a1e8#64; mexit)
     | mstep
 
 end SafeJIT.X86.Sep

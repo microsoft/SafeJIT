@@ -1,5 +1,5 @@
 /-
-`fmt_e`: the decimal point (`0x40ebe6`) and the first digit (`0x40ea27`).
+`fmt_e`: the decimal point (`0x409246`) and the first digit (`0x409087`).
 -/
 import SafeJITX86.Sep.FmtEDig
 
@@ -23,15 +23,15 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.bn_mulpow_spec.Stmt]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.bn_divsmall_spec.Stmt]
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40ebe6`: the decimal point, then the fraction digits. -/
+/-- `0x409246`: the decimal point, then the fraction digits. -/
 theorem e_dot {P : EP} (hP : EOk P) {Pn neg nt fl nd : Nat} {w : List Byte} (hw : EW P nt w) {f : Regs}
-    {os : OS} {acc : List Byte} {r B : Nat} {zero : BitVec 32} (hcfg : Cfg f) (hrip : f .RIP = 0x40ebe6#64)
+    {os : OS} {acc : List Byte} {r B : Nat} {zero : BitVec 32} (hcfg : Cfg f) (hrip : f .RIP = 0x409246#64)
     (h4 : (f .GPR)[4]! = P.S) (h15 : (f .GPR)[15]! = P.o) (h14 : (f .GPR)[14]! = P.spc)
     (h12 : (f .GPR)[12]! = BitVec.ofNat 64 Pn) (h13 : (f .GPR)[13]!.setWidth 32 = BitVec.ofNat 32 nd)
     (h5 : P.left ≠ 0 → (f .GPR)[5]! = BitVec.ofNat 64 fl)
     (h0 : (f .GPR)[0]! + 1#64 = BitVec.ofNat 64 acc.length) (h2 : (f .GPR)[2]! = BitVec.ofNat 64 acc.length)
     (hnd : nd ≤ 780) (hP1 : 1 ≤ Pn) (hB : Pn + nt + fl + 1 ≤ B) (hBr : B ≤ r) (hr : r < 2 ^ 64) :
-    ⊢ codeAt 0x40e730#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"."#64 .discard P.pm [46] -∗
+    ⊢ codeAt 0x408d90#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"."#64 .discard P.pm [46] -∗
       eOR P Pn neg nt w -∗ osIs os -∗
       sinkAt os P.o acc r -∗ specAt P.spc P.left zero P.width -∗ eEnd P B P.W os acc r -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
@@ -132,7 +132,7 @@ theorem e_dot {P : EP} (hP : EOk P) {Pn neg nt fl nd : Nat} {w : List Byte} (hw 
     ihave ⟨Hs, Hs2⟩ := (slots_split (b := P.S - 8) 34 1 (by bvo)).1 $$ Hs
     ihave ⟨%w0, Hra⟩ := slots1_word _ $$ Hs2
     rw [ptsN_eq_bytes 8 (P.S - 8) w0]
-    obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40ec01#64 := ⟨_, rfl⟩
+    obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x409261#64 := ⟨_, rfl⟩
     xstep Hc with Hra writes (bytesOf 8 ra1)
     all_goals try rw [h4]
     all_goals try (subst hra1; mside)
@@ -212,17 +212,17 @@ theorem e_w7_split (a : Addr) (w : List Byte) (hw : w.length = 16) :
     iapply (bytesQ_split (w.drop 7) 1 (a + BitVec.ofNat 64 7)).2
     rw [h1, e1, e2, a8]
     iframe
-/-- After the first digit: the decimal point and the fraction (`0x40ebe6`), or straight to the
-exponent (`0x40ea60`). -/
+/-- After the first digit: the decimal point and the fraction (`0x409246`), or straight to the
+exponent (`0x4090c0`). -/
 theorem e_first_fin {P : EP} (hP : EOk P) {Pn neg nt fl nd : Nat} {w : List Byte} (hw : EW P nt w) {f : Regs}
     {os : OS} {acc : List Byte} {r B : Nat} {zero : BitVec 32} (hcfg : Cfg f)
-    (hpc : (f .RIP = 0x40ebe6#64 ∧ Pn ≠ 0) ∨ (f .RIP = 0x40ea60#64 ∧ Pn = 0))
+    (hpc : (f .RIP = 0x409246#64 ∧ Pn ≠ 0) ∨ (f .RIP = 0x4090c0#64 ∧ Pn = 0))
     (h4 : (f .GPR)[4]! = P.S) (h15 : (f .GPR)[15]! = P.o) (h14 : (f .GPR)[14]! = P.spc)
     (h12 : (f .GPR)[12]! = BitVec.ofNat 64 Pn) (h13 : (f .GPR)[13]!.setWidth 32 = BitVec.ofNat 32 nd)
     (h5 : P.left ≠ 0 → (f .GPR)[5]! = BitVec.ofNat 64 fl)
     (h0 : (f .GPR)[0]! + 1#64 = BitVec.ofNat 64 acc.length) (h2 : (f .GPR)[2]! = BitVec.ofNat 64 acc.length)
     (hnd : nd ≤ 780) (hB : (if Pn = 0 then 0 else Pn + 1) + nt + fl ≤ B) (hBr : B ≤ r) (hr : r < 2 ^ 64) :
-    ⊢ codeAt 0x40e730#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"."#64 .discard P.pm [46] -∗
+    ⊢ codeAt 0x408d90#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"."#64 .discard P.pm [46] -∗
       eOR P Pn neg nt w -∗ osIs os -∗
       sinkAt os P.o acc r -∗ specAt P.spc P.left zero P.width -∗ eEnd P B P.W os acc r -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
@@ -236,14 +236,14 @@ theorem e_first_fin {P : EP} (hP : EOk P) {Pn neg nt fl nd : Nat} {w : List Byte
       Hc Ht Hro HO Hos Hk HS K
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40ea27`: the first digit `w[7]`, then the rest. -/
+/-- `0x409087`: the first digit `w[7]`, then the rest. -/
 theorem e_first {P : EP} (hP : EOk P) {Pn neg nt fl nd : Nat} {w : List Byte} (hw : EW P nt w) {f : Regs}
-    {os : OS} {acc : List Byte} {r B : Nat} {zero : BitVec 32} (hcfg : Cfg f) (hrip : f .RIP = 0x40ea27#64)
+    {os : OS} {acc : List Byte} {r B : Nat} {zero : BitVec 32} (hcfg : Cfg f) (hrip : f .RIP = 0x409087#64)
     (h4 : (f .GPR)[4]! = P.S) (h15 : (f .GPR)[15]! = P.o) (h14 : (f .GPR)[14]! = P.spc)
     (h12 : (f .GPR)[12]! = BitVec.ofNat 64 Pn) (h13 : (f .GPR)[13]!.setWidth 32 = BitVec.ofNat 32 nd)
     (h5 : P.left ≠ 0 → (f .GPR)[5]! = BitVec.ofNat 64 fl) (hnd : nd ≤ 780) (hPn : Pn < 2 ^ 31)
     (hB : 1 + (if Pn = 0 then 0 else Pn + 1) + nt + fl ≤ B) (hBr : B ≤ r) (hr : r < 2 ^ 64) :
-    ⊢ codeAt 0x40e730#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"."#64 .discard P.pm [46] -∗
+    ⊢ codeAt 0x408d90#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"."#64 .discard P.pm [46] -∗
       eOR P Pn neg nt w -∗ osIs os -∗
       sinkAt os P.o acc r -∗ specAt P.spc P.left zero P.width -∗ eEnd P B P.W os acc r -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
@@ -389,7 +389,7 @@ theorem e_first {P : EP} (hP : EOk P) {Pn neg nt fl nd : Nat} {w : List Byte} (h
     ihave ⟨Hs, Hs2⟩ := (slots_split (b := P.S - 8) 34 1 (by bvo)).1 $$ Hs
     ihave ⟨%w0, Hra⟩ := slots1_word _ $$ Hs2
     rw [ptsN_eq_bytes 8 (P.S - 8) w0]
-    obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40ea42#64 := ⟨_, rfl⟩
+    obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x4090a2#64 := ⟨_, rfl⟩
     xstep Hc with Hra writes (bytesOf 8 ra1)
     all_goals try rw [h4]
     all_goals try (subst hra1; mside)

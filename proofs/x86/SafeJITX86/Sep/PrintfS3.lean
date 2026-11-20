@@ -1,5 +1,5 @@
 /-
-`__fmt`: the `%s` argument (`0x40f202`): NULL and string cases.
+`__fmt`: the `%s` argument (`0x409862`): NULL and string cases.
 -/
 import SafeJITX86.Sep.PrintfS2
 
@@ -25,15 +25,15 @@ abbrev fSR (P : FP) (i k : Nat) (out : List Byte) (c' : VaCur) (os' : OS) : IP :
     vaAt P.ap P.rsa P.ov c' P.dqr P.pr P.dqa P.pa P.R P.O ∗ fKeep P)
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40f350`: a NULL `%s` argument prints `(null)` (or nothing if the precision is below 6). -/
+/-- `0x4099b0`: a NULL `%s` argument prints `(null)` (or nothing if the precision is below 6). -/
 theorem f_snull {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : VaCur} {s1 ss' : List StrR}
     {b m' : Nat} {os' : OS} {f : Regs} (hD : DS P i k js out c c' s1 ss' b m') (hos : SameFds P.os os')
     (hIH : fIH P i) (hcv : (parseDir (P.fs.drop (i + 1))).conv = 115)
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40f350#64) (hF : FR P (f .GPR))
+    (hcfg : Cfg f) (hrip : f .RIP = 0x4099b0#64) (hF : FR P (f .GPR))
     (h13 : (f .GPR)[13]! = P.fmt + BitVec.ofNat 64 (nxt P i))
     (h1 : (f .GPR)[1]!.setWidth 32 = (parseDir (P.fs.drop (i + 1))).precVA (P.args.drop k))
     (hv : (P.args.drop k).getD (parseDir (P.fs.drop (i + 1))).valSlot 0 = 0) :
-    ⊢ textCode -∗ codeAt 0x40ee80#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
+    ⊢ textCode -∗ codeAt 0x4094e0#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
       fSR P i k out c' os' -∗ WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
   have hb6 := ((hD.dirS.2.2.2.1 hcv).1 hv).2
   have hne : (parseDir (P.fs.drop (i + 1))).conv ≠ 101 := by rw [hcv]; decide
@@ -77,16 +77,16 @@ theorem f_snull {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : V
     iintro - H; iexact H
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40f22d` with a non-NULL `%s` argument in R9. -/
+/-- `0x40988d` with a non-NULL `%s` argument in R9. -/
 theorem f_snn {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : VaCur} {s1 ss' : List StrR}
     {b m' : Nat} {os' : OS} {f : Regs} (hD : DS P i k js out c c' s1 ss' b m') (hos : SameFds P.os os')
     (hIH : fIH P i) (hcv : (parseDir (P.fs.drop (i + 1))).conv = 115)
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40f22d#64) (hF : FR P (f .GPR))
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40988d#64) (hF : FR P (f .GPR))
     (h13 : (f .GPR)[13]! = P.fmt + BitVec.ofNat 64 (nxt P i))
     (h1 : (f .GPR)[1]!.setWidth 32 = (parseDir (P.fs.drop (i + 1))).precVA (P.args.drop k))
     (h9 : (f .GPR)[9]! = (P.args.drop k).getD (parseDir (P.fs.drop (i + 1))).valSlot 0)
     (hv : (P.args.drop k).getD (parseDir (P.fs.drop (i + 1))).valSlot 0 ≠ 0) :
-    ⊢ textCode -∗ codeAt 0x40ee80#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
+    ⊢ textCode -∗ codeAt 0x4094e0#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
       fSR P i k out c' os' -∗ WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
   obtain ⟨s, rfl, hsa, hsp, hs0, hsb⟩ := (hD.dirS.2.2.2.1 hcv).2 hv
   have hne : (parseDir (P.fs.drop (i + 1))).conv ≠ 101 := by rw [hcv]; decide

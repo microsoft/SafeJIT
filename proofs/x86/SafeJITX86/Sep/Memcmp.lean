@@ -1,5 +1,5 @@
 /-
-`memcmp` (at `0x410720`, `src/libc/string.c`) in the separation logic: it reads `n`
+`memcmp` (at `0x40ad80`, `src/libc/string.c`) in the separation logic: it reads `n`
 bytes of both ranges and returns zero only if they agree.
 
     410720: test   %rdx,%rdx
@@ -31,7 +31,7 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-/-- The bytes of `memcmp`, `0x410720`–`0x410753`. -/
+/-- The bytes of `memcmp`, `0x40ad80`–`0x40adb3`. -/
 def memcmpCode : List Byte :=
   [0x48, 0x85, 0xd2, 0x74, 0x2b, 0x31, 0xc0, 0xeb, 0x10, 0x0f, 0x1f, 0x80, 0x00, 0x00, 0x00, 0x00,
    0x48, 0x83, 0xc0, 0x01, 0x48, 0x39, 0xc2, 0x74, 0x17, 0x0f, 0xb6, 0x0c, 0x06, 0x38, 0x0c, 0x07,
@@ -40,7 +40,7 @@ def memcmpCode : List Byte :=
 
 variable [G : EngineGS]
 
-theorem memcmp_code : textCode ⊢ codeAt 0x410720#64 memcmpCode := textCode_code (by decide +kernel)
+theorem memcmp_code : textCode ⊢ codeAt 0x40ad80#64 memcmpCode := textCode_code (by decide +kernel)
 
 omit G in
 theorem take_succ_eq' {sa sb : List Byte} {i : Nat} (ha : i < sa.length) (hb : i < sb.length)
@@ -57,9 +57,9 @@ variable {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {sa sb : List Byte} {dqa
   {pa pb pm' : Perm} {Gr : Vector (BitVec 64) 16} {n : Nat}
 
 theorem memcmp_exit (hsp : Gr[4]! = sp) (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f)
-    (hrip : f .RIP = 0x410747#64 ∨ f .RIP = 0x410752#64) (r0 r1 : BitVec 64)
+    (hrip : f .RIP = 0x40ada7#64 ∨ f .RIP = 0x40adb2#64) (r0 r1 : BitVec 64)
     (hgpr : f .GPR = (Gr.set! 0 r0).set! 1 r1) (hr : r0 = 0 → sa.take n = sb.take n) :
-    ⊢ codeAt 0x410720#64 memcmpCode -∗ bytesQ Gr[7]! dqa pa sa -∗ bytesQ Gr[6]! dqb pb sb -∗
+    ⊢ codeAt 0x40ad80#64 memcmpCode -∗ bytesQ Gr[7]! dqa pa sa -∗ bytesQ Gr[6]! dqb pb sb -∗
       bytesQ sp dq' pm' (qword ra) -∗ memcmpK E Φ sp ra n sa sb dqa dqb dq' pa pb pm' Gr -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc Ha Hb Hr HK
@@ -70,12 +70,12 @@ theorem memcmp_exit (hsp : Gr[4]! = sp) (hpr' : pm'.r = true) {f : Regs} (hcfg :
     · simpa using hdat.readable hfit hpr' (n := 8) (off := 0) (by simp [qword])
     iapply HK $$ %f %⟨hcfg, hrip, r0, r1, hgpr, hr⟩ Ha Hb Hr
 
-/-- The loop at `0x410739`, at byte `i`. -/
+/-- The loop at `0x40ad99`, at byte `i`. -/
 abbrev memcmpLoop (E : CoPset) (Φ : Byte → IP) (sp ra : Addr) (n : Nat) (sa sb : List Byte)
     (dqa dqb dq' : DFrac) (pa pb pm' : Perm) (Gr : Vector (BitVec 64) 16) (i : Nat) : Prop :=
-  ∀ f : Regs, Cfg f → f .RIP = 0x410739#64 → ∀ r1 : BitVec 64,
+  ∀ f : Regs, Cfg f → f .RIP = 0x40ad99#64 → ∀ r1 : BitVec 64,
     f .GPR = (Gr.set! 0 (BitVec.ofNat 64 i)).set! 1 r1 → sa.take i = sb.take i →
-    ⊢ codeAt 0x410720#64 memcmpCode -∗ bytesQ Gr[7]! dqa pa sa -∗ bytesQ Gr[6]! dqb pb sb -∗
+    ⊢ codeAt 0x40ad80#64 memcmpCode -∗ bytesQ Gr[7]! dqa pa sa -∗ bytesQ Gr[6]! dqb pb sb -∗
       bytesQ sp dq' pm' (qword ra) -∗ memcmpK E Φ sp ra n sa sb dqa dqb dq' pa pb pm' Gr -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
@@ -139,7 +139,7 @@ theorem memcmp_loop (hn : Gr[2]!.toNat = n) (ha : n ≤ sa.length) (hb : n ≤ s
 end
 
 spec_holds memcmp_spec := by
-  replace hrip : f .RIP = 0x410720#64 := hrip
+  replace hrip : f .RIP = 0x40ad80#64 := hrip
   generalize hG : f .GPR = Gr at *
   have hloop := memcmp_loop (E := E) (Φ := Φ) (ra := ra) (dqa := dqa) (dqb := dqb) (dq' := dq')
     (rfl : Gr[2]!.toNat = _) ha hb (rfl : Gr[4]! = _) hra hrb hpr'

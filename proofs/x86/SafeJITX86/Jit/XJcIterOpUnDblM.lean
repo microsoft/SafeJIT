@@ -4,7 +4,7 @@ import SafeJITX86.Jit.XBinDbl
 import SafeJITX86.Jit.XBinSeq
 import SafeJITX86.Jit.Xh14Lemmas
 
-/-! # `xji_case` for the unary operators with double feedback (`S_DOUBLE`, `0x40d110`): code,
+/-! # `xji_case` for the unary operators with double feedback (`S_DOUBLE`, `0x410610`): code,
 model rewrites and the frame -/
 
 set_option linter.unusedSectionVars false
@@ -56,7 +56,7 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
 
-/-- `0x40d110` … `0x40d23b`: the dispatch and the `TONUM` path. -/
+/-- `0x410610` … `0x41073b`: the dispatch and the `TONUM` path. -/
 def xjo15TnCode : List Byte :=
   [0x41, 0x83, 0xfa, 0x1e, 0x0f, 0x85, 0xd5, 0x08, 0x00, 0x00, 0x48, 0x8b, 0x84, 0x24, 0xa0, 0x01,
    0x00, 0x00, 0x0f, 0xb6, 0x04, 0x28, 0x83, 0xe8, 0x01, 0x3c, 0x01, 0x0f, 0x86, 0xfc, 0xe5, 0xff,
@@ -77,7 +77,7 @@ def xjo15TnCode : List Byte :=
    0x01, 0xbe, 0x07, 0x00, 0x00, 0x00, 0x48, 0x8d, 0x7c, 0x24, 0x60, 0x89, 0x84, 0x24, 0x98, 0x01,
    0x00, 0x00, 0xe8, 0x29, 0xb3, 0xff, 0xff, 0x83, 0x84, 0x24, 0x9c, 0x01, 0x00, 0x00, 0x01, 0x89,
    0x84, 0xac, 0x98, 0x00, 0x00, 0x00, 0xe9, 0xa4, 0xee, 0xff, 0xff]
-/-- `0x40d9c9` … `0x40dc13`: the `NEG`/`INC`/`DEC` path, the shared tail and the grow paths. -/
+/-- `0x410ec9` … `0x411113`: the `NEG`/`INC`/`DEC` path, the shared tail and the grow paths. -/
 def xjo15DbCode : List Byte :=
   [0x45, 0x85, 0xff, 0x0f, 0x84, 0x40, 0x01, 0x00, 0x00, 0x43, 0x8d, 0x04, 0x3f, 0x48, 0x63, 0xf0,
    0x89, 0x44, 0x24, 0x74, 0xe8, 0xce, 0x87, 0xff, 0xff, 0x48, 0x89, 0x44, 0x24, 0x68, 0x48, 0x89,
@@ -116,13 +116,13 @@ def xjo15DbCode : List Byte :=
    0x04, 0x3f, 0x48, 0x8b, 0x7c, 0x24, 0x68, 0x0f, 0x44, 0xc2, 0x48, 0x63, 0xf0, 0x89, 0x44, 0x24,
    0x74, 0xe8, 0xb1, 0x85, 0xff, 0xff, 0x48, 0x89, 0x44, 0x24, 0x68, 0xeb, 0xb8, 0xc6, 0x84, 0x24,
    0xb8, 0x01, 0x00, 0x00, 0x01, 0xe9, 0xcd, 0xe0, 0xff, 0xff]
-/-- `0x40c0df`: `eax = nguards` → loop tail. -/
+/-- `0x40f5df`: `eax = nguards` → loop tail. -/
 def xjo15NgCode : List Byte :=
   [0x8b, 0x84, 0x24, 0x98, 0x01, 0x00, 0x00, 0xe9, 0x35, 0xf6, 0xff, 0xff]
 
-theorem xjo15_tn_code : textCode ⊢ codeAt 0x40d110#64 xjo15TnCode := textCode_code (by decide +kernel)
-theorem xjo15_db_code : textCode ⊢ codeAt 0x40d9c9#64 xjo15DbCode := textCode_code (by decide +kernel)
-theorem xjo15_ng_code : textCode ⊢ codeAt 0x40c0df#64 xjo15NgCode := textCode_code (by decide +kernel)
+theorem xjo15_tn_code : textCode ⊢ codeAt 0x410610#64 xjo15TnCode := textCode_code (by decide +kernel)
+theorem xjo15_db_code : textCode ⊢ codeAt 0x410ec9#64 xjo15DbCode := textCode_code (by decide +kernel)
+theorem xjo15_ng_code : textCode ⊢ codeAt 0x40f5df#64 xjo15NgCode := textCode_code (by decide +kernel)
 
 variable [HG : HeapGS]
 
@@ -187,14 +187,14 @@ theorem xjo15_ty_open {j pmp : Addr} {s : Jit.JS} {k : Nat} (t : Nat) (hk : k < 
   ipureintro; exact ⟨hmq.1, hmq.2.1, hmq.2.2.1, by rw [hI]; simp⟩
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40dae7`: `stype[k] = AT_DOUBLE; ssrc[k] = -1; eax = nguards; pop r8; pop r9` → loop tail. -/
+/-- `0x410fe7`: `stype[k] = AT_DOUBLE; ssrc[k] = -1; eax = nguards; pop r8; pop r9` → loop tail. -/
 theorem xjo15_stD {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {S pmp : Addr} {s : Jit.JS} {d : Nat}
     {wb wc : BitVec 64}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40dae7#64) (h4 : (f .GPR)[4]! = S - 16#64)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x410fe7#64) (h4 : (f .GPR)[4]! = S - 16#64)
     (h5 : (f .GPR)[5]! = BitVec.ofNat 64 d) (hk : d < s.stype.length) :
     ⊢ □ rtCtx pm -∗ xjSt (S + 0x60#64) pmp s -∗
       bytesAt (S - 16#64) rwPerm (bytesOf 8 wb) -∗ bytesAt (S - 8#64) rwPerm (bytesOf 8 wc) -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40b720#64 ∧ (f' .GPR)[4]! = S ∧
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40ec20#64 ∧ (f' .GPR)[4]! = S ∧
           gpr32 f' 0 = BitVec.ofNat 32 s.guards.length ∧
           ∀ i, i ≠ 0 → i ≠ 4 → i ≠ 8 → i ≠ 9 → (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
         xjSt (S + 0x60#64) pmp { s with stype := s.stype.set d 2, ssrc := s.ssrc.set d (-1) } -∗

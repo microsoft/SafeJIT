@@ -1,5 +1,5 @@
 /-
-`__fmt`: dispatch on the conversion byte (`0x40eff0`).
+`__fmt`: dispatch on the conversion byte (`0x409650`).
 -/
 import SafeJITX86.Sep.PrintfS4
 import SafeJITX86.Sep.PrintfDflt
@@ -58,15 +58,15 @@ theorem disp_ea (x : BitVec 8) : BitVec.setWidth 64 (BitVec.setWidth 8 (BitVec.s
   rw [ofNat64_8]; bv_decide
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40eff0`: dispatch on the conversion byte in AL. -/
+/-- `0x409650`: dispatch on the conversion byte in AL. -/
 theorem f_disp {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {out : List Byte} {c c' : VaCur}
     {s1 ss' : List StrR} {b m' : Nat} {os' : OS} {f : Regs} (hD : DS P i k js out c c' s1 ss' b m')
-    (hos : SameFds P.os os') (hcfg : Cfg f) (hrip : f .RIP = 0x40eff0#64) (hF : FR P (f .GPR))
+    (hos : SameFds P.os os') (hcfg : Cfg f) (hrip : f .RIP = 0x409650#64) (hF : FR P (f .GPR))
     (h7 : (f .GPR)[7]! = P.fmt + BitVec.ofNat 64 i)
     (h13 : (parseDir (P.fs.drop (i + 1))).conv ≠ 0 → (f .GPR)[13]! + 1 = P.fmt + BitVec.ofNat 64 (nxt P i))
     (h13z : (parseDir (P.fs.drop (i + 1))).conv = 0 → (f .GPR)[13]! = P.fmt + BitVec.ofNat 64 (nxt P i))
     (h0 : (f .GPR)[0]! = BitVec.setWidth 64 (parseDir (P.fs.drop (i + 1))).conv) :
-    ⊢ textCode -∗ codeAt 0x40ee80#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
+    ⊢ textCode -∗ codeAt 0x4094e0#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
       fDirRes P i k out c os' -∗ WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
   generalize hcv : (parseDir (P.fs.drop (i + 1))).conv = cv at *
   generalize hG : f .GPR = G1 at *
@@ -113,24 +113,24 @@ theorem f_disp {P : FP} (hP : FOk P) {i : Nat} (hIH : fIH P i) {k js : Nat} {out
   all_goals try mside
   all_goals try (simpa using hdat.readable hfit hP.pm (n := 8) (off := 0) (by simp [bytesOf_qword, qword]))
   have hcom : ∀ (pc : BitVec 64) (C : Byte → Prop), fHd P i pc C → f .RIP = pc → C cv →
-      ⊢ textCode -∗ codeAt 0x40ee80#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
+      ⊢ textCode -∗ codeAt 0x4094e0#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
         fDirRes P i k out c os' -∗ WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
     intro pc C hH hr hC
     exact hH k js out c c' s1 ss' b m' os' f hD hos hcfg hr (by xfr) (by pfxreg; exact h7) (by pfxreg; exact h13 hz)
       (by pfxreg; rw [hcv]; exact h0) (by rw [hcv]; exact hC)
   by_cases hu : cv = 88 ∨ cv = 117 ∨ cv = 120
-  · rw [show tgtX cv = 0x40f0ba#64 by unfold tgtX; rw [if_pos hu]] at hrip
+  · rw [show tgtX cv = 0x40971a#64 by unfold tgtX; rw [if_pos hu]] at hrip
     iapply (hcom _ _ (f_uns hP hIH) hrip (by rcases hu with h | h | h <;> simp [CUns, h])) $$ Ht Hc HR HB Hres
   by_cases hc : cv = 99
-  · rw [show tgtX cv = 0x40f1b0#64 by unfold tgtX; rw [if_neg hu, if_pos hc]] at hrip
+  · rw [show tgtX cv = 0x409810#64 by unfold tgtX; rw [if_neg hu, if_pos hc]] at hrip
     iapply (hcom _ (· = 99) (f_chr hP hIH) hrip hc) $$ Ht Hc HR HB Hres
   by_cases hd : cv = 100 ∨ cv = 105
-  · rw [show tgtX cv = 0x40f148#64 by unfold tgtX; rw [if_neg hu, if_neg hc, if_pos hd]] at hrip
+  · rw [show tgtX cv = 0x4097a8#64 by unfold tgtX; rw [if_neg hu, if_neg hc, if_pos hd]] at hrip
     iapply (hcom _ _ (f_sgn hP hIH) hrip hd) $$ Ht Hc HR HB Hres
   by_cases hs : cv = 115
-  · rw [show tgtX cv = 0x40f202#64 by unfold tgtX; rw [if_neg hu, if_neg hc, if_neg hd, if_pos hs]] at hrip
+  · rw [show tgtX cv = 0x409862#64 by unfold tgtX; rw [if_neg hu, if_neg hc, if_neg hd, if_pos hs]] at hrip
     iapply (hcom _ (· = 115) (f_str hP hIH) hrip hs) $$ Ht Hc HR HB Hres
-  rw [show tgtX cv = 0x40f4a3#64 by unfold tgtX; rw [if_neg hu, if_neg hc, if_neg hd, if_neg hs]] at hrip
+  rw [show tgtX cv = 0x409b03#64 by unfold tgtX; rw [if_neg hu, if_neg hc, if_neg hd, if_neg hs]] at hrip
   have hC : CDflt cv := by
     unfold CDflt; intro h; rcases h with h | h | h | h | h | h | h <;> simp_all
   iapply (hcom _ _ (f_dflt hP hIH) hrip hC) $$ Ht Hc HR HB Hres

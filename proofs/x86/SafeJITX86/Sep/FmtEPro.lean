@@ -1,6 +1,6 @@
 /-
-`fmt_e`: the precision and the classification of the value (`0x40e794`–`0x40e7b0`, `0x40e985`,
-`0x40ea8f`).
+`fmt_e`: the precision and the classification of the value (`0x408df4`–`0x408e10`, `0x408fe5`,
+`0x4090ef`).
 -/
 import SafeJITX86.Sep.FmtEBn
 
@@ -33,12 +33,12 @@ theorem fe_ofBool1 {x : BitVec 32} (h : BitVec.ofBool (x == 0#32) = 1#1) : x = 0
   exact absurd h (by decide)
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40e985`: a zero exponent field; zero (`0x40e98e`) or subnormal (`0x40eaec`). -/
+/-- `0x408fe5`: a zero exponent field; zero (`0x408fee`) or subnormal (`0x40914c`). -/
 theorem e_cls {P : EP} (hP : EOk P) {Pn neg : Nat} {up ex : BitVec 32} {st ds : List Byte}
     (hst : st.length = 808) (hds : ds.length = 780) {f : Regs} {zero : BitVec 32}
-    (hK : eRK P Pn neg up f P.os P.acc P.r (eMax P.width P.prec) zero) (hrip : f .RIP = 0x40e985#64)
+    (hK : eRK P Pn neg up f P.os P.acc P.r (eMax P.width P.prec) zero) (hrip : f .RIP = 0x408fe5#64)
     (h13 : (f .GPR)[13]!.setWidth 32 = 0) :
-    ⊢ codeAt 0x40e730#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"."#64 .discard P.pm [46] -∗
+    ⊢ codeAt 0x408d90#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"."#64 .discard P.pm [46] -∗
       □ bytesQ &"--"+0x1#64 .discard P.pm [45] -∗ eMS P Pn neg up ex st ds -∗ bnAt eBn -∗ osIs P.os -∗
       sinkAt P.os P.o P.acc P.r -∗ specAt P.spc P.left zero P.width -∗ eKeep P -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
@@ -58,9 +58,9 @@ theorem e_cls {P : EP} (hP : EOk P) {Pn neg : Nat} {up ex : BitVec 32} {st ds : 
       Hc Ht Hro Hdot Hm HM Hos Hk HS K
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40e7a7` / `0x40eaa9d`: a zero exponent field (`0x40e985`) or a normal value (`0x40e7b0`). -/
+/-- `0x408e07` / `0x40f5a9d`: a zero exponent field (`0x408fe5`) or a normal value (`0x408e10`). -/
 theorem e_disp {P : EP} (hP : EOk P) {Pn neg : Nat} {up : BitVec 32} {pc : Addr}
-    (hpc : pc = 0x40e7a7#64 ∨ pc = 0x40ea9d#64) : eBS P Pn neg up pc := by
+    (hpc : pc = 0x408e07#64 ∨ pc = 0x4090fd#64) : eBS P Pn neg up pc := by
   intro ex st ds hst hds f zero hK hrip
   have hK' := hK
   obtain ⟨hcfg, h4, h15, h14, h12, hW, hneg, hPn, hB, hBw, hBr, hr⟩ := hK
@@ -105,11 +105,11 @@ theorem fe_prec_pos {p : BitVec 32} (h : ¬BitVec.ofBool p.msb = 1#1) :
   · rw [BitVec.signExtend_eq_setWidth_of_msb_false hm]; apply BitVec.eq_of_toNat_eq; simp
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40e794`: the precision (`6` if negative), then the classification. -/
+/-- `0x408df4`: the precision (`6` if negative), then the classification. -/
 theorem e_body {P : EP} (hP : EOk P) {f : Regs} {up : BitVec 32} {neg : Nat} {zero : BitVec 32}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40e794#64) (h4 : (f .GPR)[4]! = P.S)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x408df4#64) (h4 : (f .GPR)[4]! = P.S)
     (h15 : (f .GPR)[15]! = P.o) (h14 : (f .GPR)[14]! = P.spc) (hWu : P.W → up = 0) (hneg : neg ≤ 1) :
-    ⊢ codeAt 0x40e730#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"."#64 .discard P.pm [46] -∗
+    ⊢ codeAt 0x408d90#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"."#64 .discard P.pm [46] -∗
       □ bytesQ &"--"+0x1#64 .discard P.pm [45] -∗ slots (P.S - 280) 35 -∗ word8 P.S -∗
       ptsN (P.S + 8) (.own 1) rwPerm 4 up -∗ (∃ j : BitVec 32, ptsN (P.S + 12) (.own 1) rwPerm 4 j) -∗
       word8 (P.S + 16) -∗ word8 (P.S + 24) -∗ ptsN (P.S + 32) (.own 1) rwPerm 8 (BitVec.ofNat 64 neg) -∗

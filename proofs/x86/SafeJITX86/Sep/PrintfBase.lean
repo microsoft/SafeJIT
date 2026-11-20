@@ -16,7 +16,7 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-/-- The bytes of `__fmt`, `0x40ee80`–`0x40f54e`. -/
+/-- The bytes of `__fmt`, `0x4094e0`–`0x409bae`. -/
 def fmtCode : List Byte :=
   [0x0f, 0xb6, 0x06, 0x84, 0xc0, 0x0f, 0x84, 0xff, 0x05, 0x00, 0x00, 0x41, 0x55, 0x41, 0x54, 0x49,
    0x89, 0xd4, 0x55, 0x31, 0xed, 0x53, 0x48, 0x89, 0xfb, 0x48, 0x89, 0xf7, 0x48, 0x83, 0xec, 0x38,
@@ -130,7 +130,7 @@ def fmtCode : List Byte :=
 
 variable [G : EngineGS]
 
-theorem fmt_code : textCode ⊢ codeAt 0x40ee80#64 fmtCode := textCode_code (by decide +kernel)
+theorem fmt_code : textCode ⊢ codeAt 0x4094e0#64 fmtCode := textCode_code (by decide +kernel)
 
 /-! ## Pure lemmas on the format model -/
 
@@ -444,11 +444,11 @@ theorem FR.set {P : FP} {G : Vector (BitVec 64) 16} (h : FR P G) (j : Nat) (v : 
     by rw [vector_set!_getElem!_ne _ _ _ _ h5]; exact h.z, by rw [vector_set!_getElem!_ne _ _ _ _ h12]; exact h.a,
     by rw [vector_set!_getElem!_ne _ _ _ _ h14]; exact h.r14, by rw [vector_set!_getElem!_ne _ _ _ _ h15]; exact h.r15⟩
 
-/-- The loop head `0x40eedf` at format position `i`. -/
+/-- The loop head `0x40953f` at format position `i`. -/
 def fLoopAt (P : FP) (i : Nat) : Prop :=
   ∀ (k js : Nat) (out : List Byte) (c : VaCur) (os' : OS) (f : Regs), FInv P i k js out c → SameFds P.os os' →
-    Cfg f → f .RIP = 0x40eedf#64 → FR P (f .GPR) → (f .GPR)[13]! = P.fmt + BitVec.ofNat 64 i →
-    ⊢ textCode -∗ codeAt 0x40ee80#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
+    Cfg f → f .RIP = 0x40953f#64 → FR P (f .GPR) → (f .GPR)[13]! = P.fmt + BitVec.ofNat 64 i →
+    ⊢ textCode -∗ codeAt 0x4094e0#64 fmtCode -∗ □ fmtRo P.pm -∗ bytesQ P.fmt P.dqf P.pf (P.fs ++ [0]) -∗
       slots (P.sp - 88) 7 -∗ fRes P out c os' -∗ WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }}
 
 /-- The induction hypothesis: all later positions. -/

@@ -96,7 +96,7 @@ theorem xfd_open (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   have c7 : (f .GPR)[7]! = G0[7]! := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, s6]
     exact hG.1
-  have c6 : (f .GPR)[6]! = 0x412598#64 := by
+  have c6 : (f .GPR)[6]! = 0x418529#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, s6]
     try rfl
   have M := expect_spec (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
@@ -139,7 +139,7 @@ theorem xfd_open (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   have c7 : (f2 .GPR)[7]! = G0[7]! := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, s6]
     exact hG2.1
-  have c6 : (f2 .GPR)[6]! = 0x41211b#64 := by
+  have c6 : (f2 .GPR)[6]! = 0x41811b#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, s6]
     try rfl
   have M := expect_spec (E := E) (Φ := Φ) (ra := ra2) (dq' := .own 1) (pm' := rwPerm) (pm := pm)

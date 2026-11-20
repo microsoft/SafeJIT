@@ -39,14 +39,14 @@ variable {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm' : Per
   {Gr : Vector (BitVec 64) 16} {s e : Addr} {dq : DFrac} {ps : Perm} {str : List Byte}
 
 set_option maxHeartbeats 8000000 in
-/-- `test %r8,%r8; je; mov %reg,(%r8)`: the store to `*end` (at `0x410c7d`, `0x410ec7` with
-RAX, and `0x410ad9` with RDI). -/
+/-- `test %r8,%r8; je; mov %reg,(%r8)`: the store to `*end` (at `0x40b2dd`, `0x40b527` with
+RAX, and `0x40b139` with RDI). -/
 theorem sd_endst {f : Regs} (hcfg : Cfg f) (pc : Addr)
-    (hpc : pc = 0x410c7d#64 ∨ pc = 0x410ec7#64 ∨ pc = 0x410ad9#64) (hrip : f .RIP = pc)
+    (hpc : pc = 0x40b2dd#64 ∨ pc = 0x40b527#64 ∨ pc = 0x40b139#64) (hrip : f .RIP = pc)
     {k n : Nat} (hk : k ≤ n)
-    (hv : (f .GPR)[if pc = 0x410ad9#64 then 7 else 0]! = s + BitVec.ofNat 64 k)
+    (hv : (f .GPR)[if pc = 0x40b139#64 then 7 else 0]! = s + BitVec.ofNat 64 k)
     (h8 : (f .GPR)[8]! = e) :
-    ⊢ codeAt 0x4109e0#64 strtodCode -∗ endOut e -∗
+    ⊢ codeAt 0x40b040#64 strtodCode -∗ endOut e -∗
       (∀ f', ⌜Cfg f' ∧ f' .RIP = pc + 8#64 ∧ f' .GPR = f .GPR⌝ -∗ endIn e s n -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -54,8 +54,8 @@ theorem sd_endst {f : Regs} (hcfg : Cfg f) (pc : Addr)
   iintro #Hc HE K
   rcases hpc with rfl | rfl | rfl
   all_goals
-    simp only [show (0x410c7d#64 : Addr) ≠ 0x410ad9#64 by decide,
-      show (0x410ec7#64 : Addr) ≠ 0x410ad9#64 by decide, if_true, if_false] at hv
+    simp only [show (0x40b2dd#64 : Addr) ≠ 0x40b139#64 by decide,
+      show (0x40b527#64 : Addr) ≠ 0x40b139#64 by decide, if_true, if_false] at hv
     xstep Hc; xstep Hc
     split at hrip
     · rename_i h
@@ -84,16 +84,16 @@ theorem sd_endst {f : Regs} (hcfg : Cfg f) (pc : Addr)
 variable [SafeJIT.Holds SafeJIT.X86.Sep.make_double_spec.Stmt]
 
 set_option maxHeartbeats 8000000 in
-/-- `0x410ad9`: no digits; `*end = s` and return `0.0`. -/
+/-- `0x40b139`: no digits; `*end = s` and return `0.0`. -/
 theorem sd_ad9 (hpr' : pm'.r = true) {ds : List Byte} (hl : ds.length = 801)
-    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x410ad9#64)
+    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40b139#64)
     (h7 : (f .GPR)[7]! = s) (h8 : (f .GPR)[8]! = e)
     (h4 : (f .GPR)[4]! = sp - 40) (h15 : (f .GPR)[15]! = Gr[15]!) :
-    ⊢ codeAt 0x4109e0#64 strtodCode -∗
+    ⊢ codeAt 0x40b040#64 strtodCode -∗
       sdFr sp Gr -∗ slots (sp - 80) 5 -∗
       bytesQ sp dq' pm' (qword ra) -∗ bytesQ s dq ps (str ++ [0]) -∗ endOut e -∗
-      bytesAt 0x43cf60#64 rwPerm ds -∗ errno -∗ bnAt 0x43cd40#64 -∗
-      bnAt 0x43cb20#64 -∗ sdK E Φ sp ra dq' pm' Gr s e dq ps str -∗
+      bytesAt 0x447f60#64 rwPerm ds -∗ errno -∗ bnAt 0x447d40#64 -∗
+      bnAt 0x447b20#64 -∗ sdK E Φ sp ra dq' pm' Gr s e dq ps str -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc HF Hs Hr HS HE Hd He HN HM K
   iapply (sd_endst hcfg _ (.inr (.inr rfl)) hrip (s := s) (k := 0) (n := str.length) (Nat.zero_le _)
@@ -101,7 +101,7 @@ theorem sd_ad9 (hpr' : pm'.r = true) {ds : List Byte} (hl : ds.length = 801)
   iintro %f' %⟨hc', hr', hg'⟩ HE
   iapply (sd_exit hpr' hc' _ (.inr rfl) (by rw [hr']; rfl) (by rw [hg']; exact h4)
     (by rw [hg']; exact h15)
-    iprop(sdP s e dq ps str ∗ errno ∗ bnAt 0x43cd40#64 ∗ bnAt 0x43cb20#64)) $$ Hc HF Hs Hr
+    iprop(sdP s e dq ps str ∗ errno ∗ bnAt 0x447d40#64 ∗ bnAt 0x447b20#64)) $$ Hc HF Hs Hr
     [HS HE Hd He HN HM] K
   isplitl [HS HE Hd]
   · isplitl [HS]
@@ -115,16 +115,16 @@ theorem sd_ad9 (hpr' : pm'.r = true) {ds : List Byte} (hl : ds.length = 801)
   iframe He; iframe HN; iexact HM
 
 set_option maxHeartbeats 8000000 in
-/-- `0x410ec7`: the end of a hexadecimal mantissa; `*end`, then `__make_double`. -/
+/-- `0x40b527`: the end of a hexadecimal mantissa; `*end`, then `__make_double`. -/
 theorem sd_ec7 (hpr' : pm'.r = true) {ds : List Byte} (hl : ds.length = 801)
-    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x410ec7#64) {k : Nat} (hk : k ≤ str.length)
+    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40b527#64) {k : Nat} (hk : k ≤ str.length)
     (h0 : (f .GPR)[0]! = s + BitVec.ofNat 64 k) (h8 : (f .GPR)[8]! = e)
     (h4 : (f .GPR)[4]! = sp - 40) (h15 : (f .GPR)[15]! = Gr[15]!) :
-    ⊢ codeAt 0x4109e0#64 strtodCode -∗ textCode -∗
+    ⊢ codeAt 0x40b040#64 strtodCode -∗ textCode -∗
       sdFr sp Gr -∗ slots (sp - 80) 5 -∗
       bytesQ sp dq' pm' (qword ra) -∗ bytesQ s dq ps (str ++ [0]) -∗ endOut e -∗
-      bytesAt 0x43cf60#64 rwPerm ds -∗ errno -∗ bnAt 0x43cd40#64 -∗
-      bnAt 0x43cb20#64 -∗ sdK E Φ sp ra dq' pm' Gr s e dq ps str -∗
+      bytesAt 0x447f60#64 rwPerm ds -∗ errno -∗ bnAt 0x447d40#64 -∗
+      bnAt 0x447b20#64 -∗ sdK E Φ sp ra dq' pm' Gr s e dq ps str -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #Ht HF Hs Hr HS HE Hd He HN HM K
   iapply (sd_endst hcfg _ (.inr (.inl rfl)) hrip hk (by rw [if_neg (by decide)]; exact h0) h8)
@@ -134,7 +134,7 @@ theorem sd_ec7 (hpr' : pm'.r = true) {ds : List Byte} (hl : ds.length = 801)
   rw [← hg'] at h4 h15
   simp only [BitVec.reduceAdd] at hrip
   xstep Hc; xstep Hc; xstep Hc
-  iapply (sd_call iprop(emp) hcfg _ 0x40e2b0#64 (by simp [sdCalls]) hrip (by sd_r)
+  iapply (sd_call iprop(emp) hcfg _ 0x408910#64 (by simp [sdCalls]) hrip (by sd_r)
     (sdc_md _)) $$ Hc Ht Hs []
   · iempintro
   iintro %f2 %⟨hc2, hr2, h42, hk2⟩ Hs -
@@ -160,18 +160,18 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.bn_set_spec.Stmt] [SafeJIT.Holds SafeJIT
   [SafeJIT.Holds SafeJIT.X86.Sep.bn_cmp_spec.Stmt] [SafeJIT.Holds SafeJIT.X86.Sep.bn_sub_spec.Stmt]
 
 set_option maxHeartbeats 8000000 in
-/-- `0x410c7d`: `*end = s + k`, then the digit post-processing. -/
+/-- `0x40b2dd`: `*end = s + k`, then the digit post-processing. -/
 theorem sd_c7d (hpr' : pm'.r = true) {ds : List Byte} (hl : ds.length = 801) {nd : Nat}
     (hnd : nd ≤ 800) (hd0 : 0 < nd → ds.getD 0 0 ≠ 0)
-    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x410c7d#64) {k : Nat} (hk : k ≤ str.length)
+    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40b2dd#64) {k : Nat} (hk : k ≤ str.length)
     (h0 : (f .GPR)[0]! = s + BitVec.ofNat 64 k) (h8 : (f .GPR)[8]! = e)
     (h1 : (f .GPR)[1]! = BitVec.ofNat 64 nd)
     (h4 : (f .GPR)[4]! = sp - 40) (h15 : (f .GPR)[15]! = Gr[15]!) :
-    ⊢ codeAt 0x4109e0#64 strtodCode -∗ textCode -∗
+    ⊢ codeAt 0x40b040#64 strtodCode -∗ textCode -∗
       sdFr sp Gr -∗ slots (sp - 80) 5 -∗
       bytesQ sp dq' pm' (qword ra) -∗ bytesQ s dq ps (str ++ [0]) -∗ endOut e -∗
-      bytesAt 0x43cf60#64 rwPerm ds -∗ errno -∗ bnAt 0x43cd40#64 -∗
-      bnAt 0x43cb20#64 -∗ sdK E Φ sp ra dq' pm' Gr s e dq ps str -∗
+      bytesAt 0x447f60#64 rwPerm ds -∗ errno -∗ bnAt 0x447d40#64 -∗
+      bnAt 0x447b20#64 -∗ sdK E Φ sp ra dq' pm' Gr s e dq ps str -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #Ht HF Hs Hr HS HE Hd He HN HM K
   iapply (sd_endst hcfg _ (.inl rfl) hrip hk (by rw [if_neg (by decide)]; exact h0) h8) $$ Hc HE
@@ -179,7 +179,7 @@ theorem sd_c7d (hpr' : pm'.r = true) {ds : List Byte} (hl : ds.length = 801) {nd
   iapply (sd_c85 hpr' hl hnd hd0 hc' (by rw [hr']; rfl) (by rw [hg']; exact h1)
     (by rw [hg']; exact h4) (by rw [hg']; exact h15)) $$ Hc Ht HF Hs Hr HS HE Hd He HN HM K
 
-/-- The exponent digit loop (`0x410c40` and `0x410c58`), at `rdi = s + j`. -/
+/-- The exponent digit loop (`0x40b2a0` and `0x40b2b8`), at `rdi = s + j`. -/
 abbrev sdExpL (E : CoPset) (Φ : Byte → IP) (sp ra : Addr) (dq' : DFrac) (pm' : Perm)
     (Gr : Vector (BitVec 64) 16) (s e : Addr) (dq : DFrac) (ps : Perm) (str : List Byte)
     (ds : List Byte) (nd : Nat) (pc : Addr) (j : Nat) : Prop :=
@@ -187,18 +187,18 @@ abbrev sdExpL (E : CoPset) (Φ : Byte → IP) (sp ra : Addr) (dq' : DFrac) (pm' 
     (f .GPR)[7]! = s + BitVec.ofNat 64 j → (f .GPR)[8]! = e →
     (f .GPR)[1]! = BitVec.ofNat 64 nd →
     (f .GPR)[4]! = sp - 40 → (f .GPR)[15]! = Gr[15]! →
-    ⊢ codeAt 0x4109e0#64 strtodCode -∗ textCode -∗
+    ⊢ codeAt 0x40b040#64 strtodCode -∗ textCode -∗
       sdFr sp Gr -∗ slots (sp - 80) 5 -∗
       bytesQ sp dq' pm' (qword ra) -∗ bytesQ s dq ps (str ++ [0]) -∗ endOut e -∗
-      bytesAt 0x43cf60#64 rwPerm ds -∗ errno -∗ bnAt 0x43cd40#64 -∗
-      bnAt 0x43cb20#64 -∗ sdK E Φ sp ra dq' pm' Gr s e dq ps str -∗
+      bytesAt 0x447f60#64 rwPerm ds -∗ errno -∗ bnAt 0x447d40#64 -∗
+      bnAt 0x447b20#64 -∗ sdK E Φ sp ra dq' pm' Gr s e dq ps str -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
 set_option maxHeartbeats 8000000 in
 theorem sd_c58 (hpr' : pm'.r = true) (hr : ps.r = true) {ds : List Byte} (hl : ds.length = 801)
     {nd : Nat} (hnd : nd ≤ 800) (hd0 : 0 < nd → ds.getD 0 0 ≠ 0) {j : Nat} (hj : j < str.length)
-    (IH : j + 1 < str.length → sdExpL E Φ sp ra dq' pm' Gr s e dq ps str ds nd 0x410c40#64 (j + 1)) :
-    sdExpL E Φ sp ra dq' pm' Gr s e dq ps str ds nd 0x410c58#64 j := by
+    (IH : j + 1 < str.length → sdExpL E Φ sp ra dq' pm' Gr s e dq ps str ds nd 0x40b2a0#64 (j + 1)) :
+    sdExpL E Φ sp ra dq' pm' Gr s e dq ps str ds nd 0x40b2b8#64 j := by
   intro f hcfg hrip h7 h8 h1 h4 h15
   generalize hG : f .GPR = G0 at *
   iintro #Hc #Ht HF Hs Hr HS HE Hd He HN HM K
@@ -237,7 +237,7 @@ theorem sd_c58 (hpr' : pm'.r = true) (hr : ps.r = true) {ds : List Byte} (hl : d
 set_option maxHeartbeats 8000000 in
 theorem sd_c40 (hpr' : pm'.r = true) (hr : ps.r = true) {ds : List Byte} (hl : ds.length = 801)
     {nd : Nat} (hnd : nd ≤ 800) (hd0 : 0 < nd → ds.getD 0 0 ≠ 0) :
-    ∀ j, j < str.length → sdExpL E Φ sp ra dq' pm' Gr s e dq ps str ds nd 0x410c40#64 j
+    ∀ j, j < str.length → sdExpL E Φ sp ra dq' pm' Gr s e dq ps str ds nd 0x40b2a0#64 j
   | j, hj => by
     intro f hcfg hrip h7 h8 h1 h4 h15
     have IH := fun h => sd_c40 hpr' hr hl hnd hd0 (j + 1) h
@@ -255,20 +255,20 @@ theorem sd_c40 (hpr' : pm'.r = true) (hr : ps.r = true) {ds : List Byte} (hl : d
   decreasing_by omega
 
 set_option maxHeartbeats 8000000 in
-/-- `0x410c29`: the first exponent digit at `rdi = s + j` (the mantissa ends at `s + i`). -/
+/-- `0x40b289`: the first exponent digit at `rdi = s + j` (the mantissa ends at `s + i`). -/
 theorem sd_c29 (hpr' : pm'.r = true) (hr : ps.r = true) {ds : List Byte} (hl : ds.length = 801)
     {nd : Nat} (hnd : nd ≤ 800) (hd0 : 0 < nd → ds.getD 0 0 ≠ 0) {i j : Nat}
     (hi : i ≤ str.length) (hj : j ≤ str.length)
-    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x410c29#64)
+    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40b289#64)
     (h0 : (f .GPR)[0]! = s + BitVec.ofNat 64 i) (h7 : (f .GPR)[7]! = s + BitVec.ofNat 64 j)
     (h2 : (f .GPR)[2]! = ((str ++ [0]).getD j 0).setWidth 64)
     (h8 : (f .GPR)[8]! = e) (h1 : (f .GPR)[1]! = BitVec.ofNat 64 nd)
     (h4 : (f .GPR)[4]! = sp - 40) (h15 : (f .GPR)[15]! = Gr[15]!) :
-    ⊢ codeAt 0x4109e0#64 strtodCode -∗ textCode -∗
+    ⊢ codeAt 0x40b040#64 strtodCode -∗ textCode -∗
       sdFr sp Gr -∗ slots (sp - 80) 5 -∗
       bytesQ sp dq' pm' (qword ra) -∗ bytesQ s dq ps (str ++ [0]) -∗ endOut e -∗
-      bytesAt 0x43cf60#64 rwPerm ds -∗ errno -∗ bnAt 0x43cd40#64 -∗
-      bnAt 0x43cb20#64 -∗ sdK E Φ sp ra dq' pm' Gr s e dq ps str -∗
+      bytesAt 0x447f60#64 rwPerm ds -∗ errno -∗ bnAt 0x447d40#64 -∗
+      bnAt 0x447b20#64 -∗ sdK E Φ sp ra dq' pm' Gr s e dq ps str -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   generalize hG : f .GPR = G0 at *
   iintro #Hc #Ht HF Hs Hr HS HE Hd He HN HM K
@@ -295,21 +295,21 @@ theorem sd_c29 (hpr' : pm'.r = true) (hr : ps.r = true) {ds : List Byte} (hl : d
       (by sd_r) (by sd_r)) $$ Hc Ht HF Hs Hr HS HE Hd He HN HM K
 
 set_option maxHeartbeats 8000000 in
-/-- `0x410c07`: after the mantissa (ending at `s + i`, with the next character in EDX), an
+/-- `0x40b267`: after the mantissa (ending at `s + i`, with the next character in EDX), an
 optional exponent. -/
 theorem sd_c07 (hpr' : pm'.r = true) (hr : ps.r = true) {ds : List Byte} (hl : ds.length = 801)
     {nd : Nat} (hnd : nd ≤ 800) (hd0 : 0 < nd → ds.getD 0 0 ≠ 0) {i : Nat}
     (hi : i ≤ str.length)
-    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x410c07#64)
+    {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40b267#64)
     (h0 : (f .GPR)[0]! = s + BitVec.ofNat 64 i)
     (h2 : (f .GPR)[2]! = ((str ++ [0]).getD i 0).setWidth 64)
     (h8 : (f .GPR)[8]! = e) (h1 : (f .GPR)[1]! = BitVec.ofNat 64 nd)
     (h4 : (f .GPR)[4]! = sp - 40) (h15 : (f .GPR)[15]! = Gr[15]!) :
-    ⊢ codeAt 0x4109e0#64 strtodCode -∗ textCode -∗
+    ⊢ codeAt 0x40b040#64 strtodCode -∗ textCode -∗
       sdFr sp Gr -∗ slots (sp - 80) 5 -∗
       bytesQ sp dq' pm' (qword ra) -∗ bytesQ s dq ps (str ++ [0]) -∗ endOut e -∗
-      bytesAt 0x43cf60#64 rwPerm ds -∗ errno -∗ bnAt 0x43cd40#64 -∗
-      bnAt 0x43cb20#64 -∗ sdK E Φ sp ra dq' pm' Gr s e dq ps str -∗
+      bytesAt 0x447f60#64 rwPerm ds -∗ errno -∗ bnAt 0x447d40#64 -∗
+      bnAt 0x447b20#64 -∗ sdK E Φ sp ra dq' pm' Gr s e dq ps str -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   have k2 : gpr32 f 2 = ((str ++ [0]).getD i 0).setWidth 32 := by
     simp only [gpr32]; rw [h2]; simp

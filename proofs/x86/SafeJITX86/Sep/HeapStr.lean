@@ -76,7 +76,7 @@ variable [SafeJIT.Holds fwrite_spec.Stmt] [SafeJIT.Holds libc_exit_spec.Stmt]
 set_option maxHeartbeats 4000000 in
 theorem oom_tail_str {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {pm : Perm} {sp : Addr}
     (hcfg : Cfg f) (hrip : f .RIP = 0x40613c#64)
-    (h7 : (f .GPR)[7]! = 0x4123ea#64) (h2 : (f .GPR)[2]! = 14#64) (h6 : (f .GPR)[6]! = 1#64)
+    (h7 : (f .GPR)[7]! = 0x4183ec#64) (h2 : (f .GPR)[2]! = 14#64) (h6 : (f .GPR)[6]! = 1#64)
     (h4 : (f .GPR)[4]! = sp - 8) (hpm : pm.r = true) :
     ⊢ textCode -∗ □ rtRo pm -∗ slots (sp - 128) 16 -∗ osIs os -∗ stdStreams os -∗ Φ 1 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -92,7 +92,7 @@ theorem oom_tail_str {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {pm : 
 set_option maxHeartbeats 4000000 in
 theorem oom_tail_val {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {pm : Perm} {sp : Addr}
     (hcfg : Cfg f) (hrip : f .RIP = 0x406336#64)
-    (h7 : (f .GPR)[7]! = 0x4123ea#64) (h2 : (f .GPR)[2]! = 14#64) (h6 : (f .GPR)[6]! = 1#64)
+    (h7 : (f .GPR)[7]! = 0x4183ec#64) (h2 : (f .GPR)[2]! = 14#64) (h6 : (f .GPR)[6]! = 1#64)
     (h4 : (f .GPR)[4]! = sp - 8) (hpm : pm.r = true) :
     ⊢ textCode -∗ □ rtRo pm -∗ slots (sp - 128) 16 -∗ osIs os -∗ stdStreams os -∗ Φ 1 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -201,7 +201,7 @@ spec_holds str_new_specL := by
     xstep Hc
     have h4c : (f .GPR)[4]! - 8 = sp - 32 := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, hsp]; exact (sn_sub sp).2.2.2.2.1
-    have h7c : (f .GPR)[7]! = 0x412aa8#64 := by
+    have h7c : (f .GPR)[7]! = 0x418a38#64 := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
     clear hgpr
     generalize hG1 : f .GPR = G1 at *
@@ -211,9 +211,9 @@ spec_holds str_new_specL := by
     all_goals try (subst hra1; mside)
     have h4' : (f .GPR)[4]! = sp - 32 := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, h4c]
-    have h7' : (f .GPR)[7]! = 0x412aa8#64 := by
+    have h7' : (f .GPR)[7]! = 0x418a38#64 := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h7c]
-    ihave #HM := roImg_bytes (a := 0x412aa8#64) (bs := strLenMsg ++ [0]) (by decide +kernel) $$ Hro
+    ihave #HM := roImg_bytes (a := 0x418a38#64) (bs := strLenMsg ++ [0]) (by decide +kernel) $$ Hro
     ihave #HF := roImg_fmt $$ Hro
     have J := js_error_lit (E := E) (Φ := Φ) (os := os) (pm := pm) (pf := pm) (dqf := .discard)
       (fs := strLenMsg) hcfg hrip (by rw [h4']; exact (sn_al hal hsl).1) (by rw [h4']; exact (sn_al hal hsl).2) hpm hpm
@@ -616,7 +616,7 @@ spec_holds str_value_spec := by
     xstep Hc
     have h4c : (f .GPR)[4]! - 8 = sp - 32 := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, hsp]; exact (sn_sub sp).2.2.2.2.1
-    have h7c : (f .GPR)[7]! = 0x412aa8#64 := by
+    have h7c : (f .GPR)[7]! = 0x418a38#64 := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
     clear hgpr
     generalize hG1 : f .GPR = G1 at *
@@ -626,9 +626,9 @@ spec_holds str_value_spec := by
     all_goals try (subst hra1; mside)
     have h4' : (f .GPR)[4]! = sp - 32 := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, h4c]
-    have h7' : (f .GPR)[7]! = 0x412aa8#64 := by
+    have h7' : (f .GPR)[7]! = 0x418a38#64 := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h7c]
-    ihave #HM := roImg_bytes (a := 0x412aa8#64) (bs := strLenMsg ++ [0]) (by decide +kernel) $$ Hro
+    ihave #HM := roImg_bytes (a := 0x418a38#64) (bs := strLenMsg ++ [0]) (by decide +kernel) $$ Hro
     ihave #HF := roImg_fmt $$ Hro
     have J := js_error_lit (E := E) (Φ := Φ) (os := os) (pm := pm) (pf := pm) (dqf := .discard)
       (fs := strLenMsg) hcfg hrip (by rw [h4']; exact (sn_al hal hsl).1) (by rw [h4']; exact (sn_al hal hsl).2) hpm hpm

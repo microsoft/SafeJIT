@@ -18,7 +18,7 @@ def callocCode : List Byte :=
 
 variable [G : EngineGS]
 
-theorem calloc_code : textCode ⊢ codeAt 0x40f9b0#64 callocCode := textCode_code (by decide +kernel)
+theorem calloc_code : textCode ⊢ codeAt 0x40a010#64 callocCode := textCode_code (by decide +kernel)
 
 variable [SafeJIT.Holds SafeJIT.X86.Sep.malloc_spec.Stmt]
 
@@ -26,11 +26,11 @@ section
 variable {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm}
 
 set_option maxHeartbeats 4000000 in
-/-- `calloc`'s tail (`0x40f9bd`): RDI *= RSI and jump to `malloc`. -/
+/-- `calloc`'s tail (`0x40a01d`): RDI *= RSI and jump to `malloc`. -/
 theorem calloc_tail {Gr : Vector (BitVec 64) 16} {f : Regs} {os : OS} (hcfg : Cfg f)
-    (hrip : f .RIP = 0x40f9bd#64) (hpr' : pm'.r = true)
+    (hrip : f .RIP = 0x40a01d#64) (hpr' : pm'.r = true)
     (hr : ∀ i, i ≠ 0 → i ≠ 2 → (f .GPR)[i]! = Gr[i]!) :
-    ⊢ codeAt 0x40f9b0#64 callocCode -∗ textCode -∗ allocInv -∗ osIs os -∗
+    ⊢ codeAt 0x40a010#64 callocCode -∗ textCode -∗ allocInv -∗ osIs os -∗
       errno -∗ slots (Gr[4]! - 32) 4 -∗ bytesQ Gr[4]! dq' pm' (qword ra) -∗
       mallocK E Φ Gr[4]! ra (Gr[7]! * Gr[6]!).toNat os dq' pm' Gr -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -56,7 +56,7 @@ theorem calloc_tail {Gr : Vector (BitVec 64) 16} {f : Regs} {os : OS} (hcfg : Cf
 
 set_option maxHeartbeats 8000000 in
 spec_holds calloc_spec := by
-  replace hrip : f .RIP = 0x40f9b0#64 := hrip
+  replace hrip : f .RIP = 0x40a010#64 := hrip
   generalize hG : f .GPR = Gr at *
   iintro #Ht HA Hos He Hs Hr K
   ihave #Hc := calloc_code $$ Ht

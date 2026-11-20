@@ -1,6 +1,6 @@
 import SafeJITX86.Jit.Xh14LdLoop
 
-/-! `load_double` (`0x409f90`): the generic path from `0x409ff1` to `0x40a057`:
+/-! `load_double` (`0x40d490`): the generic path from `0x40d4f1` to `0x40d557`:
 `tagOf T1; ALUI ALU_CMP 0 T0 TAG_INT` (with the inlined `put32` loop). -/
 
 set_option linter.unusedSectionVars false
@@ -28,10 +28,10 @@ theorem xld_tagOfB_len (r : Nat) : (Jit.tagOfB r).length ≤ 21 := by
 
 set_option maxHeartbeats 16000000 in
 theorem xld_g1 {f : Regs} {s j : Addr} {B : List Byte}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x409ff1#64) (h4 : (f .GPR)[4]! = s) (h3 : (f .GPR)[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40d4f1#64) (h4 : (f .GPR)[4]! = s) (h3 : (f .GPR)[3]! = j)
     (hal : s.toNat % 16 = 0) (hsl : 304 ≤ s.toNat) (hl : B.length + 64 < 2 ^ 29) :
-    ⊢ codeAt 0x409f90#64 xldCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 296) 37 -∗ xjOs os -∗ xjBuf j B -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40a057#64 ∧ ∀ i ∈ [3, 4, 5, 15], (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
+    ⊢ codeAt 0x40d490#64 xldCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 296) 37 -∗ xjOs os -∗ xjBuf j B -∗
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40d557#64 ∧ ∀ i ∈ [3, 4, 5, 15], (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
         slots (s - 296) 37 -∗ xjOs os -∗ xjBuf j (xldB1 B) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -44,7 +44,7 @@ theorem xld_g1 {f : Regs} {s j : Addr} {B : List Byte}
   xstep Hc
   xstep Hc
   ihave ⟨Hs, %qa, Sa⟩ := x14_top 36 (b := s - 8) (by bv_omega) $$ Hs
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40a007#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40d507#64 := ⟨_, rfl⟩
   xstep Hc with Sa writes (bytesOf 8 ra1)
   all_goals try (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, h4])
   all_goals try (subst hra1; xq)
@@ -87,7 +87,7 @@ theorem xld_g1 {f : Regs} {s j : Addr} {B : List Byte}
   xstep Hc
   xstep Hc
   ihave ⟨Hs, %qd, Sd⟩ := x14_top 34 (b := s - 24) (by bv_omega) $$ Hs
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40a025#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40d525#64 := ⟨_, rfl⟩
   xstep Hc with Sd writes (bytesOf 8 ra2)
   all_goals try (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, h42])
   all_goals try (subst hra2; xq)

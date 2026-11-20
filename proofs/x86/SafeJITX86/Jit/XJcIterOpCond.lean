@@ -46,9 +46,9 @@ def xjo14CjICode : List Byte :=
    0xff, 0x6a, 0x00, 0x45, 0x31, 0xc9, 0x41, 0xb8, 0x07, 0x00, 0x00, 0x00, 0x6a, 0x07, 0xb9, 0x85,
    0x00, 0x00, 0x00, 0x31, 0xd2, 0xe9, 0x68, 0xfc, 0xff, 0xff]
 
-theorem xjo14_cj_code : textCode ⊢ codeAt 0x40be66#64 xjo14CjCode := textCode_code (by decide +kernel)
-theorem xjo14_cjb_code : textCode ⊢ codeAt 0x40d25a#64 xjo14CjBCode := textCode_code (by decide +kernel)
-theorem xjo14_cji_code : textCode ⊢ codeAt 0x40d60d#64 xjo14CjICode := textCode_code (by decide +kernel)
+theorem xjo14_cj_code : textCode ⊢ codeAt 0x40f366#64 xjo14CjCode := textCode_code (by decide +kernel)
+theorem xjo14_cjb_code : textCode ⊢ codeAt 0x41075a#64 xjo14CjBCode := textCode_code (by decide +kernel)
+theorem xjo14_cji_code : textCode ⊢ codeAt 0x410b0d#64 xjo14CjICode := textCode_code (by decide +kernel)
 
 /-- `jit_compile`'s frame with the spill slot at `S + 8` holding `v` (the opcode, across calls). -/
 def xjo14Fr8 (S : Addr) (f : Regs) (p : Addr) (v : BitVec 32) : IP :=
@@ -157,11 +157,11 @@ variable [HG : HeapGS]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.xh_jump_to_pc_if_spec.Stmt]
 
 set_option maxHeartbeats 8000000 in
-/-- The final `jump_to_pc_if(j, op == JMP_IF_TRUE ? CC_NE : CC_E, target)` (`0x40bf46`). -/
+/-- The final `jump_to_pc_if(j, op == JMP_IF_TRUE ? CC_NE : CC_E, target)` (`0x40f446`). -/
 theorem xjo14_cjT {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : Perm}
     {S p pmp : Addr} {fi : FnInfo} {fb : List Byte} {pc op t : Nat} {s : Jit.JS}
     (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40bf46#64) (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x40f446#64) (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p)
     (h13 : (g .GPR)[13]! = BitVec.ofNat 64 pc) (h3 : (g .GPR)[3]! = BitVec.ofNat 64 (pc + 1))
     (h12 : (g .GPR)[12]! = BitVec.ofNat 64 (pc + opSize op))
     (h10 : (g .GPR)[10]!.setWidth 32 = BitVec.ofNat 32 op) (h15 : (g .GPR)[15]! = BitVec.ofNat 64 t)
@@ -197,7 +197,7 @@ theorem xjo14_cjT {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : 
   have hs8 : (f .GPR)[4]! - 8 = S - 8#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h4]; rfl
   generalize hG1 : f .GPR = G1 at *
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40bf60#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40f460#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (rw [hs8])
   all_goals try (subst hra1; mside)

@@ -3,7 +3,7 @@ import SafeJITX86.Jit.Intf.XJc
 import SafeJITX86.Sep.Lemmas
 import SafeJITX86.Bridges
 
-/-! # `jit_compile`'s main loop test (`0x40b78c`): `if (fn->len > pc) goto head` -/
+/-! # `jit_compile`'s main loop test (`0x40ec8c`): `if (fn->len > pc) goto head` -/
 
 namespace SafeJIT.X86.Sep
 open SafeJIT.Sep
@@ -12,12 +12,12 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-/-- `mov (%rsp),%eax; cmp %eax,0x28(%r14); jg 0x40b650`. -/
+/-- `mov (%rsp),%eax; cmp %eax,0x28(%r14); jg 0x40eb50`. -/
 def xjcTestCode : List Byte := [0x8b, 0x04, 0x24, 0x41, 0x39, 0x46, 0x28, 0x0f, 0x8f, 0xb7, 0xfe, 0xff, 0xff]
 
 variable [G : EngineGS]
 
-theorem xjc_test_code : textCode ⊢ codeAt 0x40b78c#64 xjcTestCode := textCode_code (by decide +kernel)
+theorem xjc_test_code : textCode ⊢ codeAt 0x40ec8c#64 xjcTestCode := textCode_code (by decide +kernel)
 
 omit G in
 theorem xjc_jg (a b : BitVec 32) (ha : a < 0x80000000#32) (hb : b < 0x80000000#32) :
@@ -55,7 +55,7 @@ spec_holds xjc_test := by
   have g4 : (f .GPR)[4]! = S := by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h4]
   have g14 : (f .GPR)[14]! = p := by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h14]
   have g1 : (f .GPR)[1]! = pmp := by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h1]
-  have hr : f .RIP = if pc < fi.fc.len then 0x40b650#64 else 0x40b799#64 := by
+  have hr : f .RIP = if pc < fi.fc.len then 0x40eb50#64 else 0x40ec99#64 := by
     rw [hrip]
     have hc := xjc_jg (BitVec.ofNat 32 fi.fc.len) (BitVec.ofNat 32 pc)
       (by rw [BitVec.lt_def]; simp; omega) (by rw [BitVec.lt_def]; simp; omega)

@@ -3,7 +3,7 @@ import SafeJITX86.Jit.XJcIterOpObjSF
 import SafeJITX86.Jit.XJcIterOpObjNT
 
 /-! # `xji_case` for `SET_PROP`: `storeStack RAX (d - 2) t` and the test of the number of guards
-(`0x40bc78` → `0x40b728` / `0x40bce0`) -/
+(`0x40f178` → `0x40ec28` / `0x40f1e0`) -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -26,7 +26,7 @@ def xjoStCode : List Byte :=
    0xa8, 0xff, 0xff, 0xff, 0xff, 0x8b, 0x84, 0x24, 0xa8, 0x01, 0x00, 0x00, 0x41, 0x59, 0x41, 0x5a,
    0x85, 0xc0, 0x0f, 0x84, 0x48, 0xfa, 0xff, 0xff]
 
-theorem xjo10_st_code : textCode ⊢ codeAt 0x40bc78#64 xjoStCode := textCode_code (by decide +kernel)
+theorem xjo10_st_code : textCode ⊢ codeAt 0x40f178#64 xjoStCode := textCode_code (by decide +kernel)
 
 variable [HG : HeapGS]
 
@@ -50,21 +50,21 @@ section
 variable [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
-/-- `0x40bc78` → `0x40b728` / `0x40bce0`: `STORE R_SLOTS ((nlocals + k) * 8) RAX`, record the type
+/-- `0x40f178` → `0x40ec28` / `0x40f1e0`: `STORE R_SLOTS ((nlocals + k) * 8) RAX`, record the type
 `t` and source of slot `k`, reload the number of guards and branch on it. -/
 theorem xjo10_spStore {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {pm : Perm}
     {S p pmp : Addr} {i : Jit.JIn} {s : Jit.JS} {k nl t : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40bc78#64) (h4 : (f .GPR)[4]! = S)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40f178#64) (h4 : (f .GPR)[4]! = S)
     (hnl : i.fc.nlocals = nl) (hnl2 : nl ≤ 65535)
     (hk : k < 2 ^ 15) (hks : k < s.stype.length) (ht : t < 256)
     (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat) (hl : s.buf.length + 2048 < 2 ^ 29) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ codeAt 0x40bc78#64 xjoStCode -∗
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ codeAt 0x40f178#64 xjoStCode -∗
       □ bytesQ (p + 20#64) .discard rwPerm (bytesOf 4 (BitVec.ofNat 32 nl)) -∗
       bytesAt (S + 0x60#64) rwPerm (bytesOf 8 p) -∗
       bytesAt (S + 8#64) rwPerm (bytesOf 4 (BitVec.ofNat 32 k)) -∗
       bytesAt (S + 0x10#64) rwPerm (bytesOf 1 (BitVec.ofNat 8 t : BitVec (8 * 1))) -∗
       slots (S - 360#64) 45 -∗ xjOs os -∗ xjSt (S + 0x60#64) pmp s -∗
-      (∀ f', ⌜Cfg f' ∧ ((f' .RIP = 0x40b728#64 ∧ s.guards = []) ∨ (f' .RIP = 0x40bce0#64 ∧ s.guards ≠ [])) ∧
+      (∀ f', ⌜Cfg f' ∧ ((f' .RIP = 0x40ec28#64 ∧ s.guards = []) ∨ (f' .RIP = 0x40f1e0#64 ∧ s.guards ≠ [])) ∧
           (f' .GPR)[4]! = S ∧ (∀ i ∈ [3, 12, 13, 14, 15], (f' .GPR)[i]! = (f .GPR)[i]!)⌝ -∗
         bytesAt (S + 0x60#64) rwPerm (bytesOf 8 p) -∗
         bytesAt (S + 8#64) rwPerm (bytesOf 4 (BitVec.ofNat 32 k)) -∗
@@ -135,7 +135,7 @@ theorem xjo10_spStore {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {pm :
   xstep Hc with Hb writes (bytesOf 8 (3#64))
   all_goals try (rw [hsp, show S - 8 - 8 = S - 24#64 + 8#64 by bv_omega]; mside)
   xstep Hc
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40bcae#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40f1ae#64 := ⟨_, rfl⟩
   xstep Hc with Ha writes (bytesOf 8 ra2)
   all_goals try (rw [hsp, show S - 8 - 8 - 8 = S - 24#64 by bv_omega]; subst hra2; mside)
   have h4c : (f .GPR)[4]! = S - 24#64 := by
@@ -273,7 +273,7 @@ theorem xjo10_spStore {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {pm :
   xstep Hc
   xstep Hc
   rw [g0] at hrip
-  have hR : (f .RIP = 0x40b728#64 ∧ s2.guards = []) ∨ (f .RIP = 0x40bce0#64 ∧ s2.guards ≠ []) := by
+  have hR : (f .RIP = 0x40ec28#64 ∧ s2.guards = []) ∨ (f .RIP = 0x40f1e0#64 ∧ s2.guards ≠ []) := by
     by_cases hg : s2.guards = []
     · left; refine ⟨?_, hg⟩; rw [hrip, hg]; decide
     · right; refine ⟨?_, hg⟩

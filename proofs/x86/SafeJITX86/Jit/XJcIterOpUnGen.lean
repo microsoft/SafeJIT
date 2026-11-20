@@ -1,7 +1,7 @@
 import SafeJITX86.Jit.XJcIterOpUnGenB
 import SafeJITX86.Jit.XJcIterOpUn
 
-/-! # `xji_case`, unary operators without typed feedback (`0x40d66a`)
+/-! # `xji_case`, unary operators without typed feedback (`0x410b6a`)
 
 `LI(RDI, op)`, `loadStack(RSI, k)`, `call [r13 + H_UNOP * 8]`, then `xjo5u_genB`. -/
 
@@ -52,11 +52,11 @@ variable [HG : HeapGS] [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.li_spec.Stmt]
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40d66a`: `LI(j, RDI, op)`, `emit(load RSI ← slot k)`, `emit(call [r13 + 8])`, then `xjo5u_genB`. -/
+/-- `0x410b6a`: `LI(j, RDI, op)`, `emit(load RSI ← slot k)`, `emit(call [r13 + 8])`, then `xjo5u_genB`. -/
 theorem xjo5u_genA {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : Perm}
     {S p pmp : Addr} {fi : FnInfo} {fb : List Byte} {pc op k : Nat} {s : Jit.JS}
     (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40d66a#64) (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x410b6a#64) (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p)
     (h13 : (g .GPR)[13]! = BitVec.ofNat 64 pc) (h3 : (g .GPR)[3]! = BitVec.ofNat 64 (pc + 1))
     (h12 : (g .GPR)[12]! = BitVec.ofNat 64 (pc + opSize op))
     (h5 : (g .GPR)[5]! = BitVec.ofNat 64 k) (h15 : (g .GPR)[15]! = BitVec.ofNat 64 op)
@@ -95,7 +95,7 @@ theorem xjo5u_genA {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm :
   have hsp : (f .GPR)[4]! = S := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h4]
   generalize hF : f .GPR = F1 at *
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40d682#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x410b82#64 := ⟨_, rfl⟩
   xstep Hc with Hr writes (bytesOf 8 ra1)
   all_goals try (rw [hsp]; subst hra1; mside)
   have h4c : (f .GPR)[4]! = S - 8#64 := by
@@ -172,7 +172,7 @@ theorem xjo5u_genA {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm :
   xstep Hc with Hb writes (bytesOf 8 (3#64))
   all_goals try (rw [hsp, show S - 8 - 8 = S - 16#64 by bv_omega]; mside)
   xstep Hc
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40d6b8#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x410bb8#64 := ⟨_, rfl⟩
   xstep Hc with Ha writes (bytesOf 8 ra2)
   all_goals try (rw [hsp, show S - 8 - 8 - 8 = S - 24#64 by bv_omega]; subst hra2; mside)
   have h4c : (f .GPR)[4]! = S - 24#64 := by
@@ -238,7 +238,7 @@ theorem xjo5u_genA {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm :
   have hsp2 : (f .GPR)[4]! = S - 32#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, hsp]; bv_omega
   generalize hF : f .GPR = F1 at *
-  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x40d6de#64 := ⟨_, rfl⟩
+  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x410bde#64 := ⟨_, rfl⟩
   xstep Hc with Ha writes (bytesOf 8 ra3)
   all_goals try (rw [hsp2, show S - 32#64 - 8 = S - 40#64 by bv_omega]; subst hra3; mside)
   have h4c : (f .GPR)[4]! = S - 40#64 := by
@@ -320,7 +320,7 @@ theorem xjo5u_genA {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm :
   iapply B $$ HR HΦ Hfn Hpc Hfr Hos Hfb Hst K
 
 set_option maxHeartbeats 8000000 in
-/-- **Unary operators, generic strategy** (`0x40d66a`): `genUnop`'s `H_UNOP` helper call. -/
+/-- **Unary operators, generic strategy** (`0x410b6a`): `genUnop`'s `H_UNOP` helper call. -/
 theorem xjo14_un_gen : xjo14UnGen := by
   unfold xjo14UnGen xjo14UnBr
   intro E Φ fr g os pm S p pmp fi fb n pc op d hS hsl hfb hn hop hb hd hfk hbuf hP hcfg hrip h4 h14 h13 h3

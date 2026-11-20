@@ -1,7 +1,7 @@
 import SafeJITX86.Jit.XJcIterOpUnDblA
 
 /-! # `xji_case`, unary operators with double feedback: `LI`, `CVTSI2SD` and the `INC`/`DEC`
-dispatch (`0x40da13`) -/
+dispatch (`0x410f13`) -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -53,12 +53,12 @@ variable [HG : HeapGS] [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.canon_nan_spec.Stmt] [SafeJIT.Holds SafeJIT.X86.Sep.li_spec.Stmt]
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40da13`: `LI(j, 11, 1)`, `emit(j, 0xf2, 0, 0xf2a, 1, 0, 11, 0)` (`CVTSI2SD xmm1, r11d`), then
+/-- `0x410f13`: `LI(j, 11, 1)`, `emit(j, 0xf2, 0, 0xf2a, 1, 0, 11, 0)` (`CVTSI2SD xmm1, r11d`), then
 `ADDSD`/`SUBSD` by the opcode. -/
 theorem xjo15_A1 {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : Perm}
     {S p pmp : Addr} {fi : FnInfo} {fb : List Byte} {pc op k : Nat} {s : Jit.JS}
     (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40da13#64) (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x410f13#64) (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p)
     (h13 : (g .GPR)[13]! = BitVec.ofNat 64 pc) (h3 : (g .GPR)[3]! = BitVec.ofNat 64 (pc + 1))
     (h12 : (g .GPR)[12]! = BitVec.ofNat 64 (pc + opSize op))
     (h5 : (g .GPR)[5]! = BitVec.ofNat 64 k) (h10 : (g .GPR)[10]!.setWidth 32 = BitVec.ofNat 32 op)
@@ -108,7 +108,7 @@ theorem xjo15_A1 {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : P
   have e2 := hgpr
   generalize hF : f .GPR = F0 at *
   ihave ⟨Hs44, %w1, H0⟩ := x14_top 44 (a := S - 360#64) (b := S - 8#64) (by bv_omega) $$ Hs
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40da2c#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x410f2c#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (rw [hs8])
   all_goals try (subst hra1; mside)
@@ -166,7 +166,7 @@ theorem xjo15_A1 {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : P
   have hsp3 : (f .GPR)[4]! = S - 16#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, hsp']
   generalize hF1 : f .GPR = F1 at *
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40da4f#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x410f4f#64 := ⟨_, rfl⟩
   xstep Hc with Ha writes (bytesOf 8 ra2)
   all_goals try (rw [hsp3, show S - 16#64 - 8 = S - 24#64 by bv_omega]; subst hra2; mside)
   have h4c : (f .GPR)[4]! = S - 24#64 := by
@@ -262,7 +262,7 @@ theorem xjo15_A1 {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : P
     iapply Kfr $$ Hp H8 H16 Hz
   clear hk2'' h4' h4''
   by_cases h31 : op = 31
-  · have hr : f .RIP = 0x40db49#64 := by rw [hrip, g10, if_pos ((xjo15_jeq op 31 (by omega) (by decide)).2 h31)]
+  · have hr : f .RIP = 0x411049#64 := by rw [hrip, g10, if_pos ((xjo15_jeq op 31 (by omega) (by decide)).2 h31)]
     generalize hG7 : f .GPR = G7 at *
     xstep Hc with He writes (bytesOf 8 (0#64))
     all_goals try (rw [hc4]; mside)
@@ -296,7 +296,7 @@ theorem xjo15_A1 {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : P
       (by rw [hgpr, e3]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]; rfl)
       (by split <;> decide) hk2 hkn hl2
     iapply N $$ HR HΦ Hfn Hpc Hos Hfb Hst Hp H8 Hs0 Hs28 Ha Hd He R K
-  · have hr : f .RIP = 0x40da60#64 := by rw [hrip, g10, if_neg (fun h => h31 ((xjo15_jeq op 31 (by omega) (by decide)).1 h))]
+  · have hr : f .RIP = 0x410f60#64 := by rw [hrip, g10, if_neg (fun h => h31 ((xjo15_jeq op 31 (by omega) (by decide)).1 h))]
     generalize hG7 : f .GPR = G7 at *
     xstep Hc with He writes (bytesOf 8 (0#64))
     all_goals try (rw [hc4]; mside)

@@ -1,5 +1,5 @@
 /-
-`LI` (`0x408dd0`, `src/x86_64/jit.c`): the shared epilogue at `0x408e43`.
+`LI` (`0x40c2d0`, `src/x86_64/jit.c`): the shared epilogue at `0x40c343`.
 -/
 import SafeJITX86.Jit.XLiCode
 
@@ -46,12 +46,12 @@ theorem xli_f40 (sp : BitVec 64) : sp - 40 + 8#64 + 8 + 8 + 8 + 8 = sp := by bv_
 theorem xli_f48 (sp : BitVec 64) : sp - 40 + 8#64 + 8 + 8 + 8 + 8 + 8 = sp + 8 := by bv_omega
 
 set_option maxHeartbeats 8000000 in
-/-- From `0x408e43` (`add rsp, 8`) to `ret`. -/
+/-- From `0x40c343` (`add rsp, 8`) to `ret`. -/
 theorem xli_tail {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp ra j : Addr} {bs : List Byte}
     {dq' : DFrac} {pm' : Perm}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x408e43#64) (h4 : (f .GPR)[4]! = sp - 40)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40c343#64) (h4 : (f .GPR)[4]! = sp - 40)
     (h14 : (f .GPR)[14]! = Gr[14]!) (h15 : (f .GPR)[15]! = Gr[15]!) (hpr' : pm'.r = true) :
-    ⊢ codeAt 0x408dd0#64 xliCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 304) 14 -∗
+    ⊢ codeAt 0x40c2d0#64 xliCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 304) 14 -∗
       slots (sp - 40 - 152) 19 -∗ slots (sp - 40) 1 -∗ ptsN (sp - 32) (.own 1) rwPerm 8 Gr[3]! -∗
       ptsN (sp - 24) (.own 1) rwPerm 8 Gr[5]! -∗ ptsN (sp - 16) (.own 1) rwPerm 8 Gr[12]! -∗
       ptsN (sp - 8) (.own 1) rwPerm 8 Gr[13]! -∗

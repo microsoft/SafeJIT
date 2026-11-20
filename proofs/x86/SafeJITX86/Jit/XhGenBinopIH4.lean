@@ -1,6 +1,6 @@
 /-
 `gen_binop`, integer path, MUL/MOD: `branch_fwd(j, CC_NE)`, `add rsp, 0x20` and the shared ending
-`0x40a9ef` (`emit(MOV RAX RDX)`, `pop r11; pop rbp; jmp 0x40a791`).
+`0x40deef` (`emit(MOV RAX RDX)`, `pop r11; pop rbp; jmp 0x40dc91`).
 -/
 import SafeJITX86.Jit.XhGenBinopIH3
 
@@ -16,10 +16,10 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 /-- `mov esi, 5; mov rdi, rbx; call branch_fwd` (start, call, return). -/
 def xgbi11BF : List (BitVec 64 × BitVec 64 × BitVec 64) :=
-  [(0x40adb0, 0x40adb8, 0x40adbd), (0x40a964, 0x40a96c, 0x40a971)]
+  [(0x40e2b0, 0x40e2b8, 0x40e2bd), (0x40de64, 0x40de6c, 0x40de71)]
 
 /-- `add rsp, 0x20` (start, next). -/
-def xgbi11AD : List (BitVec 64 × BitVec 64) := [(0x40addd, 0x40ade1), (0x40a960, 0x40a964)]
+def xgbi11AD : List (BitVec 64 × BitVec 64) := [(0x40e2dd, 0x40e2e1), (0x40de60, 0x40de64)]
 
 variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS] {E : CoPset} {Φ : Byte → IP}
 
@@ -27,7 +27,7 @@ set_option maxHeartbeats 16000000 in
 theorem xgbi11_ad {f : Regs} {sp j p pmp : Addr} {dq : DFrac} {os : OS} {s : Jit.JS}
     {a e : BitVec 64} {va vd vb vc : BitVec 64}
     (ha : (a, e) ∈ xgbi11AD) (hR : xgboR sp j 4 f) (hrip : f .RIP = a) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ xgboF sp j p pmp dq os [va, vd, vb, vc] s -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ xgboF sp j p pmp dq os [va, vd, vb, vc] s -∗
       (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = e ∧ ∀ k, k ≠ 4 → (f' .GPR)[k]! = (f .GPR)[k]!⌝ -∗
         xgboF sp j p pmp dq os [] s -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -60,7 +60,7 @@ theorem xgbi11_bf {f : Regs} {pm : Perm} {sp j p pmp : Addr} {dq : DFrac} {os : 
     (ha : (a, c, e) ∈ xgbi11BF) (hR : xgboR sp j l.length f) (hrip : f .RIP = a)
     (hn : l.length = 0 ∨ l.length = 2)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hl : s.buf.length + 16 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os l s -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os l s -∗
       (∀ f', ⌜xgboR sp j l.length f' ∧ f' .RIP = e ∧ (∀ k ∈ calleeSaved, (f' .GPR)[k]! = (f .GPR)[k]!) ∧
           (f' .GPR)[0]!.setWidth 32 = BitVec.ofNat 32 (s.buf.length + 2)⌝ -∗
         xgboF sp j p pmp dq os l { s with buf := s.buf ++ Jit.branchFwdB (some 5) } -∗
@@ -80,7 +80,7 @@ theorem xgbi11_bf {f : Regs} {pm : Perm} {sp j p pmp : Addr} {dq : DFrac} {os : 
   generalize hG1 : f .GPR = G1 at *
   have hg1 : ∀ k, k ≠ 6 → k ≠ 7 → G1[k]! = G0[k]! := by
     intro k h6 h7; rw [e1]; simp (disch := omega) only [vector_set!_getElem!_ne]
-  iapply xgbo_cl (l := l) (a := c) (t := 0x408550#64) 24 (by rw [hc]; simp [xgboCS])
+  iapply xgbo_cl (l := l) (a := c) (t := 0x40ba50#64) 24 (by rw [hc]; simp [xgboCS])
     ⟨hcfg, by rw [hG1, hg1 4 (by decide) (by decide), h4], by rw [hG1, hg1 3 (by decide) (by decide), h3]⟩
     (by rw [hrip, hc]; rfl) (by omega) $$ Hc Hp
   iintro %f2 %⟨hcfg2, hrip2, h42, hk2⟩ Hs Hra Kp
@@ -118,18 +118,18 @@ section
 variable [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
-/-- `0x40a9ef`: `emit(MOV RAX RDX)`, `pop r11; pop rbp; jmp 0x40a791`. -/
+/-- `0x40deef`: `emit(MOV RAX RDX)`, `pop r11; pop rbp; jmp 0x40dc91`. -/
 theorem xgbi11_fin {f : Regs} {pm : Perm} {sp j p pmp : Addr} {dq : DFrac} {os : OS} {s : Jit.JS}
-    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40a9ef#64)
+    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40deef#64)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hl : s.buf.length + 16 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [] s -∗
-      (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40a791#64 ∧
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [] s -∗
+      (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40dc91#64 ∧
           ∀ k ∈ calleeSaved, k ≠ 5 → (f' .GPR)[k]! = (f .GPR)[k]!⌝ -∗
         xgboF sp j p pmp dq os [] { s with buf := s.buf ++ Jit.emitB 0 1 0x89 2 false 0 0 } -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HR #HΦ HF K
-  iapply (xgbi11_eb (l := []) (a := 0x40a9ef#64) (c := 0x40aa0b#64) (rm := 0) (w := 1) (opc := 0x89) (reg := 2)
+  iapply (xgbi11_eb (l := []) (a := 0x40deef#64) (c := 0x40df0b#64) (rm := 0) (w := 1) (opc := 0x89) (reg := 2)
     (mb := false) (by simp [xgbi11EB]) hR hrip (by simp) hal hsl hl) $$ Hc HR HΦ HF
   iintro %f1 %⟨⟨hcfg, h41, h31⟩, hrip, hk1, -⟩ HF
   simp only [BitVec.reduceAdd] at hrip

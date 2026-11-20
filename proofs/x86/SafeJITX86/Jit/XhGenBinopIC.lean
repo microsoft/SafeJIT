@@ -1,5 +1,5 @@
 /-
-`gen_binop`, `S_INT` compare operators (`0x40a68c` onwards): `xgbi_cmp_spec`. `CMP rax, rcx`, then
+`gen_binop`, `S_INT` compare operators (`0x40db8c` onwards): `xgbi_cmp_spec`. `CMP rax, rcx`, then
 either the fused branch (`jump_to_pc_if`) or `set_bool` and the `AT_BOOL` result store.
 -/
 import SafeJITX86.SpecParam
@@ -91,7 +91,7 @@ spec_holds xgbi_cmp_spec := by
     unfold xgboF
     icases HF with ⟨Hp, Pj, Hos, HS⟩
     obtain ⟨hcfg6, h46, h36⟩ := hR6
-    iapply xgbo_ty (a := 0x40aebb#64) (T := 3) (dl := 0) (k := d - 2) hcfg6 (by rw [hrip6]; rfl)
+    iapply xgbo_ty (a := 0x40e3bb#64) (T := 3) (dl := 0) (k := d - 2) hcfg6 (by rw [hrip6]; rfl)
       (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl, rfl⟩)))) h36
       (by rw [hc6 12 (by decide)]; exact r12) (by simp only; omega) (by decide) $$ Hc HS
     iintro %f7 %⟨hcfg7, hrip7, h47, hc7⟩ HS

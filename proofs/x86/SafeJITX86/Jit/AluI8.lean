@@ -1,5 +1,5 @@
 /-
-`ALUI.part.0` (`0x408d50`, `src/x86_64/jit.c`): `emit(j, 0, w, 0x83, op, false, d, 0)` and an
+`ALUI.part.0` (`0x40c250`, `src/x86_64/jit.c`): `emit(j, 0, w, 0x83, op, false, d, 0)` and an
 inlined `put8(j, imm)`.
 
     408d50: push %rbp; xor %r9d,%r9d; mov %r8d,%ebp; mov %esi,%r8d; push %rbx; xor %esi,%esi
@@ -26,7 +26,7 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-/-- The bytes of `ALUI.part.0`, `0x408d50`–`0x408dc7`. -/
+/-- The bytes of `ALUI.part.0`, `0x40c250`–`0x40c2c7`. -/
 def xa8Code : List Byte :=
   [0x55, 0x45, 0x31, 0xc9, 0x44, 0x89, 0xc5, 0x41, 0x89, 0xf0, 0x53, 0x31, 0xf6, 0x48, 0x89, 0xfb,
    0x48, 0x83, 0xec, 0x08, 0x6a, 0x00, 0x51, 0xb9, 0x83, 0x00, 0x00, 0x00, 0xe8, 0x4f, 0xfb, 0xff,
@@ -39,21 +39,21 @@ def xa8Code : List Byte :=
 
 variable [G : EngineGS]
 
-theorem xa8_code : textCode ⊢ codeAt 0x408d50#64 xa8Code := textCode_code (by decide +kernel)
+theorem xa8_code : textCode ⊢ codeAt 0x40c250#64 xa8Code := textCode_code (by decide +kernel)
 
 section tail
 variable {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm}
 
 set_option maxHeartbeats 8000000 in
-/-- From `0x408d80` (`rax = buf`, `rdx = len < cap`): `buf[len++] = bpl`, restore and return. -/
+/-- From `0x40c280` (`rax = buf`, `rdx = len < cap`): `buf[len++] = bpl`, restore and return. -/
 theorem xa8_tail {Gr : Vector (BitVec 64) 16} {f : Regs} {sp j b : Addr} {cap : Nat}
     {code : List Byte} {w0 : BitVec 64} {y : Byte}
-    (hpr' : pm'.r = true) (hcfg : Cfg f) (hrip : f .RIP = 0x408d80#64)
+    (hpr' : pm'.r = true) (hcfg : Cfg f) (hrip : f .RIP = 0x40c280#64)
     (h4 : (f .GPR)[4]! = sp - 24) (h3 : (f .GPR)[3]! = j) (h0 : (f .GPR)[0]! = b)
     (h2 : (f .GPR)[2]! = BitVec.ofNat 64 code.length)
     (h5 : (f .GPR)[5]!.setWidth 8 = y) (hr : ∀ i ∈ [12, 13, 14, 15], (f .GPR)[i]! = Gr[i]!)
     (hlt : code.length < cap) :
-    ⊢ codeAt 0x408d50#64 xa8Code -∗ ptsN (sp - 24) (.own 1) rwPerm 8 w0 -∗
+    ⊢ codeAt 0x40c250#64 xa8Code -∗ ptsN (sp - 24) (.own 1) rwPerm 8 w0 -∗
       ptsN (sp - 16) (.own 1) rwPerm 8 Gr[3]! -∗ ptsN (sp - 8) (.own 1) rwPerm 8 Gr[5]! -∗
       bytesQ sp dq' pm' (qword ra) -∗
       ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 code.length) -∗ gbuf b cap code -∗
@@ -152,16 +152,16 @@ theorem xa8_xrealloc_os {f : Regs} {os : OS} {pm : Perm} {cap n : Nat} {bs : Lis
   iapply xcs_gbuf_xr (n := n) hn $$ Hm
 
 set_option maxHeartbeats 8000000 in
-/-- The grow path from `0x408da6` (`edx = rsi = nc`): `j->cap = nc; j->buf = xrealloc(j->buf, nc)`,
+/-- The grow path from `0x40c2a6` (`edx = rsi = nc`): `j->cap = nc; j->buf = xrealloc(j->buf, nc)`,
 then append. -/
 theorem xa8_grow {os : OS} {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp j b : Addr} {nc : Nat}
     {code : List Byte} {w0 : BitVec 64} {wc : BitVec 32} {y : Byte}
-    (hpr' : pm'.r = true) (hcfg : Cfg f) (hrip : f .RIP = 0x408da6#64)
+    (hpr' : pm'.r = true) (hcfg : Cfg f) (hrip : f .RIP = 0x40c2a6#64)
     (h4 : (f .GPR)[4]! = sp - 24) (h3 : (f .GPR)[3]! = j)
     (h2 : (f .GPR)[2]! = BitVec.ofNat 64 nc) (h6 : (f .GPR)[6]! = BitVec.ofNat 64 nc)
     (h5 : (f .GPR)[5]!.setWidth 8 = y) (hr : ∀ i ∈ [12, 13, 14, 15], (f .GPR)[i]! = Gr[i]!)
     (hn : code.length < nc) (hn1 : nc < 2 ^ 31) :
-    ⊢ codeAt 0x408d50#64 xa8Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 176) 18 -∗ slots (sp - 32) 1 -∗
+    ⊢ codeAt 0x40c250#64 xa8Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 176) 18 -∗ slots (sp - 32) 1 -∗
       osIs os -∗ stdStreams os -∗ errno -∗ allocInv -∗ ptsN (sp - 24) (.own 1) rwPerm 8 w0 -∗
       ptsN (sp - 16) (.own 1) rwPerm 8 Gr[3]! -∗ ptsN (sp - 8) (.own 1) rwPerm 8 Gr[5]! -∗
       bytesQ sp dq' pm' (qword ra) -∗
@@ -193,7 +193,7 @@ theorem xa8_grow {os : OS} {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h4]; bv_omega
   have e1 := hgpr
   generalize hG1 : f .GPR = G1 at *
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x408db2#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40c2b2#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (rw [hs32])
   all_goals try (subst hra1; mside)
@@ -262,14 +262,14 @@ theorem xa8_gbuf_len {p : Addr} {cap : Nat} {bs : List Byte} :
   iexact Ho
 
 set_option maxHeartbeats 8000000 in
-/-- After `emit` returns (`0x408d71`): pop the stack arguments and `put8(j, bpl)`. -/
+/-- After `emit` returns (`0x40c271`): pop the stack arguments and `put8(j, bpl)`. -/
 theorem xa8_after {os : OS} {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp j : Addr}
     {bs : List Byte} {y : Byte} {w0 v1 v2 : BitVec 64}
-    (hpr' : pm'.r = true) (hcfg : Cfg f) (hrip : f .RIP = 0x408d71#64)
+    (hpr' : pm'.r = true) (hcfg : Cfg f) (hrip : f .RIP = 0x40c271#64)
     (h4 : (f .GPR)[4]! = sp - 40) (h3 : (f .GPR)[3]! = j)
     (h5 : (f .GPR)[5]!.setWidth 8 = y) (hr : ∀ i ∈ [12, 13, 14, 15], (f .GPR)[i]! = Gr[i]!)
     (hl : bs.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x408d50#64 xa8Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 272) 29 -∗
+    ⊢ codeAt 0x40c250#64 xa8Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 272) 29 -∗
       ptsN (sp - 40) (.own 1) rwPerm 8 v1 -∗ ptsN (sp - 32) (.own 1) rwPerm 8 v2 -∗
       osIs os -∗ stdStreams os -∗ errno -∗ allocInv -∗ ptsN (sp - 24) (.own 1) rwPerm 8 w0 -∗
       ptsN (sp - 16) (.own 1) rwPerm 8 Gr[3]! -∗ ptsN (sp - 8) (.own 1) rwPerm 8 Gr[5]! -∗
@@ -465,7 +465,7 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt] [SafeJIT.Holds SafeJ
 
 set_option maxHeartbeats 8000000 in
 spec_holds aluI8_os_spec := by
-  replace hrip : f .RIP = 0x408d50#64 := hrip
+  replace hrip : f .RIP = 0x40c250#64 := hrip
   generalize hG : f .GPR = Gr at *
   obtain ⟨sp, hsp⟩ : ∃ sp, Gr[4]! = sp := ⟨_, rfl⟩
   rw [hsp] at hal hsl ⊢
@@ -524,7 +524,7 @@ spec_holds aluI8_os_spec := by
   have h4c : (f .GPR)[4]! = sp - 40 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne]; bv_omega
   rw [ptsN_eq_bytes 8 (sp - 48) w5]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x408d71#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40c271#64 := ⟨_, rfl⟩
   xstep Hc with P5 writes (bytesOf 8 ra1)
   all_goals try (rw [h4c])
   all_goals try (rw [show sp - 8 - 8 - 8#64 - 8 - 8 - 8 = sp - 48 by bv_omega])

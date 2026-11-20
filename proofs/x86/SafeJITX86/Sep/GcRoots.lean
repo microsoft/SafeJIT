@@ -156,7 +156,7 @@ theorem gc_stk_loop {B : Addr} {R : List (BitVec 64)} (hok : GcOk M L FS)
       · subst e; exact hm.mono hS2
       · exact hm2 j h (by omega)⟩ Hv Hs Hw HA HM
 
-theorem gc_vm_globals : (&vm_globals#64 : Addr) = 0x42a320#64 := rfl
+theorem gc_vm_globals : (&vm_globals#64 : Addr) = 0x435320#64 := rfl
 
 set_option maxHeartbeats 4000000 in
 /-- One iteration of `gc`'s loop over the globals (`0x404fd0`), at value `i`. -/
@@ -165,14 +165,14 @@ theorem gc_glb_iter {vals : List (BitVec 64)} {i : Nat} (hok : GcOk M L FS)
     ⊢ codeAt 0x404f60#64 gcCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗
       ∀ f S T, ⌜Cfg f ∧ f .RIP = 0x404fd0#64 ∧ (f .GPR)[4]! = sp - 40 ∧ (f .GPR)[15]! = g15 ∧
           (f .GPR)[3]! = &vm_globals#64 + BitVec.ofNat 64 (8 * i) ∧
-          (f .GPR)[5]! = 0x432320#64⌝ -∗
+          (f .GPR)[5]! = 0x43d320#64⌝ -∗
       vstk &vm_globals#64 vals -∗ slots (sp - 208) 20 -∗ word8 (sp - 48) -∗ allocW -∗
       markSt M L S T none -∗
       (∀ f' S' T', ⌜Cfg f' ∧
           f' .RIP = (if i + 1 < vals.length then 0x404fd0#64 else 0x404fe1#64) ∧
           (f' .GPR)[4]! = sp - 40 ∧ (f' .GPR)[15]! = g15 ∧
           (f' .GPR)[3]! = &vm_globals#64 + BitVec.ofNat 64 (8 * (i + 1)) ∧
-          (f' .GPR)[5]! = 0x432320#64 ∧ (∀ p ∈ S, p ∈ S') ∧ MarkedV M S' vals[i]⌝ -∗
+          (f' .GPR)[5]! = 0x43d320#64 ∧ (∀ p ∈ S, p ∈ S') ∧ MarkedV M S' vals[i]⌝ -∗
         vstk &vm_globals#64 vals -∗ slots (sp - 208) 20 -∗ word8 (sp - 48) -∗ allocW -∗
         markSt M L S' T' none -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -206,7 +206,7 @@ theorem gc_glb_iter {vals : List (BitVec 64)} {i : Nat} (hok : GcOk M L FS)
     rw [hk2 3 (by decide), hgpr]
     simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, h3]
     rw [BitVec.add_assoc]; congr 1; apply BitVec.eq_of_toNat_eq; simp; omega
-  have g5 : (f2 .GPR)[5]! = 0x432320#64 := by
+  have g5 : (f2 .GPR)[5]! = 0x43d320#64 := by
     rw [hk2 5 (by decide), hgpr]
     simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, h5]
   have k15 : (f2 .GPR)[15]! = g15 := by
@@ -258,7 +258,7 @@ theorem gc_glb_loop {vals : List (BitVec 64)} (hok : GcOk M L FS) (hvl : vals.le
     ⊢ codeAt 0x404f60#64 gcCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗
       ∀ f S T, ⌜Cfg f ∧ f .RIP = 0x404fd0#64 ∧ (f .GPR)[4]! = sp - 40 ∧ (f .GPR)[15]! = g15 ∧
           (f .GPR)[3]! = &vm_globals#64 + BitVec.ofNat 64 (8 * i) ∧
-          (f .GPR)[5]! = 0x432320#64⌝ -∗
+          (f .GPR)[5]! = 0x43d320#64⌝ -∗
       vstk &vm_globals#64 vals -∗ slots (sp - 208) 20 -∗ word8 (sp - 48) -∗ allocW -∗
       markSt M L S T none -∗
       (∀ f' S' T', ⌜Cfg f' ∧ f' .RIP = 0x404fe1#64 ∧ (f' .GPR)[4]! = sp - 40 ∧
@@ -544,7 +544,7 @@ theorem gc_reg_loop (hok : GcOk M L FS) : ∀ (FS' : List Addr) (c : Addr),
         iapply K $$ %f2 %S2 %T2 %⟨hc2, hr2, h42, h152, fun p h => hS2 p (hS1 p h),
           hK S2 hS2 (fun v hv => (hm1 v hv).mono hS2) hm2⟩ Hs Hw HA HM
 
-theorem gc_vm_stack : (&vm_stack#64 : Addr) = 0x422308#64 := rfl
+theorem gc_vm_stack : (&vm_stack#64 : Addr) = 0x42d308#64 := rfl
 
 set_option maxHeartbeats 4000000 in
 /-- Marking the globals and the functions' constants, from `0x404fc1` to `0x405028`. -/

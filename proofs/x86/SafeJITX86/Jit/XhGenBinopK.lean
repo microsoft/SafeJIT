@@ -1,6 +1,6 @@
 /-
-`gen_binop`: the epilogue (`0x40a50f`, `0x40a5ff`), the tail call of `jump_to_pc_if`
-(`0x40a72a`), and generic `call` sites of the body.
+`gen_binop`: the epilogue (`0x40da0f`, `0x40daff`), the tail call of `jump_to_pc_if`
+(`0x40dc2a`), and generic `call` sites of the body.
 -/
 import SafeJITX86.Jit.XhGenBinopP
 
@@ -30,8 +30,8 @@ set_option maxHeartbeats 8000000 in
 /-- The epilogues: `add rsp, 8; pop rbx; pop rbp; pop r12; pop r13; pop r14; pop r15; ret`. -/
 theorem xgbo_end {Gr : Vector (BitVec 64) 16} {f : Regs} {sp ra j p pmp : Addr} {dq dq' : DFrac} {pm' : Perm}
     {os : OS} {s : Jit.JS}
-    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40a50f#64 ∨ f .RIP = 0x40a5ff#64) (hpr' : pm'.r = true) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ xgboF sp j p pmp dq os [] s -∗ xgboFr sp Gr ra dq' pm' -∗
+    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40da0f#64 ∨ f .RIP = 0x40daff#64) (hpr' : pm'.r = true) :
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ xgboF sp j p pmp dq os [] s -∗ xgboFr sp Gr ra dq' pm' -∗
       xgboK E Φ sp ra dq' pm' Gr j p dq os pmp s -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   obtain ⟨hcfg, h4, -⟩ := hR
   simp only [List.length_nil, Nat.mul_zero, BitVec.ofNat_eq_ofNat, BitVec.sub_zero] at h4
@@ -124,20 +124,20 @@ theorem xgbo_end {Gr : Vector (BitVec 64) 16} {f : Regs} {sp ra j p pmp : Addr} 
 
 /-- The `call` sites of the body other than `emit`'s, with their targets. -/
 def xgboCS : List (BitVec 64 × BitVec 64) :=
-  [(0x40a420, 0x408dd0), (0x40a528, 0x409f90), (0x40a538, 0x409f90), (0x40a5aa, 0x4090f0),
-   (0x40a677, 0x409550), (0x40a687, 0x409550), (0x40a794, 0x40a200), (0x40ae85, 0x409270),
-   (0x40b0ab, 0x408d50),
-   (0x40a8b8, 0x408550), (0x40a96c, 0x408550), (0x40a9b9, 0x408550), (0x40aa5e, 0x408550),
-   (0x40aa94, 0x408550), (0x40aae3, 0x408550), (0x40abd5, 0x408550), (0x40ac49, 0x408550),
-   (0x40acbc, 0x408550), (0x40ad0f, 0x408550), (0x40ad82, 0x408550), (0x40adb8, 0x408550),
-   (0x40ae26, 0x408550),
-   (0x40ab39, 0x4061b0), (0x40b1fc, 0x4061b0), (0x40b228, 0x4061b0), (0x40b254, 0x4061b0)]
+  [(0x40d920, 0x40c2d0), (0x40da28, 0x40d490), (0x40da38, 0x40d490), (0x40daaa, 0x40c5f0),
+   (0x40db77, 0x40ca50), (0x40db87, 0x40ca50), (0x40dc94, 0x40d700), (0x40e385, 0x40c770),
+   (0x40e5ab, 0x40c250),
+   (0x40ddb8, 0x40ba50), (0x40de6c, 0x40ba50), (0x40deb9, 0x40ba50), (0x40df5e, 0x40ba50),
+   (0x40df94, 0x40ba50), (0x40dfe3, 0x40ba50), (0x40e0d5, 0x40ba50), (0x40e149, 0x40ba50),
+   (0x40e1bc, 0x40ba50), (0x40e20f, 0x40ba50), (0x40e282, 0x40ba50), (0x40e2b8, 0x40ba50),
+   (0x40e326, 0x40ba50),
+   (0x40e039, 0x4061b0), (0x40e6fc, 0x4061b0), (0x40e728, 0x4061b0), (0x40e754, 0x4061b0)]
 
 set_option maxHeartbeats 8000000 in
 /-- A `call` from the body: the callee gets `k` slots below the return address. -/
 theorem xgbo_cl {f : Regs} {sp j : Addr} {l : List (BitVec 64)} {a t : BitVec 64} (k : Nat)
     (ha : (a, t) ∈ xgboCS) (hR : xgboR sp j l.length f) (hrip : f .RIP = a) (hk : l.length + k + 1 ≤ 47) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ xgboPool sp l -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ xgboPool sp l -∗
       (∀ f', ⌜Cfg f' ∧ f' .RIP = t ∧ (f' .GPR)[4]! = sp - 56 - BitVec.ofNat 64 (8 * (l.length + 1)) ∧
           ∀ i, i ≠ 4 → (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
         slots ((f' .GPR)[4]! - BitVec.ofNat 64 (8 * k)) k -∗ bytesQ (f' .GPR)[4]! (.own 1) rwPerm (qword (a + 5#64)) -∗
@@ -177,16 +177,16 @@ theorem xgbo_cl {f : Regs} {sp j : Addr} {l : List (BitVec 64)} {a t : BitVec 64
   iapply Kp $$ Hs H0)
 
 set_option maxHeartbeats 8000000 in
-/-- The tail call `0x40a72a`: `pop rbx; …; pop r15; jmp jump_to_pc_if` (`esi = cc`, `edx = t`). -/
+/-- The tail call `0x40dc2a`: `pop rbx; …; pop r15; jmp jump_to_pc_if` (`esi = cc`, `edx = t`). -/
 theorem xgbo_jt [SafeJIT.Holds xh_jump_to_pc_if_spec.Stmt] {Gr : Vector (BitVec 64) 16} {f : Regs}
     {pm : Perm} {sp ra j p pmp : Addr} {dq dq' : DFrac} {pm' : Perm} {os : OS} {i : Jit.JIn} {s : Jit.JS}
     {c t : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40a72a#64) (h4 : (f .GPR)[4]! = sp - 48) (h7 : (f .GPR)[7]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40dc2a#64) (h4 : (f .GPR)[4]! = sp - 48) (h7 : (f .GPR)[7]! = j)
     (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 c) (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofNat 32 t)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hpr' : pm'.r = true)
     (hc : c < 16) (ht : t < s.pcMap.length) (ht' : t < 2 ^ 31)
     (hF : s.fix.length + 1 < 2 ^ 27) (hl : s.buf.length + 1024 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [] s -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [] s -∗
       xgboFr sp Gr ra dq' pm' -∗
       xgboK E Φ sp ra dq' pm' Gr j p dq os pmp (Jit.jexec (Jit.jumpToPcIf (some c) t) i s).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by

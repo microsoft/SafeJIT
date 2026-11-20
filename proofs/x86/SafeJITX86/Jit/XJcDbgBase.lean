@@ -55,10 +55,10 @@ theorem xjd_vaEnd {R : List (BitVec 64)} {c : VaCur} {args : List (BitVec 64)} (
 
 /-- `"[jit] failed to compile "` -/
 def xjdFtA : List Byte := sb "[jit] failed to compile "
-/-- `0x4124f0`: `"[jit] failed to compile %s\n"`. -/
+/-- `0x419844`: `"[jit] failed to compile %s\n"`. -/
 def xjdFt : List Byte := xjdFtA ++ 37 :: 115 :: [10]
 
-theorem xjd_ro_ft : RoHas 0x4124f0#64 (xjdFt ++ [0]) := by decide +kernel
+theorem xjd_ro_ft : RoHas 0x419844#64 (xjdFt ++ [0]) := by decide +kernel
 
 theorem xjd_ft_fmt (a : Addr) (pf : Perm) (s : List Byte) (ha : a ≠ 0) (h0 : 0 ∉ s) (hpf : pf.r = true) :
     FmtS xjdFt [a] [⟨a, .discard, pf, s⟩] (xjdFtA.length + (s.length + (1 + 0))) := by
@@ -74,15 +74,15 @@ theorem xjd_ft_va {R : List (BitVec 64)} {a : BitVec 64} (h2 : R.getD 2 0 = a) :
 
 variable [G : EngineGS]
 
-/-- `0x40be38` … `0x40be54`: the `trace_jit` line of a failed compilation. -/
+/-- `0x40f338` … `0x40f354`: the `trace_jit` line of a failed compilation. -/
 def xjdFtCode : List Byte := [0x49, 0x8b, 0x56, 0x08, 0x48, 0x8b, 0x3d, 0x3d, 0xb3, 0x00, 0x00, 0xbe,
   0xf0, 0x24, 0x41, 0x00, 0x31, 0xc0, 0xe8, 0xc1, 0x40, 0x00, 0x00, 0xe9, 0xdf, 0xf9, 0xff, 0xff]
 
-/-- `0x40b826`: the `trace_jit` test. -/
+/-- `0x40ed26`: the `trace_jit` test. -/
 def xjdFtTest : List Byte := [0x80, 0x3d, 0x4f, 0xb9, 0x00, 0x00, 0x00, 0x0f, 0x85, 0x05, 0x06, 0x00, 0x00]
 
-theorem xjd_ft_code : textCode ⊢ codeAt 0x40be38#64 xjdFtCode := textCode_code (by decide +kernel)
-theorem xjd_ftt_code : textCode ⊢ codeAt 0x40b826#64 xjdFtTest := textCode_code (by decide +kernel)
+theorem xjd_ft_code : textCode ⊢ codeAt 0x40f338#64 xjdFtCode := textCode_code (by decide +kernel)
+theorem xjd_ftt_code : textCode ⊢ codeAt 0x40ed26#64 xjdFtTest := textCode_code (by decide +kernel)
 
 /-- A byte of `opt` (`trace_jit` at `+12`, `dump_jit` at `+13`). -/
 theorem xjd_ro {E : Addr} {ob : List Byte} (k : Nat) (hk : k < 16) :

@@ -2,7 +2,7 @@ import SafeJITX86.SpecParam
 import SafeJITX86.Jit.Intf.XGen
 import SafeJITX86.Jit.Xh14LdGen
 
-/-! `load_double` (`0x409f90`, `src/x86_64/jit.c`): proof of `xh_load_double_spec`. -/
+/-! `load_double` (`0x40d490`, `src/x86_64/jit.c`): proof of `xh_load_double_spec`. -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -87,7 +87,7 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.branch_fwd_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
 spec_holds xh_load_double_spec := by
-  replace hrip : f .RIP = 0x409f90#64 := hrip
+  replace hrip : f .RIP = 0x40d490#64 := hrip
   rw [xld_model, hfc]
   generalize hG : f .GPR = Gr at *
   obtain ⟨sp, hsp⟩ : ∃ sp, Gr[4]! = sp := ⟨_, rfl⟩
@@ -174,7 +174,7 @@ spec_holds xh_load_double_spec := by
   all_goals try (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, hsp])
   all_goals try (subst hz3; xq)
   ihave ⟨Hs, %qd, Sd⟩ := x14_top 34 (b := sp - 64) (by bv_omega) $$ Hs
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x409fd1#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40d4d1#64 := ⟨_, rfl⟩
   xstep Hc with Sd writes (bytesOf 8 ra2)
   all_goals try (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, hsp])
   all_goals try (subst hra2; xq)

@@ -46,7 +46,7 @@ def incCode : List Byte :=
    0x5b, 0x5d, 0x41, 0x5c, 0x41, 0x5d, 0x41, 0x5e, 0xc3, 0xbf, 0xd0, 0x20, 0x41, 0x00, 0x31, 0xc0,
    0xe8, 0x3b, 0xed, 0xff, 0xff]
 
-theorem inc_msg : RoHas 0x4120d0#64 (cMsg "invalid increment operand" ++ [0]) := by decide +kernel
+theorem inc_msg : RoHas 0x4180d0#64 (cMsg "invalid increment operand" ++ [0]) := by decide +kernel
 
 macro "xinc_inv" : tactic => `(tactic| (
   simp only [Em.emitIns_maxSp, Em.emitIns_sp, Em.eI_len, Em.emitIns_nl, Em.u16b, List.length_cons,
@@ -200,7 +200,7 @@ theorem inc_err (hal : G0[4]!.toNat % 16 = 8) (hsl : 1984 ≤ G0[4]!.toNat) {f :
   all_goals try (subst hra1; mside)
   have h4c : (f .GPR)[4]! = G0[4]! - 48 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, hs48]
-  have h7c : (f .GPR)[7]! = 0x4120d0#64 := by
+  have h7c : (f .GPR)[7]! = 0x4180d0#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
   have M := syntax_error_lit (E := E) (Φ := Φ) (pm := pm) (fa := fa) (fn := fn) hcfg hrip
     (by rw [h4c]; bv_omega) (by rw [h4c]; bv_omega) (by rw [h7c]; exact inc_msg) (by decide) (by decide)

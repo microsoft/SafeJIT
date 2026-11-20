@@ -75,7 +75,7 @@ theorem tsj_cyc {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
   xstep Hc
   have k4 : (f .GPR)[4]! = sp := by tsrfact [h4]
   have k6 : (f .GPR)[6]! = 0#64 := by first | (rw [hgpr]; done) | tsrfact []
-  have k7 : (f .GPR)[7]! = 0x412397#64 := by first | (rw [hgpr]; done) | tsrfact []
+  have k7 : (f .GPR)[7]! = 0x418399#64 := by first | (rw [hgpr]; done) | tsrfact []
   have kcs : ∀ i ∈ calleeSaved, (f .GPR)[i]! = Gr[i]! := by
     intro i hi
     rw [hgpr]
@@ -104,7 +104,7 @@ theorem tsj_cyc {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
   ihave Hs2 := slots_cat 197 1 (by bv_omega) $$ Hs2 H13
   ihave Hs2 := slots_cat 198 1 (by bv_omega) $$ Hs2 H14
   ihave Hs2 := slots_cat 199 1 (by bv_omega) $$ Hs2 H15
-  ihave He := (show ⊢ bytesQ (0x412397#64 : Addr) (.own 1) rwPerm ([] : List Byte) from .rfl)
+  ihave He := (show ⊢ bytesQ (0x418399#64 : Addr) (.own 1) rwPerm ([] : List Byte) from .rfl)
   iapply M $$ HC HΦ Hs2 HW He Hra
   iintro %f' %hx ⟨Ho, -, Hs2, HW⟩ Hra
   iapply K $$ %f' %(hx.mono kcs) [Ho Hs Hs2 Hd HW HJ] Hra

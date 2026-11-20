@@ -1,5 +1,5 @@
 /-
-`LI` (`0x408dd0`, `src/x86_64/jit.c`): the proof of `li_spec`.
+`LI` (`0x40c2d0`, `src/x86_64/jit.c`): the proof of `li_spec`.
 -/
 import SafeJITX86.Jit.XLiPathA
 import SafeJITX86.Jit.XLiPathC
@@ -56,7 +56,7 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt] [SafeJIT.Holds SafeJ
 
 set_option maxHeartbeats 8000000 in
 spec_holds li_spec := by
-  replace hrip : f .RIP = 0x408dd0#64 := hrip
+  replace hrip : f .RIP = 0x40c2d0#64 := hrip
   generalize hG : f .GPR = Gr at *
   obtain ⟨sp, hsp⟩ : ∃ sp, Gr[4]! = sp := ⟨_, rfl⟩
   rw [hsp] at hal hsl ⊢
@@ -148,7 +148,7 @@ spec_holds li_spec := by
         (fun i _ => by rw [hgpr]) (by omega) $$ Hc HR HΦ Hs HW HB
       iintro %f1 %⟨hc1, hr1, h41, hk1⟩ Hs HW HB
       clear hcfg hrip hgpr
-      have hrip : f1 .RIP = 0x408fe3#64 := hr1
+      have hrip : f1 .RIP = 0x40c4e3#64 := hr1
       have hcfg := hc1
       xstep Hc
       iapply xli_pA (Gr := G1) (pm := pm) (bs := bs ++ [0x41#8]) hcfg hrip (by rw [hgpr, h41]) g3 g5 hd

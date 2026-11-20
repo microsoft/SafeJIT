@@ -52,7 +52,7 @@ theorem bt_seg3Main_getD {k : Nat} (hk : k < 0x4026290 - 24) : seg3Main.getD k 0
 structure BtL (L : List Byte) : Prop where
   len : L.length = 0x4026290
   getD : ∀ k < 0x4026290 - 24, L.getD k 0 = s3Byte k
-  top : L.drop 0x4026278 = qword 0x41121b#64 ++ (qword 0#64 ++ qword 0x4112d1#64)
+  top : L.drop 0x4026278 = qword 0x40b87b#64 ++ (qword 0#64 ++ qword 0x40b931#64)
 
 theorem bt_seg3Main : BtL seg3Main where
   len := seg3Main_length
@@ -73,7 +73,7 @@ theorem bt_piece {L piece : List Byte} {off n : Nat} (hl : piece.length = n) (hn
     simp [e]
 
 /-- The base of the data segment. -/
-abbrev s3Base : Addr := 0x417000#64
+abbrev s3Base : Addr := 0x422000#64
 
 variable [G : EngineGS]
 
@@ -91,12 +91,12 @@ theorem bt_carve_at {dq : DFrac} {p : Perm} {a : Addr} {bs : List Byte} (s i n e
 
 /-- Cut the piece `piece` at `b` off the rest of the data segment from offset `s`. -/
 theorem bt_cut {p : Perm} {L : List Byte} (hL : BtL L) (s : Nat) (b : Addr) (piece : List Byte)
-    (hs : s + 0x417000 ≤ b.toNat) (hn : b.toNat - 0x417000 + piece.length ≤ 0x4026290 - 24)
-    (hp : ∀ i < piece.length, s3Byte (b.toNat - 0x417000 + i) = piece.getD i 0) :
+    (hs : s + 0x422000 ≤ b.toNat) (hn : b.toNat - 0x422000 + piece.length ≤ 0x4026290 - 24)
+    (hp : ∀ i < piece.length, s3Byte (b.toNat - 0x422000 + i) = piece.getD i 0) :
     bytesAt (s3Base + BitVec.ofNat 64 s) p (L.drop s) ⊢
       bytesAt b p piece ∗
-        bytesAt (s3Base + BitVec.ofNat 64 (b.toNat - 0x417000 + piece.length)) p
-          (L.drop (b.toNat - 0x417000 + piece.length)) :=
+        bytesAt (s3Base + BitVec.ofNat 64 (b.toNat - 0x422000 + piece.length)) p
+          (L.drop (b.toNat - 0x422000 + piece.length)) :=
   bt_carve_at s _ piece.length _ (by
     apply BitVec.eq_of_toNat_eq
     rw [BitVec.toNat_add, BitVec.toNat_ofNat]
@@ -109,11 +109,11 @@ theorem bt_cut {p : Perm} {L : List Byte} (hL : BtL L) (s : Nat) (b : Addr) (pie
 
 /-- `bt_cut` for a piece of zeros past the image's data. -/
 theorem bt_cutz {p : Perm} {L : List Byte} (hL : BtL L) (s n : Nat) (b : Addr)
-    (hs : s + 0x417000 ≤ b.toNat) (h3 : 0x41a000 ≤ b.toNat) (hn : b.toNat - 0x417000 + n ≤ 0x4026290 - 24) :
+    (hs : s + 0x422000 ≤ b.toNat) (h3 : 0x425000 ≤ b.toNat) (hn : b.toNat - 0x422000 + n ≤ 0x4026290 - 24) :
     bytesAt (s3Base + BitVec.ofNat 64 s) p (L.drop s) ⊢
       bytesAt b p (List.replicate n 0) ∗
-        bytesAt (s3Base + BitVec.ofNat 64 (b.toNat - 0x417000 + n)) p
-          (L.drop (b.toNat - 0x417000 + n)) := by
+        bytesAt (s3Base + BitVec.ofNat 64 (b.toNat - 0x422000 + n)) p
+          (L.drop (b.toNat - 0x422000 + n)) := by
   have e := bt_cut (p := p) hL s b (List.replicate n 0) hs (by simpa using hn) (fun i hi => by
     rw [bt_s3Byte_zero (by omega)]; simp [List.getD_eq_getElem?_getD, List.getElem?_replicate]
     simp at hi; simp [hi])
@@ -121,12 +121,12 @@ theorem bt_cutz {p : Perm} {L : List Byte} (hL : BtL L) (s n : Nat) (b : Addr)
 
 /-- `bt_cut` for a piece of zeros in the image's data. -/
 theorem bt_cutd {p : Perm} {L : List Byte} (hL : BtL L) (s n : Nat) (b : Addr)
-    (hs : s + 0x417000 ≤ b.toNat) (hn : b.toNat - 0x417000 + n ≤ 0x4026290 - 24)
-    (hz : ∀ i < n, s3Byte (b.toNat - 0x417000 + i) = 0) :
+    (hs : s + 0x422000 ≤ b.toNat) (hn : b.toNat - 0x422000 + n ≤ 0x4026290 - 24)
+    (hz : ∀ i < n, s3Byte (b.toNat - 0x422000 + i) = 0) :
     bytesAt (s3Base + BitVec.ofNat 64 s) p (L.drop s) ⊢
       bytesAt b p (List.replicate n 0) ∗
-        bytesAt (s3Base + BitVec.ofNat 64 (b.toNat - 0x417000 + n)) p
-          (L.drop (b.toNat - 0x417000 + n)) := by
+        bytesAt (s3Base + BitVec.ofNat 64 (b.toNat - 0x422000 + n)) p
+          (L.drop (b.toNat - 0x422000 + n)) := by
   have e := bt_cut (p := p) hL s b (List.replicate n 0) hs (by simpa using hn) (fun i hi => by
     rw [hz i (by simpa using hi)]; simp [List.getD_eq_getElem?_getD, List.getElem?_replicate]
     simp at hi; simp [hi])

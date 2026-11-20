@@ -4,7 +4,7 @@ set_option linter.unusedSectionVars false
 
 /-! # `jit_compile`'s `dump_jit` listing: formats, `.rodata`, code and helpers
 
-The pieces of `xjc_dbg` (`0x40caa1` → `0x40b836`) shared by the loops of the listing: its
+The pieces of `xjc_dbg` (`0x40ffa1` → `0x40ed36`) shared by the loops of the listing: its
 `fprintf` formats, the strings and tables of `.rodata` it prints, its code, `strategy`, the
 type feedback out of the world and the frame slots it accesses in halves. -/
 
@@ -19,48 +19,48 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 def xjdHdF2 : List Byte := sb " bytes, " ++ 37 :: 100 :: sb " guards) ==\n"
 def xjdHdF1 : List Byte := sb " (" ++ 37 :: 100 :: xjdHdF2
-/-- `0x412c88`: `"== x86-64 code for %s (%d bytes, %d guards) ==\n"`. -/
+/-- `0x419860`: `"== x86-64 code for %s (%d bytes, %d guards) ==\n"`. -/
 def xjdHdF : List Byte := sb "== x86-64 code for " ++ 37 :: 115 :: xjdHdF1
 
 def xjdTrF3 : List Byte := sb " x86-64 bytes, " ++ 37 :: 100 :: sb " guards\n"
 def xjdTrF2 : List Byte := sb " bytecode bytes -> " ++ 37 :: 100 :: xjdTrF3
 def xjdTrF1 : List Byte := sb ": " ++ 37 :: 100 :: xjdTrF2
-/-- `0x412c40`: `"[jit] compiled %s: %d bytecode bytes -> %d x86-64 bytes, %d guards\n"`. -/
+/-- `0x419800`: `"[jit] compiled %s: %d bytecode bytes -> %d x86-64 bytes, %d guards\n"`. -/
 def xjdTrF : List Byte := sb "[jit] compiled " ++ 37 :: 115 :: xjdTrF1
 
-/-- `0x41250c`: `"    %4x: "`. -/
+/-- `0x419890`: `"    %4x: "`. -/
 def xjdRwF : List Byte := sb "    " ++ 37 :: 52 :: 120 :: sb ": "
-/-- `0x412516`: `" %02x"`. -/
+/-- `0x41989a`: `" %02x"`. -/
 def xjdByF : List Byte := sb " " ++ [37, 48, 50, 120]
-/-- `0x41252d`: `"%s%s"`. -/
+/-- `0x4198b1`: `"%s%s"`. -/
 def xjdSsF : List Byte := [37, 115, 37, 115]
-/-- `0x412532`: `" -> %s"`. -/
+/-- `0x4198b6`: `" -> %s"`. -/
 def xjdArF : List Byte := sb " -> " ++ [37, 115]
 
-theorem xjd_ro_hd : RoHas 0x412c88#64 (xjdHdF ++ [0]) := by decide +kernel
-theorem xjd_ro_tr : RoHas 0x412c40#64 (xjdTrF ++ [0]) := by decide +kernel
-theorem xjd_ro_rw : RoHas 0x41250c#64 (xjdRwF ++ [0]) := by decide +kernel
-theorem xjd_ro_by : RoHas 0x412516#64 (xjdByF ++ [0]) := by decide +kernel
-theorem xjd_ro_ss : RoHas 0x41252d#64 (xjdSsF ++ [0]) := by decide +kernel
-theorem xjd_ro_ar : RoHas 0x412532#64 (xjdArF ++ [0]) := by decide +kernel
-/-- `0x41251c`: `"  ;"` (`fwrite`n, no terminator). -/
-theorem xjd_ro_semi : RoHas 0x41251c#64 (sb "  ;") := by decide +kernel
-/-- `0x412520`: `"   feedback="`. -/
-theorem xjd_ro_fbk : RoHas 0x412520#64 (sb "   feedback=") := by decide +kernel
+theorem xjd_ro_hd : RoHas 0x419860#64 (xjdHdF ++ [0]) := by decide +kernel
+theorem xjd_ro_tr : RoHas 0x419800#64 (xjdTrF ++ [0]) := by decide +kernel
+theorem xjd_ro_rw : RoHas 0x419890#64 (xjdRwF ++ [0]) := by decide +kernel
+theorem xjd_ro_by : RoHas 0x41989a#64 (xjdByF ++ [0]) := by decide +kernel
+theorem xjd_ro_ss : RoHas 0x4198b1#64 (xjdSsF ++ [0]) := by decide +kernel
+theorem xjd_ro_ar : RoHas 0x4198b6#64 (xjdArF ++ [0]) := by decide +kernel
+/-- `0x4198a0`: `"  ;"` (`fwrite`n, no terminator). -/
+theorem xjd_ro_semi : RoHas 0x4198a0#64 (sb "  ;") := by decide +kernel
+/-- `0x4198a4`: `"   feedback="`. -/
+theorem xjd_ro_fbk : RoHas 0x4198a4#64 (sb "   feedback=") := by decide +kernel
 /-- The separators of the feedback list: `","` and `""`. -/
-theorem xjd_ro_com : RoHas 0x412119#64 (sb "," ++ [0]) := by decide +kernel
-theorem xjd_ro_emp : RoHas 0x412397#64 ([] ++ [0]) := by decide +kernel
+theorem xjd_ro_com : RoHas 0x418119#64 (sb "," ++ [0]) := by decide +kernel
+theorem xjd_ro_emp : RoHas 0x418399#64 ([] ++ [0]) := by decide +kernel
 
-/-- `0x413980`: the names of the feedback bits. -/
-def xjdNm : List (BitVec 64) := [0x4124d0, 0x412539, 0x41253d, 0x412542, 0x412546]
+/-- `0x419bc0`: the names of the feedback bits. -/
+def xjdNm : List (BitVec 64) := [0x4184d2, 0x419ba0, 0x419ba4, 0x419ba9, 0x419bad]
 def xjdNmS : List (List Byte) := [sb "int", sb "dbl", sb "bool", sb "arr", sb "other"]
-/-- `0x4139e0`: `strategy_names`. -/
-def xjdSt : List (BitVec 64) := [0x41254c, 0x4124d0, 0x412554, 0x41253d, 0x4124b0, 0x41255b]
+/-- `0x419c40`: `strategy_names`. -/
+def xjdSt : List (BitVec 64) := [0x419c08, 0x4184d2, 0x419c10, 0x419ba4, 0x4184b2, 0x419c1d]
 def xjdStS : List (List Byte) :=
   [sb "generic", sb "int", sb "double", sb "bool", sb "array", sb "deopt"]
 
-theorem xjd_ro_nm : RoHas 0x413980#64 (wordsBytes xjdNm) := by decide +kernel
-theorem xjd_ro_st : RoHas 0x4139e0#64 (wordsBytes xjdSt) := by decide +kernel
+theorem xjd_ro_nm : RoHas 0x419bc0#64 (wordsBytes xjdNm) := by decide +kernel
+theorem xjd_ro_st : RoHas 0x419c40#64 (wordsBytes xjdSt) := by decide +kernel
 theorem xjd_ro_nmS : ∀ j < 5, RoHas (xjdNm.getD j 0) (xjdNmS.getD j [] ++ [0]) ∧ 0 ∉ xjdNmS.getD j [] ∧
     (xjdNmS.getD j []).length ≤ 8 ∧ xjdNm.getD j 0 ≠ 0 := by decide +kernel
 theorem xjd_ro_stS : ∀ j < 6, RoHas (xjdSt.getD j 0) (xjdStS.getD j [] ++ [0]) ∧ 0 ∉ xjdStS.getD j [] ∧
@@ -163,7 +163,7 @@ theorem xjd_strategy_le (i : Jit.JIn) (pc : Nat) : Jit.strategy i pc ≤ 5 := by
 
 variable [G : EngineGS]
 
-/-- `0x40caa1` … `0x40cdb1`: the debugging output after a successful compilation. -/
+/-- `0x40ffa1` … `0x4102b1`: the debugging output after a successful compilation. -/
 def xjdDC : List Byte := [
   0x80, 0x3d, 0xd4, 0xa6, 0x00, 0x00, 0x00, 0x0f, 0x85, 0x36, 0x01, 0x00, 0x00, 0x80, 0x3d, 0xc8, 
   0xa6, 0x00, 0x00, 0x00, 0x0f, 0x84, 0x7b, 0xed, 0xff, 0xff, 0x4c, 0x8b, 0x4c, 0x24, 0x60, 0x8b, 
@@ -215,7 +215,7 @@ def xjdDC : List Byte := [
   0x48, 0x8b, 0x6c, 0x24, 0x30, 0x4c, 0x8b, 0x7c, 0x24, 0x40, 0x4c, 0x8b, 0x64, 0x24, 0x48, 0xe9, 
   0x91, 0xea, 0xff, 0xff, 0x8b, 0x44, 0x24, 0x3c, 0x89, 0x04, 0x24, 0xe9, 0x8f, 0xfd, 0xff, 0xff]
 
-theorem xjd_dc : textCode ⊢ codeAt 0x40caa1#64 xjdDC := textCode_code (by decide +kernel)
+theorem xjd_dc : textCode ⊢ codeAt 0x40ffa1#64 xjdDC := textCode_code (by decide +kernel)
 
 /-! ## Frame slots in halves -/
 

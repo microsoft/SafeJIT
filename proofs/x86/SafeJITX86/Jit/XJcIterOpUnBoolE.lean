@@ -1,7 +1,7 @@
 import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XJcIterOpUnBoolD
 
-/-! # `xji_case`, unary operators with bool feedback: the `guard_bool` (`0x40d8f2` → `0x40d913`) -/
+/-! # `xji_case`, unary operators with bool feedback: the `guard_bool` (`0x410df2` → `0x410e13`) -/
 
 namespace SafeJIT.X86.Sep
 open SafeJIT.Sep
@@ -27,10 +27,10 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt] [SafeJIT.Holds SafeJI
 variable [SafeJIT.Holds SafeJIT.X86.Sep.xh_guard_bool_spec.Stmt]
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40d8f2`: pop the `emit` arguments; `guard_bool(j, 0, k)` unless `stype[k]` is `AT_BOOL`. -/
+/-- `0x410df2`: pop the `emit` arguments; `guard_bool(j, 0, k)` unless `stype[k]` is `AT_BOOL`. -/
 theorem xjo7u_C {f : Regs} {V : Vector (BitVec 64) 16} {pm : Perm} {S p pmp : Addr} {os : OS}
     {nl k : Nat} {i : Jit.JIn} {sa : Jit.JS}
-    (hI : xjo7uI V 0x40d8f2#64 (S - 16#64) f) (h15 : gpr32 f 15 = BitVec.ofNat 32 k)
+    (hI : xjo7uI V 0x410df2#64 (S - 16#64) f) (h15 : gpr32 f 15 = BitVec.ofNat 32 k)
     (h5 : V[5]! = BitVec.ofNat 64 k)
     (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat) (hk : k < sa.stype.length) (hkn : nl + k < 2 ^ 20)
     (hl : sa.buf.length + 1024 < 2 ^ 29) :
@@ -106,7 +106,7 @@ theorem xjo7u_C {f : Regs} {V : Vector (BitVec 64) 16} {pm : Perm} {S p pmp : Ad
   ihave ⟨Hs40a, Hs40⟩ := (slots_split (a := S - 2056#64) (b := S - 328#64) 216 40 (by bv_omega)).1 $$ Hs
   have hs8 : (f .GPR)[4]! - 8 = S - 8#64 := by xd7r [m4]
   generalize hG2 : f .GPR = G2 at *
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40d913#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x410e13#64 := ⟨_, rfl⟩
   xstep Hc with P1 writes (bytesOf 8 ra1)
   all_goals try (rw [hs8])
   all_goals try (subst hra1; mside)

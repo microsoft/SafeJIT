@@ -38,7 +38,7 @@ variable [G : EngineGS]
 
 theorem ec_code : textCode ⊢ codeAt 0x401f20#64 ecCode := textCode_code (by decide +kernel)
 
-theorem xec_msg : RoHas 0x412086#64 (cMsg "too many constants" ++ [0]) := by decide +kernel
+theorem xec_msg : RoHas 0x418086#64 (cMsg "too many constants" ++ [0]) := by decide +kernel
 
 omit G in
 theorem xbytesOf8_inj {a b : BitVec 64} (h : bytesOf 8 a = bytesOf 8 b) : a = b := by
@@ -546,7 +546,7 @@ theorem xec_nf {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {fa : Addr} {
     all_goals try (subst hra1; mside)
     have h4c : (f .GPR)[4]! = sp - 48 := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, hs48]
-    have h7c : (f .GPR)[7]! = 0x412086#64 := by
+    have h7c : (f .GPR)[7]! = 0x418086#64 := by
       rw [hgpr, e1]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
     have M := syntax_error_lit (E := E) (Φ := Φ) (pm := pm) (fa := fa) (fn := fn) hcfg hrip
       (by rw [h4c]; bv_omega) (by rw [h4c]; bv_omega) (by rw [h7c]; exact xec_msg) (by decide) (by decide)

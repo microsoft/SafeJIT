@@ -1,6 +1,6 @@
 /-
 `gen_binop`, `S_DOUBLE` path: the compare branch (from the arithmetic/compare dispatch at
-`0x40a53d`, after both `load_double` calls) as a branch specification `xgbd_cmp_spec`.
+`0x40da3d`, after both `load_double` calls) as a branch specification `xgbd_cmp_spec`.
 -/
 import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XhGenBinopN
@@ -30,13 +30,13 @@ def xgbdCmpPost (i : Jit.JIn) (op d : Nat) (br : Option (Nat × Nat)) (s2 : Jit.
 section main
 variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
 
-/-- The compare branch of the double path of `gen_binop`: from `0x40a53d` (`xmm0`/`xmm1`
+/-- The compare branch of the double path of `gen_binop`: from `0x40da3d` (`xmm0`/`xmm1`
 loaded, state `s2`, empty pool) with a non-arithmetic `op`, to the epilogue or the tail call
 of `jump_to_pc_if`. -/
 spec_theorem xgbd_cmp_spec {E : CoPset} {Φ : Byte → IP} {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm}
     {sp ra j p pmp : Addr} {dq dq' : DFrac} {pm' : Perm} {os : OS} {i : Jit.JIn} {s2 : Jit.JS} {op d : Nat}
     {br : Option (Nat × Nat)}
-    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40a53d#64)
+    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40da3d#64)
     (h5 : (f .GPR)[5]!.setWidth 32 = BitVec.ofNat 32 op)
     (h12 : (f .GPR)[12]!.setWidth 32 = BitVec.ofNat 32 (d - 2))
     (h15 : (f .GPR)[15]!.setWidth 32 = BitVec.ofNat 32 (d - 1))
@@ -49,7 +49,7 @@ spec_theorem xgbd_cmp_spec {E : CoPset} {Φ : Byte → IP} {Gr : Vector (BitVec 
     (hbr : ∀ o t, br = some (o, t) → Jit.isCompare op = true ∧ (o = 34 ∨ o = 35) ∧ t < s2.pcMap.length ∧ t < 2 ^ 31)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hpr' : pm'.r = true)
     (hF : s2.fix.length + 1 < 2 ^ 27) (hl : s2.buf.length + 1088 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗
       □ ptsN (p + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 i.fc.nlocals) -∗ xgboF sp j p pmp dq os [] s2 -∗
       xgboFr sp Gr ra dq' pm' -∗
       xgboK E Φ sp ra dq' pm' Gr j p dq os pmp (xgbdCmpPost i op d br s2) -∗

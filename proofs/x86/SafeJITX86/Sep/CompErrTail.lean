@@ -49,10 +49,10 @@ def seCode : List Byte :=
 def xseB : List Byte := sb " SyntaxError: "
 def xseT2 : List Byte := 58 :: xseB
 def xseT1 : List Byte := 58 :: 37 :: 100 :: xseT2
-/-- The format string at `0x412000`: `"%s:%d: SyntaxError: "`. -/
+/-- The format string at `0x418000`: `"%s:%d: SyntaxError: "`. -/
 def xseF : List Byte := 37 :: 115 :: xseT1
 
-theorem xse_F_ro : RoHas 0x412000#64 (xseF ++ [0]) := by decide +kernel
+theorem xse_F_ro : RoHas 0x418000#64 (xseF ++ [0]) := by decide +kernel
 
 theorem xse_dD {t r : List Byte} {v : BitVec 64} {args : List (BitVec 64)} {ss : List StrR}
     {m : Nat} (h : parseDir t = ⟨false, 0, none, 0, 100, r⟩) (hr : FmtS r args ss m) :
@@ -188,7 +188,7 @@ theorem serr_tail {E : CoPset} {Φ : Byte → IP} {sp : Addr} {f : Regs} {os : O
     (hva : VaF R [] fs ⟨8, 48, 0⟩ args) (hV : ∃ mr, FmtS fs args ss mr ∧ mr < 2 ^ 64)
     (hfa : fa ≠ 0) (hfn0 : 0 ∉ fn) (hfn : fn.length < 2 ^ 47) :
     ⊢ codeAt 0x401350#64 seCode -∗ textCode -∗ □ fmtRo pm -∗
-      □ bytesQ 0x412000#64 .discard pm (xseF ++ [0]) -∗ □ bytesQ fa .discard pq (fn ++ [0]) -∗
+      □ bytesQ 0x418000#64 .discard pm (xseF ++ [0]) -∗ □ bytesQ fa .discard pq (fn ++ [0]) -∗
       cpVarsF fa -∗ slots (sp - 1792) 196 -∗ slots (sp - 224) 5 -∗
       argsAt (sp - 184) (.own 1) rwPerm R -∗ osIs os -∗ stdStreams os -∗ bnAt eBn -∗
       anyBytes eDig 780 -∗ bytesQ (f .GPR)[3]! dqf pf (fs ++ [0]) -∗ strsAt ss -∗ Φ 1 -∗
@@ -253,7 +253,7 @@ theorem serr_tail {E : CoPset} {Φ : Byte → IP} {sp : Addr} {f : Regs} {os : O
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, a5]
   have k7 : (f .GPR)[7]! = pe := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
-  have k6 : (f .GPR)[6]! = 0x412000#64 := by
+  have k6 : (f .GPR)[6]! = 0x418000#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
   have k2 : (f .GPR)[2]! = fa := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]

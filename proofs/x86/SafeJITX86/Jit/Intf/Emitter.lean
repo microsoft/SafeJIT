@@ -33,7 +33,7 @@ def xjBuf (j : Addr) (bs : List Byte) : IP := iprop(∃ (b : Addr) (cap : Nat),
 section heap
 variable [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
 
-/-- `emit(j, pfx, w, opc, reg, mem, rm, disp)` (`0x4088c0`): append the instruction
+/-- `emit(j, pfx, w, opc, reg, mem, rm, disp)` (`0x40bdc0`): append the instruction
 `[pfx] [REX] opcode ModRM [SIB] [disp]` (`SafeJIT.X86.Jit.emitB`) to the code buffer.  The first
 six arguments are in EDI … R9B, `rm` and `disp` are the 32-bit stack arguments at `rsp + 8` and
 `rsp + 16`. -/
@@ -57,7 +57,7 @@ spec_theorem emit_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac}
         ptsN ((f .GPR)[4]! + 8#64) dqa pa 8 va ∗ ptsN ((f .GPR)[4]! + 16#64) dqa pa 8 vd)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
-/-- `ALUI.part.0(j, op, w, d, imm)` (`0x408d50`), the imm8 case of `ALUI` (`-128 ≤ imm < 128`):
+/-- `ALUI.part.0(j, op, w, d, imm)` (`0x40c250`), the imm8 case of `ALUI` (`-128 ≤ imm < 128`):
 `emit(j, 0, w, 0x83, op, false, d, 0); put8(j, imm)`. -/
 spec_theorem aluI8_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
     {pm : Perm} {j : Addr} {bs : List Byte} {op w d : Nat} {imm : Int}
@@ -76,7 +76,7 @@ spec_theorem aluI8_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac
 
 /-- `emit_spec` with the runtime's world split into the components `put8`'s `xrealloc` uses
 (`osIs os ∗ stdStreams os ∗ errno ∗ allocInv`), leaving the rest of `rtWorld` (e.g. the heap) to
-the caller.  `emit(j, pfx, w, opc, reg, mem, rm, disp)` (`0x4088c0`): append the instruction
+the caller.  `emit(j, pfx, w, opc, reg, mem, rm, disp)` (`0x40bdc0`): append the instruction
 `[pfx] [REX] opcode ModRM [SIB] [disp]` (`SafeJIT.X86.Jit.emitB`) to the code buffer.  The first
 six arguments are in EDI … R9B, `rm` and `disp` are the 32-bit stack arguments at `rsp + 8` and
 `rsp + 16`. -/
@@ -100,7 +100,7 @@ spec_theorem emit_os_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFr
         ptsN ((f .GPR)[4]! + 8#64) dqa pa 8 va ∗ ptsN ((f .GPR)[4]! + 16#64) dqa pa 8 vd)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
-/-- `aluI8_spec` in component form (as `emit_os_spec`).  `ALUI.part.0(j, op, w, d, imm)` (`0x408d50`), the imm8 case of `ALUI` (`-128 ≤ imm < 128`):
+/-- `aluI8_spec` in component form (as `emit_os_spec`).  `ALUI.part.0(j, op, w, d, imm)` (`0x40c250`), the imm8 case of `ALUI` (`-128 ≤ imm < 128`):
 `emit(j, 0, w, 0x83, op, false, d, 0); put8(j, imm)`. -/
 spec_theorem aluI8_os_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
     {os : OS} {pm : Perm} {j : Addr} {bs : List Byte} {op w d : Nat} {imm : Int}

@@ -1,5 +1,5 @@
 /-
-`gen_binop`: the generic path's unfused result store (`0x40a4ad` to the epilogue at `0x40a50f`).
+`gen_binop`: the generic path's unfused result store (`0x40d9ad` to the epilogue at `0x40da0f`).
 -/
 import SafeJITX86.Jit.XhGenBinopG
 import SafeJITX86.Jit.XhGenBinopK
@@ -17,11 +17,11 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS] {E : CoPset} {Φ : Byte → IP}
 
 set_option maxHeartbeats 8000000 in
-/-- `pop rcx; pop rsi` after the store's `call emit` (`0x40a50d` to `0x40a50f`). -/
+/-- `pop rcx; pop rsi` after the store's `call emit` (`0x40da0d` to `0x40da0f`). -/
 theorem xgbo_hcc {f : Regs} {sp j : Addr} {va vd : BitVec 64}
-    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40a50d#64) (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ xgboPool sp [va, vd] -∗
-      (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40a50f#64⌝ -∗ xgboPool sp [] -∗
+    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40da0d#64) (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) :
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ xgboPool sp [va, vd] -∗
+      (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40da0f#64⌝ -∗ xgboPool sp [] -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   obtain ⟨hcfg, h4, h3⟩ := hR
@@ -55,15 +55,15 @@ theorem xgbo_hcc {f : Regs} {sp j : Addr} {va vd : BitVec 64}
 abbrev xgboStB (nl k : Nat) : List Byte := Jit.emitB 0 1 0x89 0 true 3 (((nl + k) * 8 : Nat) : Int)
 
 set_option maxHeartbeats 8000000 in
-/-- The unfused result store `storeStack RAX k T` and the epilogue (`0x40a4ad` onwards). -/
+/-- The unfused result store `storeStack RAX k T` and the epilogue (`0x40d9ad` onwards). -/
 theorem xgbo_gu [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt] {Gr : Vector (BitVec 64) 16}
     {f : Regs} {pm : Perm} {sp ra j p pmp : Addr} {dq dq' : DFrac} {pm' : Perm}
     {os : OS} {s : Jit.JS} {op nl k : Nat}
-    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40a4ad#64) (h13 : (f .GPR)[13]!.setWidth 32 = 0xffffffff#32)
+    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40d9ad#64) (h13 : (f .GPR)[13]!.setWidth 32 = 0xffffffff#32)
     (h5 : (f .GPR)[5]!.setWidth 32 = BitVec.ofNat 32 op) (h12 : (f .GPR)[12]!.setWidth 32 = BitVec.ofNat 32 k)
     (hnl : nl + k < 2 ^ 20) (hop : op < 2 ^ 31) (hk : k < s.stype.length)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hpr' : pm'.r = true) (hl : s.buf.length + 16 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗
       □ ptsN (p + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 nl) -∗ xgboF sp j p pmp dq os [] s -∗
       xgboFr sp Gr ra dq' pm' -∗
       xgboK E Φ sp ra dq' pm' Gr j p dq os pmp
@@ -82,7 +82,7 @@ theorem xgbo_gu [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt] {Gr : Vector (
   icases HF with ⟨Hp, Pj, Hos, HS⟩
   obtain ⟨hcfg2, h42, h32⟩ := hR2
   have hT : (if Jit.isCompare op then 3 else 0) < 256 := by split <;> omega
-  iapply xgbo_ty (a := 0x40a4f3#64) (T := if Jit.isCompare op then 3 else 0) (dl := 0) (k := k)
+  iapply xgbo_ty (a := 0x40d9f3#64) (T := if Jit.isCompare op then 3 else 0) (dl := 0) (k := k)
     hcfg2 (by rw [hrip2]; rfl)
     (Or.inl ⟨rfl, rfl, rfl, by rw [hc2 5 (by decide)]; exact r5⟩) h32
     (by rw [hc2 12 (by decide)]; exact r12) (by simpa using hk) hT $$ Hc HS

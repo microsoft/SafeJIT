@@ -1,5 +1,5 @@
 /-
-`fopen` (`0x410380`, `src/libc/stdio.c`) in the x86 separation logic: check the mode
+`fopen` (`0x40a9e0`, `src/libc/stdio.c`) in the x86 separation logic: check the mode
 against `"r"` and `"rb"` with `strcmp`, take the free `files[3]`, then `openat` through
 `__syscall` (retrying on `EINTR`) and `__syscall_ret`.
 -/
@@ -37,8 +37,8 @@ theorem fop_a16 (x : BitVec 64) : x - 40 + 8 + 8 = x - 24 := by bv_omega
 theorem fop_a17 (x : BitVec 64) : x - 40 + 8 + 8 - 8 = x - 32 := by bv_omega
 
 theorem fop_a18 (x : BitVec 64) : x - 24 - 8 = x - 32 := by bv_omega
-theorem fop_lit_r : (0x412084#64 : BitVec 64) = &"var"+0x2#64 := by decide
-theorem fop_lit_rb : (0x4123e7#64 : BitVec 64) = &"rb"#64 := by decide
+theorem fop_lit_r : (0x418084#64 : BitVec 64) = &"var"+0x2#64 := by decide
+theorem fop_lit_rb : (0x4183e9#64 : BitVec 64) = &"rb"#64 := by decide
 
 theorem fop_eqb {x c : BitVec 64} (h : BitVec.ofBool (x - c == 0) = 1#1) : x = c := by
   cases hh : (x - c == 0)
@@ -85,7 +85,7 @@ theorem fop_ok {fd : Nat} (h : fd < 2 ^ 31) : sysRetVal (BitVec.ofNat 64 fd) = B
 
 variable [G : EngineGS]
 
-/-- The bytes of `fopen`, `0x410380`–`0x41046b`. -/
+/-- The bytes of `fopen`, `0x40a9e0`–`0x40aacb`. -/
 def fopCode : List Byte :=
   [0x41, 0x54, 0x49, 0x89, 0xfc, 0x55, 0x53, 0x48, 0x89, 0xf3, 0xbe, 0x84, 0x20, 0x41, 0x00, 0x48,
    0x89, 0xdf, 0xe8, 0xf9, 0x03, 0x00, 0x00, 0x85, 0xc0, 0x0f, 0x85, 0xa9, 0x00, 0x00, 0x00, 0xb8,
@@ -103,7 +103,7 @@ def fopCode : List Byte :=
    0xe8, 0x3b, 0x03, 0x00, 0x00, 0x85, 0xc0, 0x0f, 0x84, 0x42, 0xff, 0xff, 0xff, 0xc7, 0x05, 0x1d,
    0xce, 0x02, 0x00, 0x16, 0x00, 0x00, 0x00, 0x31, 0xc0, 0xeb, 0xd5]
 
-theorem fop_code : textCode ⊢ codeAt 0x410380#64 fopCode := textCode_code (by decide +kernel)
+theorem fop_code : textCode ⊢ codeAt 0x40a9e0#64 fopCode := textCode_code (by decide +kernel)
 
 theorem fop_cstr {a : Addr} {dq : DFrac} {p : Perm} {s : List Byte} :
     cstrQ a dq p s ⊣⊢ ⌜0 ∉ s⌝ ∗ bytesQ a dq p (s ++ [0]) := .rfl
@@ -131,11 +131,11 @@ variable {E : CoPset} {Φ : Byte → IP} {s0 ra : Addr} {dq' : DFrac} {pm' : Per
   {pp pm : Perm} {sp sm : List Byte}
 
 set_option maxHeartbeats 4000000 in
-/-- `0x410440`: pop and return. -/
+/-- `0x40aaa0`: pop and return. -/
 theorem fop_ret (hpr' : pm'.r = true) {f : Regs} {os' : OS} (hcfg : Cfg f)
-    (hrip : f .RIP = 0x410440#64) (h4 : (f .GPR)[4]! = s0 - 24) (h13 : (f .GPR)[13]! = Gr[13]!)
+    (hrip : f .RIP = 0x40aaa0#64) (h4 : (f .GPR)[4]! = s0 - 24) (h13 : (f .GPR)[13]! = Gr[13]!)
     (h14 : (f .GPR)[14]! = Gr[14]!) (h15 : (f .GPR)[15]! = Gr[15]!) :
-    ⊢ codeAt 0x410380#64 fopCode -∗ slots (s0 - 48) 3 -∗ bytesAt (s0 - 24) rwPerm (bytesOf 8 Gr[3]!) -∗
+    ⊢ codeAt 0x40a9e0#64 fopCode -∗ slots (s0 - 48) 3 -∗ bytesAt (s0 - 24) rwPerm (bytesOf 8 Gr[3]!) -∗
       bytesAt (s0 - 16) rwPerm (bytesOf 8 Gr[5]!) -∗ bytesAt (s0 - 8) rwPerm (bytesOf 8 Gr[12]!) -∗
       osIs os' -∗ errno -∗ cstrQ Gr[7]! dqp pp sp -∗ cstrQ Gr[6]! dqm pm sm -∗
       foRes os fd0 af0 pos0 (f .GPR)[0]! os' -∗ bytesQ s0 dq' pm' (qword ra) -∗
@@ -173,9 +173,9 @@ theorem fop_ret (hpr' : pm'.r = true) {f : Regs} {os' : OS} (hcfg : Cfg f)
   rw [h0]; iframe Hos He HP HM HR
 
 set_option maxHeartbeats 16000000 in
-/-- The `openat` retry loop at `0x4103d8`. -/
+/-- The `openat` retry loop at `0x40aa38`. -/
 theorem fop_loop (hpr' : pm'.r = true) (hpp : pp.r = true) :
-    textCode ⊢ ∀ f, ⌜Cfg f ∧ f .RIP = 0x4103d8#64 ∧ (f .GPR)[4]! = s0 - 24 ∧ (f .GPR)[12]! = Gr[7]! ∧
+    textCode ⊢ ∀ f, ⌜Cfg f ∧ f .RIP = 0x40aa38#64 ∧ (f .GPR)[4]! = s0 - 24 ∧ (f .GPR)[12]! = Gr[7]! ∧
       (f .GPR)[5]! = 3#64 ∧ (f .GPR)[13]! = Gr[13]! ∧ (f .GPR)[14]! = Gr[14]! ∧
       (f .GPR)[15]! = Gr[15]!⌝ -∗
       slots (s0 - 48) 3 -∗ bytesAt (s0 - 24) rwPerm (bytesOf 8 Gr[3]!) -∗
@@ -203,7 +203,7 @@ theorem fop_loop (hpr' : pm'.r = true) (hpp : pp.r = true) :
   xstep Hc
   xstep Hc
   xstep Hc
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x4103fa#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40aa5a#64 := ⟨_, rfl⟩
   have a48 : G0[4]! - 8#64 - 8 - 8 = s0 - 48 := by rw [h4]; exact fop_a13 s0
   xstep Hc with H48 writes (bytesOf 8 ra1)
   all_goals try (rw [a48]; subst hra1; pside)
@@ -264,7 +264,7 @@ theorem fop_loop (hpr' : pm'.r = true) (hpp : pp.r = true) :
       by rg; exact e13, by rg; exact e14, by rg; exact e15⟩ HL H24 H16 H8 Hos He HP HM HF Hr K
   rename_i hb
   xstep Hc
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x41040d#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40aa6d#64 := ⟨_, rfl⟩
   have a32' : G2[4]! + 8 + 8 - 8 = s0 - 32 := by rw [c4]; exact fop_a17 s0
   xstep Hc with H32 writes (bytesOf 8 ra2)
   all_goals try (rw [a32']; subst hra2; pside)
@@ -368,9 +368,9 @@ theorem fop_loop (hpr' : pm'.r = true) (hpp : pp.r = true) :
   iexists 0#32; rw [ptsN_eq_bytes]; iexact Herr
 
 set_option maxHeartbeats 4000000 in
-/-- `0x41039f`: the mode is fine; `files[3]` is free, so take it. -/
+/-- `0x40a9ff`: the mode is fine; `files[3]` is free, so take it. -/
 theorem fop_scan (hpr' : pm'.r = true) (hpp : pp.r = true) {f : Regs} (hcfg : Cfg f)
-    (hrip : f .RIP = 0x41039f#64) (h4 : (f .GPR)[4]! = s0 - 24) (h12 : (f .GPR)[12]! = Gr[7]!)
+    (hrip : f .RIP = 0x40a9ff#64) (h4 : (f .GPR)[4]! = s0 - 24) (h12 : (f .GPR)[12]! = Gr[7]!)
     (h13 : (f .GPR)[13]! = Gr[13]!) (h14 : (f .GPR)[14]! = Gr[14]!) (h15 : (f .GPR)[15]! = Gr[15]!) :
     ⊢ textCode -∗ slots (s0 - 48) 3 -∗ bytesAt (s0 - 24) rwPerm (bytesOf 8 Gr[3]!) -∗
       bytesAt (s0 - 16) rwPerm (bytesOf 8 Gr[5]!) -∗ bytesAt (s0 - 8) rwPerm (bytesOf 8 Gr[12]!) -∗
@@ -401,10 +401,10 @@ theorem fop_scan (hpr' : pm'.r = true) (hpp : pp.r = true) {f : Regs} (hcfg : Cf
     exfalso; apply hb; rw [q1]; decide
 
 set_option maxHeartbeats 8000000 in
-/-- `0x410448`: the mode isn't `"r"`; compare it against `"rb"`. -/
+/-- `0x40aaa8`: the mode isn't `"r"`; compare it against `"rb"`. -/
 theorem fop_rb {p2 : Perm} {r2 : List Byte} (hpr' : pm'.r = true) (hpp : pp.r = true)
     (hpm : pm.r = true) (hp2 : p2.r = true) {f : Regs} (hcfg : Cfg f)
-    (hrip : f .RIP = 0x410448#64) (h4 : (f .GPR)[4]! = s0 - 24) (h3 : (f .GPR)[3]! = Gr[6]!)
+    (hrip : f .RIP = 0x40aaa8#64) (h4 : (f .GPR)[4]! = s0 - 24) (h3 : (f .GPR)[3]! = Gr[6]!)
     (h12 : (f .GPR)[12]! = Gr[7]!)
     (h13 : (f .GPR)[13]! = Gr[13]!) (h14 : (f .GPR)[14]! = Gr[14]!) (h15 : (f .GPR)[15]! = Gr[15]!) :
     ⊢ textCode -∗ cstrQ &"rb"#64 .discard p2 r2 -∗ slots (s0 - 48) 3 -∗
@@ -422,7 +422,7 @@ theorem fop_rb {p2 : Perm} {r2 : List Byte} (hpr' : pm'.r = true) (hpp : pp.r = 
   rw [ptsN_eq_bytes 8 _ w32]
   xstep Hc
   xstep Hc
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x410455#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40aab5#64 := ⟨_, rfl⟩
   have a32 : G0[4]! - 8 = s0 - 32 := by rw [h4]; exact fop_a18 s0
   xstep Hc with H32 writes (bytesOf 8 ra1)
   all_goals try (rw [a32]; subst hra1; pside)
@@ -490,7 +490,7 @@ end fop
 
 set_option maxHeartbeats 16000000 in
 spec_holds fopen_spec := by
-  replace hrip : f .RIP = 0x410380#64 := hrip
+  replace hrip : f .RIP = 0x40a9e0#64 := hrip
   generalize hG : f .GPR = Gr at *
   generalize hs0 : Gr[4]! = s0 at *
   iintro #Ht #H1 #H2 Hs Hos He HP HM HF Hr K
@@ -514,7 +514,7 @@ spec_holds fopen_spec := by
   xstep Hc
   xstep Hc
   xstep Hc
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x410397#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40a9f7#64 := ⟨_, rfl⟩
   have a32 : Gr[4]! - 8 - 8 - 8 - 8 = s0 - 32 := by rw [hs0]; exact fop_a9 s0
   xstep Hc with H32 writes (bytesOf 8 ra1)
   all_goals try (rw [a32]; subst hra1; pside)

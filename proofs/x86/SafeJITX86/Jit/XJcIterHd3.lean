@@ -3,9 +3,9 @@ import SafeJITX86.Jit.XJcIterCase
 
 /-! # One iteration of `jit_compile`'s main loop: the head, part 3
 
-`0x40b69c` → the `switch`: `pc_map[pc] = j.len`, `j.nguards = 0`, and the dispatch on the
+`0x40eb9c` → the `switch`: `pc_map[pc] = j.len`, `j.nguards = 0`, and the dispatch on the
 opcode (the jump tables, the object operations, or the inline guard of an instruction without
-type feedback at `0x40b6ef`). -/
+type feedback at `0x40ebef`). -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -19,10 +19,10 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS] [HG : HeapGS]
 
-/-- `0x40b910`: the object operations' range test. -/
+/-- `0x40ee10`: the object operations' range test. -/
 def xjiGtCode : List Byte := [0x41, 0x8d, 0x57, 0xd6, 0x80, 0xfa, 0x02, 0x0f, 0x87, 0xad, 0x17, 0x00, 0x00]
 
-theorem xji_gt_code : textCode ⊢ codeAt 0x40b910#64 xjiGtCode := textCode_code (by decide +kernel)
+theorem xji_gt_code : textCode ⊢ codeAt 0x40ee10#64 xjiGtCode := textCode_code (by decide +kernel)
 
 omit G HG in
 theorem xji_ww2 (x : BitVec 32) : BitVec.setWidth 32 (BitVec.setWidth 64 x) = x := by
@@ -82,7 +82,7 @@ theorem xji_jt_addr (a : Nat) (h : a < 256) :
 omit G HG in
 theorem xji_jt_addr1 (a : Nat) (h : a < 256) :
     BitVec.setWidth 64 (BitVec.setWidth 8 (BitVec.ofNat 64 a)) <<< 3#2 + 4273848#64 =
-      BitVec.ofNat 64 (0x4136b8 + 8 * a) := by
+      BitVec.ofNat 64 (0x4198c0 + 8 * a) := by
   have key : ∀ b : BitVec 8, BitVec.setWidth 64 b <<< 3#2 + 4273848#64 =
       4273848#64 + BitVec.setWidth 64 b * 8#64 := by intro b; bv_decide
   rw [key, BitVec.ofNat_add]
@@ -169,9 +169,9 @@ theorem xji_st_lg {j pmp : Addr} {s : Jit.JS} :
   ipureintro; simp [hvl]
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40b69c` → the `switch`. -/
+/-- `0x40eb9c` → the `switch`. -/
 theorem xji_hdc {E : CoPset} {Φ : Byte → IP} {pm : Perm} {S p pmp : Addr} {fi : FnInfo} {fb : List Byte}
-    {s : Jit.JS} {pc d : Nat} (g : Regs) (hcfg : Cfg g) (hrip : g .RIP = 0x40b69c#64)
+    {s : Jit.JS} {pc d : Nat} (g : Regs) (hcfg : Cfg g) (hrip : g .RIP = 0x40eb9c#64)
     (h4 : (g .GPR)[4]! = S) (h14 : (g .GPR)[14]! = p) (h1 : (g .GPR)[1]! = pmp)
     (h13 : (g .GPR)[13]! = BitVec.ofNat 64 pc) (h3 : (g .GPR)[3]! = pmp + BitVec.ofNat 64 (4 * pc))
     (h6 : (g .GPR)[6]! = fi.codeP) (h10 : (g .GPR)[10]! = BitVec.ofNat 64 (fi.fc.byte pc))
@@ -185,7 +185,7 @@ theorem xji_hdc {E : CoPset} {Φ : Byte → IP} {pm : Perm} {S p pmp : Addr} {fi
       (∀ g', ⌜(¬(Jit.collectsFeedback (fi.fc.byte pc) = true ∧ Jit.fbAt (xjcIn fi fb) pc = 0) ∧
             XJiC g' S p pmp fi.codeP pc (fi.fc.byte pc) d) ∨
           (Jit.collectsFeedback (fi.fc.byte pc) = true ∧ Jit.fbAt (xjcIn fi fb) pc = 0 ∧
-            Cfg g' ∧ g' .RIP = 0x40b6ef#64 ∧ (g' .GPR)[4]! = S ∧ (g' .GPR)[14]! = p ∧
+            Cfg g' ∧ g' .RIP = 0x40ebef#64 ∧ (g' .GPR)[4]! = S ∧ (g' .GPR)[14]! = p ∧
             (g' .GPR)[13]! = BitVec.ofNat 64 pc ∧ (g' .GPR)[3]! = BitVec.ofNat 64 (pc + 1) ∧
             (g' .GPR)[12]! = BitVec.ofNat 64 (pc + opSize (fi.fc.byte pc)))⌝ -∗
         xjcPc S pc -∗ bytesQ fi.fbP (.own 1) rwPerm fb -∗

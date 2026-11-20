@@ -18,14 +18,14 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS] {E : CoPset} {Φ : Byte → IP}
 
 set_option maxHeartbeats 8000000 in
-/-- `lea edx, [rax+1]; mov [rbx+0x10], edx; mov byte [rdi+rax], 0x48` (`0x40ab49` → `0x40ab53`). -/
+/-- `lea edx, [rax+1]; mov [rbx+0x10], edx; mov byte [rdi+rax], 0x48` (`0x40e049` → `0x40e053`). -/
 theorem xgbi10_Ds {f : Regs} {j b : Addr} {cap : Nat} {code : List Byte}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40ab49#64) (h3 : (f .GPR)[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40e049#64) (h3 : (f .GPR)[3]! = j)
     (h0 : (f .GPR)[0]! = BitVec.ofNat 64 code.length) (h7 : (f .GPR)[7]! = b)
     (hlt : code.length < cap) (hc : cap < 2 ^ 31) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗
       ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 code.length) -∗ gbuf b cap code -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40ab53#64 ∧ ∀ i, i ≠ 2 → (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40e053#64 ∧ ∀ i, i ≠ 2 → (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
         ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 (code.length + 1)) -∗
         gbuf b cap (code ++ [0x48#8]) -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -57,14 +57,14 @@ theorem xgbi10_Ds {f : Regs} {j b : Addr} {cap : Nat} {code : List Byte}
 
 set_option maxHeartbeats 8000000 in
 /-- `lea ecx, [rax+1]; xor r9d, r9d; mov r8d, 7; xor esi, esi; mov [rbx+0x10], ecx; mov rdi, rbx;
-mov ecx, 0xf7; mov byte [rdx+rax], 0x99` (`0x40ab64` → `0x40ab81`). -/
+mov ecx, 0xf7; mov byte [rdx+rax], 0x99` (`0x40e064` → `0x40e081`). -/
 theorem xgbi10_Es {f : Regs} {j b : Addr} {cap : Nat} {code : List Byte}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40ab64#64) (h3 : (f .GPR)[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40e064#64) (h3 : (f .GPR)[3]! = j)
     (h0 : (f .GPR)[0]! = BitVec.ofNat 64 code.length) (h2 : (f .GPR)[2]! = b)
     (hlt : code.length < cap) (hc : cap < 2 ^ 31) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗
       ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 code.length) -∗ gbuf b cap code -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40ab81#64 ∧
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40e081#64 ∧
           (∀ i, i ≠ 1 → i ≠ 6 → i ≠ 7 → i ≠ 8 → i ≠ 9 → (f' .GPR)[i]! = (f .GPR)[i]!) ∧
           (f' .GPR)[7]! = j ∧ (f' .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 0 ∧
           (f' .GPR)[1]!.setWidth 32 = BitVec.ofNat 32 0xf7 ∧ (f' .GPR)[8]!.setWidth 32 = BitVec.ofNat 32 7 ∧
@@ -122,12 +122,12 @@ theorem xgbi10_Es {f : Regs} {j b : Addr} {cap : Nat} {code : List Byte}
 variable [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt]
 
 set_option maxHeartbeats 8000000 in
-/-- `call xrealloc` of a grow path (`0x40ab39`, `0x40b1fc`), pool empty. -/
+/-- `call xrealloc` of a grow path (`0x40e039`, `0x40e6fc`), pool empty. -/
 theorem xgbi10_xr {f : Regs} {pm : Perm} {sp j b : Addr} {os : OS} {bs : List Byte} {cap nc : Nat}
-    {a : BitVec 64} (ha : a = 0x40ab39#64 ∨ a = 0x40b1fc#64)
+    {a : BitVec 64} (ha : a = 0x40e039#64 ∨ a = 0x40e6fc#64)
     (hR : xgboR sp j 0 f) (hrip : f .RIP = a) (h7 : (f .GPR)[7]! = b)
     (h6 : (f .GPR)[6]! = BitVec.ofNat 64 nc) (hn : bs.length ≤ nc) (hn0 : 0 < nc) (hn1 : nc < 2 ^ 31) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboPool sp [] -∗ xjOs os -∗ gbuf b cap bs -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboPool sp [] -∗ xjOs os -∗ gbuf b cap bs -∗
       (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = a + 5#64 ∧ ∀ k ∈ calleeSaved, (f' .GPR)[k]! = (f .GPR)[k]!⌝ -∗
         xgboPool sp [] -∗ xjOs os -∗ gbuf (f' .GPR)[0]! nc bs -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗

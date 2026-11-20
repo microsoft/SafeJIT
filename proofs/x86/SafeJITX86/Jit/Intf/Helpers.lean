@@ -95,7 +95,7 @@ variable [G : EngineGS]
 section heap
 variable [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
 
-/-- `branch_fwd(j, cc)` (`0x408550`): append `jmp rel32` (`cc = -1`, `CC_ALWAYS`) or
+/-- `branch_fwd(j, cc)` (`0x40ba50`): append `jmp rel32` (`cc = -1`, `CC_ALWAYS`) or
 `jcc rel32` with a zero `rel32` (`Jit.branchFwd`); returns the offset of the `rel32` field. -/
 spec_theorem branch_fwd_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
     {os : OS} {pm : Perm} {j : Addr} {bs : List Byte} {cc : Option Nat}
@@ -111,7 +111,7 @@ spec_theorem branch_fwd_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : 
         slots ((f .GPR)[4]! - 192) 24 ∗ xjOs os ∗ xjBuf j (bs ++ Jit.branchFwdB cc))) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
-/-- `CALL_M.constprop.0(j, off)` (`0x408760`), `CALL_M(j, R_HELPERS, off)` for a disp8 `off`:
+/-- `CALL_M.constprop.0(j, off)` (`0x40bc60`), `CALL_M(j, R_HELPERS, off)` for a disp8 `off`:
 append `call [r13 + off]`. -/
 spec_theorem call_m_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
     {os : OS} {pm : Perm} {j : Addr} {bs : List Byte} {off : Int}
@@ -125,7 +125,7 @@ spec_theorem call_m_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFra
         slots ((f .GPR)[4]! - 192) 24 ∗ xjOs os ∗ xjBuf j (bs ++ Jit.callMB Jit.R_HELPERS off))) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
-/-- `LI(j, d, v)` (`0x408dd0`): append a load of the 64-bit constant `v` into `d`. -/
+/-- `LI(j, d, v)` (`0x40c2d0`): append a load of the 64-bit constant `v` into `d`. -/
 spec_theorem li_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
     {os : OS} {pm : Perm} {j : Addr} {bs : List Byte} {d : Nat} {v : Int}
     (hcfg : Cfg f) (hrip : f .RIP = &LI#64) (hpr' : pm'.r = true)
@@ -139,7 +139,7 @@ spec_theorem li_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {
         slots ((f .GPR)[4]! - 304) 38 ∗ xjOs os ∗ xjBuf j (bs ++ Jit.liB d v))) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
-/-- `tag_of(j, r)` (`0x4093c0`): append `mov r11, r; shr r11, 48`. -/
+/-- `tag_of(j, r)` (`0x40c8c0`): append `mov r11, r; shr r11, 48`. -/
 spec_theorem tag_of_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
     {os : OS} {pm : Perm} {j : Addr} {bs : List Byte} {r : Nat}
     (hcfg : Cfg f) (hrip : f .RIP = &tag_of#64) (hpr' : pm'.r = true)
@@ -152,7 +152,7 @@ spec_theorem tag_of_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFra
         slots ((f .GPR)[4]! - 272) 34 ∗ xjOs os ∗ xjBuf j (bs ++ Jit.tagOfB r))) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
-/-- `set_bool(j, cc)` (`0x409270`): append `setcc al; movzx eax, al; or rax, r15`. -/
+/-- `set_bool(j, cc)` (`0x40c770`): append `setcc al; movzx eax, al; or rax, r15`. -/
 spec_theorem set_bool_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
     {os : OS} {pm : Perm} {j : Addr} {bs : List Byte} {cc : Nat}
     (hcfg : Cfg f) (hrip : f .RIP = &set_bool#64) (hpr' : pm'.r = true)
@@ -165,7 +165,7 @@ spec_theorem set_bool_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DF
         slots ((f .GPR)[4]! - 288) 36 ∗ xjOs os ∗ xjBuf j (bs ++ Jit.setBoolB cc))) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
-/-- `box_int.constprop.0(j)` (`0x40a200`), `box_int(j, RAX)`: append `mov eax, eax; or rax, r14`. -/
+/-- `box_int.constprop.0(j)` (`0x40d700`), `box_int(j, RAX)`: append `mov eax, eax; or rax, r14`. -/
 spec_theorem box_int_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
     {os : OS} {pm : Perm} {j : Addr} {bs : List Byte}
     (hcfg : Cfg f) (hrip : f .RIP = &box_int#64) (hpr' : pm'.r = true)
@@ -177,7 +177,7 @@ spec_theorem box_int_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFr
         slots ((f .GPR)[4]! - 176) 22 ∗ xjOs os ∗ xjBuf j (bs ++ Jit.boxIntB Jit.RAX))) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
-/-- `canon_nan.constprop.0(j)` (`0x4090f0`), `canon_nan(j, RAX)`: append
+/-- `canon_nan.constprop.0(j)` (`0x40c5f0`), `canon_nan(j, RAX)`: append
 `cmp rax, r14; jb over; LI rax CANON_NAN` (`Jit.canonNan`, with `patch_here` resolved). -/
 spec_theorem canon_nan_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
     {os : OS} {pm : Perm} {j : Addr} {bs : List Byte}

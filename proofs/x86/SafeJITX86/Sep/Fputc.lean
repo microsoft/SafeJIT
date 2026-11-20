@@ -1,5 +1,5 @@
 /-
-`fputc` (`0x410040`) and `fwrite` (`0x410220`, `src/libc/stdio.c`) in the x86 separation
+`fputc` (`0x40a6a0`) and `fwrite` (`0x40a880`, `src/libc/stdio.c`) in the x86 separation
 logic: both append through `__stdio_write` and then flush if the stream is unbuffered
 (`af ≠ 0`).
 -/
@@ -16,7 +16,7 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
 
-/-- The bytes of `fputc`, `0x410040`–`0x410097`. -/
+/-- The bytes of `fputc`, `0x40a6a0`–`0x40a6f7`. -/
 def fcCode : List Byte :=
   [0x55, 0x48, 0x89, 0xf5, 0xba, 0x01, 0x00, 0x00, 0x00, 0x53, 0x89, 0xfb, 0x48, 0x83, 0xec, 0x18,
    0x40, 0x88, 0x7c, 0x24, 0x0f, 0x48, 0x8d, 0x74, 0x24, 0x0f, 0x48, 0x89, 0xef, 0xe8, 0x8e, 0xfd,
@@ -27,7 +27,7 @@ def fcCode : List Byte :=
 
 variable [G : EngineGS]
 
-theorem fc_code : textCode ⊢ codeAt 0x410040#64 fcCode := textCode_code (by decide +kernel)
+theorem fc_code : textCode ⊢ codeAt 0x40a6a0#64 fcCode := textCode_code (by decide +kernel)
 
 /-- R12–R15 of `G` are those of `Gr`. -/
 def fcKeep (Gr G : Vector (BitVec 64) 16) : Prop :=
@@ -63,11 +63,11 @@ variable {E : CoPset} {Φ : Byte → IP} {sp ra fp : Addr} {dq' : DFrac} {pm' : 
   {Gr : Vector (BitVec 64) 16} {os0 : OS} {fd u af : BitVec 32}
 
 set_option maxHeartbeats 4000000 in
-/-- `0x410073`: pop the frame and return. -/
+/-- `0x40a6d3`: pop the frame and return. -/
 theorem fc_ret (hpr' : pm'.r = true) {f : Regs} {os : OS} {q : Nat} (hcfg : Cfg f)
-    (hrip : f .RIP = 0x410073#64) (h4 : (f .GPR)[4]! = sp - 40) (hk : fcKeep Gr (f .GPR))
+    (hrip : f .RIP = 0x40a6d3#64) (h4 : (f .GPR)[4]! = sp - 40) (hk : fcKeep Gr (f .GPR))
     (hs : SameFds os0 os) :
-    ⊢ codeAt 0x410040#64 fcCode -∗ fcFr sp Gr -∗ osIs os -∗ fileAt fp fd u af q -∗
+    ⊢ codeAt 0x40a6a0#64 fcCode -∗ fcFr sp Gr -∗ osIs os -∗ fileAt fp fd u af q -∗
       bytesQ sp dq' pm' (qword ra) -∗ fcK E Φ sp ra dq' pm' Gr os0 fp fd u af -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc ⟨HL, H3, H5⟩ Hos HF Hr K
@@ -97,11 +97,11 @@ theorem fc_ret (hpr' : pm'.r = true) {f : Regs} {os : OS} {q : Nat} (hcfg : Cfg 
   iapply fc_slots $$ HL H3 H5
 
 set_option maxHeartbeats 4000000 in
-/-- `0x410069`: `-1` on the error flag, else the byte; then return. -/
+/-- `0x40a6c9`: `-1` on the error flag, else the byte; then return. -/
 theorem fc_err (hpr' : pm'.r = true) {f : Regs} {os : OS} {q : Nat} (hcfg : Cfg f)
-    (hrip : f .RIP = 0x410069#64) (h4 : (f .GPR)[4]! = sp - 40) (h5 : (f .GPR)[5]! = fp)
+    (hrip : f .RIP = 0x40a6c9#64) (h4 : (f .GPR)[4]! = sp - 40) (h5 : (f .GPR)[5]! = fp)
     (hk : fcKeep Gr (f .GPR)) (hs : SameFds os0 os) :
-    ⊢ codeAt 0x410040#64 fcCode -∗ fcFr sp Gr -∗ osIs os -∗ fileAt fp fd u af q -∗
+    ⊢ codeAt 0x40a6a0#64 fcCode -∗ fcFr sp Gr -∗ osIs os -∗ fileAt fp fd u af q -∗
       bytesQ sp dq' pm' (qword ra) -∗ fcK E Φ sp ra dq' pm' Gr os0 fp fd u af -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc HF Hos ⟨%hfp, Hfd, Hu, Haf, ⟨%e, Herr⟩, Hpos, Hbuf⟩ Hr K
@@ -130,9 +130,9 @@ theorem fc_err (hpr' : pm'.r = true) {f : Regs} {os : OS} {q : Nat} (hcfg : Cfg 
     iapply (fc_ret hpr' hcfg hrip (by rg; exact h4) (by fckeep) hs) $$ Hc HF Hos HFl Hr K
 
 set_option maxHeartbeats 8000000 in
-/-- `0x410062`: flush if unbuffered, then check the error flag. -/
+/-- `0x40a6c2`: flush if unbuffered, then check the error flag. -/
 theorem fc_tail (hpr' : pm'.r = true) {f : Regs} {os : OS} {q : Nat} (hcfg : Cfg f)
-    (hrip : f .RIP = 0x410062#64) (h4 : (f .GPR)[4]! = sp - 40) (h5 : (f .GPR)[5]! = fp)
+    (hrip : f .RIP = 0x40a6c2#64) (h4 : (f .GPR)[4]! = sp - 40) (h5 : (f .GPR)[5]! = fp)
     (hk : fcKeep Gr (f .GPR)) (hs : SameFds os0 os) (hout : OutFd os0 fd) :
     ⊢ textCode -∗ fcFr sp Gr -∗ osIs os -∗ fileAt fp fd u af q -∗
       bytesQ sp dq' pm' (qword ra) -∗ fcK E Φ sp ra dq' pm' Gr os0 fp fd u af -∗
@@ -168,7 +168,7 @@ theorem fc_tail (hpr' : pm'.r = true) {f : Regs} {os : OS} {q : Nat} (hcfg : Cfg
   ihave ⟨HM, HN⟩ := (slots_split (a := sp - 96) (b := sp - 48) 6 4 (by bv_omega)).1 $$ HM
   ihave ⟨⟨%w0, H0⟩, HN⟩ := slots_succ.1 $$ HN
   rw [ptsN_eq_bytes 8 _ w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x410088#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40a6e8#64 := ⟨_, rfl⟩
   have a48 : G1[4]! - 8 = sp - 48 := by rw [g4]; bv_omega
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (rw [a48]; subst hra1; pside)
@@ -256,7 +256,7 @@ theorem fc_a40 (x : BitVec 64) : x - 48 + 8 = x - 40 := by
 
 set_option maxHeartbeats 16000000 in
 spec_holds fputc_spec := by
-  replace hrip : f .RIP = 0x410040#64 := hrip
+  replace hrip : f .RIP = 0x40a6a0#64 := hrip
   generalize hG : f .GPR = Gr at *
   generalize hsp : Gr[4]! = sp at *
   iintro #Ht Hs Hos HFl Hr K
@@ -296,7 +296,7 @@ spec_holds fputc_spec := by
   all_goals try (simp; done)
   xstep Hc
   xstep Hc
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x410062#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40a6c2#64 := ⟨_, rfl⟩
   have a48 : Gr[4]! - 8 - 8 - 24#64 - 8 = sp - 48 := by rw [hsp]; exact fc_a48 sp
   xstep Hc with HR writes (bytesOf 8 ra1)
   all_goals try (rw [a48]; subst hra1; pside)
@@ -353,7 +353,7 @@ spec_holds fputc_spec := by
     simp only [ptsN_eq_bytes]; iframe H3 H5
   · iexact K
 
-/-- The bytes of `fwrite`, `0x410220`–`0x41028b`. -/
+/-- The bytes of `fwrite`, `0x40a880`–`0x40a8eb`. -/
 def fwCode : List Byte :=
   [0x48, 0x85, 0xf6, 0x74, 0x63, 0x55, 0x53, 0x48, 0x89, 0xd3, 0x48, 0x83, 0xec, 0x08, 0x48, 0x85,
    0xd2, 0x74, 0x35, 0x48, 0x89, 0xf0, 0x48, 0xf7, 0xe3, 0x70, 0x2d, 0x48, 0x89, 0xcd, 0x48, 0x89,
@@ -363,7 +363,7 @@ def fwCode : List Byte :=
    0xc3, 0x0f, 0x1f, 0x80, 0x00, 0x00, 0x00, 0x00, 0x48, 0x89, 0xef, 0xe8, 0xf0, 0xfa, 0xff, 0xff,
    0xeb, 0xd1, 0x66, 0x0f, 0x1f, 0x44, 0x00, 0x00, 0x31, 0xc0, 0xc3]
 
-theorem fw_code : textCode ⊢ codeAt 0x410220#64 fwCode := textCode_code (by decide +kernel)
+theorem fw_code : textCode ⊢ codeAt 0x40a880#64 fwCode := textCode_code (by decide +kernel)
 
 /-- `fwrite`'s saved registers and the stack below them. -/
 abbrev fwFr (sp : Addr) (Gr : Vector (BitVec 64) 16) : IP :=
@@ -391,12 +391,12 @@ variable {E : CoPset} {Φ : Byte → IP} {sp ra fp src : Addr} {dq' dq : DFrac} 
   {Gr : Vector (BitVec 64) 16} {os0 : OS} {fd u af : BitVec 32} {bs : List Byte}
 
 set_option maxHeartbeats 4000000 in
-/-- `0x41025a` (`rv = false`: return the count) and `0x410268` (`rv = true`: return 0):
+/-- `0x40a8ba` (`rv = false`: return the count) and `0x40a8c8` (`rv = true`: return 0):
 pop the frame and return. -/
 theorem fw_ret (hpr' : pm'.r = true) (rv : Bool) {f : Regs} {os : OS} {q : Nat} (hcfg : Cfg f)
-    (hrip : f .RIP = if rv then 0x410268#64 else 0x41025a#64) (h4 : (f .GPR)[4]! = sp - 24)
+    (hrip : f .RIP = if rv then 0x40a8c8#64 else 0x40a8ba#64) (h4 : (f .GPR)[4]! = sp - 24)
     (hk : fcKeep Gr (f .GPR)) (hs : SameFds os0 os) :
-    ⊢ codeAt 0x410220#64 fwCode -∗ fwFr sp Gr -∗ osIs os -∗ fileAt fp fd u af q -∗ bytesQ src dq p bs -∗
+    ⊢ codeAt 0x40a880#64 fwCode -∗ fwFr sp Gr -∗ osIs os -∗ fileAt fp fd u af q -∗ bytesQ src dq p bs -∗
       bytesQ sp dq' pm' (qword ra) -∗ fwK E Φ sp ra dq' pm' Gr os0 fp fd u af src dq p bs -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc ⟨HL, H3, H5⟩ Hos HF Hb Hr K
@@ -429,11 +429,11 @@ theorem fw_ret (hpr' : pm'.r = true) (rv : Bool) {f : Regs} {os : OS} {q : Nat} 
     iapply fw_slots $$ HL H3 H5
 
 set_option maxHeartbeats 4000000 in
-/-- `0x410253`: 0 on the error flag, else the count; then return. -/
+/-- `0x40a8b3`: 0 on the error flag, else the count; then return. -/
 theorem fw_err (hpr' : pm'.r = true) {f : Regs} {os : OS} {q : Nat} (hcfg : Cfg f)
-    (hrip : f .RIP = 0x410253#64) (h4 : (f .GPR)[4]! = sp - 24) (h5 : (f .GPR)[5]! = fp)
+    (hrip : f .RIP = 0x40a8b3#64) (h4 : (f .GPR)[4]! = sp - 24) (h5 : (f .GPR)[5]! = fp)
     (hk : fcKeep Gr (f .GPR)) (hs : SameFds os0 os) :
-    ⊢ codeAt 0x410220#64 fwCode -∗ fwFr sp Gr -∗ osIs os -∗ fileAt fp fd u af q -∗ bytesQ src dq p bs -∗
+    ⊢ codeAt 0x40a880#64 fwCode -∗ fwFr sp Gr -∗ osIs os -∗ fileAt fp fd u af q -∗ bytesQ src dq p bs -∗
       bytesQ sp dq' pm' (qword ra) -∗ fwK E Φ sp ra dq' pm' Gr os0 fp fd u af src dq p bs -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc HF Hos ⟨%hfp, Hfd, Hu, Haf, ⟨%e, Herr⟩, Hpos, Hbuf⟩ Hb Hr K
@@ -459,9 +459,9 @@ theorem fw_err (hpr' : pm'.r = true) {f : Regs} {os : OS} {q : Nat} (hcfg : Cfg 
     iapply (fw_ret hpr' true hcfg hrip (by rg; exact h4) (by fckeep) hs) $$ Hc HF Hos HFl Hb Hr K
 
 set_option maxHeartbeats 8000000 in
-/-- `0x41024c`: flush if unbuffered, then check the error flag. -/
+/-- `0x40a8ac`: flush if unbuffered, then check the error flag. -/
 theorem fw_tail (hpr' : pm'.r = true) {f : Regs} {os : OS} {q : Nat} (hcfg : Cfg f)
-    (hrip : f .RIP = 0x41024c#64) (h4 : (f .GPR)[4]! = sp - 24) (h5 : (f .GPR)[5]! = fp)
+    (hrip : f .RIP = 0x40a8ac#64) (h4 : (f .GPR)[4]! = sp - 24) (h5 : (f .GPR)[5]! = fp)
     (hk : fcKeep Gr (f .GPR)) (hs : SameFds os0 os) (hout : OutFd os0 fd) :
     ⊢ textCode -∗ fwFr sp Gr -∗ osIs os -∗ fileAt fp fd u af q -∗ bytesQ src dq p bs -∗
       bytesQ sp dq' pm' (qword ra) -∗ fwK E Φ sp ra dq' pm' Gr os0 fp fd u af src dq p bs -∗
@@ -497,7 +497,7 @@ theorem fw_tail (hpr' : pm'.r = true) {f : Regs} {os : OS} {q : Nat} (hcfg : Cfg
   ihave ⟨HM, HN⟩ := (slots_split (a := sp - 80) (b := sp - 32) 6 2 (by bv_omega)).1 $$ HM
   ihave ⟨⟨%w0, H0⟩, HN⟩ := slots_succ.1 $$ HN
   rw [ptsN_eq_bytes 8 _ w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x410280#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40a8e0#64 := ⟨_, rfl⟩
   have a32 : G1[4]! - 8 = sp - 32 := by rw [g4]; bv_omega
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (rw [a32]; subst hra1; pside)
@@ -569,7 +569,7 @@ theorem fw_lo (a b : BitVec 64) (h : a.toNat * b.toNat < 2 ^ 64) :
 
 set_option maxHeartbeats 16000000 in
 spec_holds fwrite_spec := by
-  replace hrip : f .RIP = 0x410220#64 := hrip
+  replace hrip : f .RIP = 0x40a880#64 := hrip
   generalize hG : f .GPR = Gr at *
   generalize hsp : Gr[4]! = sp at *
   iintro #Ht Hs Hos HFl Hb Hr K
@@ -650,7 +650,7 @@ spec_holds fwrite_spec := by
   ihave ⟨HS, HL⟩ := (slots_split (a := sp - 112) (b := sp - 32) 10 2 (by fcoff)).1 $$ HL
   ihave ⟨⟨%wr, HR⟩, HD⟩ := slots_succ.1 $$ HL
   rw [ptsN_eq_bytes 8 _ wr]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x41024c#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40a8ac#64 := ⟨_, rfl⟩
   have a32 : G1[4]! - 8 = sp - 32 := by rw [g4]; fcoff
   xstep Hc with HR writes (bytesOf 8 ra1)
   all_goals try (rw [a32]; subst hra1; pside)

@@ -197,7 +197,7 @@ def vbColdCode : List Byte :=
   [0x4c, 0x89, 0xe6, 0x44, 0x89, 0xea, 0x4c, 0x89, 0xff, 0xe8, 0xe5, 0x41, 0x00, 0x00, 0x49, 0x89,
    0xc4, 0xe9, 0x7d, 0x46, 0x00, 0x00]
 
-/-- The jump table at `0x4132b0`: the handlers of the opcodes `0`–`41`. -/
+/-- The jump table at `0x4191b0`: the handlers of the opcodes `0`–`41`. -/
 def vbJt : List Nat :=
   [0x405818, 0x405808, 0x4057f0, 0x4057a0, 0x405780, 0x405760, 0x405740, 0x405888,
    0x405590, 0x405590, 0x405590, 0x405590, 0x405590, 0x405590, 0x405590, 0x405590,
@@ -210,11 +210,11 @@ def vbJt : List Nat :=
 def vbEntry (op : Nat) : Addr := if op < 42 then BitVec.ofNat 64 (vbJt.getD op 0) else 0x40100d#64
 
 theorem vb_jt_has : ∀ op, op < 42 →
-    RoHas (BitVec.ofNat 64 (0x4132b0 + 8 * op)) (qword (BitVec.ofNat 64 (vbJt.getD op 0))) := by
+    RoHas (BitVec.ofNat 64 (0x4191b0 + 8 * op)) (qword (BitVec.ofNat 64 (vbJt.getD op 0))) := by
   decide +kernel
 
 theorem vb_ab_has : ∀ op, op < 45 →
-    RoHas (BitVec.ofNat 64 (0x4131a0 + 4 * op)) (bytesOf 4 (BitVec.ofNat 32 (opArgBytes op))) := by
+    RoHas (BitVec.ofNat 64 (0x4190a0 + 4 * op)) (bytesOf 4 (BitVec.ofNat 32 (opArgBytes op))) := by
   decide +kernel
 
 variable [G : EngineGS] [J : SafeJIT.Sep.JitModel]
@@ -224,12 +224,12 @@ theorem vb_hd_code : textCode ⊢ codeAt 0x405170#64 vbHdCode := textCode_code (
 theorem vb_cold_code : textCode ⊢ codeAt 0x40100d#64 vbColdCode := textCode_code (by decide +kernel)
 
 theorem vb_jt {pm : Perm} {op : Nat} (h : op < 42) :
-    rtCtx pm ⊢ bytesQ (BitVec.ofNat 64 (0x4132b0 + 8 * op)) .discard pm
+    rtCtx pm ⊢ bytesQ (BitVec.ofNat 64 (0x4191b0 + 8 * op)) .discard pm
       (qword (BitVec.ofNat 64 (vbJt.getD op 0))) :=
   rtCtx_ro.trans (roImg_bytes (vb_jt_has op h))
 
 theorem vb_ab {pm : Perm} {op : Nat} (h : op < 45) :
-    rtCtx pm ⊢ bytesQ (BitVec.ofNat 64 (0x4131a0 + 4 * op)) .discard pm
+    rtCtx pm ⊢ bytesQ (BitVec.ofNat 64 (0x4190a0 + 4 * op)) .discard pm
       (bytesOf 4 (BitVec.ofNat 32 (opArgBytes op))) :=
   rtCtx_ro.trans (roImg_bytes (vb_ab_has op h))
 

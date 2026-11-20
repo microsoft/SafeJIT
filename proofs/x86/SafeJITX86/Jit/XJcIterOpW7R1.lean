@@ -2,7 +2,7 @@ import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XJcIterOpW7B
 import SafeJITX86.Jit.XJcIterOpGlob
 
-/-! # `xji_case` for `RETURN` (`0x40c02d`), part 1: the three `emit`s
+/-! # `xji_case` for `RETURN` (`0x40f52d`), part 1: the three `emit`s
 
 `LOAD RAX R_SLOTS ((nlocals + d - 1) * 8)`, `STORE R_FRAME F_RET RAX`, `xor eax, eax`. -/
 
@@ -24,12 +24,12 @@ set_option maxHeartbeats 8000000 in
 theorem xjo7_ret1 {E : CoPset} {Φ : Byte → IP} {g : Regs} {os : OS} {pm : Perm}
     {S p pmp : Addr} {fi : FnInfo} {fb : List Byte} {d : Nat} {s : Jit.JS}
     (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40c02d#64) (h4 : (g .GPR)[4]! = S)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x40f52d#64) (h4 : (g .GPR)[4]! = S)
     (h5 : (g .GPR)[5]! = BitVec.ofNat 64 d) (hd1 : 1 ≤ d) (hd2 : d ≤ 30001) (hnl : fi.fc.nlocals ≤ 65535)
     (hl : (Jit.xjo7RetS d (xjcIn fi fb) s).buf.length < 2 ^ 27) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ fnRo p fi -∗ bytesAt (S + 0x60#64) rwPerm (bytesOf 8 p) -∗
       slots (S - 264#64) 33 -∗ xjOs os -∗ xjSt (S + 0x60#64) pmp s -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40c0a5#64 ∧ (f' .GPR)[4]! = S - 16#64 ∧
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40f5a5#64 ∧ (f' .GPR)[4]! = S - 16#64 ∧
           ∀ i ∈ calleeSaved, (f' .GPR)[i]! = (g .GPR)[i]!⌝ -∗
         bytesAt (S + 0x60#64) rwPerm (bytesOf 8 p) -∗ slots (S - 264#64) 33 -∗ xjOs os -∗
         xjSt (S + 0x60#64) pmp (Jit.xjo7RetS d (xjcIn fi fb) s) -∗
@@ -74,7 +74,7 @@ theorem xjo7_ret1 {E : CoPset} {Φ : Byte → IP} {g : Regs} {os : OS} {pm : Per
   xstep Hc with Hb writes (bytesOf 8 (3#64))
   all_goals try (rw [hsp, show S - 8 - 8 = S - 24#64 + 8#64 by bv_omega]; mside)
   xstep Hc
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40c05e#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40f55e#64 := ⟨_, rfl⟩
   xstep Hc with Ha writes (bytesOf 8 ra1)
   all_goals try (rw [hsp, show S - 8 - 8 - 8 = S - 24#64 by bv_omega]; subst hra1; mside)
   have h4c : (f .GPR)[4]! = S - 24#64 := by
@@ -149,7 +149,7 @@ theorem xjo7_ret1 {E : CoPset} {Φ : Byte → IP} {g : Regs} {os : OS} {pm : Per
   xstep Hc
   xstep Hc
   xstep Hc
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40c084#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40f584#64 := ⟨_, rfl⟩
   xstep Hc with Ha writes (bytesOf 8 ra2)
   all_goals try (rw [hsp, show S - 24#64 - 8 - 8 = S - 40#64 by bv_omega]; subst hra2; mside)
   have h4c : (f .GPR)[4]! = S - 40#64 := by
@@ -221,7 +221,7 @@ theorem xjo7_ret1 {E : CoPset} {Φ : Byte → IP} {g : Regs} {os : OS} {pm : Per
   xstep Hc with Hb writes (bytesOf 8 (0#64))
   all_goals try (rw [hsp, show S - 8 - 8 = S - 24#64 + 8#64 by bv_omega]; mside)
   xstep Hc
-  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x40c0a5#64 := ⟨_, rfl⟩
+  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x40f5a5#64 := ⟨_, rfl⟩
   xstep Hc with Ha writes (bytesOf 8 ra3)
   all_goals try (rw [hsp, show S - 8 - 8 - 8 = S - 24#64 by bv_omega]; subst hra3; mside)
   have h4c : (f .GPR)[4]! = S - 24#64 := by

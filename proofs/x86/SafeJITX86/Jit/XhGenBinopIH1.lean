@@ -17,22 +17,22 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 /-- The `push imm8` sites of MUL, DIV, MOD and the shared `mov rax, rdx` with the pushed value. -/
 def xgbi11PS : List (BitVec 64 × BitVec 64) :=
-  [(0x40a873, 0), (0x40a881, 1), (0x40a8c8, 0), (0x40a8d4, 0xb), (0x40a936, 0), (0x40a938, 1),
-   (0x40a93f, 0), (0x40a94a, 2), (0x40a971, 0), (0x40a97b, 0xb), (0x40a9ef, 0), (0x40a9ff, 0),
-   (0x40aa18, 0), (0x40aa28, 1), (0x40aa6e, 0), (0x40aa7b, 0), (0x40aa99, 0), (0x40aaa4, 1),
-   (0x40ab86, 0), (0x40ab88, 1), (0x40ab8f, 0), (0x40ab9a, 2), (0x40abe5, 0), (0x40abf5, 0),
-   (0x40ac06, 0), (0x40ac0e, 0xb), (0x40ad24, 0), (0x40ad31, 2), (0x40ad42, 0), (0x40ad4d, 1),
-   (0x40ad92, 0), (0x40ada2, 2), (0x40adbd, 0), (0x40adc5, 0xb), (0x40ade6, 0), (0x40adf5, 0xb)]
+  [(0x40dd73, 0), (0x40dd81, 1), (0x40ddc8, 0), (0x40ddd4, 0xb), (0x40de36, 0), (0x40de38, 1),
+   (0x40de3f, 0), (0x40de4a, 2), (0x40de71, 0), (0x40de7b, 0xb), (0x40deef, 0), (0x40deff, 0),
+   (0x40df18, 0), (0x40df28, 1), (0x40df6e, 0), (0x40df7b, 0), (0x40df99, 0), (0x40dfa4, 1),
+   (0x40e086, 0), (0x40e088, 1), (0x40e08f, 0), (0x40e09a, 2), (0x40e0e5, 0), (0x40e0f5, 0),
+   (0x40e106, 0), (0x40e10e, 0xb), (0x40e224, 0), (0x40e231, 2), (0x40e242, 0), (0x40e24d, 1),
+   (0x40e292, 0), (0x40e2a2, 2), (0x40e2bd, 0), (0x40e2c5, 0xb), (0x40e2e6, 0), (0x40e2f5, 0xb)]
 
 /-- The `pop r` sites (address, register, instruction length). -/
 def xgbi11PP : List (BitVec 64 × Nat × Nat) :=
-  [(0x40a89b, 7, 1), (0x40a89c, 8, 2), (0x40a8e6, 1, 1), (0x40a8eb, 6, 1), (0x40a99b, 0, 1),
-   (0x40a99c, 2, 1), (0x40aa10, 11, 2), (0x40aa12, 5, 1), (0x40aa40, 9, 2), (0x40aa42, 10, 2),
-   (0x40ae06, 14, 2), (0x40ae08, 15, 2)]
+  [(0x40dd9b, 7, 1), (0x40dd9c, 8, 2), (0x40dde6, 1, 1), (0x40ddeb, 6, 1), (0x40de9b, 0, 1),
+   (0x40de9c, 2, 1), (0x40df10, 11, 2), (0x40df12, 5, 1), (0x40df40, 9, 2), (0x40df42, 10, 2),
+   (0x40e306, 14, 2), (0x40e308, 15, 2)]
 
 /-- The `add rsp, 0x20` sites. -/
 def xgbi11PA : List (BitVec 64) :=
-  [0x40a960, 0x40aac3, 0x40abb7, 0x40ac2b, 0x40ac9e, 0x40ad67, 0x40addd]
+  [0x40de60, 0x40dfc3, 0x40e0b7, 0x40e12b, 0x40e19e, 0x40e267, 0x40e2dd]
 
 variable [G : EngineGS] {E : CoPset} {Φ : Byte → IP}
 
@@ -41,7 +41,7 @@ set_option maxRecDepth 100000 in
 /-- `push imm8`. -/
 theorem xgbi11_push {f : Regs} {sp j : Addr} {l : List (BitVec 64)} {a v : BitVec 64}
     (ha : (a, v) ∈ xgbi11PS) (hR : xgboR sp j l.length f) (hrip : f .RIP = a) (hl : l.length < 47) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ xgboPool sp l -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ xgboPool sp l -∗
       (∀ f', ⌜Cfg f' ∧ f' .RIP = a + 2#64 ∧
           f' .GPR = (f .GPR).set! 4 (sp - 56 - BitVec.ofNat 64 (8 * (l.length + 1)))⌝ -∗
         xgboPool sp (v :: l) -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -69,12 +69,12 @@ theorem xgbi11_push {f : Regs} {sp j : Addr} {l : List (BitVec 64)} {a v : BitVe
 /-- The `push 0; …; push rm; …; call emit` blocks (start, call site, `rm`, `w`, `opc`, `reg`,
 whether the block ends with `mov ebp, eax`). -/
 def xgbi11EB : List (BitVec 64 × BitVec 64 × Nat × Nat × Nat × Nat × Bool) :=
-  [(0x40ad24, 0x40ad3d, 2, 1, 0x89, 0, false), (0x40ad42, 0x40ad5b, 1, 0, 0xfaf, 2, false),
-   (0x40ad92, 0x40adab, 2, 0, 0x85, 2, false), (0x40adbd, 0x40add8, 0xb, 1, 0x89, 0, true),
-   (0x40ade1, 0x40adfa, 0xb, 0, 9, 1, false),
-   (0x40a873, 0x40a88f, 1, 1, 0x85, 1, false), (0x40a8c8, 0x40a8e1, 0xb, 1, 0x89, 0, false),
-   (0x40a93f, 0x40a95b, 2, 1, 0x85, 2, false), (0x40a971, 0x40a98f, 0xb, 1, 0x85, 0xb, true),
-   (0x40a9ef, 0x40aa0b, 0, 1, 0x89, 2, false)]
+  [(0x40e224, 0x40e23d, 2, 1, 0x89, 0, false), (0x40e242, 0x40e25b, 1, 0, 0xfaf, 2, false),
+   (0x40e292, 0x40e2ab, 2, 0, 0x85, 2, false), (0x40e2bd, 0x40e2d8, 0xb, 1, 0x89, 0, true),
+   (0x40e2e1, 0x40e2fa, 0xb, 0, 9, 1, false),
+   (0x40dd73, 0x40dd8f, 1, 1, 0x85, 1, false), (0x40ddc8, 0x40dde1, 0xb, 1, 0x89, 0, false),
+   (0x40de3f, 0x40de5b, 2, 1, 0x85, 2, false), (0x40de71, 0x40de8f, 0xb, 1, 0x85, 0xb, true),
+   (0x40deef, 0x40df0b, 0, 1, 0x89, 2, false)]
 
 set_option hygiene false in
 /-- A register fact from `hG`. -/
@@ -129,7 +129,7 @@ theorem xgbi11_eb {f : Regs} {pm : Perm} {sp j p pmp : Addr} {dq : DFrac} {os : 
     (ha : (a, c, rm, w, opc, reg, mb) ∈ xgbi11EB) (hR : xgboR sp j l.length f) (hrip : f .RIP = a)
     (hn : l.length = 0 ∨ l.length = 2) (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat)
     (hl : s.buf.length + 16 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os l s -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os l s -∗
       (∀ f', ⌜xgboR sp j (l.length + 2) f' ∧ f' .RIP = c + 5#64 ∧
           (∀ k ∈ calleeSaved, k ≠ 5 → (f' .GPR)[k]! = (f .GPR)[k]!) ∧
           (if mb then (f' .GPR)[5]!.setWidth 32 = (f .GPR)[0]!.setWidth 32 else (f' .GPR)[5]! = (f .GPR)[5]!)⌝ -∗

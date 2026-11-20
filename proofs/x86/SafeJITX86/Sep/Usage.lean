@@ -29,11 +29,11 @@ def xusA : List Byte := sb " [options] file.js\n  --no-jit            interpret 
 def xusB : List Byte := sb ")\n  --max-deopts=N      deopts per function before giving up on it (default "
 /-- The usage text after the second `%d`. -/
 def xusC : List Byte := sb ")\n  --trace-jit         log compilations, OSR entries and deopts\n  --dump-jit          print generated RV64 code with feedback per bytecode\n  --dump-bytecode     print bytecode of every function\n"
-/-- The format string at `0x4128b0`. -/
+/-- The format string at `0x418840`. -/
 def xusF : List Byte := xusPre ++ 37 :: 115 :: xusA ++ 37 :: 100 :: xusB ++ 37 :: 100 :: xusC
 
 set_option maxRecDepth 100000 in
-theorem xus_F_ro : RoHas 0x4128b0#64 (xusF ++ [0]) := by decide +kernel
+theorem xus_F_ro : RoHas 0x418840#64 (xusF ++ [0]) := by decide +kernel
 
 /-- The string `usage` prints for `argv[0]`: none for `NULL`. -/
 def xusStr (a : Addr) (pa : Perm) (s : List Byte) : List StrR :=
@@ -178,7 +178,7 @@ spec_holds usage_spec := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, a5]
   have k7 : (f .GPR)[7]! = pe := by
     rw [hgpr, e6]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
-  have k6 : (f .GPR)[6]! = 0x4128b0#64 := by
+  have k6 : (f .GPR)[6]! = 0x418840#64 := by
     rw [hgpr, e6]
     simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
   have k2 : (f .GPR)[2]! = Gr[7]! := by

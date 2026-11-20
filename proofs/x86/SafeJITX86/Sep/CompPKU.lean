@@ -89,7 +89,7 @@ theorem pku_a4 (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8) (hn : n ≤ 1
     (hsrc : 0 < src.toNat ∧ src.toNat + bs.length < 2 ^ 64) (hinv : e0.Inv opn)
     {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x402ea8#64)
     (h4 : (f .GPR)[4]! = G0[4]! - 120) (h5 : (f .GPR)[5]! = G0[7]!)
-    (h7 : (f .GPR)[7]! = G0[7]!) (h6 : (f .GPR)[6]! = 0x41222b#64) :
+    (h7 : (f .GPR)[7]! = G0[7]!) (h6 : (f .GPR)[6]! = 0x41822d#64) :
     ⊢ pkB E Φ ra dq' pm' pm fa fn src bs s e0 opn ls n G0 e0 f := by
   iintro #HP HF Lo HW HGl HV HPs HN
   ihave ⟨#Hc, #HPI, #HC, #HΦ, #Hsrc, #IH⟩ := HP
@@ -127,7 +127,7 @@ theorem pku_a3 (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8) (hn : n ≤ 1
     (hsrc : 0 < src.toNat ∧ src.toNat + bs.length < 2 ^ 64) (hinv : e0.Inv opn)
     {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x402e93#64)
     (h4 : (f .GPR)[4]! = G0[4]! - 120) (h5 : (f .GPR)[5]! = G0[7]!)
-    (h7 : (f .GPR)[7]! = G0[7]!) (h6 : (f .GPR)[6]! = 0x412228#64) :
+    (h7 : (f .GPR)[7]! = G0[7]!) (h6 : (f .GPR)[6]! = 0x41822a#64) :
     ⊢ pkB E Φ ra dq' pm' pm fa fn src bs s e0 opn ls n G0 e0 f := by
   iintro #HP HF Lo HW HGl HV HPs HN
   ihave ⟨#Hc, #HPI, #HC, #HΦ, #Hsrc, #IH⟩ := HP
@@ -169,7 +169,7 @@ theorem pku_a2 (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8) (hn : n ≤ 1
     (hsrc : 0 < src.toNat ∧ src.toNat + bs.length < 2 ^ 64) (hinv : e0.Inv opn)
     {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x402e7e#64)
     (h4 : (f .GPR)[4]! = G0[4]! - 120) (h5 : (f .GPR)[5]! = G0[7]!)
-    (h7 : (f .GPR)[7]! = G0[7]!) (h6 : (f .GPR)[6]! = 0x41214f#64) :
+    (h7 : (f .GPR)[7]! = G0[7]!) (h6 : (f .GPR)[6]! = 0x41814f#64) :
     ⊢ pkB E Φ ra dq' pm' pm fa fn src bs s e0 opn ls n G0 e0 f := by
   iintro #HP HF Lo HW HGl HV HPs HN
   ihave ⟨#Hc, #HPI, #HC, #HΦ, #Hsrc, #IH⟩ := HP
@@ -211,7 +211,7 @@ theorem pku_a1 (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8) (hn : n ≤ 1
     (hsrc : 0 < src.toNat ∧ src.toNat + bs.length < 2 ^ 64) (hinv : e0.Inv opn)
     {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x402e69#64)
     (h4 : (f .GPR)[4]! = G0[4]! - 120) (h5 : (f .GPR)[5]! = G0[7]!)
-    (h7 : (f .GPR)[7]! = G0[7]!) (h6 : (f .GPR)[6]! = 0x41214d#64) :
+    (h7 : (f .GPR)[7]! = G0[7]!) (h6 : (f .GPR)[6]! = 0x41814d#64) :
     ⊢ pkB E Φ ra dq' pm' pm fa fn src bs s e0 opn ls n G0 e0 f := by
   iintro #HP HF Lo HW HGl HV HPs HN
   ihave ⟨#Hc, #HPI, #HC, #HΦ, #Hsrc, #IH⟩ := HP
@@ -327,7 +327,7 @@ theorem pku_step : (▷ PPIX : IP) ⊢ PPIX := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
   have c7 : (f .GPR)[7]! = G0[7]! := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
-  have c6 : (f .GPR)[6]! = 0x41214d#64 := by
+  have c6 : (f .GPR)[6]! = 0x41814d#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
     try rfl
   ihave HF : pkFr E Φ ra dq' pm' fa src bs s e opn ls n G0 $$ [H15 H14 H13 H12 H5 H3 Hsl Hra K]

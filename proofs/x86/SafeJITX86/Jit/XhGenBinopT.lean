@@ -101,18 +101,18 @@ theorem xgbo_topen {j pmp : Addr} {s : Jit.JS} {k T : Nat} (hk : k < s.stype.len
 
 /-- The five type-update sites: `(start, type, rsp adjustment, end)`; the first stores `bpl`. -/
 def xgboTy (f : Regs) (a : BitVec 64) (T dl : Nat) (e : BitVec 64) : Prop :=
-  (a = 0x40a4f3#64 ∧ dl = 0 ∧ e = 0x40a50d#64 ∧ (f .GPR)[5]!.setWidth 8 = BitVec.ofNat 8 T) ∨
-  (a = 0x40a5e0#64 ∧ T = 2 ∧ dl = 32 ∧ e = 0x40a5ff#64) ∨
-  (a = 0x40a7ca#64 ∧ T = 1 ∧ dl = 0 ∧ e = 0x40a7e5#64) ∨
-  (a = 0x40aebb#64 ∧ T = 3 ∧ dl = 0 ∧ e = 0x40aed6#64) ∨
-  (a = 0x40b102#64 ∧ T = 3 ∧ dl = 32 ∧ e = 0x40b121#64)
+  (a = 0x40d9f3#64 ∧ dl = 0 ∧ e = 0x40da0d#64 ∧ (f .GPR)[5]!.setWidth 8 = BitVec.ofNat 8 T) ∨
+  (a = 0x40dae0#64 ∧ T = 2 ∧ dl = 32 ∧ e = 0x40daff#64) ∨
+  (a = 0x40dcca#64 ∧ T = 1 ∧ dl = 0 ∧ e = 0x40dce5#64) ∨
+  (a = 0x40e3bb#64 ∧ T = 3 ∧ dl = 0 ∧ e = 0x40e3d6#64) ∨
+  (a = 0x40e602#64 ∧ T = 3 ∧ dl = 32 ∧ e = 0x40e621#64)
 
 set_option linter.unusedVariables false in
 set_option maxHeartbeats 8000000 in
 theorem xgbo_ty {f : Regs} {j pmp : Addr} {a e : BitVec 64} {T dl k : Nat} {s : Jit.JS}
     (hcfg : Cfg f) (hrip : f .RIP = a) (ha : xgboTy f a T dl e) (h3 : (f .GPR)[3]! = j)
     (h12 : (f .GPR)[12]! = BitVec.ofNat 64 k) (hk : k < s.stype.length) (hT : T < 256) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ xjSt j pmp s -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ xjSt j pmp s -∗
       (∀ f', ⌜Cfg f' ∧ f' .RIP = e ∧ (f' .GPR)[4]! = (f .GPR)[4]! + BitVec.ofNat 64 dl ∧
           ∀ i, i ≠ 0 → i ≠ 4 → (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
         xjSt j pmp { s with stype := s.stype.set k T, ssrc := s.ssrc.set k (-1) } -∗

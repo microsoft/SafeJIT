@@ -1,5 +1,5 @@
 /-
-`fread` (`0x410290`, `src/libc/stdio.c`) in the x86 separation logic: `read` through
+`fread` (`0x40a8f0`, `src/libc/stdio.c`) in the x86 separation logic: `read` through
 `__syscall` in chunks of at most `2^30` bytes (retrying on `EINTR`) until `size * n` bytes
 are in, end of file, or an error.
 -/
@@ -90,7 +90,7 @@ theorem frd_q40 (x : BitVec 64) : x - 56 + 8 + 8 = x - 40 := by bv_omega
 
 variable [G : EngineGS]
 
-/-- The bytes of `fread`, `0x410290`–`0x410377`. -/
+/-- The bytes of `fread`, `0x40a8f0`–`0x40a9d7`. -/
 def frdCode : List Byte :=
   [0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x55, 0x53, 0x48, 0x85, 0xf6, 0x0f, 0x84, 0x8f, 0x00, 0x00,
    0x00, 0x49, 0x89, 0xd6, 0x48, 0x85, 0xd2, 0x0f, 0x84, 0x83, 0x00, 0x00, 0x00, 0x48, 0x89, 0xf0,
@@ -108,7 +108,7 @@ def frdCode : List Byte :=
    0x4c, 0x89, 0xf0, 0x41, 0x5e, 0xc3, 0x48, 0x83, 0xc8, 0xff, 0x31, 0xd2, 0x48, 0xf7, 0xf6, 0x49,
    0x89, 0xc6, 0xe9, 0x4b, 0xff, 0xff, 0xff]
 
-theorem frd_code : textCode ⊢ codeAt 0x410290#64 frdCode := textCode_code (by decide +kernel)
+theorem frd_code : textCode ⊢ codeAt 0x40a8f0#64 frdCode := textCode_code (by decide +kernel)
 
 /-- `fread`'s return. -/
 abbrev frdK (E : CoPset) (Φ : Byte → IP) (s0 ra : Addr) (dq' : DFrac) (pm' : Perm)
@@ -160,11 +160,11 @@ theorem frd_slots {w3 w5 w12 w13 w14 : BitVec 64} :
   iapply sf_cons (k := 7) (frd_c7 s0) $$ HL H8
 
 set_option maxHeartbeats 4000000 in
-/-- `0x41031e`: pop and return. -/
+/-- `0x40a97e`: pop and return. -/
 theorem frd_ret (hpr' : pm'.r = true) {f : Regs} {os' : OS} {bs' : List Byte} (hcfg : Cfg f)
-    (hrip : f .RIP = 0x41031e#64) (h4 : (f .GPR)[4]! = s0 - 40) (h15 : (f .GPR)[15]! = Gr[15]!)
+    (hrip : f .RIP = 0x40a97e#64) (h4 : (f .GPR)[4]! = s0 - 40) (h15 : (f .GPR)[15]! = Gr[15]!)
     (hs : SeekedFd os os' fd) (hbl : bs'.length = bs.length) :
-    ⊢ codeAt 0x410290#64 frdCode -∗ slots (s0 - 64) 3 -∗ frdSv s0 Gr -∗
+    ⊢ codeAt 0x40a8f0#64 frdCode -∗ slots (s0 - 64) 3 -∗ frdSv s0 Gr -∗
       osIs os' -∗ errno -∗ fileAt Gr[1]! fd u af 0 -∗ bytesAt Gr[7]! p bs' -∗ bytesQ s0 dq' pm' (qword ra) -∗
       frdK E Φ s0 ra dq' pm' Gr os fd u af p bs -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -205,11 +205,11 @@ theorem frd_ret (hpr' : pm'.r = true) {f : Regs} {os' : OS} {bs' : List Byte} (h
   iframe Hos He HF HB
 
 set_option maxHeartbeats 4000000 in
-/-- `0x410313`: divide and return. -/
+/-- `0x40a973`: divide and return. -/
 theorem frd_div (hpr' : pm'.r = true) {f : Regs} {os' : OS} {bs' : List Byte} (hcfg : Cfg f)
-    (hrip : f .RIP = 0x410313#64) (h4 : (f .GPR)[4]! = s0 - 40) (h15 : (f .GPR)[15]! = Gr[15]!)
+    (hrip : f .RIP = 0x40a973#64) (h4 : (f .GPR)[4]! = s0 - 40) (h15 : (f .GPR)[15]! = Gr[15]!)
     (h5 : (f .GPR)[5]! ≠ 0) (hs : SeekedFd os os' fd) (hbl : bs'.length = bs.length) :
-    ⊢ codeAt 0x410290#64 frdCode -∗ slots (s0 - 64) 3 -∗ frdSv s0 Gr -∗
+    ⊢ codeAt 0x40a8f0#64 frdCode -∗ slots (s0 - 64) 3 -∗ frdSv s0 Gr -∗
       osIs os' -∗ errno -∗ fileAt Gr[1]! fd u af 0 -∗ bytesAt Gr[7]! p bs' -∗ bytesQ s0 dq' pm' (qword ra) -∗
       frdK E Φ s0 ra dq' pm' Gr os fd u af p bs -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -226,11 +226,11 @@ theorem frd_div (hpr' : pm'.r = true) {f : Regs} {os' : OS} {bs' : List Byte} (h
     (by rg; exact h15) hs hbl) $$ Hc HL HS Hos He HF HB Hr K
 
 set_option maxHeartbeats 4000000 in
-/-- `0x410330`: return 0. -/
+/-- `0x40a990`: return 0. -/
 theorem frd_ret0 (hpr' : pm'.r = true) {f : Regs} {os' : OS} {bs' : List Byte} (hcfg : Cfg f)
-    (hrip : f .RIP = 0x410330#64) (h4 : (f .GPR)[4]! = s0 - 40) (h15 : (f .GPR)[15]! = Gr[15]!)
+    (hrip : f .RIP = 0x40a990#64) (h4 : (f .GPR)[4]! = s0 - 40) (h15 : (f .GPR)[15]! = Gr[15]!)
     (hs : SeekedFd os os' fd) (hbl : bs'.length = bs.length) :
-    ⊢ codeAt 0x410290#64 frdCode -∗ slots (s0 - 64) 3 -∗ frdSv s0 Gr -∗
+    ⊢ codeAt 0x40a8f0#64 frdCode -∗ slots (s0 - 64) 3 -∗ frdSv s0 Gr -∗
       osIs os' -∗ errno -∗ fileAt Gr[1]! fd u af 0 -∗ bytesAt Gr[7]! p bs' -∗ bytesQ s0 dq' pm' (qword ra) -∗
       frdK E Φ s0 ra dq' pm' Gr os fd u af p bs -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -272,12 +272,12 @@ theorem frd_ret0 (hpr' : pm'.r = true) {f : Regs} {os' : OS} {bs' : List Byte} (
   iframe Hos He HF HB
 
 set_option maxHeartbeats 4000000 in
-/-- `0x410340`: a failed `read`: set the error flag and `errno`, divide and return. -/
+/-- `0x40a9a0`: a failed `read`: set the error flag and `errno`, divide and return. -/
 theorem frd_err (hpr' : pm'.r = true) {f : Regs} {os' : OS} {bs' : List Byte} (hcfg : Cfg f)
-    (hrip : f .RIP = 0x410340#64) (h4 : (f .GPR)[4]! = s0 - 40) (h3 : (f .GPR)[3]! = Gr[1]!)
+    (hrip : f .RIP = 0x40a9a0#64) (h4 : (f .GPR)[4]! = s0 - 40) (h3 : (f .GPR)[3]! = Gr[1]!)
     (h15 : (f .GPR)[15]! = Gr[15]!)
     (h5 : (f .GPR)[5]! ≠ 0) (hs : SeekedFd os os' fd) (hbl : bs'.length = bs.length) :
-    ⊢ codeAt 0x410290#64 frdCode -∗ slots (s0 - 64) 3 -∗ frdSv s0 Gr -∗
+    ⊢ codeAt 0x40a8f0#64 frdCode -∗ slots (s0 - 64) 3 -∗ frdSv s0 Gr -∗
       osIs os' -∗ errno -∗ fileAt Gr[1]! fd u af 0 -∗ bytesAt Gr[7]! p bs' -∗ bytesQ s0 dq' pm' (qword ra) -∗
       frdK E Φ s0 ra dq' pm' Gr os fd u af p bs -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -341,9 +341,9 @@ theorem frd_err (hpr' : pm'.r = true) {f : Regs} {os' : OS} {bs' : List Byte} (h
   iexists 1#32; rw [ptsN_eq_bytes]; iexact Herr
 
 set_option maxHeartbeats 16000000 in
-/-- The read loop at `0x4102d0`, having read `g < bs.length` bytes. -/
+/-- The read loop at `0x40a930`, having read `g < bs.length` bytes. -/
 theorem frd_loop (hpr' : pm'.r = true) (hpw : p.w = true) (hbs : bs.length < 2 ^ 64) :
-    textCode ⊢ ∀ f os' bs' g, ⌜Cfg f ∧ f .RIP = 0x4102d0#64 ∧ (f .GPR)[4]! = s0 - 40 ∧
+    textCode ⊢ ∀ f os' bs' g, ⌜Cfg f ∧ f .RIP = 0x40a930#64 ∧ (f .GPR)[4]! = s0 - 40 ∧
       (f .GPR)[3]! = Gr[1]! ∧ (f .GPR)[5]! ≠ 0 ∧ (f .GPR)[12]! = Gr[7]! ∧
       (f .GPR)[13]! = BitVec.ofNat 64 g ∧ (f .GPR)[14]! = BitVec.ofNat 64 bs.length ∧
       (f .GPR)[15]! = Gr[15]! ∧ g < bs.length ∧ SeekedFd os os' fd ∧ bs'.length = bs.length⌝ -∗
@@ -377,7 +377,7 @@ theorem frd_loop (hpr' : pm'.r = true) (hpw : p.w = true) (hbs : bs.length < 2 ^
   xstep Hc with H56 writes (bytesOf 8 0#64)
   all_goals try (rw [a56]; pside)
   xstep Hc
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x4102fc#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40a95c#64 := ⟨_, rfl⟩
   have a64 : G0[4]! - 8#64 - 8 - 8 = s0 - 64 := by rw [h4]; exact frd_a64 s0
   xstep Hc with H64 writes (bytesOf 8 ra1)
   all_goals try (rw [a64]; subst hra1; pside)
@@ -465,17 +465,17 @@ theorem frd_loop (hpr' : pm'.r = true) (hpw : p.w = true) (hbs : bs.length < 2 ^
   rw [hv] at hrip
   have hgL : g < 2 ^ 64 := by omega
   by_cases hm4 : v = 18446744073709551612#64
-  · replace hrip : f .RIP = 0x41030e#64 := by rw [hrip, hm4]; decide
+  · replace hrip : f .RIP = 0x40a96e#64 := by rw [hrip, hm4]; decide
     clear hgpr a40 a48 c4 e3 e5 e12 e13 e14 e15 hv
     generalize hG3 : f .GPR = G3 at *
     xstep Hc
     xstep Hc
-    replace hrip : f .RIP = 0x4102d0#64 := by
+    replace hrip : f .RIP = 0x40a930#64 := by
       rw [hrip, g13, g14, frd_cf hgL hbs, decide_eq_true hg]; decide
     iapply IH $$ %f %os2 %bs2 %g %⟨hcfg, hrip, by rw [hgpr]; exact g4, by rw [hgpr]; exact g3,
       by rw [hgpr]; exact g5, by rw [hgpr]; exact g12, by rw [hgpr]; exact g13, by rw [hgpr]; exact g14,
       by rw [hgpr]; exact g15, hg, hs2, hbl2⟩ HL HS Hos He HF HB Hr K
-  · replace hrip : f .RIP = 0x410304#64 := by
+  · replace hrip : f .RIP = 0x40a964#64 := by
       have h' : (v - 18446744073709551612#64 == 0) = false := by
         rw [beq_eq_false_iff_ne]; intro h; exact hm4 (by bv_omega)
       rw [hrip, h']; decide
@@ -485,21 +485,21 @@ theorem frd_loop (hpr' : pm'.r = true) (hpw : p.w = true) (hbs : bs.length < 2 ^
     xstep Hc
     rcases hvr with herr | hvd
     · have hm : (G3[0]!).msb = true := by rw [g0]; exact frd_err_msb herr
-      replace hrip : f .RIP = 0x410340#64 := by rw [hrip, hm]; decide
+      replace hrip : f .RIP = 0x40a9a0#64 := by rw [hrip, hm]; decide
       iapply (frd_err (E := E) (Φ := Φ) (s0 := s0) (ra := ra) (Gr := Gr) (os := os) (fd := fd) (u := u)
         (af := af) (p := p) (bs := bs) (dq' := dq') (pm' := pm') hpr' hcfg hrip (by rw [hgpr]; exact g4)
         (by rw [hgpr]; exact g3) (by rw [hgpr]; exact g15) (by rw [hgpr]; exact g5) hs2 hbl2)
         $$ Hc HL HS Hos He HF HB Hr K
     have hm : (G3[0]!).msb = false := by rw [g0, hvd]; exact frd_ok_msb (by omega)
-    replace hrip : f .RIP = 0x410309#64 := by rw [hrip, hm]; decide
+    replace hrip : f .RIP = 0x40a969#64 := by rw [hrip, hm]; decide
     xstep Hc
     by_cases hd0 : data.length = 0
-    · replace hrip : f .RIP = 0x410313#64 := by rw [hrip, g0, hvd, hd0]; decide
+    · replace hrip : f .RIP = 0x40a973#64 := by rw [hrip, g0, hvd, hd0]; decide
       iapply (frd_div (E := E) (Φ := Φ) (s0 := s0) (ra := ra) (Gr := Gr) (os := os) (fd := fd) (u := u)
         (af := af) (p := p) (bs := bs) (dq' := dq') (pm' := pm') hpr' hcfg hrip (by rw [hgpr]; exact g4)
         (by rw [hgpr]; exact g15) (by rw [hgpr]; exact g5) hs2 hbl2)
         $$ Hc HL HS Hos He HF HB Hr K
-    replace hrip : f .RIP = 0x41030b#64 := by
+    replace hrip : f .RIP = 0x40a96b#64 := by
       have h' : (G3[0]! == 0) = false := by
         rw [beq_eq_false_iff_ne, g0, hvd]; intro h
         have := congrArg BitVec.toNat h; simp at this; omega
@@ -510,12 +510,12 @@ theorem frd_loop (hpr' : pm'.r = true) (hpw : p.w = true) (hbs : bs.length < 2 ^
     have hsum : G3[13]! + G3[0]! = BitVec.ofNat 64 (g + data.length) := by rw [g13, g0, hvd, frd_add]
     rw [hsum] at hrip hgpr
     by_cases hlt : g + data.length < bs.length
-    · replace hrip : f .RIP = 0x4102d0#64 := by
+    · replace hrip : f .RIP = 0x40a930#64 := by
         rw [hrip, g14, frd_cf (by omega) hbs, decide_eq_true hlt]; decide
       iapply IH $$ %f %os2 %bs2 %(g + data.length) %⟨hcfg, hrip, by rg; exact g4, by rg; exact g3,
         by rg; exact g5, by rg; exact g12, by rg, by rg; exact g14,
         by rg; exact g15, hlt, hs2, hbl2⟩ HL HS Hos He HF HB Hr K
-    replace hrip : f .RIP = 0x410313#64 := by
+    replace hrip : f .RIP = 0x40a973#64 := by
       rw [hrip, g14, frd_cf (by omega) hbs, decide_eq_false hlt]; decide
     iapply (frd_div (E := E) (Φ := Φ) (s0 := s0) (ra := ra) (Gr := Gr) (os := os) (fd := fd) (u := u)
       (af := af) (p := p) (bs := bs) (dq' := dq') (pm' := pm') hpr' hcfg hrip (by rg; exact g4)
@@ -526,7 +526,7 @@ end frd
 
 set_option maxHeartbeats 16000000 in
 spec_holds fread_spec := by
-  replace hrip : f .RIP = 0x410290#64 := hrip
+  replace hrip : f .RIP = 0x40a8f0#64 := hrip
   generalize hG : f .GPR = Gr at *
   generalize hsp : Gr[4]! = s0 at *
   iintro #Ht Hs Hos He HF HB Hr K
@@ -564,7 +564,7 @@ spec_holds fread_spec := by
   xstep Hc
   xstep Hc
   by_cases h6 : Gr[6]! = 0
-  · replace hrip : f .RIP = 0x410330#64 := by rw [hrip, h6]; decide
+  · replace hrip : f .RIP = 0x40a990#64 := by rw [hrip, h6]; decide
     iapply (frd_ret0 (E := E) (Φ := Φ) (s0 := s0) (ra := ra) (Gr := Gr) (os := os) (fd := fd) (u := u)
       (af := af) (p := p) (bs := bs) (dq' := dq') (pm' := pm') (os' := os) (bs' := bs) hpr' hcfg hrip
       (by rg; exact a40) (by rg) (sf_seeked_refl hfd) rfl) $$ Hc HL HS Hos He HF HB Hr K
@@ -573,7 +573,7 @@ spec_holds fread_spec := by
   xstep Hc
   xstep Hc
   by_cases h2 : Gr[2]! = 0
-  · replace hrip : f .RIP = 0x410330#64 := by rw [hrip, h2]; decide
+  · replace hrip : f .RIP = 0x40a990#64 := by rw [hrip, h2]; decide
     iapply (frd_ret0 (E := E) (Φ := Φ) (s0 := s0) (ra := ra) (Gr := Gr) (os := os) (fd := fd) (u := u)
       (af := af) (p := p) (bs := bs) (dq' := dq') (pm' := pm') (os' := os) (bs' := bs) hpr' hcfg hrip
       (by rg; exact a40) (by rg) (sf_seeked_refl hfd) rfl) $$ Hc HL HS Hos He HF HB Hr K
@@ -594,11 +594,11 @@ spec_holds fread_spec := by
     rw [BitVec.toNat_mul, BitVec.toNat_ofNat, hlen, Nat.mul_comm, Nat.mod_eq_of_lt hov]
   rw [hL] at hrip hgpr
   by_cases h0 : bs.length = 0
-  · replace hrip : f .RIP = 0x41031e#64 := by rw [hrip, h0]; decide
+  · replace hrip : f .RIP = 0x40a97e#64 := by rw [hrip, h0]; decide
     iapply (frd_ret (E := E) (Φ := Φ) (s0 := s0) (ra := ra) (Gr := Gr) (os := os) (fd := fd) (u := u)
       (af := af) (p := p) (bs := bs) (dq' := dq') (pm' := pm') (os' := os) (bs' := bs) hpr' hcfg hrip
       (by rg; exact a40) (by rg) (sf_seeked_refl hfd) rfl) $$ Hc HL HS Hos He HF HB Hr K
-  replace hrip : f .RIP = 0x4102cb#64 := by
+  replace hrip : f .RIP = 0x40a92b#64 := by
     have h' : (BitVec.ofNat 64 bs.length == 0) = false := by
       rw [beq_eq_false_iff_ne]; intro h
       have := congrArg BitVec.toNat h; simp at this; omega

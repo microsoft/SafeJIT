@@ -1,5 +1,5 @@
 /-
-`memset` (at `0x4106d0`, `src/libc/string.c`) in the separation logic: it fills the
+`memset` (at `0x40ad30`, `src/libc/string.c`) in the separation logic: it fills the
 (owned) destination with the low byte of RSI.
 
     4106d0: mov    %rdi,%rax
@@ -58,7 +58,7 @@ theorem and_one_beq_zero (w : BitVec 64) :
   · intro h; rw [h]; rfl
   · intro h; exact BitVec.eq_of_toNat_eq (by rw [h]; rfl)
 
-/-- The bytes of `memset`, `0x4106d0`–`0x410712`. -/
+/-- The bytes of `memset`, `0x40ad30`–`0x40ad72`. -/
 def memsetCode : List Byte :=
   [0x48, 0x89, 0xf8, 0x48, 0x89, 0xf9, 0x48, 0x8d, 0x3c, 0x3a, 0x41, 0x89, 0xf0, 0x48, 0x85, 0xd2,
    0x74, 0x2e, 0x48, 0x89, 0xfa, 0x48, 0x29, 0xc2, 0x83, 0xe2, 0x01, 0x74, 0x13, 0x48, 0x8d, 0x48,
@@ -68,16 +68,16 @@ def memsetCode : List Byte :=
 
 variable [G : EngineGS]
 
-theorem memset_code : textCode ⊢ codeAt 0x4106d0#64 memsetCode := textCode_code (by decide +kernel)
+theorem memset_code : textCode ⊢ codeAt 0x40ad30#64 memsetCode := textCode_code (by decide +kernel)
 
 section
 variable {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {bs : List Byte} {dq' : DFrac}
   {pd pm' : Perm} {Gr : Vector (BitVec 64) 16}
 
 theorem memset_exit (n : Nat) (hsp : Gr[4]! = sp) (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f)
-    (hrip : f .RIP = 0x410710#64 ∨ f .RIP = 0x410711#64) (r1 r2 r7 r8 : BitVec 64)
+    (hrip : f .RIP = 0x40ad70#64 ∨ f .RIP = 0x40ad71#64) (r1 r2 r7 r8 : BitVec 64)
     (hgpr : f .GPR = ((((Gr.set! 0 Gr[7]!).set! 1 r1).set! 2 r2).set! 7 r7).set! 8 r8) :
-    ⊢ codeAt 0x4106d0#64 memsetCode -∗
+    ⊢ codeAt 0x40ad30#64 memsetCode -∗
       bytesAt Gr[7]! pd (List.replicate n (Gr[6]!.extractLsb' 0 8)) -∗
       bytesQ sp dq' pm' (qword ra) -∗ memsetK E Φ sp ra n dq' pd pm' Gr -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -93,16 +93,16 @@ theorem memset_exit (n : Nat) (hsp : Gr[4]! = sp) (hpr' : pm'.r = true) {f : Reg
     · simpa using hdat.readable hfit hpr' (n := 8) (off := 0) (by simp [qword])
     iapply HK $$ %f %⟨hcfg, hrip, r1, r2, r7, r8, hgpr⟩ Hd Hr
 
-/-- The register file in `memset`'s loop at `0x410700`, at byte `i`. -/
+/-- The register file in `memset`'s loop at `0x40ad60`, at byte `i`. -/
 abbrev msetG (Gr : Vector (BitVec 64) 16) (r2 : BitVec 64) (i : Nat) : Vector (BitVec 64) 16 :=
   ((((Gr.set! 0 Gr[7]!).set! 7 (Gr[2]! + Gr[7]!)).set! 8
     (BitVec.setWidth 64 (BitVec.setWidth 32 Gr[6]!))).set! 2 r2).set! 1 (Gr[7]! + BitVec.ofNat 64 i)
 
-/-- The loop at `0x410700`, at byte `i`. -/
+/-- The loop at `0x40ad60`, at byte `i`. -/
 abbrev msetLoop (E : CoPset) (Φ : Byte → IP) (sp ra : Addr) (bs : List Byte) (dq' : DFrac)
     (pd pm' : Perm) (Gr : Vector (BitVec 64) 16) (i : Nat) : Prop :=
-  ∀ f : Regs, Cfg f → f .RIP = 0x410700#64 → ∀ r2 : BitVec 64, f .GPR = msetG Gr r2 i →
-    ⊢ codeAt 0x4106d0#64 memsetCode -∗
+  ∀ f : Regs, Cfg f → f .RIP = 0x40ad60#64 → ∀ r2 : BitVec 64, f .GPR = msetG Gr r2 i →
+    ⊢ codeAt 0x40ad30#64 memsetCode -∗
       bytesAt Gr[7]! pd (List.replicate i (Gr[6]!.extractLsb' 0 8) ++ bs.drop i) -∗
       bytesQ sp dq' pm' (qword ra) -∗ memsetK E Φ sp ra bs.length dq' pd pm' Gr -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
@@ -178,7 +178,7 @@ end
 
 set_option maxHeartbeats 4000000 in
 spec_holds memset_spec := by
-  replace hrip : f .RIP = 0x4106d0#64 := hrip
+  replace hrip : f .RIP = 0x40ad30#64 := hrip
   generalize hG : f .GPR = Gr at *
   have hloop := memset_loop (E := E) (Φ := Φ) (ra := ra) (dq' := dq')
     hlen (rfl : Gr[4]! = _) hpd hpr'

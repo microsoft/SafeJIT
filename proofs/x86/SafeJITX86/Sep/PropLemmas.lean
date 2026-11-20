@@ -25,7 +25,7 @@ elab "pl_noniris " t:tactic : tactic => do
   else evalTactic t
 
 /-- The name `type_name` gives `null` (`0xfffa000000000002`) and `undefined`. -/
-def tynN (v : BitVec 64) : Addr := if v = 0xfffa000000000002#64 then 0x4120f5#64 else 0x4120fa#64
+def tynN (v : BitVec 64) : Addr := if v = 0xfffa000000000002#64 then 0x4180f5#64 else 0x4180fa#64
 
 theorem tynN_ro {pm : Perm} (v : BitVec 64) : roImg pm ⊢ tyName pm (tynN v) := by
   unfold tynN; split
@@ -149,8 +149,8 @@ theorem gpErr_fmt (a b : Addr) (args : List (BitVec 64)) (s : List Byte) (ss2 : 
   simp only [Dir.hasArg, Dir.isInt, Dir.nargs]
   exact FmtS.lits geErrPost (by decide +kernel) (FmtS.nil _)
 
-/-- `"TypeError: Cannot read properties of %s (reading '%s')"` at `0x412b18`. -/
-theorem geErr_msg {pm : Perm} : rtCtx pm ⊢ bytesQ 0x412b18#64 .discard pm (geErrF ++ [0]) :=
+/-- `"TypeError: Cannot read properties of %s (reading '%s')"` at `0x418aa8`. -/
+theorem geErr_msg {pm : Perm} : rtCtx pm ⊢ bytesQ 0x418aa8#64 .discard pm (geErrF ++ [0]) :=
   rtCtx_ro.trans (roImg_bytes (by decide +kernel))
 
 end SafeJIT.X86.Sep

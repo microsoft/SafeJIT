@@ -451,7 +451,7 @@ theorem ts_oom {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {pm : Perm} 
   rw [ptsN_eq_bytes 8 &stderr#64, ptsN_eq_bytes 8 (sp - 16) w0]
   ihave #Hc := ts_code $$ Ht
   xstep Hc; xstep Hc; xstep Hc
-  have h7 : (f .GPR)[7]! = 0x4123ea#64 := by tsrfact []
+  have h7 : (f .GPR)[7]! = 0x4183ec#64 := by tsrfact []
   have h2 : (f .GPR)[2]! = 14#64 := by tsrfact []
   have h6 : (f .GPR)[6]! = 1#64 := by tsrfact []
   have h4 : (f .GPR)[4]! = sp - 8 := by tsrfact [h4]

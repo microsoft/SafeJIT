@@ -1,9 +1,9 @@
 import SafeJITX86.Jit.XJcIterOpUnIH
 
-/-! # `xji_case`, unary operators with int feedback (`S_INT`, `0x40d7a2`)
+/-! # `xji_case`, unary operators with int feedback (`S_INT`, `0x410ca2`)
 
-`load_stack(j, RAX, k)`, `guard_int(j, RAX, k)`, then the per-operator paths `BNOT` (`0x40dd7a`),
-`TONUM`/`INC`/`DEC` (`0x40dd30`), `NEG` (`0x40dc13`) and `NOT` (`0x40d805`). -/
+`load_stack(j, RAX, k)`, `guard_int(j, RAX, k)`, then the per-operator paths `BNOT` (`0x41127a`),
+`TONUM`/`INC`/`DEC` (`0x411230`), `NEG` (`0x411113`) and `NOT` (`0x410d05`). -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -63,7 +63,7 @@ def xjo14UqCode : List Byte :=
    0x54, 0x24, 0x10, 0x0f, 0x87, 0x35, 0x05, 0x00, 0x00, 0x41, 0x80, 0xff, 0x1b, 0x0f, 0x84, 0x0e,
    0x04, 0x00, 0x00]
 
-theorem xjo14_uq_code : textCode ⊢ codeAt 0x40d7a2#64 xjo14UqCode := textCode_code (by decide +kernel)
+theorem xjo14_uq_code : textCode ⊢ codeAt 0x410ca2#64 xjo14UqCode := textCode_code (by decide +kernel)
 
 /-- Opening `xjo14Fr8`: `j.fn`, the spill at `S + 8`, `m` slots below `S` and the slot at `S + 16`. -/
 theorem xjo14_uq_open {S : Addr} {f : Regs} {p : Addr} {v : BitVec 32} (m : Nat) (hm : m ≤ 257) :
@@ -111,7 +111,7 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.set_bool_spec.Stmt]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.xh_guard_int_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
-/-- **`NEG` … `DEC` with `S_INT`** (`0x40d7a2`). -/
+/-- **`NEG` … `DEC` with `S_INT`** (`0x410ca2`). -/
 theorem xjo14_un_int : xjo14UnInt := by
   unfold xjo14UnInt xjo14UnBr
   intro E Φ fr g os pm S p pmp fi fb n pc op d hS hsl hfb hn hop hb hd hfk hbuf hP hcfg hrip h4 h14 h13
@@ -219,7 +219,7 @@ theorem xjo14_un_int : xjo14UnInt := by
   xstep Hc with Hb writes (bytesOf 8 (3#64))
   all_goals try (rw [hsp, show S - 8 - 8 = S - 16#64 by bv_omega]; mside)
   xstep Hc
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40d7d3#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x410cd3#64 := ⟨_, rfl⟩
   xstep Hc with Ha writes (bytesOf 8 ra2)
   all_goals try (rw [hsp, show S - 8 - 8 - 8 = S - 24#64 by bv_omega]; subst hra2; mside)
   have h4c : (f .GPR)[4]! = S - 24#64 := by
@@ -283,7 +283,7 @@ theorem xjo14_un_int : xjo14UnInt := by
   have hs8 : (f .GPR)[4]! - 8 = S - 24#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h4']; bv_omega
   generalize hG4 : f .GPR = G4 at *
-  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x40d7e3#64 := ⟨_, rfl⟩
+  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x410ce3#64 := ⟨_, rfl⟩
   xstep Hc with Ha writes (bytesOf 8 ra3)
   all_goals try (rw [hs8])
   all_goals try (subst hra3; mside)

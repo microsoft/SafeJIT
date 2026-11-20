@@ -1,5 +1,5 @@
 /-
-`guard_array`: the non-array path head (`0x409d20`–`0x409d54`): `tag_of(j, RDI)` and the
+`guard_array`: the non-array path head (`0x40d220`–`0x40d254`): `tag_of(j, RDI)` and the
 `emit` of `cmp r11d, imm32`, up to the immediate-byte loop.
 -/
 import SafeJITX86.Jit.XhGuardArrayL
@@ -19,10 +19,10 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt] [SafeJIT.Holds SafeJI
 
 set_option maxHeartbeats 8000000 in
 theorem xga_pb {f : Regs} {pm : Perm} {sp j : Addr} {os : OS} {bs : List Byte}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x409d20#64) (h4 : (f .GPR)[4]! = sp - 40)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40d220#64) (h4 : (f .GPR)[4]! = sp - 40)
     (hal : sp.toNat % 16 = 8) (hsl : 344 ≤ sp.toNat)
     (h3 : (f .GPR)[3]! = j) (h7 : (f .GPR)[7]! = j) (hl : bs.length + 64 < 2 ^ 29) :
-    ⊢ codeAt 0x409c60#64 xgaCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 336) 37 -∗ xjOs os -∗ xjBuf j bs -∗
+    ⊢ codeAt 0x40d160#64 xgaCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 336) 37 -∗ xjOs os -∗ xjBuf j bs -∗
       (∀ f', ⌜xgaLN sp j (f .GPR) 0 f'⌝ -∗ slots (sp - 336) 37 -∗ xjOs os -∗
         xjBuf j (bs ++ Jit.tagOfB 7 ++ Jit.emitB 0 0 0x81 7 false 11 0) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -36,7 +36,7 @@ theorem xga_pb {f : Regs} {pm : Perm} {sp j : Addr} {os : OS} {bs : List Byte}
   ihave ⟨Ha, Hb, S48⟩ := (xga_open sp (sp - 320) 2 34 rfl (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w0, H0⟩, -⟩ := slots_succ.1 $$ S48
   rw [ptsN_eq_bytes 8 (sp - 48) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x409d32#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40d232#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, h4]; rw [show sp - 40 - 8 = sp - 48 by bv_omega])
   all_goals try (subst hra1; mside)
@@ -73,7 +73,7 @@ theorem xga_pb {f : Regs} {pm : Perm} {sp j : Addr} {os : OS} {bs : List Byte}
   have q15 : G2[15]! = G0[15]! := by rw [hk2 15 (by decide), hc15]
   have q4 : G2[4]! = sp - 40 := by rw [h42]; bv_omega
   clear hk2 h4c h7c h6c hc3 hc5 hc14 hc12 hc15
-  have hrip2' : f2 .RIP = 0x409d32#64 := by rw [hrip2]
+  have hrip2' : f2 .RIP = 0x40d232#64 := by rw [hrip2]
   ihave ⟨Hs, Sa, Sd⟩ := (xga_open sp (sp - 56) 35 1 rfl (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%v0, Pa⟩, -⟩ := slots_succ.1 $$ Sa
   ihave ⟨⟨%v1, Pd⟩, -⟩ := slots_succ.1 $$ Sd
@@ -122,7 +122,7 @@ theorem xga_pb {f : Regs} {pm : Perm} {sp j : Addr} {os : OS} {bs : List Byte}
         simp only [Jit.tagOfB, List.length_append, List.length_cons, List.length_nil]; omega)
     $$ Hc HR HΦ Hs Pa Pd HW HB
   iintro %f3 %⟨c3, r3, q43, qk3⟩ Hs Pa Pd HW HB
-  have r3' : f3 .RIP = 0x409d50#64 := by rw [r3]; rfl
+  have r3' : f3 .RIP = 0x40d250#64 := by rw [r3]; rfl
   have qk : ∀ i ∈ [3, 5, 12, 14, 15], (f3 .GPR)[i]! = G2[i]! := fun i hi => by
     have hm : i ∈ calleeSaved := by
       simp only [List.mem_cons, List.mem_nil_iff, _root_.or_false] at hi

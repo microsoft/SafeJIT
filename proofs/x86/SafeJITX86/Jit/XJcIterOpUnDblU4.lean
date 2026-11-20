@@ -1,6 +1,6 @@
 import SafeJITX86.Jit.XJcIterOpUnDblU3
 
-/-! # `xji_case`, unary operators with double feedback, `TONUM`: `put32(j, 0xfff9)` (`0x40d18d`), then
+/-! # `xji_case`, unary operators with double feedback, `TONUM`: `put32(j, 0xfff9)` (`0x41068d`), then
 `deopt_if(j, CC_A)` -/
 
 set_option linter.unusedSectionVars false
@@ -49,12 +49,12 @@ variable [HG : HeapGS] [SafeJIT.Holds SafeJIT.X86.Sep.branch_fwd_spec.Stmt]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
-/-- `0x40d18d` (after `emit(j, 0, 0, 0x81, 7, 0, 11, 0)`, `rsp = S - 32`): `put32(j, 0xfff9)`, then
+/-- `0x41068d` (after `emit(j, 0, 0, 0x81, 7, 0, 11, 0)`, `rsp = S - 32`): `put32(j, 0xfff9)`, then
 `deopt_if(j, CC_A)`. -/
 theorem xjo15_tC {E : CoPset} {Φ : Byte → IP} {fr g : Regs} {os : OS} {pm : Perm}
     {S p pmp : Addr} {fi : FnInfo} {fb : List Byte} {pc op : Nat} {v : BitVec 32} {s : Jit.JS}
     (hS : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat)
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40d18d#64) (h4 : (g .GPR)[4]! = S - 32#64) (h14 : (g .GPR)[14]! = p)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x41068d#64) (h4 : (g .GPR)[4]! = S - 32#64) (h14 : (g .GPR)[14]! = p)
     (h13 : (g .GPR)[13]! = BitVec.ofNat 64 pc) (h3 : (g .GPR)[3]! = BitVec.ofNat 64 (pc + 1))
     (h12 : (g .GPR)[12]! = BitVec.ofNat 64 (pc + opSize op)) (hnx : pc + opSize op < 2 ^ 32)
     (h0 : 0 < s.buf.length) (hl : s.buf.length + 100 < 2 ^ 29) (hn : s.guards.length < 64) :

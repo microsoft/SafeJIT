@@ -3,8 +3,8 @@ import SafeJITX86.Jit.XJcIterOpSst
 
 /-! # `xji_case` for `GET_ELEM`: the two `store_stack(j, T0, d - 2, AT_UNKNOWN)` tails
 
-The generic path's (`0x40c4bd`, `rsp = S - 16`, then `pop r10; pop r11`) and the array path's
-(`0x40cf45`, `rsp = S - 32`, then `add $0x20, rsp`); the slot index is the spill at `S + 8`. -/
+The generic path's (`0x40f9bd`, `rsp = S - 16`, then `pop r10; pop r11`) and the array path's
+(`0x410445`, `rsp = S - 32`, then `add $0x20, rsp`); the slot index is the spill at `S + 8`. -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -30,8 +30,8 @@ def xjo12GeTACode : List Byte :=
    0xff, 0xff, 0x8b, 0x84, 0x24, 0xb8, 0x01, 0x00, 0x00, 0x48, 0x83, 0xc4, 0x20, 0xe9, 0xa9, 0xe7,
    0xff, 0xff]
 
-theorem xjo12_tg_code : textCode ⊢ codeAt 0x40c4bd#64 xjo12GeTGCode := textCode_code (by decide +kernel)
-theorem xjo12_ta_code : textCode ⊢ codeAt 0x40cf45#64 xjo12GeTACode := textCode_code (by decide +kernel)
+theorem xjo12_tg_code : textCode ⊢ codeAt 0x40f9bd#64 xjo12GeTGCode := textCode_code (by decide +kernel)
+theorem xjo12_ta_code : textCode ⊢ codeAt 0x410445#64 xjo12GeTACode := textCode_code (by decide +kernel)
 
 variable [HG : HeapGS]
 
@@ -40,11 +40,11 @@ section
 set_option maxHeartbeats 8000000 in
 theorem xjo12_tg {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {S pmp : Addr} {s : Jit.JS} {k : Nat}
     {wa wb : BitVec 64}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40c4bd#64) (h4 : (f .GPR)[4]! = S - 16#64)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40f9bd#64) (h4 : (f .GPR)[4]! = S - 16#64)
     (hk : k < s.stype.length) :
     ⊢ □ rtCtx pm -∗ xjSt (S + 0x60#64) pmp s -∗ bytesAt (S + 8#64) rwPerm (bytesOf 8 (BitVec.ofNat 64 k)) -∗
       bytesAt (S - 16#64) rwPerm (bytesOf 8 wa) -∗ bytesAt (S - 8#64) rwPerm (bytesOf 8 wb) -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40b720#64 ∧ (f' .GPR)[4]! = S ∧
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40ec20#64 ∧ (f' .GPR)[4]! = S ∧
           gpr32 f' 0 = BitVec.ofNat 32 s.guards.length ∧
           ∀ i, i ≠ 0 → i ≠ 4 → i ≠ 10 → i ≠ 11 → (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
         bytesAt (S + 8#64) rwPerm (bytesOf 8 (BitVec.ofNat 64 k)) -∗ bytesAt (S - 16#64) rwPerm (bytesOf 8 wa) -∗ bytesAt (S - 8#64) rwPerm (bytesOf 8 wb) -∗
@@ -142,7 +142,7 @@ theorem xjo12_tg {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {S pmp :
   all_goals try pside
   xstep Hc
   ihave HS := HS $$ Hn
-  have hpure : Cfg f ∧ f .RIP = 0x40b720#64 ∧ (f .GPR)[4]! = S ∧
+  have hpure : Cfg f ∧ f .RIP = 0x40ec20#64 ∧ (f .GPR)[4]! = S ∧
       gpr32 f 0 = BitVec.ofNat 32 s.guards.length ∧
       ∀ i, i ≠ 0 → i ≠ 4 → i ≠ 10 → i ≠ 11 → (f .GPR)[i]! = G0[i]! := by
     refine ⟨hcfg, hrip, ?_, ?_, ?_⟩
@@ -159,10 +159,10 @@ theorem xjo12_tg {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {S pmp :
 
 set_option maxHeartbeats 8000000 in
 theorem xjo12_ta {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {S pmp : Addr} {s : Jit.JS} {k : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40cf45#64) (h4 : (f .GPR)[4]! = S - 32#64)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x410445#64) (h4 : (f .GPR)[4]! = S - 32#64)
     (hk : k < s.stype.length) :
     ⊢ □ rtCtx pm -∗ xjSt (S + 0x60#64) pmp s -∗ bytesAt (S + 8#64) rwPerm (bytesOf 8 (BitVec.ofNat 64 k)) -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40b720#64 ∧ (f' .GPR)[4]! = S ∧
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40ec20#64 ∧ (f' .GPR)[4]! = S ∧
           gpr32 f' 0 = BitVec.ofNat 32 s.guards.length ∧
           ∀ i, i ≠ 0 → i ≠ 4 → i ≠ 10 → (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
         bytesAt (S + 8#64) rwPerm (bytesOf 8 (BitVec.ofNat 64 k)) -∗ 
@@ -252,7 +252,7 @@ theorem xjo12_ta {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {S pmp :
   xstep Hc
   xstep Hc
   ihave HS := HS $$ Hn
-  have hpure : Cfg f ∧ f .RIP = 0x40b720#64 ∧ (f .GPR)[4]! = S ∧
+  have hpure : Cfg f ∧ f .RIP = 0x40ec20#64 ∧ (f .GPR)[4]! = S ∧
       gpr32 f 0 = BitVec.ofNat 32 s.guards.length ∧
       ∀ i, i ≠ 0 → i ≠ 4 → i ≠ 10 → (f .GPR)[i]! = G0[i]! := by
     refine ⟨hcfg, hrip, ?_, ?_, ?_⟩

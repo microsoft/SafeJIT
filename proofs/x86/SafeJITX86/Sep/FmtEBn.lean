@@ -1,5 +1,5 @@
 /-
-`fmt_e`: loading the value into the bignum (`0x40e7b0`, `0x40eaec`, `0x40eb03`, `0x40ee2c`).
+`fmt_e`: loading the value into the bignum (`0x408e10`, `0x40914c`, `0x409163`, `0x40948c`).
 -/
 import SafeJITX86.Sep.FmtEDiv
 
@@ -27,15 +27,15 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.bn_divsmall_spec.Stmt]
 def eBS (P : EP) (Pn neg : Nat) (up : BitVec 32) (pc : Addr) : Prop :=
   ∀ {ex : BitVec 32} {st ds : List Byte} (_ : st.length = 808) (_ : ds.length = 780) {f : Regs}
     {zero : BitVec 32} (_ : eRK P Pn neg up f P.os P.acc P.r (eMax P.width P.prec) zero) (_ : f .RIP = pc),
-    ⊢ codeAt 0x40e730#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"."#64 .discard P.pm [46] -∗
+    ⊢ codeAt 0x408d90#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"."#64 .discard P.pm [46] -∗
       □ bytesQ &"--"+0x1#64 .discard P.pm [45] -∗ eMS P Pn neg up ex st ds -∗ bnAt eBn -∗ osIs P.os -∗
       sinkAt P.os P.o P.acc P.r -∗ specAt P.spc P.left zero P.width -∗ eKeep P -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }}
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40eb03`: `__bn_mulpow(x, 5, edx)`. -/
+/-- `0x409163`: `__bn_mulpow(x, 5, edx)`. -/
 theorem e_mulpow {P : EP} (hP : EOk P) {Pn neg : Nat} {up : BitVec 32} :
-    eBS P Pn neg up 0x40eb03#64 := by
+    eBS P Pn neg up 0x409163#64 := by
   intro ex st ds hst hds f zero hK hrip
   obtain ⟨hcfg, h4, h15, h14, h12, hW, hneg, hPn, hB, hBw, hBr, hr⟩ := hK
   iintro #Hc #Ht #Hro #Hdot #Hm ⟨Hs, H0, H24, H8, H12, H16, H20, H28, H32, H40, H48, H64, HD⟩ Hbn Hos Hk HS HKp
@@ -46,7 +46,7 @@ theorem e_mulpow {P : EP} (hP : EOk P) {Pn neg : Nat} {up : BitVec 32} :
   ihave ⟨Hs, Hs3⟩ := (slots_split (b := P.S - 40) 30 4 (by bvo)).1 $$ Hs
   ihave ⟨%w0, Hra⟩ := slots1_word _ $$ Hs2
   rw [ptsN_eq_bytes 8 (P.S - 8) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40eb12#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x409172#64 := ⟨_, rfl⟩
   xstep Hc with Hra writes (bytesOf 8 ra1)
   all_goals try rw [h4]
   all_goals try (subst hra1; mside)
@@ -85,9 +85,9 @@ theorem e_mulpow {P : EP} (hP : EOk P) {Pn neg : Nat} {up : BitVec 32} :
 
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40ee2c`: a negative binary exponent; `x *= 5^-e2` and the decimal exponent `e2`. -/
+/-- `0x40948c`: a negative binary exponent; `x *= 5^-e2` and the decimal exponent `e2`. -/
 theorem e_bn_neg {P : EP} (hP : EOk P) {Pn neg : Nat} {up : BitVec 32} :
-    eBS P Pn neg up 0x40ee2c#64 := by
+    eBS P Pn neg up 0x40948c#64 := by
   intro ex st ds hst hds f zero hK hrip
   obtain ⟨hcfg, h4, h15, h14, h12, hW, hneg, hPn, hB, hBw, hBr, hr⟩ := hK
   iintro #Hc #Ht #Hro #Hdot #Hm ⟨Hs, H0, H24, H8, H12, H16, H20, H28, H32, H40, H48, H64, HD⟩ Hbn Hos Hk HS HKp
@@ -112,9 +112,9 @@ theorem e_bn_neg {P : EP} (hP : EOk P) {Pn neg : Nat} {up : BitVec 32} :
 
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40e7da`: after `__bn_shl`, the decimal exponent `0`. -/
+/-- `0x408e3a`: after `__bn_shl`, the decimal exponent `0`. -/
 theorem e_bn_shl_done {P : EP} (hP : EOk P) {Pn neg : Nat} {up : BitVec 32} :
-    eBS P Pn neg up 0x40e7da#64 := by
+    eBS P Pn neg up 0x408e3a#64 := by
   intro ex st ds hst hds f zero hK hrip
   obtain ⟨hcfg, h4, h15, h14, h12, hW, hneg, hPn, hB, hBw, hBr, hr⟩ := hK
   iintro #Hc #Ht #Hro #Hdot #Hm ⟨Hs, H0, H24, H8, H12, H16, H20, H28, H32, H40, H48, H64, HD⟩ Hbn Hos Hk HS HKp
@@ -131,9 +131,9 @@ theorem e_bn_shl_done {P : EP} (hP : EOk P) {Pn neg : Nat} {up : BitVec 32} :
   unfold eMS; iframe
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40e7c6`: after `__bn_set`, scale by `2^e2` (or `5^-e2`). -/
+/-- `0x408e26`: after `__bn_set`, scale by `2^e2` (or `5^-e2`). -/
 theorem e_bn_set_done {P : EP} (hP : EOk P) {Pn neg : Nat} {up : BitVec 32} :
-    eBS P Pn neg up 0x40e7c6#64 := by
+    eBS P Pn neg up 0x408e26#64 := by
   intro ex st ds hst hds f zero hK hrip
   obtain ⟨hcfg, h4, h15, h14, h12, hW, hneg, hPn, hB, hBw, hBr, hr⟩ := hK
   iintro #Hc #Ht #Hro #Hdot #Hm ⟨Hs, H0, H24, H8, H12, H16, H20, H28, H32, H40, H48, H64, HD⟩ Hbn Hos Hk HS HKp
@@ -152,7 +152,7 @@ theorem e_bn_set_done {P : EP} (hP : EOk P) {Pn neg : Nat} {up : BitVec 32} :
   ihave ⟨Hs, Hs3⟩ := (slots_split (b := P.S - 24) 32 2 (by bvo)).1 $$ Hs
   ihave ⟨%w0, Hra⟩ := slots1_word _ $$ Hs2
   rw [ptsN_eq_bytes 8 (P.S - 8) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40e7da#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x408e3a#64 := ⟨_, rfl⟩
   xstep Hc with Hra writes (bytesOf 8 ra1)
   all_goals try rw [h4]
   all_goals try (subst hra1; mside)
@@ -182,9 +182,9 @@ theorem e_bn_set_done {P : EP} (hP : EOk P) {Pn neg : Nat} {up : BitVec 32} :
 
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40eaf6`: after `__bn_set` of a subnormal, the binary exponent `-1074`. -/
+/-- `0x409156`: after `__bn_set` of a subnormal, the binary exponent `-1074`. -/
 theorem e_bn_sub_done {P : EP} (hP : EOk P) {Pn neg : Nat} {up : BitVec 32} :
-    eBS P Pn neg up 0x40eaf6#64 := by
+    eBS P Pn neg up 0x409156#64 := by
   intro ex st ds hst hds f zero hK hrip
   obtain ⟨hcfg, h4, h15, h14, h12, hW, hneg, hPn, hB, hBw, hBr, hr⟩ := hK
   iintro #Hc #Ht #Hro #Hdot #Hm ⟨Hs, H0, H24, H8, H12, H16, H20, H28, H32, H40, H48, H64, HD⟩ Hbn Hos Hk HS HKp
@@ -205,7 +205,7 @@ theorem e_bn_sub_done {P : EP} (hP : EOk P) {Pn neg : Nat} {up : BitVec 32} :
 set_option maxHeartbeats 8000000 in
 /-- `__bn_set(x, m)` at `pc`, `n` instructions after `pc0`, returning to `ra`. -/
 theorem e_bn_set {P : EP} (hP : EOk P) {Pn neg : Nat} {up : BitVec 32} {pc ra : Addr}
-    (hpc : (pc = 0x40e7b0#64 ∧ ra = 0x40e7c6#64) ∨ (pc = 0x40eaec#64 ∧ ra = 0x40eaf6#64))
+    (hpc : (pc = 0x408e10#64 ∧ ra = 0x408e26#64) ∨ (pc = 0x40914c#64 ∧ ra = 0x409156#64))
     (hK' : eBS P Pn neg up ra) : eBS P Pn neg up pc := by
   intro ex st ds hst hds f zero hK hrip
   obtain ⟨hcfg, h4, h15, h14, h12, hW, hneg, hPn, hB, hBw, hBr, hr⟩ := hK
@@ -243,10 +243,10 @@ theorem e_bn_set {P : EP} (hP : EOk P) {Pn neg : Nat} {up : BitVec 32} {pc ra : 
     unfold eMS; iframe
 
 
-theorem e_bn_norm {P : EP} (hP : EOk P) {Pn neg : Nat} {up : BitVec 32} : eBS P Pn neg up 0x40e7b0#64 :=
+theorem e_bn_norm {P : EP} (hP : EOk P) {Pn neg : Nat} {up : BitVec 32} : eBS P Pn neg up 0x408e10#64 :=
   e_bn_set hP (.inl ⟨rfl, rfl⟩) (e_bn_set_done hP)
 
-theorem e_bn_subn {P : EP} (hP : EOk P) {Pn neg : Nat} {up : BitVec 32} : eBS P Pn neg up 0x40eaec#64 :=
+theorem e_bn_subn {P : EP} (hP : EOk P) {Pn neg : Nat} {up : BitVec 32} : eBS P Pn neg up 0x40914c#64 :=
   e_bn_set hP (.inr ⟨rfl, rfl⟩) (e_bn_sub_done hP)
 
 end SafeJIT.X86.Sep

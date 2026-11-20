@@ -1,5 +1,5 @@
 /-
-`fmt_e`: rounding the digits in `edig` (`0x40e8ad`–`0x40eb90`).
+`fmt_e`: rounding the digits in `edig` (`0x408f0d`–`0x4091f0`).
 -/
 import SafeJITX86.Sep.FmtEExp
 
@@ -48,11 +48,11 @@ theorem eMD_eMR (P : EP) (Pn neg : Nat) (up ex : BitVec 32) (ds : List Byte) (hd
   iexists _; iexact H16
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40e8e3`: the first digit from `edig`, then the exponent tail. -/
+/-- `0x408f43`: the first digit from `edig`, then the exponent tail. -/
 theorem e_r0 {P : EP} (hP : EOk P) {Pn neg nd : Nat} {up ex : BitVec 32} {ds : List Byte} (hds : ds.length = 780)
     {f : Regs} {os : OS} {acc : List Byte} {r B : Nat} {zero : BitVec 32} (hK : eRK P Pn neg up f os acc r B zero)
-    (hrip : f .RIP = 0x40e8e3#64) (h13 : (f .GPR)[13]!.setWidth 32 = BitVec.ofNat 32 nd) (hnd : nd ≤ 780) :
-    ⊢ codeAt 0x40e730#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"."#64 .discard P.pm [46] -∗
+    (hrip : f .RIP = 0x408f43#64) (h13 : (f .GPR)[13]!.setWidth 32 = BitVec.ofNat 32 nd) (hnd : nd ≤ 780) :
+    ⊢ codeAt 0x408d90#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"."#64 .discard P.pm [46] -∗
       □ bytesQ &"--"+0x1#64 .discard P.pm [45] -∗ eMD P Pn neg up ex ds -∗ osIs os -∗
       sinkAt os P.o acc r -∗ specAt P.spc P.left zero P.width -∗ eEnd P B P.W os acc r -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }} := by
@@ -93,13 +93,13 @@ theorem fe_km1 {k : Nat} (hk : k < 780) :
   · intro h; have := congrArg BitVec.toNat h; simp at this; omega
   · intro h; subst h; rfl
 
-/-- The carry loop at `0x40eb34`, at digit `k`. -/
+/-- The carry loop at `0x409194`, at digit `k`. -/
 def eCS (P : EP) (Pn neg nd : Nat) (up ex : BitVec 32) (k : Nat) : Prop :=
   ∀ {ds : List Byte} (_ : ds.length = 780)
     {f : Regs} {os : OS} {acc : List Byte} {r B : Nat} {zero : BitVec 32} (_ : eRK P Pn neg up f os acc r B zero)
-    (_ : f .RIP = 0x40eb34#64) (_ : (f .GPR)[13]!.setWidth 32 = BitVec.ofNat 32 nd)
+    (_ : f .RIP = 0x409194#64) (_ : (f .GPR)[13]!.setWidth 32 = BitVec.ofNat 32 nd)
     (_ : (f .GPR)[2]! = BitVec.ofNat 64 k),
-    ⊢ codeAt 0x40e730#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"."#64 .discard P.pm [46] -∗
+    ⊢ codeAt 0x408d90#64 feCode -∗ textCode -∗ □ padRo P.pm -∗ □ bytesQ &"."#64 .discard P.pm [46] -∗
       □ bytesQ &"--"+0x1#64 .discard P.pm [45] -∗ eMD P Pn neg up ex ds -∗ osIs os -∗
       sinkAt os P.o acc r -∗ specAt P.spc P.left zero P.width -∗ eEnd P B P.W os acc r -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; P.E {{ P.Φ }}
@@ -113,7 +113,7 @@ theorem e_carry_step {P : EP} (hP : EOk P) {Pn neg nd : Nat} {up ex : BitVec 32}
   iintro #Hc #Ht #Hro #Hdot #Hm ⟨Hs, HR, H8, H12, H16, H20, H28, H32, H40, H48, H64, HD⟩ Hos Hk HS K
   generalize hG : f .GPR = G0 at *
   have ea : G0[2]! + 4441312#64 = eDig + BitVec.ofNat 64 k := by
-    rw [h2, show eDig = 0x43c4e0#64 from rfl]; bv_omega
+    rw [h2, show eDig = 0x4474e0#64 from rfl]; bv_omega
   xstep Hc with HD (v := ds.getD k 0)
   all_goals try rw [ea]
   all_goals try exact (huser k (by omega)).canonical
@@ -166,7 +166,7 @@ theorem e_carry_step {P : EP} (hP : EOk P) {Pn neg nd : Nat} {up ex : BitVec 32}
       rw [h2]
       apply BitVec.eq_of_toNat_eq; simp <;> omega
     have eb : BitVec.signExtend 64 (gpr32 f 2) + 4441312#64 = eDig + BitVec.ofNat 64 k := by
-      rw [g2, fe_sext (by omega), show eDig = 0x43c4e0#64 from rfl, BitVec.add_comm]
+      rw [g2, fe_sext (by omega), show eDig = 0x4474e0#64 from rfl, BitVec.add_comm]
     xstep Hc
     xstep Hc with HD writes (ds.set k (ds.getD k 0 + 1)) (v := ds.getD k 0)
     all_goals try rw [eb]

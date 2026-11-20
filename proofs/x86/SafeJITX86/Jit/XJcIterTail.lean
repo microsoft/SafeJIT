@@ -3,7 +3,7 @@ import SafeJITX86.Jit.XJcIterClr
 
 /-! # One iteration of `jit_compile`'s main loop: the tail
 
-From where an instruction's code rejoins the loop (`XJiT`) to the loop's test (`0x40b78c`): the
+From where an instruction's code rejoins the loop (`XJiT`) to the loop's test (`0x40ec8c`): the
 deopt stub if there are guards, then clearing the pc map entries of the instruction's other bytes
 and `pc = next`. -/
 
@@ -21,15 +21,15 @@ abbrev xjiCl (T : Jit.JS) (pc nx : Nat) : Jit.JS :=
   { T with pcMap := Jit.xjiClr T.pcMap (pc + 1) (nx - (pc + 1)) }
 
 omit HG in
-/-- `0x40b72d` → `0x40b78c` on the compiler state. -/
+/-- `0x40ec2d` → `0x40ec8c` on the compiler state. -/
 theorem xji_end {E : CoPset} {Φ : Byte → IP} {S p pmp : Addr} {T : Jit.JS} {pc nx : Nat}
     (hnx : nx ≤ T.pcMap.length) (hL : T.pcMap.length < 2 ^ 30) (hpn : pc < nx)
-    (g : Regs) (hcfg : Cfg g) (hrip : g .RIP = 0x40b72d#64) (h4 : (g .GPR)[4]! = S)
+    (g : Regs) (hcfg : Cfg g) (hrip : g .RIP = 0x40ec2d#64) (h4 : (g .GPR)[4]! = S)
     (h1 : (g .GPR)[1]! = pmp) (h3 : (g .GPR)[3]! = BitVec.ofNat 64 (pc + 1))
     (h12 : (g .GPR)[12]! = BitVec.ofNat 64 nx) (h14 : (g .GPR)[14]! = p) :
-    ⊢ codeAt 0x40b650#64 xjiHdCode -∗ codeAt 0x40b770#64 xjiLpCode -∗ xjcPc S pc -∗
+    ⊢ codeAt 0x40eb50#64 xjiHdCode -∗ codeAt 0x40ec70#64 xjiLpCode -∗ xjcPc S pc -∗
       xjSt (S + 0x60#64) pmp T -∗
-      (∀ g', ⌜XJcL g' S p pmp ∧ g' .RIP = 0x40b78c#64⌝ -∗ xjcPc S nx -∗
+      (∀ g', ⌜XJcL g' S p pmp ∧ g' .RIP = 0x40ec8c#64⌝ -∗ xjcPc S nx -∗
         xjSt (S + 0x60#64) pmp (xjiCl T pc nx) -∗ WP (AExpr.run g') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro Hh Hl Hpc Hst K
@@ -74,15 +74,15 @@ theorem xji_end {E : CoPset} {Φ : Byte → IP} {S p pmp : Addr} {T : Jit.JS} {p
 
 omit HG in
 set_option maxHeartbeats 4000000 in
-/-- `0x40b728` (no guards): `rcx = pc_map`, then the tail. -/
+/-- `0x40ec28` (no guards): `rcx = pc_map`, then the tail. -/
 theorem xji_t728 {E : CoPset} {Φ : Byte → IP} {S p pmp : Addr} {T : Jit.JS} {pc nx : Nat}
     (hnx : nx ≤ T.pcMap.length) (hL : T.pcMap.length < 2 ^ 30) (hpn : pc < nx)
-    (g : Regs) (hcfg : Cfg g) (hrip : g .RIP = 0x40b728#64) (h4 : (g .GPR)[4]! = S)
+    (g : Regs) (hcfg : Cfg g) (hrip : g .RIP = 0x40ec28#64) (h4 : (g .GPR)[4]! = S)
     (h3 : (g .GPR)[3]! = BitVec.ofNat 64 (pc + 1))
     (h12 : (g .GPR)[12]! = BitVec.ofNat 64 nx) (h14 : (g .GPR)[14]! = p) :
-    ⊢ codeAt 0x40b650#64 xjiHdCode -∗ codeAt 0x40b770#64 xjiLpCode -∗ xjcPc S pc -∗
+    ⊢ codeAt 0x40eb50#64 xjiHdCode -∗ codeAt 0x40ec70#64 xjiLpCode -∗ xjcPc S pc -∗
       xjSt (S + 0x60#64) pmp T -∗
-      (∀ g', ⌜XJcL g' S p pmp ∧ g' .RIP = 0x40b78c#64⌝ -∗ xjcPc S nx -∗
+      (∀ g', ⌜XJcL g' S p pmp ∧ g' .RIP = 0x40ec8c#64⌝ -∗ xjcPc S nx -∗
         xjSt (S + 0x60#64) pmp (xjiCl T pc nx) -∗ WP (AExpr.run g') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hh #Hl Hpc Hst K
@@ -135,10 +135,10 @@ variable [J : SafeJIT.Sep.JitModel]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.branch_fwd_spec.Stmt] [SafeJIT.Holds SafeJIT.X86.Sep.li_spec.Stmt]
 
 set_option maxHeartbeats 4000000 in
-/-- `0x40bce0`: the deopt stub, then the tail. -/
+/-- `0x40f1e0`: the deopt stub, then the tail. -/
 theorem xji_tce0 {E : CoPset} {Φ : Byte → IP} {g : Regs} {os : OS} {pm : Perm} {S p pmp : Addr}
     {fi : FnInfo} {fb : List Byte} {s : Jit.JS} {pc nx : Nat}
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40bce0#64) (h4 : (g .GPR)[4]! = S) (hS : S.toNat % 16 = 0)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x40f1e0#64) (h4 : (g .GPR)[4]! = S) (hS : S.toNat % 16 = 0)
     (hsl : 2056 ≤ S.toNat) (h3 : (g .GPR)[3]! = BitVec.ofNat 64 (pc + 1))
     (h12 : (g .GPR)[12]! = BitVec.ofNat 64 nx) (h13 : (g .GPR)[13]! = BitVec.ofNat 64 pc)
     (h14 : (g .GPR)[14]! = p)
@@ -146,7 +146,7 @@ theorem xji_tce0 {E : CoPset} {Φ : Byte → IP} {g : Regs} {os : OS} {pm : Perm
     (hg : s.guards ≠ []) (hb : ∀ x ∈ s.guards, x + 4 ≤ s.buf.length) (hl : s.buf.length < 2 ^ 27) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ fnRo p fi -∗ xjcPc S pc -∗ slots (S - 312#64) 39 -∗ xjOs os -∗
       xjSt (S + 0x60#64) pmp s -∗
-      (∀ g', ⌜XJcL g' S p pmp ∧ g' .RIP = 0x40b78c#64⌝ -∗ xjcPc S nx -∗ slots (S - 312#64) 39 -∗
+      (∀ g', ⌜XJcL g' S p pmp ∧ g' .RIP = 0x40ec8c#64⌝ -∗ xjcPc S nx -∗ slots (S - 312#64) 39 -∗
         xjOs os -∗ xjSt (S + 0x60#64) pmp (xjiCl (Jit.jexec (Jit.genStub pc) (xjcIn fi fb) s).2 pc nx) -∗
         WP (AExpr.run g') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -167,11 +167,11 @@ theorem xji_tce0 {E : CoPset} {Φ : Byte → IP} {g : Regs} {os : OS} {pm : Perm
   iapply K $$ %g'' %hg'' Hpc Hs Hos Hst
 
 set_option maxHeartbeats 4000000 in
-/-- `0x40b720` (`if (j->nguards)` with `eax = nguards`): the deopt stub if there are guards,
+/-- `0x40ec20` (`if (j->nguards)` with `eax = nguards`): the deopt stub if there are guards,
 then the tail. -/
 theorem xji_t720 {E : CoPset} {Φ : Byte → IP} {g : Regs} {os : OS} {pm : Perm} {S p pmp : Addr}
     {fi : FnInfo} {fb : List Byte} {s : Jit.JS} {pc nx : Nat}
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40b720#64) (h4 : (g .GPR)[4]! = S) (hS : S.toNat % 16 = 0)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x40ec20#64) (h4 : (g .GPR)[4]! = S) (hS : S.toNat % 16 = 0)
     (hsl : 2056 ≤ S.toNat) (h3 : (g .GPR)[3]! = BitVec.ofNat 64 (pc + 1))
     (h12 : (g .GPR)[12]! = BitVec.ofNat 64 nx) (h13 : (g .GPR)[13]! = BitVec.ofNat 64 pc)
     (h14 : (g .GPR)[14]! = p) (h0 : gpr32 g 0 = BitVec.ofNat 32 s.guards.length)
@@ -179,7 +179,7 @@ theorem xji_t720 {E : CoPset} {Φ : Byte → IP} {g : Regs} {os : OS} {pm : Perm
     (hb : ∀ x ∈ s.guards, x + 4 ≤ s.buf.length) (hl : s.buf.length < 2 ^ 27) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ fnRo p fi -∗ xjcPc S pc -∗ slots (S - 312#64) 39 -∗ xjOs os -∗
       xjSt (S + 0x60#64) pmp s -∗
-      (∀ g', ⌜XJcL g' S p pmp ∧ g' .RIP = 0x40b78c#64⌝ -∗ xjcPc S nx -∗ slots (S - 312#64) 39 -∗
+      (∀ g', ⌜XJcL g' S p pmp ∧ g' .RIP = 0x40ec8c#64⌝ -∗ xjcPc S nx -∗ slots (S - 312#64) 39 -∗
         xjOs os -∗ xjSt (S + 0x60#64) pmp (xjiCl (Jit.jexec (Jit.genStub pc) (xjcIn fi fb) s).2 pc nx) -∗
         WP (AExpr.run g') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -212,10 +212,10 @@ theorem xji_t720 {E : CoPset} {Φ : Byte → IP} {g : Regs} {os : OS} {pm : Perm
     iapply xji_tce0 hcfg hrip f4 hS hsl f3 f12 f13 f14 hpc hnx hL hpn hg hb hl $$ HR HΦ Hfn Hpc Hs Hos Hst K
 
 set_option maxHeartbeats 4000000 in
-/-- `0x40b718`: `eax = nguards`, then `0x40b720`. -/
+/-- `0x40ec18`: `eax = nguards`, then `0x40ec20`. -/
 theorem xji_t718 {E : CoPset} {Φ : Byte → IP} {g : Regs} {os : OS} {pm : Perm} {S p pmp : Addr}
     {fi : FnInfo} {fb : List Byte} {s : Jit.JS} {pc nx : Nat}
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40b718#64) (h4 : (g .GPR)[4]! = S) (hS : S.toNat % 16 = 0)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x40ec18#64) (h4 : (g .GPR)[4]! = S) (hS : S.toNat % 16 = 0)
     (hsl : 2056 ≤ S.toNat) (h3 : (g .GPR)[3]! = BitVec.ofNat 64 (pc + 1))
     (h12 : (g .GPR)[12]! = BitVec.ofNat 64 nx) (h13 : (g .GPR)[13]! = BitVec.ofNat 64 pc)
     (h14 : (g .GPR)[14]! = p)
@@ -223,7 +223,7 @@ theorem xji_t718 {E : CoPset} {Φ : Byte → IP} {g : Regs} {os : OS} {pm : Perm
     (hb : ∀ x ∈ s.guards, x + 4 ≤ s.buf.length) (hl : s.buf.length < 2 ^ 27) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ fnRo p fi -∗ xjcPc S pc -∗ slots (S - 312#64) 39 -∗ xjOs os -∗
       xjSt (S + 0x60#64) pmp s -∗
-      (∀ g', ⌜XJcL g' S p pmp ∧ g' .RIP = 0x40b78c#64⌝ -∗ xjcPc S nx -∗ slots (S - 312#64) 39 -∗
+      (∀ g', ⌜XJcL g' S p pmp ∧ g' .RIP = 0x40ec8c#64⌝ -∗ xjcPc S nx -∗ slots (S - 312#64) 39 -∗
         xjOs os -∗ xjSt (S + 0x60#64) pmp (xjiCl (Jit.jexec (Jit.genStub pc) (xjcIn fi fb) s).2 pc nx) -∗
         WP (AExpr.run g') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -271,7 +271,7 @@ theorem xji_t718 {E : CoPset} {Φ : Byte → IP} {g : Regs} {os : OS} {pm : Perm
   iframe
 
 /-- **The loop's tail**: from where an instruction's code rejoins the loop (`XJiT`) to the test
-(`0x40b78c`): `genStub pc`, then the pc map entries of the instruction's other bytes are
+(`0x40ec8c`): `genStub pc`, then the pc map entries of the instruction's other bytes are
 cleared and `pc = nx`. -/
 theorem xji_tail {E : CoPset} {Φ : Byte → IP} {g : Regs} {os : OS} {pm : Perm} {S p pmp : Addr}
     {fi : FnInfo} {fb : List Byte} {s : Jit.JS} {pc nx : Nat}
@@ -280,7 +280,7 @@ theorem xji_tail {E : CoPset} {Φ : Byte → IP} {g : Regs} {os : OS} {pm : Perm
     (hb : ∀ x ∈ s.guards, x + 4 ≤ s.buf.length) (hl : s.buf.length < 2 ^ 27) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ fnRo p fi -∗ xjcPc S pc -∗ slots (S - 312#64) 39 -∗ xjOs os -∗
       xjSt (S + 0x60#64) pmp s -∗
-      (∀ g', ⌜XJcL g' S p pmp ∧ g' .RIP = 0x40b78c#64⌝ -∗ xjcPc S nx -∗ slots (S - 312#64) 39 -∗
+      (∀ g', ⌜XJcL g' S p pmp ∧ g' .RIP = 0x40ec8c#64⌝ -∗ xjcPc S nx -∗ slots (S - 312#64) 39 -∗
         xjOs os -∗ xjSt (S + 0x60#64) pmp (xjiCl (Jit.jexec (Jit.genStub pc) (xjcIn fi fb) s).2 pc nx) -∗
         WP (AExpr.run g') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }} := by

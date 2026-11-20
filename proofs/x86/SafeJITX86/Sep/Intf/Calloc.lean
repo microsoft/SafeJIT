@@ -16,7 +16,7 @@ variable [G : EngineGS]
 
 variable {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm}
 
-/-- **`calloc(n, m)`** (`0x40f9b0`): `malloc(n * m)`, or `0` on overflow. -/
+/-- **`calloc(n, m)`** (`0x40a010`): `malloc(n * m)`, or `0` on overflow. -/
 spec_theorem calloc_spec {f : Regs} {os : OS} (hcfg : Cfg f) (hrip : f .RIP = &calloc#64)
     (hpr' : pm'.r = true) :
     ⊢ textCode -∗ allocInv -∗ osIs os -∗

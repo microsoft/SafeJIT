@@ -18,11 +18,11 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS] {E : CoPset} {Φ : Byte → IP}
 
 set_option maxHeartbeats 8000000 in
-/-- `pop r14; pop r15` (`0x40a78d`), falling through to the tail `0x40a791`. -/
+/-- `pop r14; pop r15` (`0x40dc8d`), falling through to the tail `0x40dc91`. -/
 theorem xgbi7_p2 {f : Regs} {sp j : Addr} {va vd : BitVec 64}
-    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40a78d#64) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ xgboPool sp [va, vd] -∗
-      (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40a791#64 ∧
+    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40dc8d#64) :
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ xgboPool sp [va, vd] -∗
+      (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40dc91#64 ∧
           ∀ k, k ≠ 4 → k ≠ 14 → k ≠ 15 → (f' .GPR)[k]! = (f .GPR)[k]!⌝ -∗ xgboPool sp [] -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -54,11 +54,11 @@ theorem xgbi7_p2 {f : Regs} {sp j : Addr} {va vd : BitVec 64}
   iexact Hp
 
 set_option maxHeartbeats 8000000 in
-/-- `movslq 0x138(%rbx),%rbp; pop rax; pop rdx` (`0x40acef`), up to the inlined `deopt_if`'s `cmp`. -/
+/-- `movslq 0x138(%rbx),%rbp; pop rax; pop rdx` (`0x40e1ef`), up to the inlined `deopt_if`'s `cmp`. -/
 theorem xgbi7_ms {f : Regs} {sp j p pmp : Addr} {dq : DFrac} {os : OS} {s : Jit.JS} {va vd : BitVec 64}
-    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40acef#64) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ xgboF sp j p pmp dq os [va, vd] s -∗
-      (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40acf8#64 ∧ (f' .GPR)[5]! = BitVec.ofNat 64 s.guards.length ∧
+    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40e1ef#64) :
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ xgboF sp j p pmp dq os [va, vd] s -∗
+      (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40e1f8#64 ∧ (f' .GPR)[5]! = BitVec.ofNat 64 s.guards.length ∧
           ∀ k, k ≠ 0 → k ≠ 2 → k ≠ 4 → k ≠ 5 → (f' .GPR)[k]! = (f .GPR)[k]!⌝ -∗
         xgboF sp j p pmp dq os [] s -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -109,14 +109,14 @@ theorem xgbi7_ms {f : Regs} {sp j p pmp : Addr} {dq : DFrac} {os : OS} {s : Jit.
   iframe
 
 set_option maxHeartbeats 8000000 in
-/-- From the `call emit` at `0x40a788` (BAND … SHR) to the tail `0x40a791`. -/
+/-- From the `call emit` at `0x40dc88` (BAND … SHR) to the tail `0x40dc91`. -/
 theorem xgbi7_lt [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt] {f : Regs} {pm : Perm} {sp j p pmp : Addr} {dq : DFrac} {os : OS} {s : Jit.JS}
     {V : Vector (BitVec 64) 16} {opc reg : Nat}
-    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40a788#64) (hV : xgbd7V V f) (hE : xgbd7E f j 0 0 opc reg false)
+    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40dc88#64) (hV : xgbd7V V f) (hE : xgbd7E f j 0 0 opc reg false)
     (hopc : opc < 65536) (hreg : reg < 16)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hl : s.buf.length + 16 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [0#64, 0#64] s -∗
-      (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40a791#64 ∧ (f' .GPR)[12]! = V[12]!⌝ -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [0#64, 0#64] s -∗
+      (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40dc91#64 ∧ (f' .GPR)[12]! = V[12]!⌝ -∗
         xgboF sp j p pmp dq os [] { s with buf := s.buf ++ Jit.emitB 0 0 opc reg false 0 0 } -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -132,15 +132,15 @@ theorem xgbi7_lt [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt] {f : Regs} {p
   iframe
 
 set_option maxHeartbeats 8000000 in
-/-- From the `call emit` at `0x40acea` (ADD, SUB) through the inlined `deopt_if(CC_O)` to `0x40a791`. -/
+/-- From the `call emit` at `0x40e1ea` (ADD, SUB) through the inlined `deopt_if(CC_O)` to `0x40dc91`. -/
 theorem xgbi7_at [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt] [SafeJIT.Holds SafeJIT.X86.Sep.branch_fwd_spec.Stmt]
     {f : Regs} {pm : Perm} {sp j p pmp : Addr} {dq : DFrac} {os : OS} {i : Jit.JIn} {s : Jit.JS}
     {V : Vector (BitVec 64) 16} {opc : Nat}
-    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40acea#64) (hV : xgbd7V V f) (hE : xgbd7E f j 0 0 opc 1 false)
+    (hR : xgboR sp j 2 f) (hrip : f .RIP = 0x40e1ea#64) (hV : xgbd7V V f) (hE : xgbd7E f j 0 0 opc 1 false)
     (hopc : opc < 65536)
     (hal : sp.toNat % 16 = 8) (hsl : 440 ≤ sp.toNat) (hl : s.buf.length + 128 < 2 ^ 29) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [0#64, 0#64] s -∗
-      (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40a791#64 ∧ (f' .GPR)[12]! = V[12]!⌝ -∗
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ xgboF sp j p pmp dq os [0#64, 0#64] s -∗
+      (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40dc91#64 ∧ (f' .GPR)[12]! = V[12]!⌝ -∗
         xgboF sp j p pmp dq os []
           (Jit.jexec (Jit.deoptIf (some 0)) i { s with buf := s.buf ++ Jit.emitB 0 0 opc 1 false 0 0 }).2 -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -153,8 +153,8 @@ theorem xgbi7_at [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt] [SafeJIT.Hold
   iintro %f2 %⟨hR2, hrip2, hV2⟩ HF
   iapply xgbi7_ms hR2 (by rw [hrip2]; rfl) $$ Hc HF
   iintro %f3 %⟨hR3, hrip3, h5, hk⟩ HF
-  iapply xgbi15_dc (a0 := 0x40acef#64) (a := 0x40acf8#64) (r := 5) (c := 0) (ca := 0x40ad0f#64)
-    (e := 0x40a791#64) (by simp [xgbiDP, xgbiDA]) hR3 hrip3 h5 hal hsl
+  iapply xgbi15_dc (a0 := 0x40e1ef#64) (a := 0x40e1f8#64) (r := 5) (c := 0) (ca := 0x40e20f#64)
+    (e := 0x40dc91#64) (by simp [xgbiDP, xgbiDA]) hR3 hrip3 h5 hal hsl
     (by simp only [List.length_append]; omega) $$ Hc HR HΦ HF
   iintro %f4 %⟨hR4, hrip4, hk4⟩ HF
   iapply K $$ %f4 %⟨hR4, hrip4, by

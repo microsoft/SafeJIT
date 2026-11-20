@@ -1,5 +1,5 @@
 /-
-`gen_binop`, integer path, DIV: the inlined `patchHere(nonzero)` loop (`0x40aaf4` → `0x40ab19`).
+`gen_binop`, integer path, DIV: the inlined `patchHere(nonzero)` loop (`0x40dff4` → `0x40e019`).
 -/
 import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XhGenBinopIDivM
@@ -17,14 +17,14 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : EngineGS]
 
 set_option maxHeartbeats 8000000 in
-/-- One byte store of the loop at `0x40ab01`: `buf[a + k] = D >> 8k`. -/
+/-- One byte store of the loop at `0x40e001`: `buf[a + k] = D >> 8k`. -/
 theorem xgbi10_cB {E : CoPset} {Φ : Byte → IP} {g : Regs} {j b : Addr} {a k : Nat} {D : BitVec 32}
     {bs : List Byte} {cap : Nat}
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40ab01#64) (h0 : (g .GPR)[0]! = BitVec.ofNat 64 (a + k))
+    (hcfg : Cfg g) (hrip : g .RIP = 0x40e001#64) (h0 : (g .GPR)[0]! = BitVec.ofNat 64 (a + k))
     (h1 : (g .GPR)[1]! = BitVec.ofNat 64 (8 * k)) (hD : gpr32 g 7 = D) (h3 : (g .GPR)[3]! = j)
     (hk : k < 4) (hak : a + k < bs.length) (hc : bs.length ≤ cap) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗ gbuf b cap bs -∗
-      (∀ g', ⌜Cfg g' ∧ g' .RIP = (if k = 3 then 0x40ab19#64 else 0x40ab01#64) ∧
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗ gbuf b cap bs -∗
+      (∀ g', ⌜Cfg g' ∧ g' .RIP = (if k = 3 then 0x40e019#64 else 0x40e001#64) ∧
           (g' .GPR)[0]! = BitVec.ofNat 64 (a + (k + 1)) ∧ (g' .GPR)[1]! = BitVec.ofNat 64 (8 * (k + 1)) ∧
           gpr32 g' 7 = D ∧ ∀ i, i ≠ 0 → i ≠ 1 → i ≠ 2 → i ≠ 6 → (g' .GPR)[i]! = (g .GPR)[i]!⌝ -∗
         ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗ gbuf b cap (bs.set (a + k) (D.extractLsb' (8 * k) 8)) -∗
@@ -64,7 +64,7 @@ theorem xgbi10_cB {E : CoPset} {Φ : Byte → IP} {g : Regs} {j b : Addr} {a k :
   xstep Hc
   xstep Hc
   rw [t1q] at hrip
-  have hr' : f .RIP = if k = 3 then 0x40ab19#64 else 0x40ab01#64 := by
+  have hr' : f .RIP = if k = 3 then 0x40e019#64 else 0x40e001#64 := by
     rw [hrip]; by_cases h3 : k = 3
     · rw [if_pos h3, if_neg (by rw [xgbi10_cmp32 hk]; simpa using h3)]
     · rw [if_neg h3, if_pos ((xgbi10_cmp32 hk).2 h3)]
@@ -89,14 +89,14 @@ theorem xgbi10_cB {E : CoPset} {Φ : Byte → IP} {g : Regs} {j b : Addr} {a k :
   rw [← ptsN_eq_bytes 8 (j + 8#64) b]
   iapply K $$ %f %⟨hcfg, hr', r0, r1, r7, rk⟩ Hpb Hb
 
-/-- The whole loop at `0x40ab01`: `buf[a .. a + 3] = D`. -/
+/-- The whole loop at `0x40e001`: `buf[a .. a + 3] = D`. -/
 theorem xgbi10_cP {E : CoPset} {Φ : Byte → IP} {g : Regs} {j b : Addr} {a : Nat} {D : BitVec 32}
     {bs : List Byte} {cap : Nat}
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40ab01#64) (h0 : (g .GPR)[0]! = BitVec.ofNat 64 a)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x40e001#64) (h0 : (g .GPR)[0]! = BitVec.ofNat 64 a)
     (h1 : (g .GPR)[1]! = 0#64) (hD : gpr32 g 7 = D) (h3 : (g .GPR)[3]! = j)
     (hak : a + 4 ≤ bs.length) (hc : bs.length ≤ cap) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗ gbuf b cap bs -∗
-      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40ab19#64 ∧
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗ gbuf b cap bs -∗
+      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40e019#64 ∧
           ∀ i, i ≠ 0 → i ≠ 1 → i ≠ 2 → i ≠ 6 → (g' .GPR)[i]! = (g .GPR)[i]!⌝ -∗
         ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗ gbuf b cap (xgbi10Set4 bs a D) -∗
         WP (AExpr.run g') @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -149,13 +149,13 @@ section
 variable [J : SafeJIT.Sep.JitModel]
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40aaf4` → `0x40ab19`: `patchHere(nz)` with `rbp = nz`. -/
+/-- `0x40dff4` → `0x40e019`: `patchHere(nz)` with `rbp = nz`. -/
 theorem xgbi10_C {E : CoPset} {Φ : Byte → IP} {f : Regs} {sp j p pmp : Addr} {dq : DFrac} {os : OS}
     {s : Jit.JS} {nz : Nat}
-    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40aaf4#64) (h5 : (f .GPR)[5]!.setWidth 32 = BitVec.ofNat 32 nz)
+    (hR : xgboR sp j 0 f) (hrip : f .RIP = 0x40dff4#64) (h5 : (f .GPR)[5]!.setWidth 32 = BitVec.ofNat 32 nz)
     (hnz : nz + 4 ≤ s.buf.length) :
-    ⊢ codeAt 0x40a3d0#64 xgboCode -∗ xgboF sp j p pmp dq os [] s -∗
-      (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40ab19#64 ∧
+    ⊢ codeAt 0x40d8d0#64 xgboCode -∗ xgboF sp j p pmp dq os [] s -∗
+      (∀ f', ⌜xgboR sp j 0 f' ∧ f' .RIP = 0x40e019#64 ∧
           ∀ i, i ≠ 0 → i ≠ 1 → i ≠ 2 → i ≠ 6 → i ≠ 7 → (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
         xgboF sp j p pmp dq os [] (xgbi10sC nz s) -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by

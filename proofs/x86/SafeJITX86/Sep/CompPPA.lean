@@ -155,19 +155,19 @@ def ppCode : List Byte :=
 def ppCold : List Byte :=
   [0x48, 0x89, 0xdf, 0xe8, 0x8c, 0x27, 0x00, 0x00, 0xe9, 0x6e, 0x16, 0x00, 0x00]
 
-theorem pp_true : RoHas 0x4120ea#64 (cMsg "true" ++ [0]) := by decide +kernel
-theorem pp_false : RoHas 0x4120ef#64 (cMsg "false" ++ [0]) := by decide +kernel
-theorem pp_null : RoHas 0x4120f5#64 (cMsg "null" ++ [0]) := by decide +kernel
-theorem pp_undef : RoHas 0x4120fa#64 (cMsg "undefined" ++ [0]) := by decide +kernel
-theorem pp_lpar : RoHas 0x412104#64 (cMsg "(" ++ [0]) := by decide +kernel
-theorem pp_lbrk : RoHas 0x412117#64 (cMsg "[" ++ [0]) := by decide +kernel
-theorem pp_comma : RoHas 0x412119#64 (cMsg "," ++ [0]) := by decide +kernel
-theorem pp_lbrace : RoHas 0x41211b#64 (cMsg "{" ++ [0]) := by decide +kernel
-theorem pp_rpar : RoHas 0x412598#64 (cMsg ")" ++ [0]) := by decide +kernel
-theorem pp_rbrk : RoHas 0x41241f#64 (cMsg "]" ++ [0]) := by decide +kernel
-theorem pp_fn : RoHas 0x41211d#64 (cMsg "function" ++ [0]) := by decide +kernel
-theorem pp_many : RoHas 0x412138#64 (cMsg "too many arguments" ++ [0]) := by decide +kernel
-theorem pp_clos : RoHas 0x412770#64
+theorem pp_true : RoHas 0x4180ea#64 (cMsg "true" ++ [0]) := by decide +kernel
+theorem pp_false : RoHas 0x4180ef#64 (cMsg "false" ++ [0]) := by decide +kernel
+theorem pp_null : RoHas 0x4180f5#64 (cMsg "null" ++ [0]) := by decide +kernel
+theorem pp_undef : RoHas 0x4180fa#64 (cMsg "undefined" ++ [0]) := by decide +kernel
+theorem pp_lpar : RoHas 0x418104#64 (cMsg "(" ++ [0]) := by decide +kernel
+theorem pp_lbrk : RoHas 0x418117#64 (cMsg "[" ++ [0]) := by decide +kernel
+theorem pp_comma : RoHas 0x418119#64 (cMsg "," ++ [0]) := by decide +kernel
+theorem pp_lbrace : RoHas 0x41811b#64 (cMsg "{" ++ [0]) := by decide +kernel
+theorem pp_rpar : RoHas 0x418529#64 (cMsg ")" ++ [0]) := by decide +kernel
+theorem pp_rbrk : RoHas 0x418421#64 (cMsg "]" ++ [0]) := by decide +kernel
+theorem pp_fn : RoHas 0x41811d#64 (cMsg "function" ++ [0]) := by decide +kernel
+theorem pp_many : RoHas 0x418138#64 (cMsg "too many arguments" ++ [0]) := by decide +kernel
+theorem pp_clos : RoHas 0x418700#64
     (cMsg "function expressions / closures are not supported" ++ [0]) := by decide +kernel
 
 def ueA : List Byte := cMsg "unexpected '"
@@ -175,7 +175,7 @@ def ueA : List Byte := cMsg "unexpected '"
 /-- The format `"unexpected '%.*s'"`. -/
 def ueF : List Byte := ueA ++ 37 :: 46 :: 42 :: 115 :: [39]
 
-theorem ueF_ro : RoHas 0x412126#64 (ueF ++ [0]) := by decide +kernel
+theorem ueF_ro : RoHas 0x418126#64 (ueF ++ [0]) := by decide +kernel
 
 theorem ueF_fmt (n b : BitVec 64) (args : List (BitVec 64)) (t : List Byte) (hb : b ≠ 0)
     (h0' : 0 ∉ t) (ht : t.length < 2 ^ 32) :

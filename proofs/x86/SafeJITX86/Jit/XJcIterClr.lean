@@ -5,7 +5,7 @@ import SafeJITX86.Bridges
 
 /-! # One iteration of `jit_compile`'s main loop: clearing the `pc_map` of the operand bytes
 
-`0x40b72d` → `0x40b78c`: `for (i = pc + 1; i < next; i++) pc_map[i] = -1; pc = next;`
+`0x40ec2d` → `0x40ec8c`: `for (i = pc + 1; i < next; i++) pc_map[i] = -1; pc = next;`
 (unrolled twice). -/
 
 namespace SafeJIT.X86.Sep
@@ -90,14 +90,14 @@ def xjiLpCode : List Byte := [0xc7, 0x04, 0x99, 0xff, 0xff, 0xff, 0xff, 0xc7, 0x
 
 omit HG in
 set_option maxHeartbeats 4000000 in
-/-- The unrolled loop at `0x40b770`, from entry `k` (an even number of entries to go). -/
+/-- The unrolled loop at `0x40ec70`, from entry `k` (an even number of entries to go). -/
 theorem xji_clr_loop {E : CoPset} {Φ : Byte → IP} {pmp : Addr} {P : List Int} {a nx : Nat}
     (hnx : nx ≤ P.length) (hL : P.length < 2 ^ 30) :
-    ∀ m k g, nx - k ≤ 2 * m → a ≤ k → k + 2 ≤ nx → (nx - k) % 2 = 0 → Cfg g → g .RIP = 0x40b770#64 →
+    ∀ m k g, nx - k ≤ 2 * m → a ≤ k → k + 2 ≤ nx → (nx - k) % 2 = 0 → Cfg g → g .RIP = 0x40ec70#64 →
       (g .GPR)[1]! = pmp → (g .GPR)[3]! = BitVec.ofNat 64 k → (g .GPR)[12]! = BitVec.ofNat 64 nx →
-    ⊢ codeAt 0x40b770#64 xjiLpCode -∗
+    ⊢ codeAt 0x40ec70#64 xjiLpCode -∗
       bytesAt pmp rwPerm (xjI32 ((Jit.xjiClr P a (k - a)).map (BitVec.ofInt 32))) -∗
-      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40b788#64 ∧ ∀ i, i ≠ 3 → (g' .GPR)[i]! = (g .GPR)[i]!⌝ -∗
+      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40ec88#64 ∧ ∀ i, i ≠ 3 → (g' .GPR)[i]! = (g .GPR)[i]!⌝ -∗
         bytesAt pmp rwPerm (xjI32 ((Jit.xjiClr P a (nx - a)).map (BitVec.ofInt 32))) -∗
         WP (AExpr.run g') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -154,16 +154,16 @@ theorem xji_clr_loop {E : CoPset} {Φ : Byte → IP} {pmp : Addr} {P : List Int}
     iapply K $$ %f %⟨hcfg, hrip, hreg⟩ Hp
 
 omit HG in
-theorem xji_lp_code : textCode ⊢ codeAt 0x40b770#64 xjiLpCode := textCode_code (by decide +kernel)
+theorem xji_lp_code : textCode ⊢ codeAt 0x40ec70#64 xjiLpCode := textCode_code (by decide +kernel)
 
 omit HG in
 set_option maxHeartbeats 4000000 in
-/-- `pc = next` at `0x40b788`. -/
+/-- `pc = next` at `0x40ec88`. -/
 theorem xji_clr_end {E : CoPset} {Φ : Byte → IP} {S : Addr} {pc nx : Nat}
-    (f : Regs) (hcfg : Cfg f) (hrip : f .RIP = 0x40b788#64) (h4 : (f .GPR)[4]! = S)
+    (f : Regs) (hcfg : Cfg f) (hrip : f .RIP = 0x40ec88#64) (h4 : (f .GPR)[4]! = S)
     (h12 : (f .GPR)[12]! = BitVec.ofNat 64 nx) :
-    ⊢ codeAt 0x40b650#64 xjiHdCode -∗ xjcPc S pc -∗
-      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40b78c#64 ∧ g' .GPR = f .GPR⌝ -∗ xjcPc S nx -∗
+    ⊢ codeAt 0x40eb50#64 xjiHdCode -∗ xjcPc S pc -∗
+      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40ec8c#64 ∧ g' .GPR = f .GPR⌝ -∗ xjcPc S nx -∗
         WP (AExpr.run g') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc Hpc K
@@ -223,15 +223,15 @@ theorem xji_par (k n : Nat) (hk : k < n) (_hn : n < 2 ^ 31) :
 
 omit HG in
 set_option maxHeartbeats 4000000 in
-/-- `0x40b72d` → `0x40b78c`: clearing the pc map entries `pc + 1 .. nx - 1` and setting `pc = nx`. -/
+/-- `0x40ec2d` → `0x40ec8c`: clearing the pc map entries `pc + 1 .. nx - 1` and setting `pc = nx`. -/
 theorem xji_clr {E : CoPset} {Φ : Byte → IP} {S pmp : Addr} {P : List Int} {pc nx : Nat}
     (hnx : nx ≤ P.length) (hL : P.length < 2 ^ 30) (hpn : pc < nx)
-    (g : Regs) (hcfg : Cfg g) (hrip : g .RIP = 0x40b72d#64) (h4 : (g .GPR)[4]! = S)
+    (g : Regs) (hcfg : Cfg g) (hrip : g .RIP = 0x40ec2d#64) (h4 : (g .GPR)[4]! = S)
     (h1 : (g .GPR)[1]! = pmp) (h3 : (g .GPR)[3]! = BitVec.ofNat 64 (pc + 1))
     (h12 : (g .GPR)[12]! = BitVec.ofNat 64 nx) :
-    ⊢ codeAt 0x40b650#64 xjiHdCode -∗ codeAt 0x40b770#64 xjiLpCode -∗ xjcPc S pc -∗
+    ⊢ codeAt 0x40eb50#64 xjiHdCode -∗ codeAt 0x40ec70#64 xjiLpCode -∗ xjcPc S pc -∗
       bytesAt pmp rwPerm (xjI32 (P.map (BitVec.ofInt 32))) -∗
-      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40b78c#64 ∧ ∀ i, i ≠ 0 → i ≠ 3 → (g' .GPR)[i]! = (g .GPR)[i]!⌝ -∗
+      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40ec8c#64 ∧ ∀ i, i ≠ 0 → i ≠ 3 → (g' .GPR)[i]! = (g .GPR)[i]!⌝ -∗
         xjcPc S nx -∗ bytesAt pmp rwPerm (xjI32 ((Jit.xjiClr P (pc + 1) (nx - (pc + 1))).map (BitVec.ofInt 32))) -∗
         WP (AExpr.run g') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }} := by

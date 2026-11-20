@@ -1,5 +1,5 @@
 /-
-`canon_nan.constprop.0` (`0x4090f0`, `src/x86_64/jit.c`): the code bytes.
+`canon_nan.constprop.0` (`0x40c5f0`, `src/x86_64/jit.c`): the code bytes.
 -/
 import SafeJITX86.Jit.PutBase
 import SafeJITX86.Jit.Intf.Helpers
@@ -13,7 +13,7 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-/-- The bytes of `canon_nan.constprop.0`, `0x4090f0`–`0x40926f`. -/
+/-- The bytes of `canon_nan.constprop.0`, `0x40c5f0`–`0x40c76f`. -/
 def xcnCode : List Byte :=
   [0x41, 0x54, 0xb9, 0x39, 0x00, 0x00, 0x00, 0xba, 0x01, 0x00, 0x00, 0x00, 0x45, 0x31, 0xc9, 0x55,
    0x41, 0xb8, 0x0e, 0x00, 0x00, 0x00, 0x31, 0xf6, 0x53, 0x48, 0x89, 0xfb, 0x6a, 0x00, 0x6a, 0x00,
@@ -46,6 +46,6 @@ def xcnB4 (Gr : Vector (BitVec 64) 16) : Vector (BitVec 64) 16 :=
 
 variable [G : EngineGS]
 
-theorem xcn_code : textCode ⊢ codeAt 0x4090f0#64 xcnCode := textCode_code (by decide +kernel)
+theorem xcn_code : textCode ⊢ codeAt 0x40c5f0#64 xcnCode := textCode_code (by decide +kernel)
 
 end SafeJIT.X86.Sep

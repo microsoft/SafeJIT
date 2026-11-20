@@ -3,8 +3,8 @@ import SafeJITX86.Jit.XJcIterOpUnIC
 import SafeJITX86.Jit.XJcIterOpCond3
 import SafeJITX86.Jit.XBinUn
 
-/-! # `xji_case`, unary operators with bool feedback (`S_BOOL`, `0x40d8c1`): the model, code, and
-the type-array tail `stype[k] = AT_BOOL; ssrc[k] = -1` (`0x40d991`) -/
+/-! # `xji_case`, unary operators with bool feedback (`S_BOOL`, `0x410dc1`): the model, code, and
+the type-array tail `stype[k] = AT_BOOL; ssrc[k] = -1` (`0x410e91`) -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -40,7 +40,7 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
 
-/-- `0x40d8c1` … `0x40d9ba`. -/
+/-- `0x410dc1` … `0x410eba`. -/
 def xjo7uACode : List Byte :=
   [0x44, 0x8b, 0x7c, 0x24, 0x08, 0x41, 0x8b, 0x40, 0x14, 0x31, 0xf6, 0x45, 0x31, 0xc0, 0x41, 0xb9,
    0x01, 0x00, 0x00, 0x00, 0xb9, 0x8b, 0x00, 0x00, 0x00, 0xba, 0x01, 0x00, 0x00, 0x00, 0x44, 0x01,
@@ -59,7 +59,7 @@ def xjo7uACode : List Byte :=
    0xb8, 0x01, 0x00, 0x00, 0xc7, 0x04, 0xa8, 0xff, 0xff, 0xff, 0xff, 0x8b, 0x84, 0x24, 0xa8, 0x01,
    0x00, 0x00, 0x59, 0x5e, 0xe9, 0x66, 0xdd, 0xff, 0xff]
 
-/-- `0x40db21` … `0x40dbdf`: the grow path of the inline `put8`. -/
+/-- `0x411021` … `0x4110df`: the grow path of the inline `put8`. -/
 def xjo7uGCode : List Byte :=
   [0x45, 0x85, 0xff, 0x0f, 0x84, 0xa6, 0x00, 0x00, 0x00, 0x43, 0x8d, 0x04, 0x3f, 0x48, 0x63, 0xf0,
    0x48, 0x8b, 0x7c, 0x24, 0x68, 0x89, 0x44, 0x24, 0x74, 0xe8, 0x71, 0x86, 0xff, 0xff, 0x48, 0x89,
@@ -74,21 +74,21 @@ def xjo7uGCode : List Byte :=
    0x01, 0x42, 0xc6, 0x04, 0x38, 0x3f, 0x89, 0x54, 0x24, 0x70, 0xe9, 0xda, 0xfe, 0xff, 0xff, 0xbe,
    0x00, 0x10, 0x00, 0x00, 0xb8, 0x00, 0x10, 0x00, 0x00, 0xe9, 0x52, 0xff, 0xff, 0xff]
 
-theorem xjo7u_a_code : textCode ⊢ codeAt 0x40d8c1#64 xjo7uACode := textCode_code (by decide +kernel)
-theorem xjo7u_g_code : textCode ⊢ codeAt 0x40db21#64 xjo7uGCode := textCode_code (by decide +kernel)
+theorem xjo7u_a_code : textCode ⊢ codeAt 0x410dc1#64 xjo7uACode := textCode_code (by decide +kernel)
+theorem xjo7u_g_code : textCode ⊢ codeAt 0x411021#64 xjo7uGCode := textCode_code (by decide +kernel)
 
 section
 variable [HG : HeapGS]
 
 set_option maxHeartbeats 8000000 in
-/-- `0x40d991`: `stype[k] = AT_BOOL; ssrc[k] = -1; eax = nguards; pop rcx; pop rsi` → loop tail. -/
+/-- `0x410e91`: `stype[k] = AT_BOOL; ssrc[k] = -1; eax = nguards; pop rcx; pop rsi` → loop tail. -/
 theorem xjo7u_stB {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {S pmp : Addr} {s : Jit.JS} {d : Nat}
     {wb wc : BitVec 64}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40d991#64) (h4 : (f .GPR)[4]! = S - 16#64)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x410e91#64) (h4 : (f .GPR)[4]! = S - 16#64)
     (h5 : (f .GPR)[5]! = BitVec.ofNat 64 d) (hk : d < s.stype.length) :
     ⊢ □ rtCtx pm -∗ xjSt (S + 0x60#64) pmp s -∗
       bytesAt (S - 16#64) rwPerm (bytesOf 8 wb) -∗ bytesAt (S - 8#64) rwPerm (bytesOf 8 wc) -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40b720#64 ∧ (f' .GPR)[4]! = S ∧
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40ec20#64 ∧ (f' .GPR)[4]! = S ∧
           gpr32 f' 0 = BitVec.ofNat 32 s.guards.length ∧
           ∀ i, i ≠ 0 → i ≠ 1 → i ≠ 4 → i ≠ 6 → (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
         xjSt (S + 0x60#64) pmp { s with stype := s.stype.set d 3, ssrc := s.ssrc.set d (-1) } -∗

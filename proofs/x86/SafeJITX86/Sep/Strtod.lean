@@ -25,7 +25,7 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.make_double_spec.Stmt]
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
 spec_holds strtod_spec := by
-  replace hrip : f .RIP = 0x4109e0#64 := hrip
+  replace hrip : f .RIP = 0x40b040#64 := hrip
   generalize hG : f .GPR = Gr at *
   generalize hsp : Gr[4]! = sp
   iintro #Ht #HR Hs HS HE He Hd HN HM Hr K

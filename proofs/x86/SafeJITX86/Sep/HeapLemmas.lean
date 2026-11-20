@@ -11,9 +11,9 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
 
-theorem gcObjsA_x86 : (gcObjsA : Addr) = 0x4222f8#64 := rfl
-theorem gcFnsA_x86 : (gcFnsA : Addr) = 0x4222f0#64 := rfl
-theorem gcCountA_x86 : (gcCountA : Addr) = 0x4222d0#64 := rfl
+theorem gcObjsA_x86 : (gcObjsA : Addr) = 0x42d2f8#64 := rfl
+theorem gcFnsA_x86 : (gcFnsA : Addr) = 0x42d2f0#64 := rfl
+theorem gcCountA_x86 : (gcCountA : Addr) = 0x42d2d0#64 := rfl
 
 section heap
 variable [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
