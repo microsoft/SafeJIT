@@ -61,6 +61,19 @@ theorem xg_refine_inv {st lt : List Nat} {ss : List Int} {k t : Nat} (h : xjTyIn
     · exact h6
   · intro x hx; rw [hl]; exact h7 x hx
 
+theorem xg_emitB_len (pfx w opc reg : Nat) (mem : Bool) (rm : Nat) (disp : Int) :
+    (Jit.emitB pfx w opc reg mem rm disp).length ≤ 10 := by
+  cases mem <;> simp only [Jit.emitB, Jit.memB, List.length_append,
+    apply_ite List.length, List.length_cons, List.length_nil, Bool.not_true, Bool.not_false,
+    Jit.le32] <;> (repeat' split) <;> omega
+
+/-- `emit` appends at most 10 bytes. -/
+theorem xg_emit_len (pfx w opc reg : Nat) (mem : Bool) (rm : Nat) (disp : Int) (i : Jit.JIn) (s : Jit.JS) :
+    (Jit.jexec (Jit.emit pfx w opc reg mem rm disp) i s).2.buf.length ≤ s.buf.length + 10 := by
+  rw [Jit.jexec_emit]
+  have := xg_emitB_len pfx w opc reg mem rm disp
+  simp only [List.length_append]; omega
+
 variable [G : EngineGS]
 
 theorem xg_cv {P Q : IP} (h : P = Q) : P ⊢ Q := h ▸ .rfl
