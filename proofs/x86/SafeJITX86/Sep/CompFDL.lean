@@ -73,7 +73,7 @@ theorem xfd_loop (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
     ihave HP : pStX G0[7]! src bs (xfdS G0) e' ls' $$ [HT Hfs HE Hcs Hlc]
     · unfold pStX; iframe
     rcases hrip1 with hrip1 | hrip1
-    · iapply xfd_tail hpr' hal hsl hbs hsrc hI hI' hnp hig hcfg1 hrip1 h41 hG1 $$ Hc HC HΦ Hsrc HR HP
+    · iapply xfd_tail hpr' hal hsl hbs hsrc hI hI' hnp hig htb hcfg1 hrip1 h41 hG1 $$ Hc HC HΦ Hsrc HR HP
     · iapply xfd_stmt hal hsl hbs hsrc htb hn hI' hnp hcfg1 hrip1 h41 hG1 $$ Hc HS HC HΦ Hsrc IH HR HP
   rw [ptsN_eq_bytes 4 (G0[7]! + 32#64), ptsN_eq_bytes 4 (G0[7]! + 48#64),
     ptsN_eq_bytes 8 (G0[7]! + 40#64)]

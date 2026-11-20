@@ -42,8 +42,8 @@ set_option maxHeartbeats 64000000 in
 spec_holds cp_spec := by
   unfold CP
   iintro !> %E %Φ %ra %dq' %pm' %f %pm %pf %ob %bs0 %fname
-    %⟨hcfg, hrip, hpr', hal, hsl, hob, hob14, hbs0, hpf, hfn, h6, hs0, hs1⟩
-    #HR #HΦ #Ho #Hf Hsrc HV Hs HW HGl Hra K
+    %⟨hcfg, hrip, hpr', hal, hsl, hob, hbs0, hpf, hfn, h6, hs0, hs1⟩
+    #HR #HΦ #Ho #Hf Hsrc HV Hs HW HGl HJ0 Hra K
   have hc : cpW = 2000000 := rfl
   have hsl' : 16000000 ≤ (f .GPR)[4]!.toNat := by rw [hc] at hsl; omega
   replace hrip : f .RIP = 0x404c90#64 := hrip
@@ -67,8 +67,6 @@ spec_holds cp_spec := by
   ihave ⟨%hf0, #Hf⟩ := (show cstrQ Gr[6]! .discard pf fname ⊢
     ⌜0 ∉ fname⌝ ∗ bytesQ Gr[6]! .discard pf (fname ++ [0]) from .rfl) $$ Hf
   ihave ⟨Ho14, -⟩ := bytesQ_read ob 14 (&opt#64) (by omega) $$ Ho
-  ihave #Ho14 := (by rw [hob14] : (&opt#64 + BitVec.ofNat 64 14) ↦ₘ{.discard} ⟨rwPerm, ob.getD 14 0⟩ ⊢
-    (&opt#64 + BitVec.ofNat 64 14) ↦ₘ{.discard} ⟨rwPerm, 0⟩) $$ Ho14
   ihave #Ho14 := cell_ptsN1 $$ Ho14
   ihave #HC : cCtx pm Gr[6]! fname $$ []
   · unfold cCtx
@@ -81,7 +79,7 @@ spec_holds cp_spec := by
       · ipureintro; exact hpf
       iexact Hf
     rw [show (&opt+0xe#64 : Addr) = &opt#64 + BitVec.ofNat 64 14 from rfl]
-    iexact Ho14
+    iexists _; iexact Ho14
   -- the frame
   ihave Hs := slots_mvk (b := Gr[4]! - BitVec.ofNat 64 (8 * cpW)) rfl
     (k' := (cpW - 3117) + (3115 + 2)) (by rw [hc]) $$ Hs
@@ -130,7 +128,7 @@ spec_holds cp_spec := by
   iapply (xcp_setup (G0 := Gr) (fn := fname) hpr' hal hsl hbs ⟨hs0, by omega⟩ hcfg hrip r4
     (r 7 (by decide) (by decide)) (r 6 (by decide) (by decide))
     ⟨r 12 (by decide) (by decide), r 13 (by decide) (by decide), r 14 (by decide) (by decide),
-      r 15 (by decide) (by decide)⟩) $$ Hc HS HC HΦ Hb HB Lo S6 Cs Z HV HW HGl
+      r 15 (by decide) (by decide)⟩) $$ Hc HS HC HΦ Hb HB Lo S6 Cs Z HV HW HGl HJ0
 
 end
 

@@ -42,8 +42,8 @@ theorem xcp_setup (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
     ⊢ codeAt 0x404c90#64 xcpCode -∗ □ STIX -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗
       □ cstrQ src .discard rwPerm bs -∗ xcpB E Φ ra dq' pm' G0 -∗ xcpLo G0 -∗
       slots (G0[4]! - 24936) 6 -∗ slots (xcpC G0) 18 -∗ slots (xcpS G0) 3089 -∗ cpVars -∗
-      rtWorld -∗ globalsInv -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
-  iintro #Hc #HS #HC #HΦ #Hsrc HB Lo H6 Cs Z HV HW HGl
+      rtWorld -∗ globalsInv -∗ joinSt 0 -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #Hc #HS #HC #HΦ #Hsrc HB Lo H6 Cs Z HV HW HGl HJ0
   have hc : cpW = 2000000 := rfl
   have hc16 : (xcpC G0).toNat % 16 = 0 := by
     rw [hc] at hsl; unfold xcpC; generalize G0[4]! = x at hsl hal ⊢
@@ -184,7 +184,7 @@ theorem xcp_setup (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8)
   have dG : XcpG G0 (f3 .GPR) := by xcpg2 sG
   ihave ⟨HX, HL⟩ := xcp_c_fin (bs := bs) _ (xcp_dup src).1 (xcp_dup src).2 $$ [C0 C16 C24]
   · iframe
-  ihave HV : cpVarsF fa $$ [Hfn Hcl]
+  ihave HV : cpVarsF fa $$ [Hfn Hcl HJ0]
   · unfold cpVarsF; iframe
   iapply (xcp_alloc hpr' hal hsl hbs hsrc hcfg hrip d4 d7 d6 d2 d3 d5 dG) $$ Hc HS HC HΦ Hsrc
     [HB Lo H6 W28 W140 HX HL T1 T2 HN W128 HW HGl HV] Z

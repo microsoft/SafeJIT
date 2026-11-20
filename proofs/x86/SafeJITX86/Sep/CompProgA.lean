@@ -372,7 +372,7 @@ theorem xcp_tk_dup {a src : Addr} {bs : List Byte} {t : Tok} :
 /-- What `compile_program` returns with. -/
 abbrev xcpPost (G0 : Vector (BitVec 64) 16) : Regs → IP := fun f' =>
   iprop(□ valOk (objTag ||| (f' .GPR)[0]!) ∗ slots (G0[4]! - BitVec.ofNat 64 (8 * cpW)) cpW ∗
-    rtWorld ∗ globalsInv)
+    rtWorld ∗ globalsInv ∗ joinSt 0)
 
 /-- `compile_program`'s frame: the saved registers, the padding, the return address and the
 continuation. -/
