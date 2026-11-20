@@ -92,6 +92,11 @@ typedef struct J {
   uint8_t *stype; /* per operand stack slot */
   int *ssrc;      /* local the stack slot was loaded from (or -1) */
   uint8_t *ltype; /* per local */
+  /* loop facts (see check_facts) */
+  const uint64_t *lf; /* per pc: assumed types of the first NFACT locals */
+  uint64_t *nf;       /* per pc: the facts of the jumps seen to pc */
+  int *head;          /* per pc: offset of the code after the fact checks, or -1 */
+  bool falls;         /* the previous op may fall through */
   bool failed;
 } J;
 
@@ -223,9 +228,42 @@ static void patch_to(J *j, int at, int target) {
 static void patch_here(J *j, int at) { patch_to(j, at, j->len); }
 static void jump_back(J *j, int target) { patch_to(j, jump_fwd(j), target); }
 
-/* Jump (if cc) to the code of bytecode `target_pc` (patched at the end).
- * rel32 reaches everywhere, so unlike RV64 no branch-over-jump is needed. */
+/* Loop facts. A merge point normally forgets all types. Instead, its code
+ * may start by checking assumed types lf[pc] of the first NFACT locals (4
+ * bits each), deoptimizing if they don't hold; the code after the checks
+ * (head[pc]) knows them. Entries from the interpreter, fallthrough and
+ * forward jumps run the checks; a backward jump goes straight to the head
+ * if the jump's state implies the facts. lf is only a hint: any lf is sound.
+ * jit_compile takes it from the nf of a first pass. */
+#define NFACT 16
+static int fact(uint64_t f, int l) { return (int)(f >> (4 * l) & 15); }
+static int nfact(J *j) { return j->fn->nlocals < NFACT ? j->fn->nlocals : NFACT; }
+/* the current state implies facts f */
+static bool implies(J *j, uint64_t f) {
+  for (int l = 0; l < nfact(j); l++)
+    if (fact(f, l) != AT_UNKNOWN && fact(f, l) != j->ltype[l]) return false;
+  return true;
+}
+/* Record that a jump with the current state reaches pc: nf[pc] keeps the
+ * facts it agrees on (nibble 15: no jump seen yet). */
+static void note_jump(J *j, int pc) {
+  uint64_t f = j->nf[pc], g = 0;
+  for (int l = 0; l < nfact(j); l++) {
+    int a = fact(f, l), t = j->ltype[l];
+    if (a == 15 || a == t) g |= (uint64_t)t << (4 * l);
+  }
+  j->nf[pc] = g;
+}
+
+/* Jump (if cc) to the code of bytecode `target_pc` (patched at the end, or
+ * now to the head of a loop whose facts we know). rel32 reaches everywhere,
+ * so unlike RV64 no branch-over-jump is needed. */
 static void jump_to_pc_if(J *j, int cc, int target_pc) {
+  note_jump(j, target_pc);
+  if (j->head[target_pc] >= 0 && implies(j, j->lf[target_pc])) {
+    patch_to(j, branch_fwd(j, cc), j->head[target_pc]);
+    return;
+  }
   if (j->nfix == j->cap_fix) {
     j->cap_fix = j->cap_fix ? j->cap_fix * 2 : 64;
     j->fix = xrealloc(j->fix, j->cap_fix * sizeof *j->fix);
@@ -327,6 +365,33 @@ static void guard_array(J *j, int r, int k) {
     ALUI(j, ALU_CMP, 0, T0, OBJ_ARRAY);
     deopt_if(j, CC_NE);
     refine(j, k, AT_ARRAY);
+  }
+}
+
+/* The checks of the loop facts f at a merge point; afterwards we know them. */
+static void check_facts(J *j, uint64_t f) {
+  for (int l = 0; l < nfact(j); l++) {
+    int t = fact(f, l);
+    if (t == AT_UNKNOWN || t > AT_ARRAY) continue;
+    LOAD(j, T1, R_SLOTS, local_off(l));
+    if (t == AT_BOOL) {
+      MOV(j, T0, T1);
+      ALU(j, ALU_XOR, 1, T0, R_FALSE);
+      ALUI(j, ALU_CMP, 1, T0, 2);
+      deopt_if(j, CC_AE);
+    } else {
+      tag_of(j, T1);
+      ALUI(j, ALU_CMP, 0, T0, t == AT_ARRAY ? TAG_OBJ : TAG_INT);
+      deopt_if(j, t == AT_DOUBLE ? CC_AE : CC_NE);
+      if (t == AT_ARRAY) {
+        SHIFTI(j, SH_SHL, 1, T1, 16);
+        SHIFTI(j, SH_SHR, 1, T1, 16);
+        LOAD32(j, T0, T1, offsetof(Array, h.type));
+        ALUI(j, ALU_CMP, 0, T0, OBJ_ARRAY);
+        deopt_if(j, CC_NE);
+      }
+    }
+    j->ltype[l] = (uint8_t)t;
   }
 }
 
@@ -867,10 +932,18 @@ static void dump(J *j, JitCode *jc) {
   }
 }
 
-JitCode *jit_compile(Function *fn) {
+/* One code generation pass with loop facts lf (recording the facts of the
+ * jumps in nf); installs the code if `install`. */
+static __attribute__((noipa)) JitCode *compile_pass(Function *fn, const uint64_t *lf, uint64_t *nf,
+                                                    bool install) {
   J j0 = {0}, *j = &j0;
   j->fn = fn;
+  j->lf = lf;
+  j->nf = nf;
+  j->falls = true; /* the function entry knows nothing */
   j->pc_map = xmalloc(fn->code_len * sizeof(int));
+  j->head = xmalloc(fn->code_len * sizeof(int));
+  memset(j->head, 0xff, fn->code_len * sizeof(int));
   j->stype = xmalloc(fn->max_stack);
   j->ssrc = xmalloc(fn->max_stack * sizeof(int));
   j->ltype = xmalloc(fn->nlocals ? fn->nlocals : 1);
@@ -883,12 +956,19 @@ JitCode *jit_compile(Function *fn) {
     int d = fn->depth[pc];
     if (d < 0) { /* unreachable */
       for (int i = 1; i < size; i++) j->pc_map[pc + i] = -1;
+      j->falls = false;
       pc += size;
       continue;
     }
-    if (fn->is_target[pc]) forget_all(j); /* control-flow merge point */
-    j->pc_map[pc] = j->len;
     j->nguards = 0;
+    if (fn->is_target[pc]) { /* control-flow merge point */
+      if (j->falls) note_jump(j, pc);
+      forget_all(j);
+    }
+    j->pc_map[pc] = j->len;
+    if (fn->is_target[pc]) check_facts(j, lf[pc]);
+    j->head[pc] = j->len;
+    j->falls = op != OP_JMP && op != OP_RETURN;
     int guard_pc = pc, next = pc + size;
     const uint8_t *arg = fn->code + pc + 1;
 
@@ -1017,7 +1097,7 @@ JitCode *jit_compile(Function *fn) {
   }
 
   JitCode *jc = NULL;
-  if (!j->failed) {
+  if (!j->failed && install) {
     size_t size = ((size_t)j->len + 4095) & ~(size_t)4095;
     void *mem = mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
     if (mem != MAP_FAILED) {
@@ -1038,7 +1118,7 @@ JitCode *jit_compile(Function *fn) {
       for (int pc = 0; pc < fn->code_len; pc++) jc->pc_map[pc] = j->pc_map[pc];
     }
   }
-  if (opt.trace_jit) {
+  if (install && opt.trace_jit) {
     if (jc)
       fprintf(stderr, "[jit] compiled %s: %d bytecode bytes -> %d x86-64 bytes, %d guards\n",
               fn->name, fn->code_len, j->len, j->nguards_total);
@@ -1047,11 +1127,36 @@ JitCode *jit_compile(Function *fn) {
   }
   if (jc && opt.dump_jit) dump(j, jc);
   free(j->pc_map);
+  free(j->head);
   free(j->buf);
   free(j->fix);
   free(j->stype);
   free(j->ssrc);
   free(j->ltype);
+  return jc;
+}
+
+/* Compile with the loop facts that a first pass (without facts) finds, or
+ * without facts if that fails. */
+JitCode *jit_compile(Function *fn) {
+  int n = fn->code_len;
+  uint64_t *lf = xmalloc(n * sizeof(uint64_t)), *nf = xmalloc(n * sizeof(uint64_t));
+  memset(lf, 0, n * sizeof(uint64_t));
+  memset(nf, 0xff, n * sizeof(uint64_t));
+  compile_pass(fn, lf, nf, false);
+  for (int pc = 0; pc < n; pc++) {
+    uint64_t f = 0;
+    for (int l = 0; l < NFACT; l++)
+      if (fact(nf[pc], l) != 15) f |= (uint64_t)fact(nf[pc], l) << (4 * l);
+    lf[pc] = f;
+  }
+  JitCode *jc = compile_pass(fn, lf, nf, true);
+  if (!jc) {
+    memset(lf, 0, n * sizeof(uint64_t));
+    jc = compile_pass(fn, lf, nf, true);
+  }
+  free(lf);
+  free(nf);
   return jc;
 }
 

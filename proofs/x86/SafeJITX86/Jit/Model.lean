@@ -200,6 +200,8 @@ structure JIn where
   globals : BitVec 64 := globalsAddr
   /-- `fn->ics`, the function's inline caches -/
   ics : BitVec 64
+  /-- the loop facts `lf[pc]`: assumed types (4 bits each) of the first `NFACT` locals -/
+  lf : List (BitVec 64) := []
 
 /-- `struct J`, minus the fields that stay constant (`fn`) or only matter for memory
 management (`cap`, `cap_fix`). Branch positions (`fix`, `guards`, `deoptExit`, …) are byte
@@ -218,6 +220,8 @@ structure JS where
   stype : List Nat
   ssrc : List Int
   ltype : List Nat
+  /-- bytecode pc → byte offset of the code after its fact checks, or `-1` -/
+  head : List Int
   failed : Bool
 
 abbrev JM := ReaderT JIn (StateM JS)
@@ -371,11 +375,27 @@ def patchHere (at_ : Nat) : JM Unit := do patchTo at_ (← len)
 
 def jumpBack (target : Nat) : JM Unit := do patchTo (← jumpFwd) target
 
-/-- `jump_to_pc_if(j, cc, target_pc)`: jump (if `cc`) to the code of bytecode `targetPc`
-(patched at the end). -/
+/-! ### Loop facts -/
+
+def NFACT := 16
+/-- The type that the facts `f` assume for local `l`. -/
+def factOf (f : BitVec 64) (l : Nat) : Nat := ((f >>> (4 * l)) &&& 15).toNat
+/-- The number of locals with facts. -/
+def nfact (i : JIn) : Nat := min i.fc.nlocals NFACT
+/-- The local types `lt` imply the facts `f` (`implies`). -/
+def impliesF (lt : List Nat) (n : Nat) (f : BitVec 64) : Bool :=
+  (List.range n).all fun l => factOf f l = AT_UNKNOWN ∨ factOf f l = lt.getD l 0
+
+/-- `jump_to_pc_if(j, cc, target_pc)`: jump (if `cc`) to the code of bytecode `targetPc`:
+straight to the head of a loop whose facts we know, or (patched at the end) to its entry.
+(`note_jump` only records hints for the next pass, so it is not modeled.) -/
 def jumpToPcIf (cc : Option Nat) (targetPc : Nat) : JM Unit := do
-  let at_ ← branchFwd cc
-  modify fun s => { s with fix := s.fix ++ [(at_, targetPc)] }
+  let h := (← get).head.getD targetPc (-1)
+  if 0 ≤ h ∧ impliesF (← get).ltype (nfact (← read)) ((← read).lf.getD targetPc 0) then
+    patchTo (← branchFwd cc) h.toNat
+  else
+    let at_ ← branchFwd cc
+    modify fun s => { s with fix := s.fix ++ [(at_, targetPc)] }
 
 /-- A speculation guard: `if (cc)` deoptimize. -/
 def deoptIf (cc : Option Nat) : JM Unit := do
@@ -445,6 +465,37 @@ def guardArray (r : Nat) (k : Int) : JM Unit := do
     ALUI ALU_CMP 0 T0 OBJ_ARRAY
     deoptIf (some CC_NE)
     refine k AT_ARRAY
+
+/-- The check of fact `t` (`AT_INT` … `AT_ARRAY`) about local `l` (`check_facts`). -/
+def checkOne (l t : Nat) : JM Unit := do
+  LOAD T1 R_SLOTS (localOff l)
+  if t = AT_BOOL then
+    MOV T0 T1
+    ALU ALU_XOR 1 T0 R_FALSE
+    ALUI ALU_CMP 1 T0 2
+    deoptIf (some CC_AE)
+  else
+    tagOf T1
+    ALUI ALU_CMP 0 T0 (if t = AT_ARRAY then TAG_OBJ else TAG_INT)
+    deoptIf (some (if t = AT_DOUBLE then CC_AE else CC_NE))
+    if t = AT_ARRAY then
+      SHIFTI SH_SHL 1 T1 16
+      SHIFTI SH_SHR 1 T1 16
+      LOAD32 T0 T1 AR_TYPE
+      ALUI ALU_CMP 0 T0 OBJ_ARRAY
+      deoptIf (some CC_NE)
+  modify fun s => { s with ltype := s.ltype.set l t }
+
+/-- The checks of the facts `f` about the `n` locals from `l`. -/
+def checkN (f : BitVec 64) : Nat → Nat → JM Unit
+  | _, 0 => pure ()
+  | l, n + 1 => do
+    let t := factOf f l
+    if t = AT_UNKNOWN ∨ AT_ARRAY < t then pure () else checkOne l t
+    checkN f (l + 1) n
+
+/-- The checks of the loop facts `f` at a merge point; afterwards we know them. -/
+def checkFacts (f : BitVec 64) : JM Unit := do checkN f 0 (nfact (← read))
 
 def loadDouble (x : Nat) (k : Int) : JM Unit := do
   loadStack T1 k
@@ -1001,6 +1052,9 @@ def genStub (guardPc : Nat) : JM Unit := do
     jumpBack (← get).deoptExit
     patchHere over
 
+def setHead (pc : Nat) (v : Int) : JM Unit :=
+  modify fun s => { s with head := s.head.set pc v }
+
 /-- One iteration of the main loop: the code of the instruction at `pc` (if reachable).
 Returns the number of bytecode bytes consumed. -/
 def genStep (pc : Nat) : JM {k : Nat // 0 < k} := do
@@ -1012,9 +1066,11 @@ def genStep (pc : Nat) : JM {k : Nat // 0 < k} := do
     clearPcMap (pc + 1) (opSize op - 1)
     return ⟨opSize op, by simp only [opSize]; omega⟩
   else
+    modify fun s => { s with guards := [] }
     if (← read).tgts.getD pc 0 ≠ 0 then forgetAll
     setPcMap pc (← len)
-    modify fun s => { s with guards := [] }
+    if (← read).tgts.getD pc 0 ≠ 0 then checkFacts ((← read).lf.getD pc 0)
+    setHead pc (← len)
     let extra ← genInsn pc op d
     genStub pc
     clearPcMap (pc + 1) (opSize op + extra - 1)
@@ -1041,9 +1097,10 @@ def initState (i : JIn) : JS :=
   { buf := [], pcMap := List.replicate i.fc.len 0, fix := [], deoptExit := 0, epilogue := 0,
     guards := [], nguardsTotal := 0, stype := List.replicate i.fc.maxStack 0,
     ssrc := List.replicate i.fc.maxStack 0, ltype := List.replicate (max i.fc.nlocals 1) 0,
-    failed := false }
+    head := List.replicate i.fc.len (-1), failed := false }
 
-/-- The whole compiler. -/
+/-- One pass of the compiler (`compile_pass`), with the loop facts `lf` of the input. `jit_compile`
+runs it with the facts that a first pass finds; any facts are sound. -/
 def compileM : JM Unit := do
   forgetAll
   genPrologue
