@@ -1,0 +1,182 @@
+import SafeJITX86.SpecParam
+import SafeJITX86.Jit.Intf.XJcDbg
+import SafeJITX86.Jit.Intf.XGen
+import SafeJITX86.Sep.Intf.Disasm
+import SafeJITX86.Sep.Intf.Stdio
+import SafeJITX86.Sep.Intf.Vfprintf
+import SafeJITX86.Sep.Perror
+import SafeJITX86.Sep.HeapStr
+import SafeJITX86.Sep.LeafPtsN
+import SafeJITX86.Bridges
+import SafeJIT.Sep.Model.CompErr
+import SafeJIT.Sep.Model.Perror
+import SafeJIT.Sep.Model.BinopE
+
+set_option linter.unusedSectionVars false
+
+/-! # `jit_compile`'s debugging output: the library calls, the format strings and the
+failure trace (`xjc_ftr`) -/
+
+namespace SafeJIT.X86.Sep
+open SafeJIT.Sep
+open Sail Sail.ConcurrencyInterfaceV1 LeanX86
+open SafeJIT.Proc (Addr Mem Byte Perm OS)
+open SafeJIT.X86
+open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
+
+/-! ## Formats -/
+
+theorem xjd_FmtS_dI {t r : List Byte} {wl : Nat} {c : Byte} {v : BitVec 64} {args : List (BitVec 64)}
+    {ss : List StrR} {m : Nat} (h : parseDir t = ⟨false, wl, none, 0, c, r⟩) (hc : c = 100 ∨ c = 120)
+    (hw : wl ≤ 26) (hr : FmtS r args ss m) : FmtS (37 :: t) (v :: args) ss (26 + m) := by
+  refine (show ss = [] ++ ss from rfl) ▸ FmtS.dir _ _ _ _ _ _ ?_ ?_
+  · rcases hc with rfl | rfl <;>
+    simp [DirS, h, Dir.isInt, Dir.hasArg, Dir.widthA, Dir.precVA, Dir.nargs, Dir.valSlot, intMax] <;> omega
+  rcases hc with rfl | rfl <;> simpa [h, Dir.hasArg, Dir.isInt, Dir.nargs] using hr
+
+/-- A directive with one integer-class argument (`%d`, `%x`, `%s`), from the register save area. -/
+theorem xjd_vaD {t r : List Byte} {R : List (BitVec 64)} {c : VaCur} {v : BitVec 64} {wl : Nat} {cv : Byte}
+    {args : List (BitVec 64)} (h : parseDir t = ⟨false, wl, none, 0, cv, r⟩)
+    (hcv : cv = 100 ∨ cv = 115 ∨ cv = 120)
+    (hc : c.gp < 48) (hv : R.getD (c.gp / 8) 0 = v) (hr : VaF R [] r ⟨c.gp + 8, c.fp, c.k⟩ args)
+    (hk : c.k = 0) : VaF R [] (37 :: t) c (v :: args) := by
+  rw [List.getD_eq_getElem?_getD] at hv
+  refine VaF.dir _ _ ⟨c.gp + 8, c.fp, c.k⟩ _ ?_ ?_ (by simp [hk]) ?_
+  · rcases hcv with rfl | rfl | rfl <;>
+      simp [h, vaTake, vaNext, dirCls, Dir.hasArg, Dir.isInt, Dir.nargs, hc] <;> exact hv
+  · rcases hcv with rfl | rfl | rfl <;> simp [h, Dir.hasArg, Dir.isInt, Dir.nargs]
+  · rcases hcv with rfl | rfl | rfl <;> simpa [h, Dir.hasArg, Dir.isInt, Dir.nargs] using hr
+
+theorem xjd_vaEnd {R : List (BitVec 64)} {c : VaCur} {args : List (BitVec 64)} (l : List Byte)
+    (hl : 37 ∉ l) : VaF R [] l c args := by
+  simpa using VaF.lits (t := []) l hl (VaF.nil c args)
+
+/-! ## `.rodata` -/
+
+/-- `"[jit] failed to compile "` -/
+def xjdFtA : List Byte := sb "[jit] failed to compile "
+/-- `0x4124f0`: `"[jit] failed to compile %s\n"`. -/
+def xjdFt : List Byte := xjdFtA ++ 37 :: 115 :: [10]
+
+theorem xjd_ro_ft : RoHas 0x4124f0#64 (xjdFt ++ [0]) := by decide +kernel
+
+theorem xjd_ft_fmt (a : Addr) (pf : Perm) (s : List Byte) (ha : a ≠ 0) (h0 : 0 ∉ s) (hpf : pf.r = true) :
+    FmtS xjdFt [a] [⟨a, .discard, pf, s⟩] (xjdFtA.length + (s.length + (1 + 0))) := by
+  unfold xjdFt
+  exact FmtS.lits xjdFtA (by decide +kernel) <| FmtS.dS (r := [10]) rfl ha rfl hpf h0 <|
+    FmtS.lit _ _ _ _ _ (by decide) (FmtS.nil _)
+
+theorem xjd_ft_va {R : List (BitVec 64)} {a : BitVec 64} (h2 : R.getD 2 0 = a) :
+    VaF R [] xjdFt ⟨16, 48, 0⟩ [a] := by
+  unfold xjdFt
+  exact VaF.lits xjdFtA (by decide +kernel) <|
+    xjd_vaD (r := [10]) rfl (by decide) (by decide) h2 (xjd_vaEnd _ (by decide)) rfl
+
+variable [G : EngineGS]
+
+/-- `0x40be38` … `0x40be54`: the `trace_jit` line of a failed compilation. -/
+def xjdFtCode : List Byte := [0x49, 0x8b, 0x56, 0x08, 0x48, 0x8b, 0x3d, 0x3d, 0xb3, 0x00, 0x00, 0xbe,
+  0xf0, 0x24, 0x41, 0x00, 0x31, 0xc0, 0xe8, 0xc1, 0x40, 0x00, 0x00, 0xe9, 0xdf, 0xf9, 0xff, 0xff]
+
+/-- `0x40b826`: the `trace_jit` test. -/
+def xjdFtTest : List Byte := [0x80, 0x3d, 0x4f, 0xb9, 0x00, 0x00, 0x00, 0x0f, 0x85, 0x05, 0x06, 0x00, 0x00]
+
+theorem xjd_ft_code : textCode ⊢ codeAt 0x40be38#64 xjdFtCode := textCode_code (by decide +kernel)
+theorem xjd_ftt_code : textCode ⊢ codeAt 0x40b826#64 xjdFtTest := textCode_code (by decide +kernel)
+
+theorem xjd_slot {a : Addr} {w : BitVec 64} : bytesAt a rwPerm (bytesOf 8 w) ⊢ slots a 1 := by
+  iintro H
+  ihave H := ptsN_of_bytes $$ H
+  iapply slots_of_ptsN $$ H
+
+theorem xjd_unslot {a : Addr} : slots a 1 ⊢ ∃ w : BitVec 64, bytesAt a rwPerm (bytesOf 8 w) := by
+  iintro H
+  ihave ⟨⟨%w, H⟩, -⟩ := slots_succ.1 $$ H
+  iexists w
+  iapply (show ptsN a (.own 1) rwPerm 8 w ⊢ bytesAt a rwPerm (bytesOf 8 w) by rw [ptsN_eq_bytes]) $$ H
+
+/-- The word below `S` out of a stack chunk of `K` words below `S`. -/
+theorem xjd_stk_ra {S : Addr} {K : Nat} (hK1 : 1 ≤ K) (hK : 8 * K ≤ S.toNat) :
+    slots (S - BitVec.ofNat 64 (8 * K)) K ⊣⊢ slots (S - BitVec.ofNat 64 (8 * K)) (K - 1) ∗ slots (S - 8#64) 1 :=
+  slots_split_top 1 hK1 (by bv_omega)
+
+variable [HG : HeapGS]
+
+theorem xjd_objAt_name {p : Addr} {fi : FnInfo} :
+    objAt p (.fn fi) ⊢ ∃ (nm : Addr) (pn : Perm) (s : List Byte), ⌜pn.r = true ∧ nm ≠ 0 ∧ 0 ∉ s ∧ s.length < 2 ^ 32⌝ ∗
+      ptsN (p + 8#64) .discard rwPerm 8 nm ∗ bytesQ nm .discard pn (s ++ [0]) := by
+  unfold objAt objRo objRest nameAt cstrQ
+  iintro ⟨-, -, -, ⟨%nm, %pn, %s, %⟨h1, h2, h3⟩, Hn, %h0, Hs⟩, -⟩
+  iexists nm, pn, s; iframe Hn Hs; ipureintro; exact ⟨h1, h2, h0, h3⟩
+
+/-- `stderr` out of the world, with a closer that forgets the stream's state. -/
+theorem xjd_rtWorld_err {pe : Addr} : ⊢ ptsN &stderr#64 .discard rwPerm 8 pe -∗ rtWorld -∗
+    ∃ os fe ue ae qe, osIs os ∗ fileAt pe fe ue ae qe ∗ ⌜OutFd os fe ∧ pe ≠ 0⌝ ∗ bnAt &x#64 ∗
+      anyBytes &edig#64 780 ∗
+      (∀ os' fd u af q, ⌜SameFds os os' ∧ OutFd os fd⌝ -∗ osIs os' -∗ fileAt pe fd u af q -∗ bnAt &x#64 -∗
+        anyBytes &edig#64 780 -∗ rtWorld) := by
+  iintro #Hp HW
+  unfold rtWorld
+  icases HW with ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩
+  icases HS with ⟨%po, %pe', %fo, %uo, %ao, %fe, %ue, %ae, %qo, %qe, Hpo, #Hpe, HFo, HFe, %⟨ho, he, hpo, hpe⟩⟩
+  ihave %e := (ptsN_agree (p := rwPerm) (dq1 := .discard) (dq2 := .discard) 8 &stderr#64 pe pe') $$ [$Hp $Hpe]
+  subst e
+  iexists os, fe, ue, ae, qe
+  iframe Hos HFe Hbn Hd
+  isplitr; · ipureintro; exact ⟨he, hpe⟩
+  iintro %os' %fd %u %af %q %⟨hs, hfd⟩ Hos HFe Hbn Hd
+  iexists os'; iframe
+  iexists po, pe, fo, uo, ao, fd, u, af, qo, q; iframe; iframe Hp
+  ipureintro; exact ⟨ho.of_same hs, hfd.of_same hs, hpo, hpe⟩
+
+/-! ## Library calls on `stderr`
+
+At a call site `rsp = S` (16-aligned) with `K` words of stack below `S`; the callee is entered
+with the return address in the word below `S`. -/
+
+section calls
+variable [SafeJIT.Holds fprintf_spec.Stmt] [SafeJIT.Holds fputc_spec.Stmt] [SafeJIT.Holds fwrite_spec.Stmt]
+
+set_option maxRecDepth 200000 in
+/-- `fprintf(stderr, fs, …)`. -/
+theorem xjd_fprintf {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra pe : Addr} {K : Nat} {pm : Perm}
+    {fs : List Byte} {dqf : DFrac} {pf : Perm} {args : List (BitVec 64)} {ss : List StrR} {mr : Nat}
+    (hcfg : Cfg f) (hrip : f .RIP = &fprintf#64) (h4 : (f .GPR)[4]! = S - 8#64) (hal : S.toNat % 16 = 0)
+    (hK : 8 * K ≤ S.toNat) (hK1 : 197 ≤ K) (h7 : (f .GPR)[7]! = pe) (hpf : pf.r = true) (h0 : 0 ∉ fs)
+    (hfs : fs.length < 2 ^ 64) (hva : ∀ R, RsaOk f 2 R → VaF R [] fs ⟨16, 48, 0⟩ args)
+    (hV : FmtS fs args ss mr) (hmr : mr < 2 ^ 64) :
+    ⊢ □ rtCtx pm -∗ □ ptsN &stderr#64 .discard rwPerm 8 pe -∗
+      slots (S - BitVec.ofNat 64 (8 * K)) (K - 1) -∗ rtWorld -∗ bytesQ (f .GPR)[6]! dqf pf (fs ++ [0]) -∗
+      strsAt ss -∗ bytesAt (S - 8#64) rwPerm (bytesOf 8 ra) -∗
+      (∀ f', ⌜XRet (f .GPR) (S - 8#64) ra f'⌝ -∗ slots (S - BitVec.ofNat 64 (8 * K)) (K - 1) -∗ rtWorld -∗
+        bytesQ (f .GPR)[6]! dqf pf (fs ++ [0]) -∗ strsAt ss -∗ bytesAt (S - 8#64) rwPerm (bytesOf 8 ra) -∗
+        WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #HC #Hpe Hs HW HB HSs Hr K
+  ihave #Ht := SafeJIT.X86.Sep.rtCtx_text $$ HC
+  ihave %hpm := rtCtx_pm $$ HC
+  ihave #HF := (rtCtx_ro.trans roImg_fmt) $$ HC
+  ihave ⟨%os, %fe, %ue, %ae, %qe, Hos, HFe, %⟨ho, hpe⟩, Hbn, Hd, Hcl⟩ := xjd_rtWorld_err $$ Hpe HW
+  ihave ⟨Hlo, Hhi⟩ := (slots_split_top (a := S - BitVec.ofNat 64 (8 * K)) (b := S - 8#64 - 1568) 196
+    (by omega) (by bv_omega)).1 $$ Hs
+  have M := fprintf_spec (E := E) (Φ := Φ) (os := os) (fd := fe) (u := ue) (af := ae) (pos := qe)
+    (m := mr) (dqf := dqf) (pf := pf) (fs := fs) (dqo := .own 1) (po := rwPerm)
+    (O := []) (args := args) (ss := ss) (pm := pm) (ra := ra) (dq' := .own 1) (pm' := rwPerm)
+    hcfg hrip rfl (by rw [h4]; bv_omega) hpf rfl h0 hmr hfs hpm hva ⟨mr, hV, Nat.le_refl _⟩
+    (by rw [h7]; exact hpe) ho (by rw [h4]; bv_omega)
+  rw [h4, h7] at M
+  ihave Hr : bytesQ (S - 8#64) (.own 1) rwPerm (qword ra) $$ [Hr]
+  · rw [← bytesOf_qword]; iexact Hr
+  iapply M $$ Ht HF Hhi Hos HFe HB [] HSs Hbn Hd Hr
+  · simp only [argsAt]; iempintro
+  iintro %f' %hx ⟨%os1, %hs1, Hhi, Hos, ⟨%fd1, %u1, %af1, %pos1, %hout1, HFe⟩, HB, -, HSs, Hbn, Hd⟩ Hr
+  iapply K $$ %f' [] [Hlo Hhi] [Hos HFe Hbn Hd Hcl] HB HSs [Hr]
+  · ipureintro; exact hx
+  · iapply (slots_split_top (a := S - BitVec.ofNat 64 (8 * K)) (b := S - 8#64 - 1568) 196
+      (by omega) (by bv_omega)).2; iframe Hlo; iexact Hhi
+  · iapply Hcl $$ %os1 %fd1 %u1 %af1 %pos1 %⟨hs1, hout1⟩ Hos HFe Hbn Hd
+  · rw [bytesOf_qword]; iexact Hr
+
+end calls
+
+end SafeJIT.X86.Sep
