@@ -42,7 +42,38 @@ theorem xg_set1 (L : List Byte) (k : Nat) (h : k < L.length) (b : BitVec 8) :
   rw [List.set_eq_take_append_cons_drop]
   simp [h, bytesOf]
 
+/-- The abstract types after `refine k t`. -/
+theorem xg_refine_inv {st lt : List Nat} {ss : List Int} {k t : Nat} (h : xjTyInv st ss lt) (ht : t < 256) :
+    xjTyInv (st.set k t) ss (if 0 ≤ ss.getD k (-1) then lt.set (ss.getD k (-1)).toNat t else lt) := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := h
+  have hl : (if 0 ≤ ss.getD k (-1) then lt.set (ss.getD k (-1)).toNat t else lt).length = lt.length := by
+    split <;> simp
+  refine ⟨by simp [h1], by simp [h2], by omega, by omega, ?_, ?_, ?_⟩
+  · intro x hx
+    rcases List.mem_or_eq_of_mem_set hx with hx | rfl
+    · exact h5 x hx
+    · exact ht
+  · split
+    · intro x hx
+      rcases List.mem_or_eq_of_mem_set hx with hx | rfl
+      · exact h6 x hx
+      · exact ht
+    · exact h6
+  · intro x hx; rw [hl]; exact h7 x hx
+
 variable [G : EngineGS]
+
+theorem xg_cv {P Q : IP} (h : P = Q) : P ⊢ Q := h ▸ .rfl
+
+set_option hygiene false in
+/-- Side goals of a 4-byte access. -/
+macro "xgside4" : tactic => `(tactic| first
+  | (simpa using (huser 0 (by simp [bytesOf])).canonical)
+  | (simpa using hdat.readable hfit rfl (n := 4) (off := 0) (by simp [bytesOf]))
+  | (simpa using hdat.writable hfit rfl (n := 4) (off := 0) (by simp [bytesOf]))
+  | exact writes_store _
+  | exact hdat.load4 hfit
+  | exact hdat.store (n := 4) (by simp [bytesOf]) (by decide) _)
 
 /-- Byte `k` of an `mblock`, to be overwritten. -/
 theorem xg_mset8 {p : Addr} {n : Nat} {L : List Byte} {k : Nat} (h : k < L.length) :
