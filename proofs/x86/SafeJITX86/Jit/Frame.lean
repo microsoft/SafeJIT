@@ -197,13 +197,6 @@ theorem XPfx.setPcMap {σ : XSnap} {s : JS} {j : Nat} {v : Int} (hp : XPfx σ s)
     ⦃fun _ s => ⌜XPre σ s⌝⦄ (jumpBack t) ⦃⇓ _ _ s => ⌜XPre σ s⌝⦄ := by
   mvcgen [jumpBack]; xjvc
 
-/-- `jumpToPcIf` jumps straight to the head of the loop at `t`: its head is known and the local
-types imply its loop facts. -/
-def xjHead (i : JIn) (s : JS) (t : Nat) : Prop :=
-  0 ≤ s.head.getD t (-1) ∧ impliesF s.ltype (nfact i) (i.lf.getD t 0) = true
-
-instance (i : JIn) (s : JS) (t : Nat) : Decidable (xjHead i s t) :=
-  inferInstanceAs (Decidable (_ ∧ _))
 
 /-- A jump to the entry of `t` (patched at the end). -/
 theorem jexec_jumpToPcIf_fix (cc : Option Nat) (t : Nat) (i : JIn) (s : JS) (hj : ¬ xjHead i s t) :

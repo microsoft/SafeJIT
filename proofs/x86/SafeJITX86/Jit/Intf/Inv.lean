@@ -57,9 +57,12 @@ positions. -/
 def xjFixW (s : JS) : Prop :=
   (∀ f ∈ s.fix, f.1 + 4 ≤ s.buf.length) ∧ (s.fix.map Prod.fst).Pairwise (· < ·)
 
-/-- Well-formedness of the states within a step: also the pending guards' `rel32` fields are
-inside the code. -/
-def XStW (s : JS) : Prop := xjFixW s ∧ ∀ g ∈ s.guards, g + 4 ≤ s.buf.length
+/-- The loop heads recorded in `s` lie in its code. -/
+def xjHB (s : JS) : Prop := ∀ t, s.head.getD t (-1) ≤ s.buf.length
+
+/-- Well-formedness of the states within a step: also the pending guards' `rel32` fields and
+the loop heads are inside the code. -/
+def XStW (s : JS) : Prop := xjFixW s ∧ (∀ g ∈ s.guards, g + 4 ≤ s.buf.length) ∧ xjHB s
 
 /-- Byte `k` of the code lies in the `rel32` field at `a`. -/
 abbrev xjIn32 (a k : Nat) : Prop := a ≤ k ∧ k < a + 4

@@ -40,7 +40,9 @@ theorem xtk_deoptIf (c : Option Nat) : XTk (deoptIf c) := fun i s => by
   · simp [fail, xbTys]
   · simp only [jexec_bind, jexec_modify]; have := xtk_branchFwd c i s; simp_all [xbTys]
 theorem xtk_jumpToPcIf (c : Option Nat) (t : Nat) : XTk (jumpToPcIf c t) := fun i s => by
-  simp only [jumpToPcIf, jexec_bind, jexec_modify]; have := xtk_branchFwd c i s; simp_all [xbTys]
+  simp only [jumpToPcIf, jexec_bind, jexec_get, jexec_read]; split
+  · have := xtk_branchFwd c i s; simp_all [patchTo, jexec_bind, xbTys]
+  · simp only [jexec_bind, jexec_modify]; have := xtk_branchFwd c i s; simp_all [xbTys]
 theorem xtk_patchHere (a : Nat) : XTk (patchHere a) := fun i s => by
   simp [patchHere, patchTo, jexec_bind, len, xbTys]
 theorem xtk_stypeAt (k : Int) : XTk (stypeAt k) := fun i s => by simp [stypeAt, jexec_map]

@@ -33,30 +33,35 @@ theorem xb_jseg_of_getD {C : List Byte} {n : Nat} {bs : List Byte} (hl : n + bs.
 
 /-! ## Appending emitters -/
 
-/-- The jumps and guards of `s` have their `rel32` fields in its code. -/
-def XStB (s : JS) : Prop := (∀ f ∈ s.fix, f.1 + 4 ≤ s.buf.length) ∧ ∀ g ∈ s.guards, g + 4 ≤ s.buf.length
+/-- The jumps and guards of `s` have their `rel32` fields in its code (and its loop heads are
+in its code). -/
+def XStB (s : JS) : Prop :=
+  (∀ f ∈ s.fix, f.1 + 4 ≤ s.buf.length) ∧ (∀ g ∈ s.guards, g + 4 ≤ s.buf.length) ∧ xjHB s
 
-theorem XStW.stB {s : JS} (h : XStW s) : XStB s := ⟨h.1.1, h.2⟩
+theorem XStW.stB {s : JS} (h : XStW s) : XStB s := ⟨h.1.1, h.2.1, h.2.2⟩
 
-/-- `s'` extends `s`: more code, and jumps and guards in the new code. -/
+/-- `s'` extends `s`: more code, and jumps and guards in the new code (and the same loop
+heads). -/
 def XExt (s s' : JS) : Prop :=
   (∃ bs, s'.buf = s.buf ++ bs) ∧
   (∃ fs, s'.fix = s.fix ++ fs ∧ ∀ f ∈ fs, s.buf.length ≤ f.1 ∧ f.1 + 4 ≤ s'.buf.length) ∧
   (∃ gs, s'.guards = s.guards ++ gs ∧ ∀ g ∈ gs, s.buf.length ≤ g ∧ g + 4 ≤ s'.buf.length) ∧
-  (s'.failed = false → s.failed = false)
+  (s'.failed = false → s.failed = false) ∧ s'.head = s.head
 
 theorem XExt.refl (s : JS) : XExt s s :=
-  ⟨⟨[], by simp⟩, ⟨[], by simp⟩, ⟨[], by simp⟩, id⟩
+  ⟨⟨[], by simp⟩, ⟨[], by simp⟩, ⟨[], by simp⟩, id, rfl⟩
 
 theorem XExt.len {s s' : JS} (h : XExt s s') : s.buf.length ≤ s'.buf.length := by
   obtain ⟨bs, e⟩ := h.1; rw [e]; simp
 
+theorem XExt.head {s s' : JS} (h : XExt s s') : s'.head = s.head := h.2.2.2.2
+
 theorem XExt.trans {s1 s2 s3 : JS} (h1 : XExt s1 s2) (h2 : XExt s2 s3) : XExt s1 s3 := by
   have l1 := h1.len; have l2 := h2.len
-  obtain ⟨⟨b1, eb1⟩, ⟨f1, ef1, hf1⟩, ⟨g1, eg1, hg1⟩, hl1⟩ := h1
-  obtain ⟨⟨b2, eb2⟩, ⟨f2, ef2, hf2⟩, ⟨g2, eg2, hg2⟩, hl2⟩ := h2
+  obtain ⟨⟨b1, eb1⟩, ⟨f1, ef1, hf1⟩, ⟨g1, eg1, hg1⟩, hl1, hh1⟩ := h1
+  obtain ⟨⟨b2, eb2⟩, ⟨f2, ef2, hf2⟩, ⟨g2, eg2, hg2⟩, hl2, hh2⟩ := h2
   refine ⟨⟨b1 ++ b2, by rw [eb2, eb1, List.append_assoc]⟩, ⟨f1 ++ f2, by rw [ef2, ef1, List.append_assoc], ?_⟩,
-    ⟨g1 ++ g2, by rw [eg2, eg1, List.append_assoc], ?_⟩, hl1 ∘ hl2⟩
+    ⟨g1 ++ g2, by rw [eg2, eg1, List.append_assoc], ?_⟩, hl1 ∘ hl2, hh2.trans hh1⟩
   · intro f hf; rcases List.mem_append.1 hf with hf | hf
     · have := hf1 f hf; omega
     · have := hf2 f hf; omega
@@ -64,15 +69,19 @@ theorem XExt.trans {s1 s2 s3 : JS} (h1 : XExt s1 s2) (h2 : XExt s2 s3) : XExt s1
     · have := hg1 g hg; omega
     · have := hg2 g hg; omega
 
+theorem XExt.hb {s s' : JS} (h : XExt s s') (hs : xjHB s) : xjHB s' := fun t => by
+  have := hs t; have := h.len; rw [h.head]; omega
+
 theorem XExt.stB {s s' : JS} (h : XExt s s') (hs : XStB s) : XStB s' := by
   have l := h.len
+  have hb := h.hb hs.2.2
   obtain ⟨-, ⟨fs, ef, hf⟩, ⟨gs, eg, hg⟩, -⟩ := h
-  refine ⟨fun f hm => ?_, fun g hm => ?_⟩
+  refine ⟨fun f hm => ?_, fun g hm => ?_, hb⟩
   · rw [ef] at hm; rcases List.mem_append.1 hm with hm | hm
     · have := hs.1 f hm; omega
     · exact (hf f hm).2
   · rw [eg] at hm; rcases List.mem_append.1 hm with hm | hm
-    · have := hs.2 g hm; omega
+    · have := hs.2.1 g hm; omega
     · exact (hg g hm).2
 
 /-- `m` only appends (`XExt`). -/
@@ -97,16 +106,17 @@ theorem xb_getD_app_r {l1 l2 : List Byte} {k : Nat} (h : l1.length ≤ k) :
     (l1 ++ l2).getD k 0 = l2.getD (k - l1.length) 0 := by
   simp only [List.getD_eq_getElem?_getD, List.getElem?_append_right h]
 
-/-- An emitter appending code and keeping the jumps and guards. -/
+/-- An emitter appending code and keeping the jumps, guards and loop heads. -/
 def XPl {α} (m : JM α) : Prop := ∀ i s, ∃ bs, (jexec m i s).2.buf = s.buf ++ bs ∧
-  (jexec m i s).2.fix = s.fix ∧ (jexec m i s).2.guards = s.guards ∧ (jexec m i s).2.failed = s.failed
+  (jexec m i s).2.fix = s.fix ∧ (jexec m i s).2.guards = s.guards ∧ (jexec m i s).2.failed = s.failed ∧
+  (jexec m i s).2.head = s.head
 
 theorem XPl.ap {α} {m : JM α} (h : XPl m) : XAp m := fun i s => by
-  obtain ⟨bs, e1, e2, e3, e4⟩ := h i s
-  exact ⟨⟨bs, e1⟩, ⟨[], by simp [e2]⟩, ⟨[], by simp [e3]⟩, by rw [e4]; exact id⟩
+  obtain ⟨bs, e1, e2, e3, e4, e5⟩ := h i s
+  exact ⟨⟨bs, e1⟩, ⟨[], by simp [e2]⟩, ⟨[], by simp [e3]⟩, by rw [e4]; exact id, e5⟩
 
 theorem XAp.app {α} {m : JM α} (h : ∀ i s, ∃ bs, (jexec m i s).2 = { s with buf := s.buf ++ bs }) :
-    XAp m := XPl.ap fun i s => by obtain ⟨bs, e⟩ := h i s; rw [e]; exact ⟨bs, rfl, rfl, rfl, rfl⟩
+    XAp m := XPl.ap fun i s => by obtain ⟨bs, e⟩ := h i s; rw [e]; exact ⟨bs, rfl, rfl, rfl, rfl, rfl⟩
 
 theorem xap_put8 (b : BitVec 8) : XAp (put8 b) := XAp.app fun _ _ => ⟨[b], rfl⟩
 theorem xap_put32 (v : BitVec 32) : XAp (put32 v) := XAp.app fun i s => ⟨le32 v, by simp⟩
@@ -124,7 +134,7 @@ theorem XCd.plain {i : JIn} {q : Nat} {s : JS} {k : Nat} (h : XCd i q s k)
 theorem XCF.split {i : JIn} {q : Nat} {s s1 s2 : JS} (hc : XCF i q s s2) (h1 : XExt s s1)
     (h2 : XExt s1 s2) : XCF i q s s1 ∧ XCF i q s1 s2 := by
   have l1 := h1.len
-  obtain ⟨⟨bs, eb⟩, ⟨fs, ef, hf⟩, ⟨gs, eg, hg⟩, hl⟩ := h2
+  obtain ⟨⟨bs, eb⟩, ⟨fs, ef, hf⟩, ⟨gs, eg, hg⟩, hl, -⟩ := h2
   refine ⟨⟨hl hc.1, fun k hk1 hk2 => ?_⟩, ⟨hc.1, fun k hk1 hk2 => hc.2 k (by omega) hk2⟩⟩
   obtain ⟨c1, c2, c3, c4⟩ := hc.2 k hk1 (by rw [eb]; simp; omega)
   have nf : ∀ f ∈ fs, ¬ xjIn32 f.1 k := fun f hm h => by have := hf f hm; omega
@@ -158,7 +168,7 @@ theorem XCF.seg {i : JIn} {q : Nat} {s s' : JS} {bs : List Byte} (hc : XCF i q s
     have := (hc.2 (s.buf.length + bs.length - 1) (by omega) (by omega)).1; omega
   · have c := hc.2 (s.buf.length + k) (by omega) (by omega)
     rw [c.2.2.2 (fun a t hm h => by rw [hf] at hm; have := hs.1 _ hm; simp at this; omega)
-      (fun g hm h => by rw [hg] at hm; have := hs.2 _ hm; omega), hb,
+      (fun g hm h => by rw [hg] at hm; have := hs.2.1 _ hm; omega), hb,
       xb_getD_app_r (by omega)]
     simp
 
@@ -295,7 +305,7 @@ theorem xb_seg_jcc {i : JIn} {q : Nat} {s : JS} {o : BitVec 8} {g : Nat}
     · rw [c.2.2.2 nf (fun g hm h => by
         simp only [List.mem_append, List.mem_singleton] at hm
         rcases hm with hm | hm
-        · have := hs.2 _ hm; omega
+        · have := hs.2.1 _ hm; omega
         · omega)]
       rw [xb_getD_app_r (by omega), Nat.add_sub_cancel_left]
       rcases (by omega : k = 0 ∨ k = 1) with rfl | rfl <;> rfl
@@ -348,9 +358,33 @@ theorem xtr_deoptIf {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {P : Regs → Prop}
 end
 
 
-theorem xb_jexec_jumpToPcIf (c t : Nat) (i : JIn) (s : JS) :
+theorem xb_jexec_jumpToPcIf (c t : Nat) (i : JIn) (s : JS) (hj : ¬ xjHead i s t) :
     (jexec (jumpToPcIf (some c) t) i s).2 = { s with buf := s.buf ++ [0x0f, 128#8 ||| BitVec.ofNat 8 c, 0, 0, 0, 0], fix := s.fix ++ [(s.buf.length + 2, t)] } := by
-  simp [jumpToPcIf, jexec_bind, jexec_branchFwd_some]
+  unfold xjHead at hj
+  simp only [jumpToPcIf, jexec_bind, jexec_get, jexec_read]
+  rw [if_neg hj]
+  simp [jexec_bind, jexec_branchFwd_some]
+
+theorem xb_set4_tail (l : List Byte) (o1 o2 : Byte) (v : BitVec 32) :
+    ((((l ++ [o1, o2, 0, 0, 0, 0]).set (l.length + 2) (v.extractLsb' 0 8)).set (l.length + 2 + 1)
+      (v.extractLsb' 8 8)).set (l.length + 2 + 2) (v.extractLsb' 16 8)).set (l.length + 2 + 3)
+      (v.extractLsb' 24 8) = l ++ ([o1, o2] ++ le32 v) := by
+  rw [List.set_append_right _ _ (by omega), List.set_append_right _ _ (by omega),
+    List.set_append_right _ _ (by omega), List.set_append_right _ _ (by omega)]
+  simp only [Nat.add_sub_cancel_left, show ∀ k, l.length + 2 + k - l.length = 2 + k from fun k => by omega]
+  simp [le32]
+
+/-- `jumpToPcIf` straight to the head of `t`: the jump is patched at once. -/
+theorem xb_jexec_jumpToPcIf_head (c t : Nat) (i : JIn) (s : JS) (hj : xjHead i s t) :
+    (jexec (jumpToPcIf (some c) t) i s).2 = { s with buf := s.buf ++
+      ([0x0f, 128#8 ||| BitVec.ofNat 8 c] ++ le32 (relTo (s.buf.length + 2) (s.head.getD t (-1)).toNat)) } := by
+  unfold xjHead at hj
+  simp only [jumpToPcIf, jexec_bind, jexec_get, jexec_read]
+  rw [if_pos hj]
+  simp only [jexec_bind, jexec_branchFwd_some, patchTo]
+  simp only [jexec_modify]
+  congr 1
+  rw [← xb_set4_tail]
 
 theorem xb_seg_fix {i : JIn} {q : Nat} {s : JS} {o : BitVec 8} {t : Nat}
     (hc : XCF i q s { s with buf := s.buf ++ [0x0f, o, 0, 0, 0, 0], fix := s.fix ++ [(s.buf.length + 2, t)] })
@@ -367,7 +401,7 @@ theorem xb_seg_fix {i : JIn} {q : Nat} {s : JS} {o : BitVec 8} {t : Nat}
           rcases hm with hm | hm
           · have := hs.1 _ hm; simp at this; omega
           · cases hm; omega)
-        (fun g hm h => by have := hs.2 _ hm; omega)]
+        (fun g hm h => by have := hs.2.1 _ hm; omega)]
       rw [xb_getD_app_r (by omega), Nat.add_sub_cancel_left]
       rcases (by omega : k = 0 ∨ k = 1) with rfl | rfl <;> rfl
     · rw [(c.2.1 (s.buf.length + 2) t (by simp) (by omega)).2]
@@ -382,21 +416,59 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : EngineGS]
 set_option maxRecDepth 100000
 
-/-- **A jump to the code of bytecode `t`** if `c`. -/
-theorem xwp_jumpToPcIf {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {c t : Nat} {E : CoPset}
+theorem xwp_jumpToPcIf_head {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {c t : Nat} {E : CoPset}
     {Φ : Byte → IP} {f : Regs} (hc16 : c < 16)
     (hc : XCF ε.i q s (jexec (jumpToPcIf (some c) t) ε.i s).2) (hs : XStB s)
     (hfit : x86JitFits ε.B (compile ε.i).buf.length) (hlen : (compile ε.i).buf.length < 2 ^ 31)
-    (hlab : xjLab ε.i t < 2 ^ 31) (hr : XRegsOk ε f) (hrip : f .RIP = jpc ε.B s.buf.length) :
+    (hlab : xjLab ε.i t < 2 ^ 31) (hr : XRegsOk ε f) (hrip : f .RIP = jpc ε.B s.buf.length) (hjh : xjHead ε.i s t) :
     ⊢ codeAt ε.B (compile ε.i).buf -∗ R -∗
-      ((∀ g, ⌜XRegsOk ε g ∧ g .RIP = jpc ε.B (xjLab ε.i t) ∧ 0 ≤ (xjLoopEnd ε.i).pcMap.getD t (-1)⌝ -∗ R -∗
+      ((∀ g, ⌜XRegsOk ε g ∧ g .RIP = jpc ε.B (xjDest ε.i s t) ∧
+            (¬ xjHead ε.i s t → 0 ≤ (xjLoopEnd ε.i).pcMap.getD t (-1))⌝ -∗ R -∗
           WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }}) ∧
        (∀ g, ⌜XRegsOk ε g ∧ g .RIP = jpc ε.B (jexec (jumpToPcIf (some c) t) ε.i s).2.buf.length⌝ -∗ R -∗
           WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }})) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
-  rw [xb_jexec_jumpToPcIf] at hc ⊢
-  obtain ⟨hpm, hj⟩ := xb_seg_fix hc hs
   have hcfg := hr.1
+  rw [xb_jexec_jumpToPcIf_head _ _ _ _ hjh] at hc ⊢
+  have hj := XCF.seg (bs := [0x0f, 128#8 ||| BitVec.ofNat 8 c] ++ le32 (relTo (s.buf.length + 2)
+    (s.head.getD t (-1)).toNat)) hc rfl rfl rfl hs (by simp)
+  have hlt := (hc.2 (s.buf.length + 5) (by omega) (by simp [le32])).1
+  have hd : xjDest ε.i s t = (s.head.getD t (-1)).toNat := if_pos hjh
+  have hhb := hs.2.2 t
+  have hh0 := hjh.1
+  have hh : (s.head.getD t (-1)).toNat < 2 ^ 31 := by omega
+  iintro #Hc HR HK
+  have : c = 0 ∨ c = 1 ∨ c = 2 ∨ c = 3 ∨ c = 4 ∨ c = 5 ∨ c = 6 ∨ c = 7 ∨ c = 8 ∨ c = 9 ∨ c = 10 ∨
+    c = 11 ∨ c = 12 ∨ c = 13 ∨ c = 14 ∨ c = 15 := by omega
+  rcases this with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  all_goals
+    simp only [BitVec.reduceOr] at hj
+    xjstep Hc hj
+    have hr' := xb_regs_same hr hcfg hgpr
+    split at hrip
+    · icases HK with ⟨HJ, -⟩
+      iapply HJ $$ %f %⟨hr', by
+        rw [hrip, hd, show s.buf.length + 6 = s.buf.length + 2 + 4 by omega, xb_jpc_rel _ (by omega) hh],
+        fun h => absurd hjh h⟩ HR
+    · icases HK with ⟨-, HK⟩
+      iapply HK $$ %f %⟨hr', by simp [hrip, le32]⟩ HR
+
+theorem xwp_jumpToPcIf_fix {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {c t : Nat} {E : CoPset}
+    {Φ : Byte → IP} {f : Regs} (hc16 : c < 16)
+    (hc : XCF ε.i q s (jexec (jumpToPcIf (some c) t) ε.i s).2) (hs : XStB s)
+    (hfit : x86JitFits ε.B (compile ε.i).buf.length) (hlen : (compile ε.i).buf.length < 2 ^ 31)
+    (hlab : xjLab ε.i t < 2 ^ 31) (hr : XRegsOk ε f) (hrip : f .RIP = jpc ε.B s.buf.length) (hjh : ¬ xjHead ε.i s t) :
+    ⊢ codeAt ε.B (compile ε.i).buf -∗ R -∗
+      ((∀ g, ⌜XRegsOk ε g ∧ g .RIP = jpc ε.B (xjDest ε.i s t) ∧
+            (¬ xjHead ε.i s t → 0 ≤ (xjLoopEnd ε.i).pcMap.getD t (-1))⌝ -∗ R -∗
+          WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }}) ∧
+       (∀ g, ⌜XRegsOk ε g ∧ g .RIP = jpc ε.B (jexec (jumpToPcIf (some c) t) ε.i s).2.buf.length⌝ -∗ R -∗
+          WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }})) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  have hcfg := hr.1
+  rw [xb_jexec_jumpToPcIf _ _ _ _ hjh] at hc ⊢
+  have hd : xjDest ε.i s t = xjLab ε.i t := if_neg hjh
+  obtain ⟨hpm, hj⟩ := xb_seg_fix hc hs
   have hlt := (hc.2 (s.buf.length + 5) (by omega) (by simp)).1
   iintro #Hc HR HK
   have : c = 0 ∨ c = 1 ∨ c = 2 ∨ c = 3 ∨ c = 4 ∨ c = 5 ∨ c = 6 ∨ c = 7 ∨ c = 8 ∨ c = 9 ∨ c = 10 ∨
@@ -409,9 +481,29 @@ theorem xwp_jumpToPcIf {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {c t : Nat} {E :
     split at hrip
     · icases HK with ⟨HJ, -⟩
       iapply HJ $$ %f %⟨hr', by
-        rw [hrip, show s.buf.length + 6 = s.buf.length + 2 + 4 by omega, xb_jpc_rel _ (by omega) hlab], hpm⟩ HR
+        rw [hrip, hd, show s.buf.length + 6 = s.buf.length + 2 + 4 by omega, xb_jpc_rel _ (by omega) hlab],
+        fun _ => hpm⟩ HR
     · icases HK with ⟨-, HK⟩
       iapply HK $$ %f %⟨hr', by simp [hrip]⟩ HR
+
+
+/-- **A jump to the code of bytecode `t`** if `c`: to its head (after its fact checks) or to its
+entry. -/
+theorem xwp_jumpToPcIf {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {c t : Nat} {E : CoPset}
+    {Φ : Byte → IP} {f : Regs} (hc16 : c < 16)
+    (hc : XCF ε.i q s (jexec (jumpToPcIf (some c) t) ε.i s).2) (hs : XStB s)
+    (hfit : x86JitFits ε.B (compile ε.i).buf.length) (hlen : (compile ε.i).buf.length < 2 ^ 31)
+    (hlab : xjLab ε.i t < 2 ^ 31) (hr : XRegsOk ε f) (hrip : f .RIP = jpc ε.B s.buf.length) :
+    ⊢ codeAt ε.B (compile ε.i).buf -∗ R -∗
+      ((∀ g, ⌜XRegsOk ε g ∧ g .RIP = jpc ε.B (xjDest ε.i s t) ∧
+            (¬ xjHead ε.i s t → 0 ≤ (xjLoopEnd ε.i).pcMap.getD t (-1))⌝ -∗ R -∗
+          WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }}) ∧
+       (∀ g, ⌜XRegsOk ε g ∧ g .RIP = jpc ε.B (jexec (jumpToPcIf (some c) t) ε.i s).2.buf.length⌝ -∗ R -∗
+          WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }})) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  by_cases hjh : xjHead ε.i s t
+  · exact xwp_jumpToPcIf_head hc16 hc hs hfit hlen hlab hr hrip hjh
+  · exact xwp_jumpToPcIf_fix hc16 hc hs hfit hlen hlab hr hrip hjh
 
 end
 
@@ -481,10 +573,11 @@ theorem xap_xbFwd (c : Nat) {body : JM Unit} (hb : XAp body) : XAp (xbFwd c body
   rw [jexec_xbFwd]
   have X := hb i (xbS1 c s)
   have l := X.len
-  obtain ⟨⟨bs, eb⟩, ⟨fs, ef, hf⟩, ⟨gs, eg, hg⟩, hl⟩ := X
+  obtain ⟨⟨bs, eb⟩, ⟨fs, ef, hf⟩, ⟨gs, eg, hg⟩, hl, hh⟩ := X
   simp only [xbS1_buf, xbS1_fix, xbS1_guards, xbS1_failed, List.length_append] at l eb ef hf eg hg hl
   refine ⟨⟨[0x0f, 128#8 ||| BitVec.ofNat 8 c] ++ le32 (relTo (s.buf.length + 2) (s.buf.length + 6 + bs.length)) ++ bs, ?_⟩,
-    ⟨fs, by simp [ef], fun f hm => ?_⟩, ⟨gs, by simp [eg], fun g hm => ?_⟩, by simpa using hl⟩
+    ⟨fs, by simp [ef], fun f hm => ?_⟩, ⟨gs, by simp [eg], fun g hm => ?_⟩, by simpa using hl,
+    by simpa [xbPatch, xbS1] using hh⟩
   · simp only [xbPatch, eb, List.length_append, List.append_assoc]
     rw [xb_set4_app]; simp [Nat.add_assoc]
   · have := hf f hm; simp only [xbPatch_len]; simp at this; omega
@@ -521,7 +614,7 @@ theorem xb_fwd_split {i : JIn} {q c : Nat} {s : JS} {body : JM Unit} (hb : XAp b
       (fun g hm h => by
         simp only [xbPatch_guards, eg, List.mem_append] at hm
         rcases hm with hm | hm
-        · have := hs.2 _ hm; omega
+        · have := hs.2.1 _ hm; omega
         · have := hg _ hm; omega), hset]
     by_cases h2 : k < 2
     · rw [if_neg (by omega), eb, xb_getD_app_l (by simp; omega), xb_getD_app_r (by omega),
@@ -531,7 +624,8 @@ theorem xb_fwd_split {i : JIn} {q c : Nat} {s : JS} {body : JM Unit} (hb : XAp b
       rcases (by omega : k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5) with rfl | rfl | rfl | rfl <;> rfl
 
 theorem XStB.s1 {s : JS} (c : Nat) (hs : XStB s) : XStB (xbS1 c s) :=
-  ⟨fun f hm => by have := hs.1 f hm; simp; omega, fun g hm => by have := hs.2 g hm; simp; omega⟩
+  ⟨fun f hm => by have := hs.1 f hm; simp; omega, fun g hm => by have := hs.2.1 g hm; simp; omega,
+    fun t => by have := hs.2.2 t; simp [xbS1] at this ⊢; omega⟩
 
 section
 open Sail Sail.ConcurrencyInterfaceV1 LeanX86
@@ -701,7 +795,7 @@ theorem xb_ite_split {i : JIn} {q c : Nat} {s : JS} {thn els : JM Unit} (ht : XA
       T.buf.length + 5 ≤ g := fun g hm => by
     rcases XU.guard_mem hm with hm | hm
     · rcases XT.guard_mem hm with hm | hm
-      · exact .inl (hs.2 g hm)
+      · exact .inl (hs.2.1 g hm)
       · simp at hm; exact .inr (.inl ⟨by omega, hm.2⟩)
     · simp at hm; exact .inr (.inr hm.1)
   have hfail : U.failed = false := hc.1
@@ -713,7 +807,7 @@ theorem xb_ite_split {i : JIn} {q c : Nat} {s : JS} {thn els : JM Unit} (ht : XA
     refine (hc.2 k hk0 (by simp; omega)).2.2.2 (fun a t hm hin => ?_) (fun g hm hin => ?_)
     · have := hfU _ hm; simp at this; omega
     · have := hgU _ hm; omega
-  refine ⟨⟨by have := XU.2.2.2 hfail; simpa using this, fun k hk1 hk2 => ?_⟩, ⟨hfail, fun k hk1 hk2 => ?_⟩,
+  refine ⟨⟨by have := XU.2.2.2.1 hfail; simpa using this, fun k hk1 hk2 => ?_⟩, ⟨hfail, fun k hk1 hk2 => ?_⟩,
     xb_jseg_of_getD ?_ fun k hk => ?_, xb_jseg_of_getD ?_ fun k hk => ?_⟩
   · simp only [xbS1_buf, List.length_append, List.length_cons, List.length_nil] at hk1
     refine (hc.2 k (by omega) (by simp; omega)).mono (fun f hm => XU.fix_sub hm)
@@ -770,7 +864,8 @@ theorem xtr_ite {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {P Pt Pe Q : Regs → P
   simp only [xbS1_buf, xbPatch_len, xbSJ_buf, List.length_append, List.length_cons,
     List.length_nil] at lT lU
   have hsT2 : XStB (xbPatch (s.buf.length + 2) (xbSJ T)) :=
-    ⟨fun f hm => by have := hsT.1 f hm; simp; omega, fun g hm => by have := hsT.2 g hm; simp; omega⟩
+    ⟨fun f hm => by have := hsT.1 f hm; simp; omega, fun g hm => by have := hsT.2.1 g hm; simp; omega,
+      fun t => by have := hsT.2.2 t; simp [xbPatch, xbSJ] at this ⊢; omega⟩
   have hend := (hc.2 (U.buf.length - 1) (by omega) (by simp; omega)).1
   have hcfg := hr.1
   iintro #Hc HR HK

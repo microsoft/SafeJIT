@@ -1,4 +1,4 @@
-import SafeJITX86.Jit.XPcMap
+import SafeJITX86.Jit.XHeads
 import SafeJITX86.Jit.XBinSeq
 
 /-!
@@ -196,34 +196,93 @@ theorem xjtraj_succ_eq (i : JIn) (m : Nat) (hpc : (xjTraj i m).1 < i.fc.len)
 def xjSnapE (s : JS) : XSnap :=
   ⟨s.buf, [], s.pcMap.length, s.deoptExit, s.epilogue, s.fix, s.failed, s.guards⟩
 
-theorem XPre.xext {s s' : JS} (h : XPre (xjSnapE s) s') : XExt s s' := by
+theorem XPre.xext {s s' : JS} (h : XPre (xjSnapE s) s') (hh : s'.head = s.head) : XExt s s' := by
   obtain ⟨⟨hb, -, -, -, -, hf, hc, hfl⟩, hg, hgd, hgw⟩ := h
   obtain ⟨bs, ebs⟩ := hb
   obtain ⟨fs, efs⟩ := hf
   obtain ⟨gs, egs⟩ := hg
   simp only [xjSnapE] at ebs efs egs hc hgd hfl
-  refine ⟨⟨bs, ebs.symm⟩, ⟨fs, efs.symm, fun f hm => ?_⟩, ⟨gs, egs.symm, fun g hm => ?_⟩, fun h => ?_⟩
+  refine ⟨⟨bs, ebs.symm⟩, ⟨fs, efs.symm, fun f hm => ?_⟩, ⟨gs, egs.symm, fun g hm => ?_⟩, fun h => ?_, hh⟩
   · refine ⟨hc.2.2 f (by rw [← efs, List.drop_left]; exact hm), hc.1 f (by rw [← efs]; simp [hm])⟩
   · exact ⟨hgd g (by rw [← egs, List.drop_left]; exact hm), hgw.1 g (by rw [← egs]; simp [hm])⟩
   · cases e : s.failed
     · rfl
     · have := hfl e; rw [h] at this; cases this
 
-theorem xj_pre_snapE {s : JS} (hw : XFixOK s) (hg : s.guards = []) : XPre (xjSnapE s) s :=
+theorem xj_pre_snapE {s : JS} (hw : XFixOK s) (hg : XGuardW s.guards s.buf.length) : XPre (xjSnapE s) s :=
   ⟨⟨List.prefix_refl _, List.nil_prefix, rfl, rfl, rfl, List.prefix_refl _,
-    ⟨hw.1, hw.2.1, by simp [xjSnapE]⟩, id⟩, by simp [xjSnapE, hg], by simp [hg],
-    by simp [hg, XGuardW]⟩
+    ⟨hw.1, hw.2.1, by simp [xjSnapE]⟩, id⟩, List.prefix_refl _, by simp [xjSnapE], hg⟩
 
-/-- **The code of a step** at a reachable instruction: the code of `genInsn` (by `XCF`, with its
-guards patched to the stub at `S1.buf.length + 5`) and, if there are guards, the jump over the
-deopt stub and the stub. `N` is where the next step's code starts. -/
-theorem xj_step_code {i : JIn} (hok : (compile i).failed = false) (m : Nat)
+/-- The frames of a reachable step: from the entry state `sE` to the state after the checks of
+the loop facts `sC`, and from the start of the body `sB` (`sC` with its head recorded) to the end
+of the instruction's code `S1`. -/
+theorem xj_step_pre (i : JIn) (m : Nat) :
+    let pc := (xjTraj i m).1
+    let sE := xjPreInsn pc i (xjTraj i m).2
+    let sC := xjPreChk pc i (xjTraj i m).2
+    let sB := xjPreBody pc i (xjTraj i m).2
+    let S1 := (jexec (genInsn pc (i.fc.byte pc) (i.fc.depthAt pc)) i sB).2
+    XPre (xjSnapE sE) sC ∧ XPre (xjSnapE sE) S1 ∧ XPre (xjSnapE sB) S1 ∧ S1.head = sB.head := by
+  intro pc sE sC sB S1
+  obtain ⟨hf0, hb0, -, hg0, -, -, -⟩ := xjPreInsn_facts pc i (xjTraj i m).2
+  have hw0 : XFixOK sE := by unfold XFixOK; rw [hf0, hb0]; exact xjtraj_ok i m
+  have hE : XPre (xjSnapE sE) sE := xj_pre_snapE hw0 (by simp [sE, hg0, XGuardW])
+  have hC : XPre (xjSnapE sE) sC := by
+    simp only [sC, xjPreChk]; split
+    · exact xj_triple_jexec (xcheckFacts_spec _ _) i sE hE
+    · exact hE
+  have hB : XPre (xjSnapE sE) sB := hC
+  have hwB : XFixOK sB := hC.1.2.2.2.2.2.2.1.weak
+  refine ⟨hC, xj_triple_jexec (xgenInsn_spec pc _ _ _ (by simp [xjSnapE])) i sB hB,
+    xj_triple_jexec (xgenInsn_spec pc _ _ _ (by simp [xjSnapE])) i sB (xj_pre_snapE hwB hC.2.2.2),
+    xhk_exec (fun hd => XHK.genInsn_spec (hd := hd) _ _ _) i sB⟩
+
+theorem xj_genStub_len (pc : Nat) (i : JIn) (S : JS) (hb : ∀ g ∈ S.guards, g + 4 ≤ S.buf.length) :
+    S.buf.length ≤ (jexec (genStub pc) i S).2.buf.length := by
+  by_cases hg : S.guards = []
+  · rw [xjexec_genStub_nil pc i S hg]; exact Nat.le_refl _
+  · rw [xjexec_genStub pc i S hg hb]; simp
+
+/-- The loop heads of the main loop's states lie in their code. -/
+theorem xj_traj_hb (i : JIn) (m : Nat) : xjHB (xjTraj i m).2 := by
+  induction m with
+  | zero =>
+    intro t
+    have : (xjTraj i 0).2.head = List.replicate i.fc.len (-1) := by
+      show (xjStart i).head = _; rw [xjStart_eq]; rfl
+    rw [this, List.getD_eq_getElem?_getD, List.getElem?_replicate]
+    split <;> simp
+  | succ m ih =>
+    have hl : (xjTraj i m).2.buf.length ≤ (xjTraj i (m + 1)).2.buf.length :=
+      (xjtraj_ext_succ i m (xjtraj_ok i m)).1.length_le
+    intro t
+    rw [xjtraj_succ_head]; split
+    · rename_i hp
+      obtain ⟨-, -, h3, -⟩ := xj_step_pre i m
+      obtain ⟨tb, -⟩ := xjtraj_succ_eq i m hp.1 (by omega)
+      have hS := xj_genStub_len (xjTraj i m).1 i _ h3.2.2.2.1
+      have hBS := h3.1.1.length_le
+      simp only [xjSnapE] at hBS
+      rw [xjPreBody_head]
+      refine xj_getD_set_le (fun t => ?_) ?_
+      · have := ih t; omega
+      · simp only [xjPostStubG] at tb; rw [tb]; omega
+    · have := ih t; omega
+
+theorem xjtraj_deopt' (i : JIn) (m : Nat) :
+    (xjPreBody (xjTraj i m).1 i (xjTraj i m).2).deoptExit = (xjStart i).deoptExit := by
+  obtain ⟨h1, -⟩ := xj_step_pre i m
+  obtain ⟨-, -, -, -, -, hde, -⟩ := xjPreInsn_facts (xjTraj i m).1 i (xjTraj i m).2
+  exact h1.1.2.2.2.1.trans (hde.trans (xjtraj_deopt i m))
+
+/-- The code facts of a reachable step, from its entry state to the end of the instruction. -/
+theorem xj_step_cf {i : JIn} (hok : (compile i).failed = false) (m : Nat)
     (hpc : (xjTraj i m).1 < i.fc.len) (hd : ¬i.fc.depthAt (xjTraj i m).1 < 0) :
     let pc := (xjTraj i m).1
     let s0 := xjPreInsn pc i (xjTraj i m).2
-    let S1 := (jexec (genInsn pc (i.fc.byte pc) (i.fc.depthAt pc)) i s0).2
+    let S1 := (jexec (genInsn pc (i.fc.byte pc) (i.fc.depthAt pc)) i (xjPreBody pc i (xjTraj i m).2)).2
     let N := (xjTraj i (m + 1)).2.buf.length
-    XStB s0 ∧ XExt s0 S1 ∧ XCF i (S1.buf.length + 5) s0 S1 ∧
+    XCF i (S1.buf.length + 5) s0 S1 ∧
     s0.buf.length = (xjTraj i m).2.buf.length ∧ S1.deoptExit = (xjStart i).deoptExit ∧
     (S1.guards = [] → S1.buf.length = N) ∧
     (S1.guards ≠ [] → N = xjStubN pc (i.fc.depthAt pc) S1.buf.length ∧
@@ -231,13 +290,9 @@ theorem xj_step_code {i : JIn} (hok : (compile i).failed = false) (m : Nat)
         (xjStubB pc (i.fc.depthAt pc) S1.buf.length N (xjStart i).deoptExit)) := by
   intro pc s0 S1 N
   obtain ⟨hf0, hb0, -, hg0, -, hde0, -⟩ := xjPreInsn_facts pc i (xjTraj i m).2
-  have hw := xjtraj_ok i m
-  have hw0 : XFixOK s0 := by unfold XFixOK; rw [hf0, hb0]; exact hw
-  have hP1 : XPre (xjSnapE s0) S1 :=
-    xj_triple_jexec (xgenInsn_spec pc _ _ _ (by simp [xjSnapE])) i s0 (xj_pre_snapE hw0 hg0)
-  have he : XExt s0 S1 := hP1.xext
-  have hs0 : XStB s0 := ⟨hw0.1, by simp [s0, hg0]⟩
-  have hS1 : XStB S1 := he.stB hs0
+  obtain ⟨-, hP1, hP2, -⟩ := xj_step_pre i m
+  have hS1 : (∀ g ∈ S1.guards, g + 4 ≤ S1.buf.length) := hP2.2.2.2.1
+  have hfx : ∀ f ∈ S1.fix, f.1 + 4 ≤ S1.buf.length := hP2.1.2.2.2.2.2.2.1.1
   have hde : S1.deoptExit = (xjStart i).deoptExit :=
     hP1.1.2.2.2.1.trans (hde0.trans (xjtraj_deopt i m))
   obtain ⟨tb, tf, tfl, -⟩ := xjtraj_succ_eq i m hpc hd
@@ -247,30 +302,30 @@ theorem xj_step_code {i : JIn} (hok : (compile i).failed = false) (m : Nat)
   by_cases hg : S1.guards = []
   · have e2 : (xjPostStub pc i (xjTraj i m).2).2 = S1 := xjexec_genStub_nil pc i S1 hg
     rw [e2] at tb tf tfl
-    refine ⟨hs0, he, ⟨by rw [← tfl]; exact hfl, fun k hk1 hk2 => ?_⟩, by rw [hb0], hde,
+    refine ⟨⟨by rw [← tfl]; exact hfl, fun k hk1 hk2 => ?_⟩, by rw [hb0], hde,
       fun _ => by simp only [N, tb], fun h => absurd hg h⟩
     have hk3 : k < (xjTraj i (m + 1)).2.buf.length := by rw [tb]; exact hk2
     obtain ⟨c1, c2⟩ := hfin k hk3
     rw [tf] at c1 c2; rw [tb] at c2
     exact ⟨Nat.lt_of_lt_of_le hk3 hcl, c1, fun _ g h => by rw [hg] at h; simp at h,
       fun h _ => c2 h⟩
-  · have e2 := xjexec_genStub pc i S1 hg hS1.2
+  · have e2 := xjexec_genStub pc i S1 hg hS1
     change (xjPostStub pc i (xjTraj i m).2).2 = _ at e2
     rw [e2] at tb tf tfl
     simp only [xjSB_buf] at tb
     change (xjTraj i (m + 1)).2.fix = S1.fix at tf
     change (xjTraj i (m + 1)).2.failed = S1.failed at tfl
     rw [hde] at tb
-    have hgw := hP1.2.2.2
-    have p1 := fun k => (xjPatchAllB_getD S1.buf (S1.buf.length + 5) S1.guards hgw.2 hS1.2 k).1
-    have p2 := fun k => (xjPatchAllB_getD S1.buf (S1.buf.length + 5) S1.guards hgw.2 hS1.2 k).2
+    have hgw := hP2.2.2.2
+    have p1 := fun k => (xjPatchAllB_getD S1.buf (S1.buf.length + 5) S1.guards hgw.2 hS1 k).1
+    have p2 := fun k => (xjPatchAllB_getD S1.buf (S1.buf.length + 5) S1.guards hgw.2 hS1 k).2
     have hlen : (xjStubB pc (i.fc.depthAt pc) S1.buf.length (xjStubN pc (i.fc.depthAt pc) S1.buf.length)
         (xjStart i).deoptExit).length = xjStubN pc (i.fc.depthAt pc) S1.buf.length - S1.buf.length := by
       simp [xjStubB, xjStubN, le32]; omega
     have hN : N = xjStubN pc (i.fc.depthAt pc) S1.buf.length := by
       simp only [N, tb, List.length_append, xjPatchAllB_length, hlen]
       simp only [xjStubN]; omega
-    refine ⟨hs0, he, ⟨by rw [← tfl]; exact hfl, fun k hk1 hk2 => ?_⟩, by rw [hb0], hde,
+    refine ⟨⟨by rw [← tfl]; exact hfl, fun k hk1 hk2 => ?_⟩, by rw [hb0], hde,
       fun h => absurd h hg, fun _ => ⟨hN, ?_⟩⟩
     · have hk3 : k < (xjTraj i (m + 1)).2.buf.length := by
         have : S1.buf.length ≤ N := by rw [hN]; simp only [xjStubN]; omega
@@ -290,8 +345,45 @@ theorem xj_step_code {i : JIn} (hok : (compile i).failed = false) (m : Nat)
       have hk3 : S1.buf.length + k < (xjTraj i (m + 1)).2.buf.length := by
         rw [tb]; simp only [List.length_append, xjPatchAllB_length]; omega
       have c2 := (hfin _ hk3).2 (fun a t hm hin => by
-        rw [tf] at hm; have := hS1.1 _ hm; simp at this; omega)
+        rw [tf] at hm; have := hfx _ hm; simp at this; omega)
       rw [c2, tb, xb_getD_app_r (by simp)]
       simp
+
+/-- **The code of a step** at a reachable instruction: the checks of the loop facts (from `sE` to
+`sC`) and the code of `genInsn` (from `sB`, which is `sC` with its loop head recorded, to `S1`),
+by `XCF` with their guards patched to the stub at `S1.buf.length + 5`, and, if there are guards,
+the jump over the deopt stub and the stub. `N` is where the next step's code starts. -/
+theorem xj_step_code {i : JIn} (hok : (compile i).failed = false) (m : Nat)
+    (hpc : (xjTraj i m).1 < i.fc.len) (hd : ¬i.fc.depthAt (xjTraj i m).1 < 0) :
+    let pc := (xjTraj i m).1
+    let sE := xjPreInsn pc i (xjTraj i m).2
+    let sC := xjPreChk pc i (xjTraj i m).2
+    let sB := xjPreBody pc i (xjTraj i m).2
+    let S1 := (jexec (genInsn pc (i.fc.byte pc) (i.fc.depthAt pc)) i sB).2
+    let N := (xjTraj i (m + 1)).2.buf.length
+    XStB sE ∧ XExt sE sC ∧ XStB sB ∧ XExt sB S1 ∧ XCF i (S1.buf.length + 5) sE sC ∧
+    XCF i (S1.buf.length + 5) sB S1 ∧
+    sE.buf.length = (xjTraj i m).2.buf.length ∧ S1.deoptExit = (xjStart i).deoptExit ∧
+    (S1.guards = [] → S1.buf.length = N) ∧
+    (S1.guards ≠ [] → N = xjStubN pc (i.fc.depthAt pc) S1.buf.length ∧
+      JSeg (compile i).buf S1.buf.length
+        (xjStubB pc (i.fc.depthAt pc) S1.buf.length N (xjStart i).deoptExit)) := by
+  intro pc sE sC sB S1 N
+  obtain ⟨hcf, hcf2⟩ := xj_step_cf hok m hpc hd
+  obtain ⟨hC, hP1, hP2, hh⟩ := xj_step_pre i m
+  obtain ⟨hf0, hb0, -, hg0, -, -, -⟩ := xjPreInsn_facts pc i (xjTraj i m).2
+  have hw0 : XFixOK sE := by unfold XFixOK; rw [hf0, hb0]; exact xjtraj_ok i m
+  have hEC : XExt sE sC := hC.xext (by rw [xjPreChk_head, xjPreInsn_head])
+  have hBS : XExt sB S1 := hP2.xext hh
+  have hs0 : XStB sE := ⟨hw0.1, by simp [sE, hg0], fun t => by
+    rw [xjPreInsn_head, hb0]; exact xj_traj_hb i m t⟩
+  have hsC : XStB sC := hEC.stB hs0
+  have hsB : XStB sB := ⟨hsC.1, hsC.2.1, fun t => by
+    rw [xjPreBody_head]; refine xj_getD_set_le (fun t => ?_) (Int.le_refl _)
+    have := hsC.2.2 t; rw [xjPreChk_head] at this; exact this⟩
+  have hBC : XExt sC { S1 with head := sC.head } :=
+    ⟨hBS.1, hBS.2.1, hBS.2.2.1, hBS.2.2.2.1, rfl⟩
+  have hsp := XCF.split (s2 := { S1 with head := sC.head }) hcf hEC hBC
+  exact ⟨hs0, hEC, hsB, hBS, hsp.1, hsp.2, hcf2⟩
 
 end SafeJIT.X86.Jit

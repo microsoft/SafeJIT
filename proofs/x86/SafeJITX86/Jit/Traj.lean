@@ -47,6 +47,19 @@ def xjTraj (i : JIn) : Nat → Nat × JS
 /-- The byte offset of the code of bytecode `t` in the final code. -/
 def xjLab (i : JIn) (t : Nat) : Nat := ((xjLoopEnd i).pcMap.getD t (-1)).toNat
 
+/-- `jumpToPcIf` jumps straight to the head of the loop at `t`: its head is known and the local
+types imply its loop facts. -/
+def xjHead (i : JIn) (s : JS) (t : Nat) : Prop :=
+  0 ≤ s.head.getD t (-1) ∧ impliesF s.ltype (nfact i) (i.lf.getD t 0) = true
+
+instance (i : JIn) (s : JS) (t : Nat) : Decidable (xjHead i s t) :=
+  inferInstanceAs (Decidable (_ ∧ _))
+
+/-- Where `jumpToPcIf … t` from the state `s` ends up in the final code: the head of `t` or its
+entry. -/
+def xjDest (i : JIn) (s : JS) (t : Nat) : Nat :=
+  if xjHead i s t then (s.head.getD t (-1)).toNat else xjLab i t
+
 @[simp] theorem jexec_forgetAll (i : JIn) (s : JS) : jexec forgetAll i s = ((), xjFaState i s) := rfl
 
 theorem xj_compile_eq (i : JIn) :

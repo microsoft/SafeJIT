@@ -188,16 +188,17 @@ theorem xtr_movsxd {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {A : Regs → Prop} 
 /-! ## Code-appending actions -/
 
 theorem xap_nb {α} {m : JM α} (h : ∀ i s, (jexec m i s).2.buf = s.buf ∧ (jexec m i s).2.fix = s.fix ∧
-    (jexec m i s).2.guards = s.guards ∧ (jexec m i s).2.failed = s.failed) : XAp m :=
+    (jexec m i s).2.guards = s.guards ∧ (jexec m i s).2.failed = s.failed ∧ (jexec m i s).2.head = s.head) :
+    XAp m :=
   XPl.ap fun i s => ⟨[], by simp [(h i s).1], (h i s).2⟩
 
 theorem xap_deoptIf (c : Nat) : XAp (deoptIf (some c)) := fun i s => by
   by_cases h : s.guards.length = 64
   · have e : (jexec (deoptIf (some c)) i s).2 = { s with failed := true } := by
       simp [deoptIf, jexec_bind, h, fail]
-    rw [e]; exact ⟨⟨[], by simp⟩, ⟨[], by simp⟩, ⟨[], by simp⟩, by simp⟩
+    rw [e]; exact ⟨⟨[], by simp⟩, ⟨[], by simp⟩, ⟨[], by simp⟩, by simp, rfl⟩
   · rw [jexec_deoptIf c i s h]
-    exact ⟨⟨_, rfl⟩, ⟨[], by simp⟩, ⟨[s.buf.length + 2], rfl, by simp⟩, id⟩
+    exact ⟨⟨_, rfl⟩, ⟨[], by simp⟩, ⟨[s.buf.length + 2], rfl, by simp⟩, id, rfl⟩
 
 theorem xap_refine (k : Int) (t : Nat) : XAp (refine k t) :=
   xap_nb fun i s => by simp only [refine, jexec_bind, jexec_modify, jexec_get]; split <;> simp
@@ -206,11 +207,11 @@ theorem xap_stypeAt (k : Int) : XAp (stypeAt k) := xap_nb fun i s => by simp [st
 
 theorem xap_storeStack (r : Nat) (k : Int) (t : Nat) : XAp (storeStack r k t) := fun i s => by
   simp only [storeStack, stackOff, jexec_bind, jexec_read, jexec_STORE, jexec_modify]
-  exact ⟨⟨_, rfl⟩, ⟨[], by simp⟩, ⟨[], by simp⟩, id⟩
+  exact ⟨⟨_, rfl⟩, ⟨[], by simp⟩, ⟨[], by simp⟩, id, rfl⟩
 
 theorem xap_loadStack (r : Nat) (k : Int) : XAp (loadStack r k) := fun i s => by
   simp only [loadStack, stackOff, jexec_bind, jexec_read, jexec_LOAD]
-  exact ⟨⟨_, rfl⟩, ⟨[], by simp⟩, ⟨[], by simp⟩, id⟩
+  exact ⟨⟨_, rfl⟩, ⟨[], by simp⟩, ⟨[], by simp⟩, id, rfl⟩
 
 theorem xap_MOV (d s : Nat) : XAp (MOV d s) := xap_emit _ _ _ _ _ _ _
 theorem xap_MOV32 (d s : Nat) : XAp (MOV32 d s) := xap_emit _ _ _ _ _ _ _
