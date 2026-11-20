@@ -133,7 +133,7 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.main_spec.Stmt] [SafeJIT.Holds SafeJIT.X
 theorem bt_slots : slots (btS - BitVec.ofNat 64 (8 * (mW + 6))) (mW + 6) ⊢ slots (btS - 80) 10 := by
   rw [bt_mW]
   iintro H
-  ihave ⟨-, H⟩ := (slots_split (b := btS - 80) 3882626 10 (by decide)).1 $$ H
+  ihave ⟨-, H⟩ := (slots_split (b := btS - 80) 3908530 10 (by decide)).1 $$ H
   iexact H
 
 /-- **Calling `main`** from `__libc_start_main`, with the image's resources (the data
@@ -143,7 +143,7 @@ theorem bt_main [HG : HeapGS] {L : List Byte} (hL : BtL L) {f : Regs} {args : Li
     (hcfg : Cfg f) (hrip : f .RIP = 0x401030#64) (hsp : (f .GPR)[4]! = btS)
     (h7 : (f .GPR)[7]! = BitVec.ofNat 64 args.length)
     (hab : (f .GPR)[6]!.toNat + 8 * (args.length + 1) < 2 ^ 64)
-    (hlen : args.length < 2 ^ 31) (hnd : ∀ a ∈ args.drop 1, ¬ Dbg a.2)
+    (hlen : args.length < 2 ^ 31)
     (hsz : ∀ e ∈ args, e.2.length < 2 ^ 47) :
     ⊢ textCode -∗ roImg Image.seg2.perm -∗ bytesAt s3Base rwPerm L -∗ argvAt (f .GPR)[6]! args -∗
       (HG.γh ↪●MAP (∅ : MemF Kind)) -∗ osIs (initOS fs) -∗
@@ -182,7 +182,7 @@ theorem bt_main [HG : HeapGS] {L : List Byte} (hL : BtL L) {f : Regs} {args : Li
   have M := main_spec (E := ⊤) (Φ := fun _ => iprop(True)) (ra := 0x41121b#64) (dq' := .own 1)
     (pm' := rwPerm) (pm := Image.seg2.perm) (pa := stackPerm) (args := args) (fd0 := 0) (af0 := 0)
     (pos0 := 0) hcfg (by rw [hrip]) rfl rfl (by rw [hsp]; decide) (by rw [hsp, bt_mW]; decide)
-    (by rw [h7]; apply BitVec.eq_of_toNat_eq; simp) hab hlen hnd
+    (by rw [h7]; apply BitVec.eq_of_toNat_eq; simp) hab hlen
   rw [hsp] at M
   iapply M $$ HV HP HC HΦ HM Ho Hor Hvv Hfo HW Hg Hcp Hj Hcd Hsl H0
   iintro %f' %hx ⟨%h0, Hsl, %HG', HW⟩ H0
@@ -193,7 +193,7 @@ theorem bt_main [HG : HeapGS] {L : List Byte} (hL : BtL L) {f : Regs} {args : Li
 suffice for `main`, given `compile_program`'s specification. -/
 theorem bt_wp {b0 b3 : List Byte} (hL : BtL b3) {μ₀ : Mem} {sp lo hi : Addr}
     {argv : List (List Byte)} {f : Regs} {fs : List Byte → Option (List Byte)}
-    (hCP : ∀ [HeapGS], ⊢ CP (G := G) (J := J)) (hf : StackFrame μ₀ sp lo hi argv) (hP : NoDbg argv)
+    (hCP : ∀ [HeapGS], ⊢ CP (G := G) (J := J)) (hf : StackFrame μ₀ sp lo hi argv)
     (hcfg : Cfg f) (hrip : f .RIP = 0x401030#64) (hsp : (f .GPR)[4]! = btS)
     (h7 : (f .GPR)[7]! = BitVec.ofNat 64 argv.length) (h6 : (f .GPR)[6]! = sp + 8) :
     ⊢ ((((bytesQ Image.seg0.vaddr .discard Image.seg0.perm b0 ∗
@@ -221,10 +221,8 @@ theorem bt_wp {b0 b3 : List Byte} (hL : BtL b3) {μ₀ : Mem} {sp lo hi : Addr}
   · unfold roImg; rw [show Image.seg2.vaddr = 0x412000#64 from rfl]; iexact H2
   rw [show Image.seg3.vaddr = s3Base from rfl, show Image.seg3.perm = rwPerm from rfl]
   iapply (bt_main (HG := HG) (args := args) (fs := fs) hL (@hCP HG) hcfg hrip hsp (by rw [h7, hlen])
-    ?_ (by omega) ?_ ?_) $$ H1 H2 H3 HA Hh Hos HSh HLn
+    ?_ (by omega) ?_) $$ H1 H2 H3 HA Hh Hos HSh HLn
   · rw [h6, hlen]; bv_omega
-  · intro a ha
-    exact hP a.2 (by rw [← hm', ← List.map_drop]; exact List.mem_map_of_mem ha)
   · intro e he
     have h2 : e.2 ∈ argv := hm' ▸ List.mem_map_of_mem he
     obtain ⟨i, hi, hie⟩ := List.mem_iff_getElem.1 h2
@@ -241,7 +239,7 @@ variable [∀ G : EngineGS, SafeJIT.Holds (SafeJIT.X86.Sep.main_spec.Stmt (G := 
 omit G in
 spec_holds memory_safe_of_cp := by
   refine safeOn_of_main fun n σ hm => ?_
-  obtain ⟨hcfg, hrip, hrsp, -, argv, fs, μ₀, sp₀, lo, hi, hP, hseg, hf, -, -, hos, h7, h6, hmem⟩ := hm
+  obtain ⟨hcfg, hrip, hrsp, -, argv, fs, μ₀, sp₀, lo, hi, -, hseg, hf, -, -, hos, h7, h6, hmem⟩ := hm
   refine safeN_of_safeFrom n σ ?_
   have hf' := hf
   obtain ⟨h46, hhi, -⟩ := hf'
@@ -252,6 +250,6 @@ spec_holds memory_safe_of_cp := by
   rw [hos]
   iintro Hm Hos HSh HLn
   ihave H := boot_split $$ Hm
-  iapply (bt_wp (J := J) bt_seg3Main (fun {_} => hCP) hf hP hcfg hrip hrsp h7 h6) $$ H Hos HSh HLn
+  iapply (bt_wp (J := J) bt_seg3Main (fun {_} => hCP) hf hcfg hrip hrsp h7 h6) $$ H Hos HSh HLn
 
 end SafeJIT.X86.Sep
