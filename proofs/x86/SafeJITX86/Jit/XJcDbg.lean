@@ -1,6 +1,7 @@
 import SafeJITX86.Jit.XJcDbgLine
 
 set_option linter.unusedSectionVars false
+set_option linter.unusedSimpArgs false
 
 /-! # `jit_compile`'s debugging output after a successful compilation (`xjc_dbg`) -/
 
