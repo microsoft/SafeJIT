@@ -16,7 +16,7 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS] [J : SafeJIT.Sep.JitModel]
 
-variable [SafeJIT.Holds jit_enter_spec.Stmt] [SafeJIT.Holds jit_compile_spec.Stmt]
+variable [SafeJIT.Holds jit_enter_spec.Stmt] [SafeJIT.Holds jit_compile_spec.Stmt] [SafeJIT.Holds fprintf_spec.Stmt]
 
 set_option maxRecDepth 100000
 

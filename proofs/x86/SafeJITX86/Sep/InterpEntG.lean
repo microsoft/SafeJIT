@@ -86,7 +86,7 @@ theorem vb_jle {a b : Nat} (ha : a < 2 ^ 31) (hb : b < 2 ^ 31) :
   generalize BitVec.ofNat 32 b = y at *
   bv_decide
 
-variable [SafeJIT.Holds jit_enter_spec.Stmt] [SafeJIT.Holds jit_compile_spec.Stmt]
+variable [SafeJIT.Holds jit_enter_spec.Stmt] [SafeJIT.Holds jit_compile_spec.Stmt] [SafeJIT.Holds fprintf_spec.Stmt]
 
 set_option maxHeartbeats 64000000 in
 /-- `0x405455`: `c = min(argc, nparams)`; the first `c` arguments are the first locals. -/

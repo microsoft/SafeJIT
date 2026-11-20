@@ -201,7 +201,7 @@ theorem vb_nat [HG : HeapGS] {E : CoPset} {Φ : Byte → IP} {A : VbAct} {p : Ad
   iframe
   iexact Hr
 
-variable [SafeJIT.Holds jit_has_entry_spec.Stmt] [SafeJIT.Holds jit_enter_spec.Stmt]
+variable [SafeJIT.Holds jit_has_entry_spec.Stmt] [SafeJIT.Holds jit_enter_spec.Stmt] [SafeJIT.Holds fprintf_spec.Stmt]
   [SafeJIT.Holds jit_compile_spec.Stmt] [SafeJIT.Holds rt_binop_spec.Stmt]
   [SafeJIT.Holds rt_unop_spec.Stmt] [SafeJIT.Holds rt_truthy_spec.Stmt]
   [SafeJIT.Holds rt_get_length_spec.Stmt] [SafeJIT.Holds rt_get_prop_spec.Stmt]
