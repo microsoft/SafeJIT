@@ -84,6 +84,16 @@ def xjdFtTest : List Byte := [0x80, 0x3d, 0x4f, 0xb9, 0x00, 0x00, 0x00, 0x0f, 0x
 theorem xjd_ft_code : textCode ⊢ codeAt 0x40be38#64 xjdFtCode := textCode_code (by decide +kernel)
 theorem xjd_ftt_code : textCode ⊢ codeAt 0x40b826#64 xjdFtTest := textCode_code (by decide +kernel)
 
+/-- A byte of `opt` (`trace_jit` at `+12`, `dump_jit` at `+13`). -/
+theorem xjd_ro {E : Addr} {ob : List Byte} (k : Nat) (hk : k < 16) :
+    vmRo E ob ⊢ ptsN (&opt#64 + BitVec.ofNat 64 k) .discard rwPerm 1 (ob.getD k 0) := by
+  iintro #H
+  ihave Hb := (show vmRo E ob ⊢ (&opt#64 + BitVec.ofNat 64 k) ↦ₘ{.discard} ⟨rwPerm, ob.getD k 0⟩ by
+    unfold vmRo; iintro ⟨%h', -, Hb, -⟩
+    ihave ⟨Hb, -⟩ := bytesQ_read _ k _ (by omega) $$ Hb
+    iexact Hb) $$ H
+  iapply cell_ptsN1 $$ Hb
+
 theorem xjd_slot {a : Addr} {w : BitVec 64} : bytesAt a rwPerm (bytesOf 8 w) ⊢ slots a 1 := by
   iintro H
   ihave H := ptsN_of_bytes $$ H
@@ -135,7 +145,7 @@ At a call site `rsp = S` (16-aligned) with `K` words of stack below `S`; the cal
 with the return address in the word below `S`. -/
 
 section calls
-variable [SafeJIT.Holds fprintf_spec.Stmt] [SafeJIT.Holds fputc_spec.Stmt] [SafeJIT.Holds fwrite_spec.Stmt]
+variable [SafeJIT.Holds fprintf_spec.Stmt]
 
 set_option maxRecDepth 200000 in
 /-- `fprintf(stderr, fs, …)`. -/
