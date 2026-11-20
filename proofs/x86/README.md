@@ -1,4 +1,17 @@
-# The x86-64 process language (work in progress)
+# The x86-64 proof
+
+`SafeJITX86/Sep/SafeFinal.lean` proves `memory_safe_final : BinarySafe`: the
+`safejit-x86_64` binary is safe on the Sail x86-64 model for every command
+line, including the debugging options `--trace-jit`, `--dump-jit` and
+`--dump-bytecode`, and every file system. The proof is in Iris separation
+logic throughout, with the same interface / `spec_theorem` / `spec_holds`
+structure as RV64 (`Sep/Safe.lean` links the specifications), and has no
+`sorry`. The debugging output is covered by `Sep/Disasm.lean`
+(`print_value`, `disasm_insn`, `disasm_function`), `finish_function`'s
+bytecode dump (`Sep/CompFin*.lean`), the deopt and OSR traces
+(`Sep/InterpTrace.lean`) and `jit_compile`'s trace and code dump
+(`Jit/XJcDbg*.lean`).
+
 
 The x86-64 counterpart of `SafeJIT.Proc`. It is a separate Lake workspace,
 so the main `lake build` does not depend on the x86 model. That model must
@@ -374,9 +387,9 @@ other proofs. `Intf/X.lean` states the specifications of module `X` with
   `allocInv`, `mblock`; `SafeJIT.Sep.Model.Heap`: shapes, objects and the
   heap invariant `heapL`; `SafeJIT.Sep.Model.Errno`: `errno`) are
   instantiated through `Sep/Layout.lean`, the
-  `Layout` instance built from the x86 symbol addresses. The heap model also
-  needs a `JitModel` instance, which awaits a model of the x86 JIT
-  (`src/x86_64/jit.c`).
+  `Layout` instance built from the x86 symbol addresses. The heap model's
+  `JitModel` instance is `x86Jit` (`Jit/Intf/Model.lean`), the model of the
+  x86 JIT (`src/x86_64/jit.c`).
 * `Lang.lean`: the process as an Iris language whose steps are whole
   instructions and syscalls. `safeN_of_safeFrom` turns adequacy's
   conclusion into `SafeN`.

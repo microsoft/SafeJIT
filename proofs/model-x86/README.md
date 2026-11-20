@@ -1,4 +1,4 @@
-# The Sail x86-64 model (work in progress)
+# The Sail x86-64 model
 
 `tools/regen_model_x86.sh` compiles [sail-x86](https://github.com/shina-lab/sail-x86)
 (pinned at 1829cb6e) to Lean in `Lean_X86/` (not committed). Regeneration takes

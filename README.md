@@ -86,10 +86,10 @@ feedback it produces. The proof has no `sorry`.
 The same engine also builds as a statically linked x86-64 ELF binary `safejit-x86_64`, with its
 own JIT backend (`src/x86_64/jit.c`). A separate Lean workspace (`proofs/x86/`) proves the
 same property for it against the [Sail x86-64 model](https://github.com/shina-lab/sail-x86),
-for every command line without the debugging flags:
+likewise for every command line, including the debugging flags:
 
 ```lean
-theorem memory_safe_final : BinarySafeOn NoDbg  -- proofs/x86/SafeJITX86/Sep/SafeFinal.lean
+theorem memory_safe_final : BinarySafe  -- proofs/x86/SafeJITX86/Sep/SafeFinal.lean
 ```
 
 The theorem is about the **binary**. It covers everything in it:
