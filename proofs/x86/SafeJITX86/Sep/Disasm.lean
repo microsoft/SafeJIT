@@ -434,16 +434,6 @@ theorem de_fprintf {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {pe s 
 
 /-! ## Model accessors (as in `InterpDisp`, `InterpPropA` and RV's `Disasm`) -/
 
-theorem ds_ab_addr {k : Nat} (hk : k < 45) :
-    BitVec.setWidth 64 (BitVec.ofNat 8 k) <<< 2#2 + 4272544#64 = BitVec.ofNat 64 (0x4131a0 + 4 * k) := by
-  have key : ∀ x : BitVec 8, BitVec.setWidth 64 x <<< 2#2 + 4272544#64 =
-      4272544#64 + BitVec.setWidth 64 x * 4#64 := by intro x; bv_decide
-  rw [key, BitVec.ofNat_add]
-  congr 1
-  apply BitVec.eq_of_toNat_eq
-  rw [BitVec.toNat_mul, BitVec.toNat_setWidth, BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
-  omega
-
 /-- The 16-bit operand at `i` of a live function's code. -/
 theorem ds_code_u16 {p : Addr} {fi : FnInfo} {i : Nat} (h : i + 1 < fi.fc.len) :
     objAt p (.fn fi) ⊢ bytesQ (fi.codeP + BitVec.ofNat 64 i) .discard rwPerm
@@ -2064,6 +2054,951 @@ theorem di_const {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {p
     (by simp only [hgpr, hk5 3 (by decide), g2 3 (by decide), q3])
     (by simp only [hgpr, hk5 5 (by decide), g2 5 (by decide), q5])
     (by omega) (by omega)) $$ HC R HW HG HJ T
+
+theorem ds_on_addr (b : BitVec 8) :
+    BitVec.setWidth 64 b <<< 3#2 + 4288512#64 = &op_names#64 + BitVec.ofNat 64 (8 * b.toNat) := by
+  have key : ∀ x : BitVec 8, BitVec.setWidth 64 x <<< 3#2 + 4288512#64 =
+      4288512#64 + BitVec.setWidth 64 x * 8#64 := by intro x; bv_decide
+  rw [key]
+  show _ = 4288512#64 + _
+  congr 1
+  apply BitVec.eq_of_toNat_eq
+  have := b.isLt
+  simp only [BitVec.toNat_mul, BitVec.toNat_setWidth, BitVec.toNat_ofNat]
+  omega
+
+theorem ds_sw8 (b : BitVec 8) : BitVec.setWidth 64 b = BitVec.ofNat 64 b.toNat := by
+  apply BitVec.eq_of_toNat_eq; have := b.isLt; simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]
+
+theorem ds_cp1 (c : Addr) (pc : Nat) : c + BitVec.ofNat 64 pc + 1#64 = c + BitVec.ofNat 64 (pc + 1) := by
+  rw [BitVec.ofNat_add, BitVec.add_assoc]
+
+theorem ds_sx32' {n : Nat} (h : n < 2 ^ 31) : BitVec.signExtend 64 (BitVec.ofNat 32 n) = BitVec.ofNat 64 n := by
+  have e : BitVec.ofNat 32 n = (BitVec.ofNat 64 n).setWidth 32 := by
+    apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]; omega
+  rw [e]; exact ds_sx32 h
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 16000000 in
+spec_holds disasm_insn_spec := by
+  replace hrip : f .RIP = 0x403b20#64 := hrip
+  iintro #HC #HΦ #Hp #Ho Hs HW HG HJ Hra K
+  ihave #Ht := rtCtx_text $$ HC
+  ihave #Hc := di_code $$ Ht
+  ihave %hpm := rtCtx_pm $$ HC
+  ihave %⟨hwf, -⟩ := objAt_fn $$ Ho
+  have hlen : fi.fc.len ≤ 65535 := hwf.2.1
+  generalize hG : f .GPR = Gr at *
+  generalize hsp : Gr[4]! = sp at *
+  generalize hpe : Gr[7]! = pe at *
+  have hal' : sp.toNat % 16 = 8 := hal
+  have htw : 230 ≤ tsWx nj := by unfold tsWx; omega
+  ihave ⟨R, S⟩ := (nat_top (sp := sp) (b := sp - 56) 7 (by rfl) (by unfold diWx; omega)).1 $$ Hs
+  ihave ⟨S0, S⟩ := (slots_split (a := sp - 56) (b := sp - 48) 1 6 (by bv_omega)).1 $$ S
+  ihave ⟨S1, S⟩ := (slots_split (a := sp - 48) (b := sp - 40) 1 5 (by bv_omega)).1 $$ S
+  ihave ⟨S2, S⟩ := (slots_split (a := sp - 40) (b := sp - 32) 1 4 (by bv_omega)).1 $$ S
+  ihave ⟨S3, S⟩ := (slots_split (a := sp - 32) (b := sp - 24) 1 3 (by bv_omega)).1 $$ S
+  ihave ⟨S4, S⟩ := (slots_split (a := sp - 24) (b := sp - 16) 1 2 (by bv_omega)).1 $$ S
+  ihave ⟨S5, S6⟩ := (slots_split (a := sp - 16) (b := sp - 8) 1 1 (by bv_omega)).1 $$ S
+  ihave ⟨⟨%w1, S1⟩, -⟩ := slots_succ.1 $$ S1
+  ihave ⟨⟨%w2, S2⟩, -⟩ := slots_succ.1 $$ S2
+  ihave ⟨⟨%w3, S3⟩, -⟩ := slots_succ.1 $$ S3
+  ihave ⟨⟨%w4, S4⟩, -⟩ := slots_succ.1 $$ S4
+  ihave ⟨⟨%w5, S5⟩, -⟩ := slots_succ.1 $$ S5
+  ihave ⟨⟨%w6, S6⟩, -⟩ := slots_succ.1 $$ S6
+  rw [ptsN_eq_bytes 8 (sp - 8) w6, ptsN_eq_bytes 8 (sp - 16) w5, ptsN_eq_bytes 8 (sp - 24) w4,
+    ptsN_eq_bytes 8 (sp - 32) w3, ptsN_eq_bytes 8 (sp - 40) w2, ptsN_eq_bytes 8 (sp - 48) w1]
+  xstep Hc with S6 writes (bytesOf 8 Gr[15]!)
+  all_goals nat_noniris (try (simp (disch := decide) only [hsp]))
+  all_goals nat_noniris di_sp
+  all_goals nat_noniris pside
+  have e1 := hgpr
+  xstep Hc with S5 writes (bytesOf 8 Gr[14]!)
+  all_goals nat_noniris (try (simp (disch := decide) only [hgpr, e1, vector_set!_getElem!_ne,
+    vector_set!_getElem!_self, hsp]))
+  all_goals nat_noniris di_sp
+  all_goals nat_noniris pside
+  have e2 := hgpr
+  xstep Hc
+  have e3 := hgpr
+  xstep Hc with S4 writes (bytesOf 8 Gr[13]!)
+  all_goals nat_noniris (try (simp (disch := decide) only [hgpr, e1, e2, e3, vector_set!_getElem!_ne,
+    vector_set!_getElem!_self, hsp]))
+  all_goals nat_noniris di_sp
+  all_goals nat_noniris pside
+  have e4 := hgpr
+  xstep Hc
+  have e5 := hgpr
+  xstep Hc
+  have e6 := hgpr
+  xstep Hc with S3 writes (bytesOf 8 Gr[12]!)
+  all_goals nat_noniris (try (simp (disch := decide) only [hgpr, e1, e2, e3, e4, e5, e6, vector_set!_getElem!_ne,
+    vector_set!_getElem!_self, hsp]))
+  all_goals nat_noniris di_sp
+  all_goals nat_noniris pside
+  have e7 := hgpr
+  xstep Hc with S2 writes (bytesOf 8 Gr[5]!)
+  all_goals nat_noniris (try (simp (disch := decide) only [hgpr, e1, e2, e3, e4, e5, e6, e7, vector_set!_getElem!_ne,
+    vector_set!_getElem!_self, hsp]))
+  all_goals nat_noniris di_sp
+  all_goals nat_noniris pside
+  have e8 := hgpr
+  xstep Hc
+  have e9 := hgpr
+  xstep Hc with S1 writes (bytesOf 8 Gr[3]!)
+  all_goals nat_noniris (try (simp (disch := decide) only [hgpr, e1, e2, e3, e4, e5, e6, e7, e8, e9, vector_set!_getElem!_ne,
+    vector_set!_getElem!_self, hsp]))
+  all_goals nat_noniris di_sp
+  all_goals nat_noniris pside
+  have e10 := hgpr
+  xstep Hc
+  have e11 := hgpr
+  xstep Hc
+  have e12 := hgpr
+  rw [bytesOf_qword Gr[15]!, bytesOf_qword Gr[14]!, bytesOf_qword Gr[13]!, bytesOf_qword Gr[12]!,
+    bytesOf_qword Gr[5]!, bytesOf_qword Gr[3]!]
+  have hpc31 : pc < 2 ^ 31 := by omega
+  have h4 : (f .GPR)[4]! = sp - 56 := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne,
+      e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, hsp]; bv_omega
+  have h14 : (f .GPR)[14]! = BitVec.ofNat 64 pc := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne,
+      e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, gpr32, hG, hpc, ds_sx32' hpc31]
+  have h3 : (f .GPR)[3]! = BitVec.ofNat 64 pc := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne,
+      e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, gpr32, hG, hpc, ds_sx32' hpc31]
+  have h5 : (f .GPR)[5]! = p := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne,
+      e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, hp]
+  have h6 : (f .GPR)[6]! = p := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne,
+      e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, hp]
+  have h13 : (f .GPR)[13]! = pe := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne,
+      e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, hpe]
+  have h7 : (f .GPR)[7]! = pe := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne,
+      e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, hpe]
+  have h12 : (f .GPR)[12]! = Gr[12]! := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne,
+      e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11]
+  clear hgpr e1 e2 e3 e4 e5 e6 e7 e8 e9 e10 e11 e12
+  generalize hF0 : f .GPR = F0 at *
+  ihave #Hcp := ds_objAt_code $$ Ho
+  rw [ptsN_eq_bytes 8 (p + 32#64) fi.codeP, bytesOf_qword fi.codeP]
+  xstep Hc with Hcp (v := fi.codeP)
+  all_goals nat_noniris (try (simp (disch := decide) only [h6]))
+  all_goals nat_noniris (try (simpa using (huser 0 (by simp [qword])).canonical))
+  all_goals nat_noniris (try (simpa using hdat.readable hfit rfl (n := 8) (off := 0) (by simp [qword])))
+  all_goals nat_noniris (try (exact hdat.load8 hfit))
+  have e1 := hgpr
+  xstep Hc
+  have e2 := hgpr
+  ihave #Hb := code_cell (i := pc) hpcl $$ Ho
+  ihave #Hb := cell_ptsN1 $$ Hb
+  rw [ptsN_eq_bytes 1]
+  xstep Hc with Hb (v := fi.fc.code.getD pc 0)
+  all_goals nat_noniris (try (simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, h14]))
+  all_goals nat_noniris (try pside)
+  have e3 := hgpr
+  xstep Hc
+  have e4 := hgpr
+  generalize hb : fi.fc.code.getD pc 0 = b at *
+  have hbyte : fi.fc.byte pc = b.toNat := by unfold FnCode.byte; rw [hb]
+  obtain ⟨d, hdk⟩ : ∃ d : Nat, fi.fc.depthAt pc = d := ⟨(fi.fc.depthAt pc).toNat, by omega⟩
+  have hop45 : b.toNat < 45 := hbyte ▸ (wf_at hwf hdk).1
+  ihave ⟨#Hn, -⟩ := rtCtx_opName b.toNat hop45 $$ HC
+  ihave ⟨%hsa, Hss⟩ := ds_opName_sarg b.toNat hop45 hpm $$ HC
+  rw [ptsN_eq_bytes 8 _ (opPtrs.getD b.toNat 0), bytesOf_qword (opPtrs.getD b.toNat 0)]
+  xstep Hc with Hn (v := opPtrs.getD b.toNat 0)
+  all_goals nat_noniris (try (simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne]))
+  all_goals nat_noniris (try rw [ds_on_addr b])
+  all_goals nat_noniris (try (simpa using (huser 0 (by simp [qword])).canonical))
+  all_goals nat_noniris (try (simpa using hdat.readable hfit rfl (n := 8) (off := 0) (by simp [qword])))
+  all_goals nat_noniris (try (exact hdat.load8 hfit))
+  have e5 := hgpr
+  ihave ⟨R, A, B⟩ := (ds_blk (sp := sp) (b := sp - 64) (N := diWx nj) 7 196 (by rfl)
+    (by unfold diWx; omega) hsl).1 $$ R
+  ihave ⟨⟨%w0, B⟩, -⟩ := slots_succ.1 $$ B
+  rw [ptsN_eq_bytes 8 (sp - 64) w0]
+  have hs8 : (f .GPR)[4]! - 8 = sp - 64 := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, e1, e2, e3, e4, h4]; bv_omega
+  have hs8' : F0[4]! - 8 = sp - 64 := by rw [h4]; bv_omega
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x403b5a#64 := ⟨_, rfl⟩
+  generalize hF1 : f .GPR = F1 at *
+  xstep Hc with B writes (bytesOf 8 ra1)
+  all_goals nat_noniris (try (rw [hs8]))
+  all_goals nat_noniris (try (rw [hs8']))
+  all_goals nat_noniris (try (subst hra1; mside))
+  rw [bytesOf_qword ra1]
+  have h4c : (f .GPR)[4]! = sp - 64 := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, hs8, hs8']
+  have h7c : (f .GPR)[7]! = pe := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne,
+      e1, e2, e3, e4, e5, h7]
+  have h6c : (f .GPR)[6]! = 0x412153#64 := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne,
+      e1, e2, e3, e4, e5]
+  have h2c : (f .GPR)[2]! = F0[2]! := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne,
+      e1, e2, e3, e4, e5]
+  have h1c : (f .GPR)[1]! = opPtrs.getD b.toNat 0 := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne,
+      e1, e2, e3, e4, e5]
+  have g : ∀ i ∈ calleeSaved, (f .GPR)[i]! = F1[i]! := by
+    intro i hi; rw [hgpr]
+    simp only [calleeSaved, List.mem_cons, List.mem_nil_iff, _root_.or_false] at hi
+    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp (disch := decide) only [vector_set!_getElem!_ne]
+  have k3 : F1[3]! = BitVec.ofNat 64 pc := by
+    rw [e5]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne,
+      e1, e2, e3, e4, h3]
+  have k5 : F1[5]! = p := by
+    rw [e5]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne,
+      e1, e2, e3, e4, h5]
+  have k12 : F1[12]! = Gr[12]! := by
+    rw [e5]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne,
+      e1, e2, e3, e4, h12]
+  have k13 : F1[13]! = pe := by
+    rw [e5]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne,
+      e1, e2, e3, e4, h13]
+  have k14 : F1[14]! = BitVec.ofNat 64 pc := by
+    rw [e5]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne,
+      e1, e2, e3, e4, h14]
+  have k15 : F1[15]! = BitVec.setWidth 64 b := by
+    rw [e5]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne,
+      e1, e2, e3, e4]
+  iapply (di_fprintf (E := E) (Φ := Φ) (fs := fA) hcfg hrip h4c h7c h6c fA_ro (by decide)
+    (by decide) (fun R hR => fA_va ((ds_va2 hR).1.trans h2c) ((ds_va2 hR).2.1.trans h1c))
+    (fA_fmt _ _ _ _ _ hsa) hal' hsl) $$ HC Hp Hss R A HW B
+  iintro %f3 %⟨hcfg3, hrip3, h43, hk3⟩ R HW
+  rw [hra1] at hrip3
+  have q3 : (f3 .GPR)[3]! = BitVec.ofNat 64 pc := by rw [hk3 3 (by decide), g 3 (by decide), k3]
+  have q5 : (f3 .GPR)[5]! = p := by rw [hk3 5 (by decide), g 5 (by decide), k5]
+  have q12 : (f3 .GPR)[12]! = Gr[12]! := by rw [hk3 12 (by decide), g 12 (by decide), k12]
+  have q13 : (f3 .GPR)[13]! = pe := by rw [hk3 13 (by decide), g 13 (by decide), k13]
+  have q14 : (f3 .GPR)[14]! = BitVec.ofNat 64 pc := by rw [hk3 14 (by decide), g 14 (by decide), k14]
+  have q15 : (f3 .GPR)[15]! = BitVec.setWidth 64 b := by rw [hk3 15 (by decide), g 15 (by decide), k15]
+  have q4 : (f3 .GPR)[4]! = sp - 56 := by rw [h43]; bv_omega
+  clear hcfg hrip g k3 k5 k12 k13 k14 k15 hk3 h43
+  generalize hF3 : f3 .GPR = F3 at *
+  xstep Hc with Hcp (v := fi.codeP)
+  all_goals nat_noniris (try (simp (disch := decide) only [q5]))
+  all_goals nat_noniris (try (simpa using (huser 0 (by simp [qword])).canonical))
+  all_goals nat_noniris (try (simpa using hdat.readable hfit rfl (n := 8) (off := 0) (by simp [qword])))
+  all_goals nat_noniris (try (exact hdat.load8 hfit))
+  have e6 := hgpr
+  xstep Hc
+  have e7 := hgpr
+  xstep Hc
+  have e8 := hgpr
+  xstep Hc
+  have r0 : (f3 .GPR)[0]! = fi.codeP + BitVec.ofNat 64 (pc + 1) := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, q14, ds_cp1]
+  have hb15 : BitVec.setWidth 64 b = BitVec.ofNat 64 (fi.fc.byte pc) := by rw [hbyte, ds_sw8]
+  rw [q15] at hzf hsf
+  split at hrip
+  · rename_i hc
+    rw [q15] at hc
+    have hb : b = 36#8 := by bv_decide
+    have hop : fi.fc.byte pc = 36 := by rw [hbyte, hb]; rfl
+    iapply (di_c36 (pc := pc) hpr' hcfg hrip (by simp only [hgpr, vector_set!_getElem!_ne] ; simp (disch := decide) only [vector_set!_getElem!_ne, q4])
+      r0 (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, q3])
+      (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, q13]) hop (hdk ▸ by omega) hal' hsl)
+      $$ HC Hp Ho R HW HG HJ [S0 S1 S2 S3 S4 S5 S6 Hra K]
+    unfold diT; iframe S1 S2 S3 S4 S5 S6 S0 Hra; iexact K
+  · rename_i hc
+    rw [q15] at hc
+    have e9 := hgpr
+    xstep Hc
+    have e10 := hgpr
+    xstep Hc
+    split at hrip
+    · rename_i hc2
+      have e11 := hgpr
+      xstep Hc
+      have e12 := hgpr
+      xstep Hc
+      have e13 := hgpr
+      xstep Hc
+      split at hrip
+      · rename_i hc3
+        iapply (di_def (pc := pc) hpr' hcfg hrip (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, q3, q4, q5, q13, q14, q15, hb15, ds_cp1]) (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, q3, q4, q5, q13, q14, q15, hb15, ds_cp1]) (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, q3, q4, q5, q13, q14, q15, hb15, ds_cp1]) (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, q3, q4, q5, q13, q14, q15, hb15, ds_cp1]) (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, q3, q4, q5, q13, q14, q15, hb15, ds_cp1])
+          (hdk ▸ by omega) hal' hsl)
+          $$ HC Hp Ho R HW HG HJ [S0 S1 S2 S3 S4 S5 S6 Hra K]
+        unfold diT; iframe S1 S2 S3 S4 S5 S6 S0 Hra; iexact K
+      · rename_i hc3
+        simp only [gpr32] at hc3; rw [e11] at hc3; simp (disch := decide) only [vector_set!_getElem!_self] at hc3; rw [q15] at hc2 hc3
+        have hb : b = 43#8 ∨ b = 44#8 := by bv_decide
+        have hop : fi.fc.byte pc = 43 ∨ fi.fc.byte pc = 44 := by
+          rw [hbyte]; rcases hb with h | h <;> rw [h] <;> decide
+        iapply (di_prop (pc := pc) hpr' hcfg hrip (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, q3, q4, q5, q13, q14, q15, hb15, ds_cp1]) (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, q3, q4, q5, q13, q14, q15, hb15, ds_cp1]) (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, q3, q4, q5, q13, q14, q15, hb15, ds_cp1]) (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, q3, q4, q5, q13, q14, q15, hb15, ds_cp1]) (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, q3, q4, q5, q13, q14, q15, hb15, ds_cp1]) (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, q3, q4, q5, q13, q14, q15, hb15, ds_cp1]) hop
+          (hdk ▸ by omega) hal' hsl)
+          $$ HC Hp Ho R HW HG HJ [S0 S1 S2 S3 S4 S5 S6 Hra K]
+        unfold diT; iframe S1 S2 S3 S4 S5 S6 S0 Hra; iexact K
+    · rename_i hc2
+      have e11 := hgpr
+      xstep Hc
+      have e12 := hgpr
+      xstep Hc
+      split at hrip
+      · rename_i hc3
+        rw [q15] at hc3
+        have hb : b = 0#8 := by bv_decide
+        have hop : fi.fc.byte pc = 0 := by rw [hbyte, hb]; rfl
+        iapply (di_const (pc := pc) hpr' hcfg hrip (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, q3, q4, q5, q13, q14, q15, hb15, ds_cp1]) (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, q3, q4, q5, q13, q14, q15, hb15, ds_cp1]) (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, q3, q4, q5, q13, q14, q15, hb15, ds_cp1]) (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, q3, q4, q5, q13, q14, q15, hb15, ds_cp1]) (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, q3, q4, q5, q13, q14, q15, hb15, ds_cp1]) hop
+          (hdk ▸ by omega) hal' hsl)
+          $$ HC HΦ Hp Ho R HW HG HJ [S0 S1 S2 S3 S4 S5 S6 Hra K]
+        unfold diT; iframe S1 S2 S3 S4 S5 S6 S0 Hra; iexact K
+      · rename_i hc3
+        have e13 := hgpr
+        xstep Hc
+        have e14 := hgpr
+        xstep Hc
+        have e15 := hgpr
+        xstep Hc
+        split at hrip
+        · rename_i hc4
+          iapply (di_def (pc := pc) hpr' hcfg hrip (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, q3, q4, q5, q13, q14, q15, hb15, ds_cp1]) (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, q3, q4, q5, q13, q14, q15, hb15, ds_cp1]) (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, q3, q4, q5, q13, q14, q15, hb15, ds_cp1]) (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, q3, q4, q5, q13, q14, q15, hb15, ds_cp1]) (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, q3, q4, q5, q13, q14, q15, hb15, ds_cp1])
+            (hdk ▸ by omega) hal' hsl)
+            $$ HC Hp Ho R HW HG HJ [S0 S1 S2 S3 S4 S5 S6 Hra K]
+          unfold diT; iframe S1 S2 S3 S4 S5 S6 S0 Hra; iexact K
+        · rename_i hc4
+          simp only [gpr32] at hc4; rw [e13] at hc4; simp (disch := decide) only [vector_set!_getElem!_self] at hc4; rw [q15] at hc4
+          rw [q15] at hc2 hc3
+          have hb : b = 6#8 ∨ b = 7#8 := by bv_decide
+          have hop : fi.fc.byte pc = 6 ∨ fi.fc.byte pc = 7 := by
+            rw [hbyte]; rcases hb with h | h <;> rw [h] <;> decide
+          iapply (di_glob (pc := pc) hpr' hcfg hrip (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, q3, q4, q5, q13, q14, q15, hb15, ds_cp1]) (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, q3, q4, q5, q13, q14, q15, hb15, ds_cp1]) (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, q3, q4, q5, q13, q14, q15, hb15, ds_cp1]) (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, q3, q4, q5, q13, q14, q15, hb15, ds_cp1]) (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, q3, q4, q5, q13, q14, q15, hb15, ds_cp1]) hop
+            (hdk ▸ by omega) hal' hsl)
+            $$ HC Hp Ho R HW HG HJ [S0 S1 S2 S3 S4 S5 S6 Hra K]
+          unfold diT; iframe S1 S2 S3 S4 S5 S6 S0 Hra; iexact K
+
+variable [SafeJIT.Holds disasm_insn_spec.Stmt]
+
+/-! ## `disasm_function` -/
+
+/-- The fields `disasm_function` reads of a live function. -/
+theorem ds_fn_fields {p : Addr} {fi : FnInfo} :
+    objAt p (.fn fi) ⊢ nameAt p ∗ ptsN (p + 16#64) .discard rwPerm 4 (BitVec.ofNat 32 fi.nparams) ∗
+      ptsN (p + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 fi.fc.nlocals) ∗
+      ptsN (p + 24#64) .discard rwPerm 4 (BitVec.ofNat 32 fi.fc.maxStack) ∗
+      ptsN (p + 40#64) .discard rwPerm 4 (BitVec.ofNat 32 fi.fc.len) ∗
+      ptsN (p + 72#64) .discard rwPerm 8 fi.tgtP := by
+  unfold objAt objRo objRest fnRo
+  iintro ⟨-, -, -, Hn, ⟨-, H16, H20, H24, -, H40, -, -, -, H72, -⟩, -⟩
+  iframe
+
+
+
+theorem ds_sw3264 (x : BitVec 32) : BitVec.setWidth 32 (BitVec.setWidth 64 x) = x := by bv_decide
+
+theorem ds_zx32 {n : Nat} (h : n < 2 ^ 32) : BitVec.setWidth 64 (BitVec.ofNat 32 n) = BitVec.ofNat 64 n := by
+  apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]; omega
+
+theorem ds_jg {L P : Nat} (hL : L < 65536) (hP : P < 65536) :
+    (BitVec.ofBool (BitVec.ofNat 32 L - BitVec.ofNat 32 P == 0) = 0#1 ∧
+      BitVec.ofBool (BitVec.ofNat 32 L - BitVec.ofNat 32 P).msb =
+        BitVec.ofBool ((BitVec.ofNat 32 L).ssubOverflow (BitVec.ofNat 32 P))) ↔ P < L := by
+  have key : ∀ x y : BitVec 32, x < 65536#32 → y < 65536#32 →
+      ((BitVec.ofBool (x - y == 0) = 0#1 ∧ BitVec.ofBool (x - y).msb = BitVec.ofBool (x.ssubOverflow y)) ↔
+        y < x) := by intro x y; bv_decide
+  rw [key _ _ (by rw [BitVec.lt_def]; simp only [BitVec.toNat_ofNat]; omega)
+    (by rw [BitVec.lt_def]; simp only [BitVec.toNat_ofNat]; omega)]
+  rw [BitVec.lt_def]; simp only [BitVec.toNat_ofNat]; omega
+
+theorem ds_jle {L : Nat}
+    (h : ¬(BitVec.ofBool (BitVec.ofNat 32 L == 0) = 1#1 ∨ BitVec.ofBool (BitVec.ofNat 32 L).msb ≠ 0))
+    (hL : L < 65536) : 0 < L := by
+  rcases Nat.eq_zero_or_pos L with rfl | h0
+  · exact absurd (.inl (by decide)) h
+  · exact h0
+
+theorem ds_sw32 {n : Nat} (h : n < 2 ^ 32) : BitVec.setWidth 32 (BitVec.ofNat 64 n) = BitVec.ofNat 32 n := by
+  apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]; omega
+
+/-- A jump-target flag of a live function. -/
+theorem ds_tgt_cell {p : Addr} {fi : FnInfo} {i : Nat} (h : i < fi.tgts.length) :
+    objAt p (.fn fi) ⊢ (fi.tgtP + BitVec.ofNat 64 i) ↦ₘ{.discard} ⟨rwPerm, fi.tgts.getD i 0⟩ := by
+  unfold objAt objRo objRest fnRo
+  iintro ⟨-, -, -, -, ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, Ht, -⟩, -⟩
+  ihave ⟨Hb, -⟩ := bytesQ_read _ i _ h $$ Ht
+  iexact Hb
+
+/-- `disasm_function`'s frame below its saved registers (`sp - 24`). -/
+abbrev dfR (nj : Nat) (sp : Addr) : IP := slots (sp - BitVec.ofNat 64 (8 * dfWx nj)) (dfWx nj - 3)
+
+/-- `disasm_function`'s saved registers, return address, untouched resources and continuation. -/
+abbrev dfT (E : CoPset) (Φ : Byte → IP) (Gr : Vector (BitVec 64) 16) (sp ra : Addr) (dq' : DFrac)
+    (pm' : Perm) (nj : Nat) : IP :=
+  iprop(bytesQ (sp - 24) (.own 1) rwPerm (qword Gr[3]!) ∗ bytesQ (sp - 16) (.own 1) rwPerm (qword Gr[5]!) ∗
+    bytesQ (sp - 8) (.own 1) rwPerm (qword Gr[12]!) ∗ bytesQ sp dq' pm' (qword ra) ∗ globalsInv ∗ joinSt nj ∗
+    retK E Φ sp ra dq' pm' Gr (fun _ => iprop(
+      slots (sp - BitVec.ofNat 64 (8 * dfWx nj)) (dfWx nj) ∗ rtWorld ∗ globalsInv ∗ joinSt nj)))
+
+theorem df_close {nj : Nat} {sp a b c : BitVec 64} :
+    dfR nj sp ∗ bytesQ (sp - 24) (.own 1) rwPerm (qword a) ∗ bytesQ (sp - 16) (.own 1) rwPerm (qword b) ∗
+      bytesQ (sp - 8) (.own 1) rwPerm (qword c) ⊢ slots (sp - BitVec.ofNat 64 (8 * dfWx nj)) (dfWx nj) := by
+  iintro ⟨R, S1, S2, S3⟩
+  ihave S1 := nat_slot $$ S1
+  ihave S2 := nat_slot $$ S2
+  ihave S3 := nat_slot $$ S3
+  ihave S := (slots_split (a := sp - 16) (b := sp - 8) 1 1 (by bv_omega)).2 $$ [S2 S3]
+  · iframe S2; iexact S3
+  ihave S := (slots_split (a := sp - 24) (b := sp - 16) 1 2 (by bv_omega)).2 $$ [S1 S]
+  · iframe S1; iexact S
+  iapply (nat_top (sp := sp) (b := sp - 24) 3 (by rfl) (by unfold dfWx tsWx; omega)).2
+  iframe R; iexact S
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 16000000 in
+/-- `0x403cec`: restore the saved registers and return. -/
+theorem df_tail {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm' : Perm} {nj : Nat}
+    {pm : Perm} {Gr : Vector (BitVec 64) 16} {f : Regs}
+    (hpr' : pm'.r = true) (hcfg : Cfg f) (hrip : f .RIP = 0x403cec#64) (h4 : (f .GPR)[4]! = sp - 24)
+    (hk : ∀ i, i = 13 ∨ i = 14 ∨ i = 15 → (f .GPR)[i]! = Gr[i]!) :
+    ⊢ □ rtCtx pm -∗ dfR nj sp -∗ rtWorld -∗ dfT E Φ Gr sp ra dq' pm' nj -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #HC R HW ⟨S1, S2, S3, Hra, HG, HJ, K⟩
+  ihave #Ht := rtCtx_text $$ HC
+  ihave #Hc := df_code $$ Ht
+  generalize hF : f .GPR = F at *
+  xstep Hc with S1 (v := Gr[3]!)
+  all_goals nat_noniris (try (simp (disch := decide) only [h4]))
+  all_goals nat_noniris (try (exact hdat.load8 hfit))
+  all_goals nat_noniris (try (simpa using hdat.readable hfit rfl (n := 8) (off := 0) (by simp [qword])))
+  have e1 := hgpr
+  xstep Hc with S2 (v := Gr[5]!)
+  all_goals nat_noniris (try (simp (disch := decide) only [hgpr, vector_set!_getElem!_ne,
+    vector_set!_getElem!_self, h4]))
+  all_goals nat_noniris (first | rw [show sp - 24 + 8 + 8 + 8 = sp by bv_omega] | rw [show sp - 24 + 8 + 8 = sp - 8 by bv_omega] | rw [show sp - 24 + 8 = sp - 16 by bv_omega] | skip)
+  all_goals nat_noniris (try (exact hdat.load8 hfit))
+  all_goals nat_noniris (try (simpa using hdat.readable hfit rfl (n := 8) (off := 0) (by simp [qword])))
+  have e2 := hgpr
+  xstep Hc with S3 (v := Gr[12]!)
+  all_goals nat_noniris (try (simp (disch := decide) only [hgpr, e1, vector_set!_getElem!_ne,
+    vector_set!_getElem!_self, h4]))
+  all_goals nat_noniris (first | rw [show sp - 24 + 8 + 8 + 8 = sp by bv_omega] | rw [show sp - 24 + 8 + 8 = sp - 8 by bv_omega] | rw [show sp - 24 + 8 = sp - 16 by bv_omega] | skip)
+  all_goals nat_noniris (try (exact hdat.load8 hfit))
+  all_goals nat_noniris (try (simpa using hdat.readable hfit rfl (n := 8) (off := 0) (by simp [qword])))
+  have e3 := hgpr
+  xstep Hc with Hra (v := ra)
+  all_goals nat_noniris (try (simp (disch := decide) only [hgpr, e1, e2, vector_set!_getElem!_ne,
+    vector_set!_getElem!_self, h4]))
+  all_goals nat_noniris (first | rw [show sp - 24 + 8 + 8 + 8 = sp by bv_omega] | rw [show sp - 24 + 8 + 8 = sp - 8 by bv_omega] | rw [show sp - 24 + 8 = sp - 16 by bv_omega] | skip)
+  all_goals nat_noniris (try (exact hdat.load8 hfit))
+  all_goals nat_noniris (try (simpa using hdat.readable hfit hpr' (n := 8) (off := 0) (by simp [qword])))
+  have hret : XRet Gr sp ra f := by
+    refine ⟨hcfg, hrip, ?_, ?_⟩
+    · rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne,
+        e1, e2, e3, h4]
+      bv_omega
+    · intro j hj
+      simp only [calleeSaved, List.mem_cons, List.mem_nil_iff, _root_.or_false] at hj
+      rw [hgpr]
+      rcases hj with rfl | rfl | rfl | rfl | rfl | rfl <;>
+        simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self,
+          e1, e2, e3, hk 13 (by omega), hk 14 (by omega), hk 15 (by omega)]
+  ihave S := df_close $$ [R S1 S2 S3]
+  · iframe R S1 S2; iexact S3
+  iapply K $$ %f %hret [-Hra] Hra
+  isplitl [S]; · iexact S
+  isplitl [HW]; · iexact HW
+  isplitl [HG]; · iexact HG
+  iexact HJ
+
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 16000000 in
+/-- At `fprintf`'s entry from `disasm_function` (return address at `sp - 32`). -/
+theorem df_fprintf {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {pe sp ra1 fa : Addr} {nj : Nat}
+    {fs : List Byte} {args : List (BitVec 64)} {ss : List StrR}
+    (hcfg : Cfg f) (hrip : f .RIP = &fprintf#64) (h4 : (f .GPR)[4]! = sp - 32) (h7 : (f .GPR)[7]! = pe)
+    (h6 : (f .GPR)[6]! = fa) (hro : RoHas fa (fs ++ [0])) (h0 : 0 ∉ fs) (hfs : fs.length < 2 ^ 64)
+    (hva : ∀ R, RsaOk f 2 R → VaF R [] fs ⟨16, 48, 0⟩ args) (hV : ∃ mr, FmtS fs args ss mr ∧ mr < 2 ^ 64)
+    (hal : sp.toNat % 16 = 8) (hsl : 8 * dfWx nj ≤ sp.toNat) :
+    ⊢ □ rtCtx pm -∗ □ ptsN &stderr#64 .discard rwPerm 8 pe -∗ strsAt ss -∗
+      slots (sp - BitVec.ofNat 64 (8 * dfWx nj)) (dfWx nj - 3 - 1 - 196) -∗
+      slots (sp - 32 - BitVec.ofNat 64 (8 * 196)) 196 -∗ rtWorld -∗
+      bytesQ (sp - 32) (.own 1) rwPerm (qword ra1) -∗
+      (∀ f3, ⌜XRet (f .GPR) (sp - 32) ra1 f3⌝ -∗ dfR nj sp -∗ rtWorld -∗
+        WP (AExpr.run f3) @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #HC #Hp Hss R A HW B K
+  have htw : 230 ≤ tsWx nj := by unfold tsWx; omega
+  ihave A := (show slots (sp - 32 - BitVec.ofNat 64 (8 * 196)) 196 ⊢ slots (sp - 32 - 1568) 196
+    from .rfl) $$ A
+  iapply (de_fprintf (E := E) (Φ := Φ) (ra := ra1) hcfg hrip h4 (by bv_omega)
+    (by unfold dfWx at hsl; bv_omega) h7 h6 hro h0 hfs hva hV) $$ HC Hp Hss A HW B
+  iintro %f3 %hr ⟨A, HW⟩ B
+  ihave B := nat_slot $$ B
+  ihave R := (ds_blk (sp := sp) (b := sp - 32) (N := dfWx nj) 3 196 (by rfl)
+    (by unfold dfWx; omega) hsl).2 $$ [R A B]
+  · iframe R B; iexact A
+  iapply K $$ %f3 %hr R HW
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 16000000 in
+/-- At `fputc`'s entry from `disasm_function` (return address at `sp - 32`). -/
+theorem df_fputc {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {pe sp ra1 : Addr} {nj : Nat}
+    (hcfg : Cfg f) (hrip : f .RIP = &fputc#64) (h4 : (f .GPR)[4]! = sp - 32) (h6 : (f .GPR)[6]! = pe)
+    (hsl : 8 * dfWx nj ≤ sp.toNat) :
+    ⊢ □ rtCtx pm -∗ □ ptsN &stderr#64 .discard rwPerm 8 pe -∗
+      slots (sp - BitVec.ofNat 64 (8 * dfWx nj)) (dfWx nj - 3 - 1 - 16) -∗
+      slots (sp - 32 - BitVec.ofNat 64 (8 * 16)) 16 -∗ rtWorld -∗
+      bytesQ (sp - 32) (.own 1) rwPerm (qword ra1) -∗
+      (∀ f3, ⌜XRet (f .GPR) (sp - 32) ra1 f3⌝ -∗ dfR nj sp -∗ rtWorld -∗
+        WP (AExpr.run f3) @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #HC #Hp R A HW B K
+  have htw : 230 ≤ tsWx nj := by unfold tsWx; omega
+  ihave A := (show slots (sp - 32 - BitVec.ofNat 64 (8 * 16)) 16 ⊢ slots (sp - 32 - 128) 16
+    from .rfl) $$ A
+  iapply (de_fputc (E := E) (Φ := Φ) (ra := ra1) (pm' := rwPerm) hcfg hrip rfl h4 h6) $$ HC Hp A HW B
+  iintro %f3 %hr ⟨A, HW⟩ B
+  ihave B := nat_slot $$ B
+  ihave R := (ds_blk (sp := sp) (b := sp - 32) (N := dfWx nj) 3 16 (by rfl)
+    (by unfold dfWx; omega) hsl).2 $$ [R A B]
+  · iframe R B; iexact A
+  iapply K $$ %f3 %hr R HW
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 16000000 in
+/-- At `disasm_insn`'s entry from `disasm_function` (return address at `sp - 32`). -/
+theorem df_insn {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {pe sp ra1 p : Addr} {nj : Nat}
+    {fi : FnInfo} {pc : Nat}
+    (hcfg : Cfg f) (hrip : f .RIP = &disasm_insn#64) (h4 : (f .GPR)[4]! = sp - 32) (h7 : (f .GPR)[7]! = pe)
+    (h6 : (f .GPR)[6]! = p) (hpc : (f .GPR)[2]!.setWidth 32 = BitVec.ofNat 32 pc) (hpcl : pc < fi.fc.len)
+    (hd : 0 ≤ fi.fc.depthAt pc) (hal : sp.toNat % 16 = 8) (hsl : 8 * dfWx nj ≤ sp.toNat) :
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ ptsN &stderr#64 .discard rwPerm 8 pe -∗ □ objAt p (.fn fi) -∗
+      slots (sp - BitVec.ofNat 64 (8 * dfWx nj)) (dfWx nj - 3 - 1 - diWx nj) -∗
+      slots (sp - 32 - BitVec.ofNat 64 (8 * diWx nj)) (diWx nj) -∗ rtWorld -∗ globalsInv -∗ joinSt nj -∗
+      bytesQ (sp - 32) (.own 1) rwPerm (qword ra1) -∗
+      (∀ f3, ⌜XRet (f .GPR) (sp - 32) ra1 f3 ∧
+          (f3 .GPR)[0]! = BitVec.ofNat 64 (pc + opSize (fi.fc.byte pc))⌝ -∗
+        dfR nj sp -∗ rtWorld -∗ globalsInv -∗ joinSt nj -∗
+        WP (AExpr.run f3) @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #HC #HΦ #Hp #Ho R A HW HG HJ B K
+  have htw : 230 ≤ tsWx nj := by unfold tsWx; omega
+  have M := disasm_insn_spec (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) (pm := pm)
+    (nj := nj) (p := p) (fi := fi) (pc := pc) hcfg hrip rfl (by rw [h4]; bv_omega)
+    (by rw [h4]; unfold dfWx diWx at *; bv_omega) h6 hpc hpcl hd
+  rw [h4, h7] at M
+  iapply M $$ HC HΦ Hp Ho A HW HG HJ B
+  iintro %f3 %hr ⟨%h0, A, HW, HG, HJ⟩ B
+  ihave B := nat_slot $$ B
+  ihave R := (ds_blk (sp := sp) (b := sp - 32) (N := dfWx nj) 3 (diWx nj) (by rfl)
+    (by unfold dfWx diWx; omega) hsl).2 $$ [R A B]
+  · iframe R B; iexact A
+  iapply K $$ %f3 %⟨hr, h0⟩ R HW HG HJ
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 16000000 in
+/-- The loop at `0x403cb0`, printing the instruction at `pc` and the rest. -/
+theorem df_loop {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm' : Perm} {nj : Nat}
+    {pm : Perm} {Gr : Vector (BitVec 64) 16} {pe p : Addr} {fi : FnInfo}
+    (hpr' : pm'.r = true) (hal : sp.toNat % 16 = 8) (hsl : 8 * dfWx nj ≤ sp.toNat) :
+    ∀ n pc (f : Regs), fi.fc.len - pc = n → pc < fi.fc.len → 0 ≤ fi.fc.depthAt pc → Cfg f →
+      f .RIP = 0x403cb0#64 → (f .GPR)[4]! = sp - 24 → (f .GPR)[3]! = BitVec.ofNat 64 pc →
+      (f .GPR)[5]! = p → (f .GPR)[12]! = pe → (∀ i, i = 13 ∨ i = 14 ∨ i = 15 → (f .GPR)[i]! = Gr[i]!) →
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ ptsN &stderr#64 .discard rwPerm 8 pe -∗ □ objAt p (.fn fi) -∗
+      dfR nj sp -∗ rtWorld -∗ dfT E Φ Gr sp ra dq' pm' nj -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  intro n
+  induction n using Nat.strongRecOn with
+  | _ n IH =>
+  intro pc f hn hpcl hd hcfg hrip h4 h3 h5 h12 hk
+  iintro #HC #HΦ #Hp #Ho R HW ⟨S1, S2, S3, Hra, HG, HJ, K⟩
+  ihave #Ht := rtCtx_text $$ HC
+  ihave #Hc := df_code $$ Ht
+  ihave %⟨hwf, -, -, htl, -⟩ := objAt_fn $$ Ho
+  ihave ⟨-, -, -, -, #H40, #H72⟩ := ds_fn_fields $$ Ho
+  have hlen : fi.fc.len ≤ 65535 := hwf.2.1
+  have htw : 230 ≤ tsWx nj := by unfold tsWx; omega
+  obtain ⟨d, hdk⟩ : ∃ d : Nat, fi.fc.depthAt pc = d := ⟨(fi.fc.depthAt pc).toNat, by omega⟩
+  have hiw := wf_at hwf hdk
+  have hsz := hiw.2.1
+  have hnx := hiw.2.2.2.2.2.2.2.2.2.2.2
+  have hos : 1 ≤ opSize (fi.fc.byte pc) := by unfold opSize; omega
+  generalize hF : f .GPR = F at *
+  rw [ptsN_eq_bytes 8 (p + 72#64) fi.tgtP, bytesOf_qword fi.tgtP]
+  xstep Hc with H72 (v := fi.tgtP)
+  all_goals nat_noniris (try (simp (disch := decide) only [h5]))
+  all_goals nat_noniris (try (simpa using (huser 0 (by simp [qword])).canonical))
+  all_goals nat_noniris (try (simpa using hdat.readable hfit rfl (n := 8) (off := 0) (by simp [qword])))
+  all_goals nat_noniris (try (exact hdat.load8 hfit))
+  have e1 := hgpr
+  have hpc31 : pc < 2 ^ 31 := by omega
+  have g3 : gpr32 f 3 = BitVec.ofNat 32 pc := by
+    simp only [gpr32]; rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h3]
+    exact ds_sw32 (by omega)
+  xstep Hc
+  rw [g3, ds_sx32' hpc31] at hgpr
+  have e2 := hgpr
+  xstep Hc
+  have e3 := hgpr
+  ihave #Hb := ds_tgt_cell (i := pc) (by omega) $$ Ho
+  ihave #Hb := cell_ptsN1 $$ Hb
+  rw [ptsN_eq_bytes 1]
+  xstep Hc with Hb (v := fi.tgts.getD pc 0)
+  all_goals nat_noniris (try (simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne]))
+  all_goals nat_noniris (try pside)
+  have e4 := hgpr
+  xstep Hc
+  have e5 := hgpr
+  xstep Hc
+  have e6 := hgpr
+  xstep Hc
+  have e7 := hgpr
+  ihave ⟨R, A, B⟩ := (ds_blk (sp := sp) (b := sp - 32) (N := dfWx nj) 3 16 (by rfl)
+    (by unfold dfWx; omega) hsl).1 $$ R
+  ihave ⟨⟨%w0, B⟩, -⟩ := slots_succ.1 $$ B
+  rw [ptsN_eq_bytes 8 (sp - 32) w0]
+  have hs8 : (f .GPR)[4]! - 8 = sp - 32 := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, e1, e2, e3, h4]; bv_omega
+  have hs8' : F[4]! - 8 = sp - 32 := by rw [h4]; bv_omega
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x403ccb#64 := ⟨_, rfl⟩
+  generalize hF1 : f .GPR = F1 at *
+  xstep Hc with B writes (bytesOf 8 ra1)
+  all_goals nat_noniris (try (rw [hs8]))
+  all_goals nat_noniris (try (rw [hs8']))
+  all_goals nat_noniris (try (subst hra1; mside))
+  rw [bytesOf_qword ra1]
+  have h4c : (f .GPR)[4]! = sp - 32 := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, hs8, hs8']
+  have h6c : (f .GPR)[6]! = pe := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, e7, h12]
+  have g : ∀ i ∈ calleeSaved, (f .GPR)[i]! = F1[i]! := by
+    intro i hi; rw [hgpr]
+    simp only [calleeSaved, List.mem_cons, List.mem_nil_iff, _root_.or_false] at hi
+    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp (disch := decide) only [vector_set!_getElem!_ne]
+  have k : ∀ i, i = 3 ∨ i = 5 ∨ i = 12 ∨ i = 13 ∨ i = 14 ∨ i = 15 → F1[i]! = F[i]! := by
+    intro i hi; rw [e7]
+    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp (disch := decide) only [vector_set!_getElem!_ne]
+  iapply (df_fputc (E := E) (Φ := Φ) hcfg hrip h4c h6c hsl) $$ HC Hp R A HW B
+  iintro %f3 %⟨hcfg3, hrip3, h43, hk3⟩ R HW
+  rw [hra1] at hrip3
+  have q : ∀ i, i = 3 ∨ i = 5 ∨ i = 12 ∨ i = 13 ∨ i = 14 ∨ i = 15 → (f3 .GPR)[i]! = F[i]! := by
+    intro i hi
+    have hi' : i ∈ calleeSaved := by
+      simp only [calleeSaved, List.mem_cons, List.mem_nil_iff, _root_.or_false]; omega
+    rw [hk3 i hi', g i hi', k i hi]
+  have q4 : (f3 .GPR)[4]! = sp - 24 := by rw [h43]; bv_omega
+  clear hcfg hrip g k hk3 h43 h4c h6c hs8 hs8' e1 e2 e3 e4 e5 e6 e7 hgpr
+  generalize hF3 : f3 .GPR = F3 at *
+  have g3 : gpr32 f3 3 = BitVec.ofNat 32 pc := by
+    simp only [gpr32]; rw [hF3, q 3 (by omega), h3]; exact ds_sw32 (by omega)
+  xstep Hc
+  rw [g3] at hgpr
+  have e1 := hgpr
+  xstep Hc
+  have e2 := hgpr
+  xstep Hc
+  have e3 := hgpr
+  ihave ⟨R, A, B⟩ := (ds_blk (sp := sp) (b := sp - 32) (N := dfWx nj) 3 (diWx nj) (by rfl)
+    (by unfold dfWx diWx; omega) hsl).1 $$ R
+  ihave ⟨⟨%w0, B⟩, -⟩ := slots_succ.1 $$ B
+  rw [ptsN_eq_bytes 8 (sp - 32) w0]
+  have hs8 : (f3 .GPR)[4]! - 8 = sp - 32 := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, e1, e2, q4]; bv_omega
+  have hs8' : F3[4]! - 8 = sp - 32 := by rw [q4]; bv_omega
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x403cd8#64 := ⟨_, rfl⟩
+  generalize hF4 : f3 .GPR = F4 at *
+  xstep Hc with B writes (bytesOf 8 ra2)
+  all_goals nat_noniris (try (rw [hs8]))
+  all_goals nat_noniris (try (rw [hs8']))
+  all_goals nat_noniris (try (subst hra2; mside))
+  rw [bytesOf_qword ra2]
+  have h4c : (f3 .GPR)[4]! = sp - 32 := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, hs8, hs8']
+  have h6c : (f3 .GPR)[6]! = p := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, e3,
+      q 5 (by omega), h5]
+  have h7c : (f3 .GPR)[7]! = pe := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, e3,
+      q 12 (by omega), h12]
+  have h2c : (f3 .GPR)[2]!.setWidth 32 = BitVec.ofNat 32 pc := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, e3]
+    exact ds_sw3264 _
+  have g : ∀ i ∈ calleeSaved, (f3 .GPR)[i]! = F4[i]! := by
+    intro i hi; rw [hgpr]
+    simp only [calleeSaved, List.mem_cons, List.mem_nil_iff, _root_.or_false] at hi
+    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp (disch := decide) only [vector_set!_getElem!_ne]
+  have k : ∀ i, i = 3 ∨ i = 5 ∨ i = 12 ∨ i = 13 ∨ i = 14 ∨ i = 15 → F4[i]! = F[i]! := by
+    intro i hi; rw [e3]
+    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp (disch := decide) only [vector_set!_getElem!_ne, q 3 (by omega), q 5 (by omega),
+        q 12 (by omega), q 13 (by omega), q 14 (by omega), q 15 (by omega)]
+  iapply (df_insn (E := E) (Φ := Φ) (fi := fi) (pc := pc) hcfg hrip h4c h7c h6c h2c hpcl hd hal hsl)
+    $$ HC HΦ Hp Ho R A HW HG HJ B
+  iintro %f5 %⟨⟨hcfg5, hrip5, h45, hk5⟩, h05⟩ R HW HG HJ
+  rw [hra2] at hrip5
+  clear q
+  have q : ∀ i, i = 3 ∨ i = 5 ∨ i = 12 ∨ i = 13 ∨ i = 14 ∨ i = 15 → (f5 .GPR)[i]! = F[i]! := by
+    intro i hi
+    have hi' : i ∈ calleeSaved := by
+      simp only [calleeSaved, List.mem_cons, List.mem_nil_iff, _root_.or_false]; omega
+    rw [hk5 i hi', g i hi', k i hi]
+  clear q4
+  have q4 : (f5 .GPR)[4]! = sp - 24 := by rw [h45]; bv_omega
+  clear hcfg hrip g k hk5 h45 h4c h6c h7c h2c hs8 hs8' e1 e2 e3 hgpr
+  generalize hpc' : pc + opSize (fi.fc.byte pc) = pc' at *
+  generalize hF5 : f5 .GPR = F5 at *
+  have hp32 : pc' < 2 ^ 32 := by omega
+  xstep Hc
+  have e1 := hgpr
+  xstep Hc
+  have e2 := hgpr
+  xstep Hc
+  simp only [gpr32, e2] at hgpr
+  simp (disch := decide) only [vector_set!_getElem!_ne, h05, ds_sw32 hp32, ds_zx32 hp32] at hgpr
+  have e3 := hgpr
+  ihave ⟨R, A, B⟩ := (ds_blk (sp := sp) (b := sp - 32) (N := dfWx nj) 3 16 (by rfl)
+    (by unfold dfWx; omega) hsl).1 $$ R
+  ihave ⟨⟨%w0, B⟩, -⟩ := slots_succ.1 $$ B
+  rw [ptsN_eq_bytes 8 (sp - 32) w0]
+  have hs8 : (f5 .GPR)[4]! - 8 = sp - 32 := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, q4]; bv_omega
+  have hs8' : F5[4]! - 8 = sp - 32 := by rw [q4]; bv_omega
+  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x403ce7#64 := ⟨_, rfl⟩
+  generalize hF6 : f5 .GPR = F6 at *
+  xstep Hc with B writes (bytesOf 8 ra3)
+  all_goals nat_noniris (try (rw [hs8]))
+  all_goals nat_noniris (try (rw [hs8']))
+  all_goals nat_noniris (try (subst hra3; mside))
+  rw [bytesOf_qword ra3]
+  have h4c : (f5 .GPR)[4]! = sp - 32 := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, hs8, hs8']
+  have h6c : (f5 .GPR)[6]! = pe := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, e3,
+      q 12 (by omega), h12]
+  have g : ∀ i ∈ calleeSaved, (f5 .GPR)[i]! = F6[i]! := by
+    intro i hi; rw [hgpr]
+    simp only [calleeSaved, List.mem_cons, List.mem_nil_iff, _root_.or_false] at hi
+    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp (disch := decide) only [vector_set!_getElem!_ne]
+  have k3 : F6[3]! = BitVec.ofNat 64 pc' := by
+    rw [e3]; simp (disch := decide) only [vector_set!_getElem!_self]
+  have k : ∀ i, i = 5 ∨ i = 12 ∨ i = 13 ∨ i = 14 ∨ i = 15 → F6[i]! = F[i]! := by
+    intro i hi; rw [e3]
+    rcases hi with rfl | rfl | rfl | rfl | rfl <;>
+      simp (disch := decide) only [vector_set!_getElem!_ne, q 5 (by omega),
+        q 12 (by omega), q 13 (by omega), q 14 (by omega), q 15 (by omega)]
+  iapply (df_fputc (E := E) (Φ := Φ) hcfg hrip h4c h6c hsl) $$ HC Hp R A HW B
+  iintro %f6 %⟨hcfg6, hrip6, h46, hk6⟩ R HW
+  rw [hra3] at hrip6
+  have r3 : (f6 .GPR)[3]! = BitVec.ofNat 64 pc' := by rw [hk6 3 (by decide), g 3 (by decide), k3]
+  have r : ∀ i, i = 5 ∨ i = 12 ∨ i = 13 ∨ i = 14 ∨ i = 15 → (f6 .GPR)[i]! = F[i]! := by
+    intro i hi
+    have hi' : i ∈ calleeSaved := by
+      simp only [calleeSaved, List.mem_cons, List.mem_nil_iff, _root_.or_false]; omega
+    rw [hk6 i hi', g i hi', k i hi]
+  have r4 : (f6 .GPR)[4]! = sp - 24 := by rw [h46]; bv_omega
+  clear hcfg hrip g k k3 hk6 h46 h4c h6c hs8 hs8' e1 e2 e3 hgpr q q4
+  generalize hF7 : f6 .GPR = F7 at *
+  have g3 : gpr32 f6 3 = BitVec.ofNat 32 pc' := by
+    simp only [gpr32]; rw [hF7, r3]; exact ds_sw32 hp32
+  rw [ptsN_eq_bytes 4]
+  xstep Hc with H40 (v := BitVec.ofNat 32 fi.fc.len)
+  all_goals nat_noniris (try (simp (disch := decide) only [r 5 (by omega), h5]))
+  all_goals nat_noniris (try (simpa using (huser 0 (by simp [bytesOf])).canonical))
+  all_goals nat_noniris (try (simpa using hdat.readable hfit rfl (n := 4) (off := 0) (by simp [bytesOf])))
+  all_goals nat_noniris (try (exact hdat.load4 hfit))
+  have e1 := hgpr
+  xstep Hc
+  have r4' : (f6 .GPR)[4]! = sp - 24 := by rw [hgpr, r4]
+  have r3' : (f6 .GPR)[3]! = BitVec.ofNat 64 pc' := by rw [hgpr, r3]
+  have r5' : (f6 .GPR)[5]! = p := by rw [hgpr, r 5 (by omega), h5]
+  have r12' : (f6 .GPR)[12]! = pe := by rw [hgpr, r 12 (by omega), h12]
+  have rk : ∀ i, i = 13 ∨ i = 14 ∨ i = 15 → (f6 .GPR)[i]! = Gr[i]! := by
+    intro i hi; rw [hgpr, r i (by omega), hk i hi]
+  split at hrip
+  · rename_i hc
+    rw [g3, ds_jg (by omega) (by omega)] at hc
+    iapply (IH (fi.fc.len - pc') (by omega) pc' f6 rfl hc (hnx hc) hcfg hrip r4' r3' r5' r12' rk)
+      $$ HC HΦ Hp Ho R HW [S1 S2 S3 Hra HG HJ K]
+    unfold dfT; iframe S1 S2 S3 Hra HG HJ; iexact K
+  · rename_i hc
+    iapply (df_tail (E := E) (Φ := Φ) (sp := sp) (ra := ra) (dq' := dq') (nj := nj) (Gr := Gr) (pm := pm) hpr' hcfg hrip r4' rk) $$ HC R HW [S1 S2 S3 Hra HG HJ K]
+    unfold dfT; iframe S1 S2 S3 Hra HG HJ; iexact K
+
+set_option hygiene false in
+macro "dfrfact" " [" rs:Lean.Parser.Tactic.simpLemma,* "]" : tactic => `(tactic| (
+  rw [hgpr]
+  simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, gpr32, $rs,*]
+  try first | rfl | decide | bv_omega))
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 16000000 in
+spec_holds disasm_function_spec := by
+  replace hrip : f .RIP = 0x403c80#64 := hrip
+  iintro #HC #HΦ #Hp #Ho Hs HW HG HJ Hra K
+  ihave #Ht := rtCtx_text $$ HC
+  ihave #Hc := df_code $$ Ht
+  ihave %⟨hwf, -, -, htl, -⟩ := objAt_fn $$ Ho
+  ihave ⟨#Hn, #H16, #H20, #H24, #H40, -⟩ := ds_fn_fields $$ Ho
+  have hlen : fi.fc.len ≤ 65535 := hwf.2.1
+  generalize hG : f .GPR = Gr at *
+  generalize hsp : Gr[4]! = sp at *
+  generalize hpe : Gr[7]! = pe at *
+  have hal' : sp.toNat % 16 = 8 := hal
+  have htw : 230 ≤ tsWx nj := by unfold tsWx; omega
+  unfold nameAt
+  icases Hn with ⟨%nm, %pn, %sn, %⟨hpn, hnm, hs32⟩, #Hnp, #Hsn⟩
+  ihave ⟨%hsa, Hss⟩ := ds_cstr_sarg hnm hpn (by omega) $$ Hsn
+  ihave ⟨R, S⟩ := (nat_top (sp := sp) (b := sp - 24) 3 (by rfl) (by unfold dfWx; omega)).1 $$ Hs
+  ihave ⟨S1, S⟩ := (slots_split (a := sp - 24) (b := sp - 16) 1 2 (by bv_omega)).1 $$ S
+  ihave ⟨S2, S3⟩ := (slots_split (a := sp - 16) (b := sp - 8) 1 1 (by bv_omega)).1 $$ S
+  ihave ⟨⟨%w1, S1⟩, -⟩ := slots_succ.1 $$ S1
+  ihave ⟨⟨%w2, S2⟩, -⟩ := slots_succ.1 $$ S2
+  ihave ⟨⟨%w3, S3⟩, -⟩ := slots_succ.1 $$ S3
+  rw [ptsN_eq_bytes 8 (sp - 8) w3, ptsN_eq_bytes 8 (sp - 16) w2, ptsN_eq_bytes 8 (sp - 24) w1]
+  xstep Hc with S3 writes (bytesOf 8 Gr[12]!)
+  all_goals nat_noniris (try (simp (disch := decide) only [hsp]))
+  all_goals nat_noniris pside
+  have e1 := hgpr
+  xstep Hc
+  have e2 := hgpr
+  xstep Hc
+  have e3 := hgpr
+  xstep Hc with S2 writes (bytesOf 8 Gr[5]!)
+  all_goals nat_noniris (try (simp (disch := decide) only [hgpr, e1, e2, e3, vector_set!_getElem!_ne,
+    vector_set!_getElem!_self, hsp]))
+  all_goals nat_noniris (first | rw [show sp - 8 - 8 - 8 = sp - 24 by bv_omega] | rw [show sp - 8 - 8 = sp - 16 by bv_omega] | skip)
+  all_goals nat_noniris pside
+  have e4 := hgpr
+  xstep Hc
+  have e5 := hgpr
+  xstep Hc with S1 writes (bytesOf 8 Gr[3]!)
+  all_goals nat_noniris (try (simp (disch := decide) only [hgpr, e1, e2, e3, e4, e5, vector_set!_getElem!_ne,
+    vector_set!_getElem!_self, hsp]))
+  all_goals nat_noniris (first | rw [show sp - 8 - 8 - 8 = sp - 24 by bv_omega] | rw [show sp - 8 - 8 = sp - 16 by bv_omega] | skip)
+  all_goals nat_noniris pside
+  rw [bytesOf_qword Gr[12]!, bytesOf_qword Gr[5]!, bytesOf_qword Gr[3]!]
+  have h4 : (f .GPR)[4]! = sp - 24 := by dfrfact [e1, e2, e3, e4, e5, hsp]
+  have h6 : (f .GPR)[6]! = p := by dfrfact [e1, e2, e3, e4, e5, hp]
+  have h5 : (f .GPR)[5]! = p := by dfrfact [e1, e2, e3, e4, e5, hp]
+  have h7 : (f .GPR)[7]! = pe := by dfrfact [e1, e2, e3, e4, e5, hpe]
+  have h12 : (f .GPR)[12]! = pe := by dfrfact [e1, e2, e3, e4, e5, hpe]
+  have h3 : (f .GPR)[3]! = Gr[3]! := by dfrfact [e1, e2, e3, e4, e5]
+  have kk : ∀ i, i = 13 ∨ i = 14 ∨ i = 15 → (f .GPR)[i]! = Gr[i]! := by
+    intro i hi; rw [hgpr]
+    rcases hi with rfl | rfl | rfl <;>
+      simp (disch := decide) only [vector_set!_getElem!_ne, e1, e2, e3, e4, e5]
+  clear hgpr e1 e2 e3 e4 e5
+  generalize hF0 : f .GPR = F0 at *
+  rw [ptsN_eq_bytes 4 (p + 16#64)]
+  xstep Hc with H16 (v := BitVec.ofNat 32 fi.nparams)
+  all_goals nat_noniris (try (simp (disch := decide) only [h6]))
+  all_goals nat_noniris (try (simpa using (huser 0 (by simp [bytesOf])).canonical))
+  all_goals nat_noniris (try (simpa using hdat.readable hfit rfl (n := 4) (off := 0) (by simp [bytesOf])))
+  all_goals nat_noniris (try (exact hdat.load4 hfit))
+  have e1 := hgpr
+  rw [ptsN_eq_bytes 8 (p + 8#64) nm, bytesOf_qword nm]
+  xstep Hc with Hnp (v := nm)
+  all_goals nat_noniris (try (simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, h6]))
+  all_goals nat_noniris (try (simpa using (huser 0 (by simp [qword])).canonical))
+  all_goals nat_noniris (try (simpa using hdat.readable hfit rfl (n := 8) (off := 0) (by simp [qword])))
+  all_goals nat_noniris (try (exact hdat.load8 hfit))
+  have e2 := hgpr
+  rw [ptsN_eq_bytes 4 (p + 24#64)]
+  xstep Hc with H24 (v := BitVec.ofNat 32 fi.fc.maxStack)
+  all_goals nat_noniris (try (simp (disch := decide) only [hgpr, e1, vector_set!_getElem!_ne, h6]))
+  all_goals nat_noniris (try (simpa using (huser 0 (by simp [bytesOf])).canonical))
+  all_goals nat_noniris (try (simpa using hdat.readable hfit rfl (n := 4) (off := 0) (by simp [bytesOf])))
+  all_goals nat_noniris (try (exact hdat.load4 hfit))
+  have e3 := hgpr
+  rw [ptsN_eq_bytes 4 (p + 20#64)]
+  xstep Hc with H20 (v := BitVec.ofNat 32 fi.fc.nlocals)
+  all_goals nat_noniris (try (simp (disch := decide) only [hgpr, e1, e2, vector_set!_getElem!_ne, h6]))
+  all_goals nat_noniris (try (simpa using (huser 0 (by simp [bytesOf])).canonical))
+  all_goals nat_noniris (try (simpa using hdat.readable hfit rfl (n := 4) (off := 0) (by simp [bytesOf])))
+  all_goals nat_noniris (try (exact hdat.load4 hfit))
+  have e4 := hgpr
+  xstep Hc
+  have e5 := hgpr
+  ihave ⟨R, A, B⟩ := (ds_blk (sp := sp) (b := sp - 32) (N := dfWx nj) 3 196 (by rfl)
+    (by unfold dfWx; omega) hsl).1 $$ R
+  ihave ⟨⟨%w0, B⟩, -⟩ := slots_succ.1 $$ B
+  rw [ptsN_eq_bytes 8 (sp - 32) w0]
+  have hs8 : (f .GPR)[4]! - 8 = sp - 32 := by dfrfact [e1, e2, e3, e4, h4]
+  have hs8' : F0[4]! - 8 = sp - 32 := by rw [h4]; bv_omega
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x403ca5#64 := ⟨_, rfl⟩
+  generalize hF1 : f .GPR = F1 at *
+  xstep Hc with B writes (bytesOf 8 ra1)
+  all_goals nat_noniris (try (rw [hs8]))
+  all_goals nat_noniris (try (rw [hs8']))
+  all_goals nat_noniris (try (subst hra1; mside))
+  rw [bytesOf_qword ra1]
+  have h4c : (f .GPR)[4]! = sp - 32 := by dfrfact [hs8, hs8']
+  have h6c : (f .GPR)[6]! = 0x4127d0#64 := by dfrfact [e5]
+  have h7c : (f .GPR)[7]! = pe := by dfrfact [e5, e4, e3, e2, e1, h7]
+  have h2c : (f .GPR)[2]! = nm := by dfrfact [e5, e4, e3, e2]
+  have g : ∀ i ∈ calleeSaved, (f .GPR)[i]! = F1[i]! := by
+    intro i hi; rw [hgpr]
+    simp only [calleeSaved, List.mem_cons, List.mem_nil_iff, _root_.or_false] at hi
+    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp (disch := decide) only [vector_set!_getElem!_ne]
+  have k : ∀ i, i = 3 ∨ i = 5 ∨ i = 12 ∨ i = 13 ∨ i = 14 ∨ i = 15 → F1[i]! = F0[i]! := by
+    intro i hi; rw [e5]
+    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp (disch := decide) only [vector_set!_getElem!_ne, e4, e3, e2, e1]
+  iapply (df_fprintf (E := E) (Φ := Φ) (fs := fH) hcfg hrip h4c h7c h6c fH_ro (by decide) (by decide)
+    (fun R hR => fH_va ((ds_va2 hR).1.trans h2c) (ds_va2 hR).2.1 (ds_va2 hR).2.2.1 (ds_va2 hR).2.2.2)
+    (fH_fmt _ _ _ _ _ _ _ hsa) hal' hsl) $$ HC Hp Hss R A HW B
+  iintro %f3 %⟨hcfg3, hrip3, h43, hk3⟩ R HW
+  rw [hra1] at hrip3
+  have q : ∀ i, i = 3 ∨ i = 5 ∨ i = 12 ∨ i = 13 ∨ i = 14 ∨ i = 15 → (f3 .GPR)[i]! = F0[i]! := by
+    intro i hi
+    have hi' : i ∈ calleeSaved := by
+      simp only [calleeSaved, List.mem_cons, List.mem_nil_iff, _root_.or_false]; omega
+    rw [hk3 i hi', g i hi', k i hi]
+  have q4 : (f3 .GPR)[4]! = sp - 24 := by rw [h43]; bv_omega
+  clear hcfg hrip g k hk3 h43 h4c h6c h7c h2c hs8 hs8' e1 e2 e3 e4 e5 hgpr
+  generalize hF3 : f3 .GPR = F3 at *
+  rw [ptsN_eq_bytes 4 (p + 40#64)]
+  xstep Hc with H40 (v := BitVec.ofNat 32 fi.fc.len)
+  all_goals nat_noniris (try (simp (disch := decide) only [q 5 (by omega), h5]))
+  all_goals nat_noniris (try (simpa using (huser 0 (by simp [bytesOf])).canonical))
+  all_goals nat_noniris (try (simpa using hdat.readable hfit rfl (n := 4) (off := 0) (by simp [bytesOf])))
+  all_goals nat_noniris (try (exact hdat.load4 hfit))
+  have e1 := hgpr
+  xstep Hc
+  have e2 := hgpr
+  xstep Hc
+  split at hrip
+  · have r4 : (f3 .GPR)[4]! = sp - 24 := by dfrfact [q4]
+    have rk : ∀ i, i = 13 ∨ i = 14 ∨ i = 15 → (f3 .GPR)[i]! = Gr[i]! := by
+      intro i hi; rw [hgpr]
+      simp (disch := omega) only [vector_set!_getElem!_ne]
+      rw [q i (by omega), kk i hi]
+    iapply (df_tail (E := E) (Φ := Φ) (sp := sp) (ra := ra) (dq' := dq') (nj := nj) (Gr := Gr) (pm := pm)
+      hpr' hcfg hrip r4 rk) $$ HC R HW [S1 S2 S3 Hra HG HJ K]
+    unfold dfT; iframe S1 S2 S3 Hra HG HJ; iexact K
+  · rename_i hc
+    simp only [gpr32, e1] at hc
+    simp (disch := decide) only [vector_set!_getElem!_self, ds_sw3264] at hc
+    have hpos := ds_jle hc (by omega)
+    have e3 := hgpr
+    xstep Hc
+    have e4 := hgpr
+    xstep Hc
+    have r4 : (f3 .GPR)[4]! = sp - 24 := by dfrfact [e4, e3, q4]
+    have r3 : (f3 .GPR)[3]! = BitVec.ofNat 64 0 := by dfrfact [e4]
+    have r5 : (f3 .GPR)[5]! = p := by dfrfact [e4, e3, q 5 (by omega), h5]
+    have r12 : (f3 .GPR)[12]! = pe := by dfrfact [e4, e3, q 12 (by omega), h12]
+    have rk : ∀ i, i = 13 ∨ i = 14 ∨ i = 15 → (f3 .GPR)[i]! = Gr[i]! := by
+      intro i hi; rw [hgpr]
+      simp (disch := omega) only [vector_set!_getElem!_ne, e4, e3]
+      rw [q i (by omega), kk i hi]
+    iapply (df_loop (E := E) (Φ := Φ) (sp := sp) (ra := ra) (dq' := dq') (nj := nj) (Gr := Gr) (pm := pm)
+      (pe := pe) (p := p) (fi := fi) hpr' hal' hsl _ 0 f3 rfl hpos (by rw [hwf.1]; decide) hcfg hrip r4 r3
+      r5 r12 rk) $$ HC HΦ Hp Ho R HW [S1 S2 S3 Hra HG HJ K]
+    unfold dfT; iframe S1 S2 S3 Hra HG HJ; iexact K
 
 end heap
 

@@ -192,6 +192,7 @@ import SafeJITX86.Sep.Intf.Bignum
 import SafeJITX86.Sep.Intf.Math
 import SafeJITX86.Sep.Intf.Strtol
 import SafeJITX86.Sep.Intf.Disasm
+import SafeJITX86.Sep.Disasm
 import SafeJITX86.Sep.Intf.Stdio
 import SafeJITX86.Sep.Math
 import SafeJITX86.Sep.LeafPtsN
