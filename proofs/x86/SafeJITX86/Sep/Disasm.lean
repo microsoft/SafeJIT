@@ -432,6 +432,186 @@ theorem de_fprintf {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {pe s 
   · iexact A
   · iexact HW
 
+/-! ## Model accessors (as in `InterpDisp`, `InterpPropA` and RV's `Disasm`) -/
+
+theorem ds_ab_addr {k : Nat} (hk : k < 45) :
+    BitVec.setWidth 64 (BitVec.ofNat 8 k) <<< 2#2 + 4272544#64 = BitVec.ofNat 64 (0x4131a0 + 4 * k) := by
+  have key : ∀ x : BitVec 8, BitVec.setWidth 64 x <<< 2#2 + 4272544#64 =
+      4272544#64 + BitVec.setWidth 64 x * 4#64 := by intro x; bv_decide
+  rw [key, BitVec.ofNat_add]
+  congr 1
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_mul, BitVec.toNat_setWidth, BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
+  omega
+
+/-- The 16-bit operand at `i` of a live function's code. -/
+theorem ds_code_u16 {p : Addr} {fi : FnInfo} {i : Nat} (h : i + 1 < fi.fc.len) :
+    objAt p (.fn fi) ⊢ bytesQ (fi.codeP + BitVec.ofNat 64 i) .discard rwPerm
+      (bytesOf 2 (BitVec.ofNat 16 (fi.fc.u16 i))) := by
+  iintro #Ho
+  ihave #H1 := code_cell (i := i) (by omega) $$ Ho
+  ihave #H2 := code_cell (i := i + 1) h $$ Ho
+  unfold FnCode.u16 FnCode.byte
+  rw [ds_u16_bytes, bytesQ_cons, bytesQ_cons, show fi.codeP + BitVec.ofNat 64 i + 1 =
+    fi.codeP + BitVec.ofNat 64 (i + 1) by rw [BitVec.ofNat_add, BitVec.add_assoc]; rfl]
+  iframe H1 H2
+  simp only [bytesQ]; iempintro
+
+/-- A constant of a live function. -/
+theorem ds_const_cell {p : Addr} {fi : FnInfo} {i : Nat} (h : i < fi.consts.length) :
+    objAt p (.fn fi) ⊢ ptsN (p + 48#64) .discard rwPerm 8 fi.constsP ∗
+      ptsN (fi.constsP + BitVec.ofNat 64 (8 * i)) .discard rwPerm 8 fi.consts[i] := by
+  unfold objAt objRo objRest fnRo
+  iintro ⟨-, -, -, -, ⟨-, -, -, -, -, -, Hp, -, -, -, -, -, Hc, -⟩, -⟩
+  iframe Hp
+  have e := arr_elem (dq := .discard) (p := rwPerm) fi.consts [] i fi.constsP h
+  rw [List.append_nil] at e
+  ihave ⟨Hb, -⟩ := e $$ Hc
+  iexact Hb
+
+/-- The code pointer of a live function. -/
+theorem ds_objAt_code {p : Addr} {fi : FnInfo} :
+    objAt p (.fn fi) ⊢ ptsN (p + 32#64) .discard rwPerm 8 fi.codeP := by
+  unfold objAt objRo objRest fnRo
+  iintro ⟨-, -, -, -, ⟨-, -, -, -, H32, -⟩, -⟩
+  iexact H32
+
+/-- The inline-cache loans out of the globals. -/
+theorem ds_globalsInv_ic : globalsInv ⊢ icLoans ∗ (icLoans -∗ globalsInv) := by
+  unfold globalsInv globalsAt
+  iintro ⟨%ns, %rest, %vals, %h, H1, H2, H3, #H4, #H5, H6, H7, H8⟩
+  iframe H8
+  iintro H8
+  iexists ns, rest, vals
+  iframe; isplitr; · ipureintro; exact h
+  isplit <;> iassumption
+
+/-- The inline caches of a live function. -/
+theorem ds_rtWorld_ics {p : Addr} {fi : FnInfo} :
+    ⊢ objAt p (.fn fi) -∗ rtWorld -∗ fnIcs fi ∗ (fnIcs fi -∗ rtWorld) := by
+  iintro #Ho HW
+  unfold objAt
+  icases Ho with ⟨-, #Hty, -⟩
+  unfold rtWorld
+  icases HW with ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩
+  ihave ⟨Hb, Hcl⟩ := heap_open $$ HH Hty
+  simp only [objBody]
+  icases Hb with ⟨Hb, Hi⟩
+  iframe Hi
+  iintro Hi
+  ihave HH := Hcl $$ [Hb Hi]
+  · iframe
+  iexists os; iframe
+
+/-- The constants of a live function are valid. -/
+theorem ds_consts {p : Addr} {fi : FnInfo} :
+    ⊢ objAt p (.fn fi) -∗ rtWorld -∗ rtWorld ∗ □ [∗list] v ∈ fi.consts, valOk v := by
+  iintro #Ho HW
+  unfold objAt
+  icases Ho with ⟨-, #Hty, -⟩
+  unfold rtWorld
+  icases HW with ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩
+  ihave ⟨Hb, Hcl⟩ := heap_open $$ HH Hty
+  simp only [objBody]
+  icases Hb with ⟨Hb, Hi⟩
+  unfold fnBody
+  icases Hb with ⟨%fb, %calls, %loops, %deopts, %j, %nj, %hfb, Hfb, Hc, Hl, Hd', Hj, #Hjo, Hn, #Hcs⟩
+  isplitl [Hcl Hfb Hc Hl Hd' Hj Hn Hi Hos HS He HA Hbn Hd Hsd]
+  · ihave HH := Hcl $$ [Hfb Hc Hl Hd' Hj Hn Hi]
+    · iframe Hi
+      iexists fb, calls, loops, deopts, j, nj
+      iframe; isplitr; · ipureintro; exact hfb
+      iframe Hjo; iexact Hcs
+    iexists os; iframe
+  iexact Hcs
+
+/-- The name field of the `k`-th inline cache of a live function. -/
+theorem ds_ic_name {p : Addr} {fi : FnInfo} {k : Nat} (hk : k < fi.ics.length) :
+    ⊢ objAt p (.fn fi) -∗ rtWorld -∗ icLoans -∗
+      ptsN (fi.icsP + BitVec.ofNat 64 (24 * k) + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 fi.ics[k]) ∗
+      (ptsN (fi.icsP + BitVec.ofNat 64 (24 * k) + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 fi.ics[k]) -∗
+        rtWorld ∗ icLoans) := by
+  iintro #Ho HW Ha
+  unfold icLoans; icases Ha with ⟨%m, %hm, Ha⟩
+  ihave ⟨Hi, Hcl⟩ := ds_rtWorld_ics $$ Ho HW
+  unfold fnIcs
+  ihave ⟨Hs, Hacc⟩ := (BigSepL.bigSepL_lookup_acc (List.getElem?_eq_getElem hk)).1 $$ Hi
+  unfold icSlot
+  icases Hs with (Hc | Hl)
+  · unfold icCell
+    icases Hc with ⟨%sh, %nx, %sl, H0, H8, H16, H20, Hok⟩
+    iframe H16
+    iintro H16
+    ihave Hi := Hacc $$ %fi.ics[k] [H0 H8 H16 H20 Hok]
+    · ileft; iexists sh, nx, sl; iframe
+    rw [List.set_getElem_self hk]
+    ihave HW := Hcl $$ Hi
+    iframe HW; iexists m; iframe Ha; ipureintro; exact hm
+  · unfold icLent
+    ihave %h := ghost_map_lookup $$ Ha Hl
+    rw [hm] at h; cases h
+
+/-- The name of global `i` (`NULL` if undefined). -/
+theorem ds_globals_name {i : Nat} (hi : i < 4096) :
+    globalsInv ⊢ ∃ a, ptsN (gNames + BitVec.ofNat 64 (8 * i)) (.own 1) rwPerm 8 a ∗ (⌜a = 0⌝ ∨ □ gName a) ∗
+      (ptsN (gNames + BitVec.ofNat 64 (8 * i)) (.own 1) rwPerm 8 a -∗ globalsInv) := by
+  unfold globalsInv globalsAt
+  iintro ⟨%ns, %rest, %vals, %hl, Hc, Hn, Hv, #Hns, #Hvs, HPo⟩
+  have h' : i < (ns ++ rest.map fun _ => 0).length := by simp; omega
+  ihave ⟨Hp, Hcl⟩ := args_elem (dq := .own 1) (p := rwPerm) _ i gNames h' $$ Hn
+  iexists _; iframe Hp
+  isplitl []
+  · by_cases hl' : i < ns.length
+    · iright; rw [List.getElem_append_left hl']
+      ihave #Hg := BigSepL.bigSepL_lookup (Φ := fun _ a => gName a) (List.getElem?_eq_getElem hl') $$ Hns
+      imodintro; iexact Hg
+    · ileft; ipureintro; rw [List.getElem_append_right (by omega)]; simp
+  iintro Hp
+  ihave Hn := Hcl $$ Hp
+  iexists ns, rest, vals
+  isplitl []; · ipureintro; exact hl
+  iframe Hc Hn Hv HPo
+  isplit <;> imodintro <;> iassumption
+
+/-- A `%s` argument that is `NULL` or a constant C string. -/
+theorem ds_wp_sarg {E : CoPset} {f : Regs} {Φ : Byte → IP} {a : Addr} :
+    ⊢ (⌜a = 0⌝ ∨ □ gName a) -∗ (∀ ss l, ⌜SArg a ss l⌝ -∗ strsAt ss -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro Ha K
+  by_cases h0 : a = 0
+  · iapply K $$ %([] : List StrR) %6 %(Or.inl ⟨h0, rfl, rfl⟩)
+    simp only [strsAt]; iempintro
+  · icases Ha with (%h | #Hg)
+    · exact absurd h h0
+    unfold gName; icases Hg with ⟨%pn, %s, %hpn, Hs⟩
+    unfold cstrQ; icases Hs with ⟨%hz, Hb⟩
+    iapply wp_cstr_len $$ Hb
+    iintro %hl Hb
+    iapply K $$ %([⟨a, .discard, pn, s⟩] : List StrR) %s.length %(Or.inr ⟨_, h0, rfl, rfl, hpn, hz, rfl, hl⟩)
+    simp only [strsAt]; iframe Hb
+
+theorem ds_sarg_of {pm : Perm} {a : Addr} {s : List Byte} (ha : a ≠ 0) (hpm : pm.r = true)
+    (hz : 0 ∉ s) (hl : s.length < 2 ^ 47) : SArg a [⟨a, .discard, pm, s⟩] s.length :=
+  Or.inr ⟨_, ha, rfl, rfl, hpm, hz, rfl, hl⟩
+
+theorem ds_cstr_sarg {pm : Perm} {a : Addr} {s : List Byte} (ha : a ≠ 0) (hpm : pm.r = true)
+    (hl : s.length < 2 ^ 47) :
+    cstrQ a .discard pm s ⊢ ⌜SArg a [⟨a, .discard, pm, s⟩] s.length⌝ ∗ strsAt [⟨a, .discard, pm, s⟩] := by
+  iintro Hs
+  unfold cstrQ; icases Hs with ⟨%hz, Hb⟩
+  isplitl []
+  · ipureintro; exact ds_sarg_of ha hpm hz hl
+  simp only [strsAt]; iframe Hb
+
+theorem ds_opName_sarg {pm : Perm} (op : Nat) (hop : op < 45) (hpm : pm.r = true) :
+    rtCtx pm ⊢ ⌜SArg (opPtrs.getD op 0) [⟨opPtrs.getD op 0, .discard, pm, opName op⟩] (opName op).length⌝ ∗
+      strsAt [⟨opPtrs.getD op 0, .discard, pm, opName op⟩] := by
+  iintro #HC
+  ihave ⟨-, Hs⟩ := rtCtx_opName op hop $$ HC
+  iapply ds_cstr_sarg (opPtrs_nz op hop) hpm (Nat.lt_trans (opNames_ok op hop).2 (by decide))
+  iexact Hs
+
 /-! ## `print_value` -/
 
 /-- `print_value`'s frame below its saved registers (`sp - 24`). -/
