@@ -136,6 +136,22 @@ theorem vt_osF_va {R : List (BitVec 64)} {a k : BitVec 64} (h2 : R.getD 2 0 = a)
   simpa using vt_vaLits (t := []) (c := ⟨32, 48, 0⟩) (args := []) (R := R) (O := []) (sb "\n")
     (by decide +kernel) (VaF.nil _ _)
 
+theorem vb_sx32_ofNat {w : Nat} (hw : w < 2 ^ 31) :
+    BitVec.signExtend 64 (BitVec.ofNat 32 w) = BitVec.ofNat 64 w := by
+  rw [BitVec.signExtend_eq_setWidth_of_msb_false]
+  · apply BitVec.eq_of_toNat_eq; simp; omega
+  · rw [BitVec.msb_eq_false_iff_two_mul_lt]; simp; omega
+
+theorem vb_opn_addr (b : BitVec 8) :
+    BitVec.setWidth 64 b <<< 3#2 + 4288512#64 = 4288512#64 + BitVec.ofNat 64 (8 * b.toNat) := by
+  have key : ∀ b : BitVec 8, BitVec.setWidth 64 b <<< 3#2 + 4288512#64 =
+      4288512#64 + BitVec.setWidth 64 b * 8#64 := by intro b; bv_decide
+  rw [key]; congr 1
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_mul, BitVec.toNat_setWidth, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
+  have := b.isLt
+  omega
+
 theorem vt_opPtrs_nz : ∀ i < 45, opPtrs.getD i 0 ≠ 0 := by decide +kernel
 
 variable [G : EngineGS] [J : SafeJIT.Sep.JitModel]
@@ -226,13 +242,23 @@ theorem wX_errP {H : IP} : wX H ⊢ ∃ pe : Addr, ptsN &stderr#64 .discard rwPe
   iexists os; iframe
   iexists po, pe, fo, uo, ao, fe, ue, ae, qo, qe; iframe; iframe Hpe; ipureintro; exact hs
 
+theorem vt_strs2 {a b : Addr} {pa pb : Perm} {sa sb' : List Byte} :
+    bytesQ a .discard pa (sa ++ [0]) ∗ cstrQ b .discard pb sb' ⊢
+      strsAt [⟨a, .discard, pa, sa⟩, ⟨b, .discard, pb, sb'⟩] := by
+  unfold cstrQ; iintro ⟨Ha, -, Hb⟩
+  simp only [strsAt]; iframe Ha Hb
+
+theorem vt_strs1 {a : Addr} {pa : Perm} {sa : List Byte} :
+    bytesQ a .discard pa (sa ++ [0]) ⊢ strsAt [⟨a, .discard, pa, sa⟩] := by
+  iintro Ha; simp only [strsAt]; iframe Ha
+
 /-- The name of a live function: a C string. -/
 theorem vt_objAt_name {p : Addr} {fi : FnInfo} :
-    objAt p (.fn fi) ⊢ ∃ (nm : Addr) (pn : Perm) (s : List Byte), ⌜pn.r = true ∧ nm ≠ 0 ∧ 0 ∉ s⌝ ∗
+    objAt p (.fn fi) ⊢ ∃ (nm : Addr) (pn : Perm) (s : List Byte), ⌜pn.r = true ∧ nm ≠ 0 ∧ 0 ∉ s ∧ s.length < 2 ^ 32⌝ ∗
       ptsN (p + 8#64) .discard rwPerm 8 nm ∗ bytesQ nm .discard pn (s ++ [0]) := by
   unfold objAt objRo objRest nameAt cstrQ
-  iintro ⟨-, -, -, ⟨%nm, %pn, %s, %⟨h1, h2, -⟩, Hn, %h0, Hs⟩, -⟩
-  iexists nm, pn, s; iframe Hn Hs; ipureintro; exact ⟨h1, h2, h0⟩
+  iintro ⟨-, -, -, ⟨%nm, %pn, %s, %⟨h1, h2, h3⟩, Hn, %h0, Hs⟩, -⟩
+  iexists nm, pn, s; iframe Hn Hs; ipureintro; exact ⟨h1, h2, h0, h3⟩
 
 /-- The code pointer of a live function. -/
 theorem vt_objAt_cp {p : Addr} {fi : FnInfo} :

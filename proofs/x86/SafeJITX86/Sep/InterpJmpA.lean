@@ -114,13 +114,6 @@ theorem vb_fn_nl {p : Addr} {fi : FnInfo} :
 end
 
 omit G J in
-theorem vb_sx32_ofNat {w : Nat} (hw : w < 2 ^ 31) :
-    BitVec.signExtend 64 (BitVec.ofNat 32 w) = BitVec.ofNat 64 w := by
-  rw [BitVec.signExtend_eq_setWidth_of_msb_false]
-  · apply BitVec.eq_of_toNat_eq; simp; omega
-  · rw [BitVec.msb_eq_false_iff_two_mul_lt]; simp; omega
-
-omit G J in
 theorem vb_r12_addr (a : Addr) {u v : Nat} (hu : u < 2 ^ 31) (hv : v < 2 ^ 31) :
     a + (BitVec.signExtend 64 (BitVec.ofNat 32 u) + BitVec.signExtend 64 (BitVec.ofNat 32 v)) <<< 3#2 =
       a + BitVec.ofNat 64 (8 * (u + v)) := by
