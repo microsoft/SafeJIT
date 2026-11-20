@@ -30,7 +30,8 @@ The pieces:
 * `xgR e s`: everything a generator owns besides the stack: the allocator's world (`xjOs`, what
   `xrealloc` needs), the compiler state `s` in `struct J` (`xjSt`, see `Intf/XJState`), the
   `fn` field, the loop-fact fields (`xjLoop`), the type feedback bytes, and the length facts
-  `XTL` of the per-slot / per-local / per-pc arrays.
+  `XTL` of the per-slot / per-local / per-pc arrays and the positions in the code buffer
+  (`XPos`: the branches still to patch lie in it).
 * `xgW e n sp s`: `n` free stack slots below `sp` and `xgR e s`.
 * `gP e Φ`: the persistent context (code, `.rodata`, `Φ 1`, the function's read-only fields).
 * `XGC e f a`: the registers at the entry of a generator at `a` (`rdi = j`, ABI alignment).
@@ -83,10 +84,33 @@ structure XGEnv where
   hms : 1 ≤ fi.fc.maxStack ∧ fi.fc.maxStack ≤ 30001
   hlen : fi.fc.len ≤ 65535
 
-/-- The lengths of the compiler state's arrays. -/
+/-- The positions in the code buffer the compiler state holds lie in it: the `rel32` fields of
+the guard branches and the fixups (which get patched), the deopt exit, the epilogue and the
+loop heads (jump targets). Every generator only appends to the buffer or patches it in place,
+so these only need checking for the positions it adds. -/
+def XPos (s : Jit.JS) : Prop :=
+  (∀ g ∈ s.guards, g + 4 ≤ s.buf.length) ∧ (∀ x ∈ s.fix, x.1 + 4 ≤ s.buf.length) ∧
+    s.deoptExit ≤ s.buf.length ∧ s.epilogue ≤ s.buf.length ∧ (∀ h ∈ s.head, h ≤ s.buf.length)
+
+theorem XPos.mono {s : Jit.JS} {bs : List Byte} (h : XPos s) (hb : s.buf.length ≤ bs.length) :
+    XPos { s with buf := bs } := by
+  obtain ⟨h1, h2, h3, h4, h5⟩ := h
+  refine ⟨fun g hg => ?_, fun x hx => ?_, ?_, ?_, fun x hx => ?_⟩
+  · have := h1 g hg; simp only; omega
+  · have := h2 x hx; simp only; omega
+  · simp only; omega
+  · simp only; omega
+  · have := h5 x hx; simp only; omega
+
+/-- The lengths of the compiler state's arrays, and `XPos`. -/
 def XTL (i : Jit.JIn) (s : Jit.JS) : Prop :=
   s.stype.length = i.fc.maxStack ∧ s.ssrc.length = i.fc.maxStack ∧
-    s.ltype.length = max i.fc.nlocals 1 ∧ s.pcMap.length = i.fc.len ∧ s.head.length = i.fc.len
+    s.ltype.length = max i.fc.nlocals 1 ∧ s.pcMap.length = i.fc.len ∧ s.head.length = i.fc.len ∧
+    XPos s
+
+theorem XTL.mono {i : Jit.JIn} {s : Jit.JS} {bs : List Byte} (h : XTL i s)
+    (hb : s.buf.length ≤ bs.length) : XTL i { s with buf := bs } :=
+  ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2.mono hb⟩
 
 /-- No result. -/
 abbrev noRes {α} : α → Regs → Prop := fun _ _ => True
@@ -374,33 +398,33 @@ theorem xgspec_congr {α β} {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Na
 
 theorem xgW_buf0 {e : XGEnv} {n : Nat} {sp : Addr} {s : Jit.JS} :
     xgW e n sp s ⊢ slots (sp - BitVec.ofNat 64 (8 * n)) n ∗ xjOs e.os ∗ xjBuf e.j s.buf ∗
-      (∀ bs, slots (sp - BitVec.ofNat 64 (8 * n)) n -∗ xjOs e.os -∗ xjBuf e.j bs -∗
-        xgW e n sp { s with buf := bs }) := by
+      (∀ bs, ⌜s.buf.length ≤ bs.length⌝ -∗ slots (sp - BitVec.ofNat 64 (8 * n)) n -∗ xjOs e.os -∗
+        xjBuf e.j bs -∗ xgW e n sp { s with buf := bs }) := by
   unfold xgW xgR xjSt
   iintro ⟨%hk, Hs, Hos, ⟨%hfx, Hb, HS⟩, Hfn, HL, Hfb, %ht⟩
   iframe Hs Hos Hb
-  iintro %bs Hs Hos Hb
+  iintro %bs %hb Hs Hos Hb
   dsimp only
   iframe Hs Hos Hb HS Hfn HL Hfb
   isplitr; · ipureintro; exact hk
   isplitr; · ipureintro; exact hfx
-  ipureintro; exact ht
+  ipureintro; exact ht.mono hb
 
 /-- Open `xgW` for a code-buffer-only helper (`emit`, `LI`, `branch_fwd`, `tag_of`): its `K`
 stack slots, the allocator's world and the code buffer; any new buffer closes it again. -/
 theorem xgW_buf {e : XGEnv} {n : Nat} {sp : Addr} {s : Jit.JS} (K : Nat) (hK : K ≤ n) :
     xgW e n sp s ⊢ slots (sp - BitVec.ofNat 64 (8 * K)) K ∗ xjOs e.os ∗ xjBuf e.j s.buf ∗
-      (∀ bs, slots (sp - BitVec.ofNat 64 (8 * K)) K -∗ xjOs e.os -∗ xjBuf e.j bs -∗
-        xgW e n sp { s with buf := bs }) := by
+      (∀ bs, ⌜s.buf.length ≤ bs.length⌝ -∗ slots (sp - BitVec.ofNat 64 (8 * K)) K -∗ xjOs e.os -∗
+        xjBuf e.j bs -∗ xgW e n sp { s with buf := bs }) := by
   iintro H
   ihave ⟨%hn, H⟩ := xgW_sp $$ H
   ihave ⟨HK, Hr⟩ := xgW_mono (k := K) hK $$ H
   ihave ⟨Hs, Hos, Hb, Hcl⟩ := xgW_buf0 $$ HK
   iframe Hs Hos Hb
-  iintro %bs Hs Hos Hb
+  iintro %bs %hb Hs Hos Hb
   iapply xgW_unmono (e := e) (s := { s with buf := bs }) hK hn
   iframe Hr
-  iapply Hcl $$ Hs Hos Hb
+  iapply Hcl $$ %bs %hb Hs Hos Hb
 
 /-- A code-buffer-only helper: its raw specification (on `xjBuf`, appending `B`) gives the
 calling convention, if the model only appends `B` (`hm`). -/
@@ -426,6 +450,6 @@ theorem xgspecR_of_buf {α} {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat
   dsimp only
   ihave HQ := hQ f' $$ HQ
   iframe HQ
-  iapply Hcl $$ Hs Hos Hb
+  iapply Hcl $$ %(s.buf ++ B) %(by simp) Hs Hos Hb
 
 end SafeJIT.X86.Sep
