@@ -52,9 +52,11 @@ def xjGenStepG (gi : Nat → Nat → Int → JM Nat) (gs : Nat → JM Unit) (pc 
     clearPcMap (pc + 1) (opSize op - 1)
     return ⟨opSize op, by simp only [opSize]; omega⟩
   else
+    modify fun s => { s with guards := [] }
     if (← read).tgts.getD pc 0 ≠ 0 then forgetAll
     setPcMap pc (← len)
-    modify fun s => { s with guards := [] }
+    if (← read).tgts.getD pc 0 ≠ 0 then checkFacts ((← read).lf.getD pc 0)
+    setHead pc (← len)
     let extra ← gi pc op d
     gs pc
     clearPcMap (pc + 1) (opSize op + extra - 1)
@@ -65,7 +67,7 @@ theorem xj_genStep_G : genStep = xjGenStepG genInsn genStub := rfl
 /-- The state after the instruction's code and its stub in a reachable step. -/
 def xjPostStubG (gi : Nat → Nat → Int → JM Nat) (gs : Nat → JM Unit) (pc : Nat) (i : JIn) (s : JS) :
     Nat × JS :=
-  let r := jexec (gi pc (i.fc.byte pc) (i.fc.depthAt pc)) i (xjPreInsn pc i s)
+  let r := jexec (gi pc (i.fc.byte pc) (i.fc.depthAt pc)) i (xjPreBody pc i s)
   (r.1, (jexec (gs pc) i r.2).2)
 
 theorem xjexec_genStepG (gi : Nat → Nat → Int → JM Nat) (gs : Nat → JM Unit) (pc : Nat) (i : JIn) (s : JS) :
@@ -90,12 +92,16 @@ theorem xjexec_genStepG (gi : Nat → Nat → Int → JM Nat) (gs : Nat → JM U
     by_cases ht : i.tgts.getD pc 0 ≠ 0
     · dsimp only [jexec_bind, jexec_read, xjexec_setPcMap, jexec_pure, xjexec_len, jexec_modify']
       rw [xjexec_ite, if_pos ht]
+      dsimp only [jexec_bind, jexec_read, xjexec_setPcMap, jexec_pure, xjexec_len, jexec_modify']
+      rw [xjexec_ite, if_pos ht]
       refine Prod.ext (Subtype.ext ?_) ?_ <;>
-        dsimp only [xjPostStubG, xjPreInsn] <;> rw [if_pos ht] <;> rfl
+        dsimp only [xjPostStubG, xjPreBody, xjPreInsn] <;> simp only [if_pos ht] <;> rfl
     · dsimp only [jexec_bind, jexec_read, xjexec_setPcMap, jexec_pure, xjexec_len, jexec_modify']
       rw [xjexec_ite, if_neg ht]
+      dsimp only [jexec_bind, jexec_read, xjexec_setPcMap, jexec_pure, xjexec_len, jexec_modify']
+      rw [xjexec_ite, if_neg ht]
       refine Prod.ext (Subtype.ext ?_) ?_ <;>
-        dsimp only [xjPostStubG, xjPreInsn] <;> rw [if_neg ht] <;> rfl
+        dsimp only [xjPostStubG, xjPreBody, xjPreInsn] <;> simp only [if_neg ht] <;> rfl
 
 /-- The state after `genInsn` and `genStub` in a reachable step. -/
 abbrev xjPostStub (pc : Nat) (i : JIn) (s : JS) : Nat × JS := xjPostStubG genInsn genStub pc i s

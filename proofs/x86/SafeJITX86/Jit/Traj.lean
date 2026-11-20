@@ -3,8 +3,8 @@ import SafeJITX86.Jit.Exec
 /-! # The trajectory of the x86 compile model's main loop
 
 The states the main loop of `compile` goes through (as `SafeJIT.Jit.traj` on RV64):
-`xjTraj i m` is the (pc, state) pair after `m` steps; `xjPreInsn` is the state right before
-`genInsn` in a step; `xjLab i t` is the byte offset of the code of bytecode `t` in the final
+`xjTraj i m` is the (pc, state) pair after `m` steps; `xjPreInsn` is the state at the entry of
+a step (before the checks of the loop facts), `xjPreBody` the state right before `genInsn`; `xjLab i t` is the byte offset of the code of bytecode `t` in the final
 code (`pc_map[t]`). -/
 
 namespace SafeJIT.X86.Jit
@@ -21,6 +21,13 @@ def xjPreInsn (pc : Nat) (i : JIn) (s : JS) : JS :=
   let s1 := { s with pcMap := s.pcMap.set pc (-1) }
   let s2 := if i.tgts.getD pc 0 ≠ 0 then xjFaState i s1 else s1
   { s2 with pcMap := s2.pcMap.set pc s2.buf.length, guards := [] }
+
+/-- The state before `genInsn` in a reachable step at `pc` from `s`: after the checks of the loop
+facts (at a target) and the recording of the loop head (the start of the body). -/
+def xjPreBody (pc : Nat) (i : JIn) (s : JS) : JS :=
+  let s0 := xjPreInsn pc i s
+  let s1 := if i.tgts.getD pc 0 ≠ 0 then (jexec (checkFacts (i.lf.getD pc 0)) i s0).2 else s0
+  { s1 with head := s1.head.set pc s1.buf.length }
 
 /-- The state after the prologue, where the main loop starts. -/
 def xjStart (i : JIn) : JS := (jexec genPrologue i (xjFaState i (initState i))).2

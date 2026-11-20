@@ -30,7 +30,7 @@ theorem xj_seqA {α} {m : JM Unit} {k : Unit → JM α} {i : JIn} {s : JS} {bs :
 theorem xj_JS_ext {a b : JS} (h1 : a.buf = b.buf) (h2 : a.pcMap = b.pcMap) (h3 : a.fix = b.fix)
     (h4 : a.deoptExit = b.deoptExit) (h5 : a.epilogue = b.epilogue) (h6 : a.guards = b.guards)
     (h7 : a.nguardsTotal = b.nguardsTotal) (h8 : a.stype = b.stype) (h9 : a.ssrc = b.ssrc)
-    (h10 : a.ltype = b.ltype) (h11 : a.failed = b.failed) : a = b := by
+    (h10 : a.ltype = b.ltype) (h11 : a.failed = b.failed) (h12 : a.head = b.head) : a = b := by
   cases a; cases b; simp_all
 
 /-- The bytes of `LI d v`. -/

@@ -42,8 +42,15 @@ theorem xjPostStub_spec (pc : Nat) (i : JIn) (s : JS) (hw : XFixOK s) :
   have h0 : XPre (xjSnap (xjPreInsn pc i s) (pc + 1)) (xjPreInsn pc i s) :=
     ⟨xj_pfx_snap _ _ (by unfold XFixOK; rw [hf, hb]; exact hw), by simp [xjSnap], by simp [hg],
       by simp [hg, XGuardW]⟩
+  have hC : XPre (xjSnap (xjPreInsn pc i s) (pc + 1)) (if i.tgts.getD pc 0 ≠ 0 then
+      (jexec (checkFacts (i.lf.getD pc 0)) i (xjPreInsn pc i s)).2 else xjPreInsn pc i s) := by
+    split
+    · exact xj_triple_jexec (xcheckFacts_spec _ _) i _ h0
+    · exact h0
+  have hB : XPre (xjSnap (xjPreInsn pc i s) (pc + 1)) (xjPreBody pc i s) :=
+    xj_triple_jexec (xsetHead_spec pc _ _) i _ hC
   have h1 := xj_triple_jexec (xgenInsn_spec pc (i.fc.byte pc) (i.fc.depthAt pc) _
-    (by simp [xjSnap]; omega)) i _ h0
+    (by simp [xjSnap]; omega)) i _ hB
   have h2 := xj_triple_jexec (xgenStub_spec pc _ rfl) i _ h1
   have hp := h2.1
   have he := XStepExt.of_pfx hp
