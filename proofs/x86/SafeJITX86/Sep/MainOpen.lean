@@ -34,7 +34,7 @@ the stack as free words, and `vm_stack_end ≤ 2^47`. -/
 theorem mn_stack {E : CoPset} {f : Regs} {Φ : Byte → IP} {p : Addr} {ob : List Byte}
     (hob : ob.length = 16) :
     ⊢ vmStackIs p -∗ □ bytesQ &opt#64 .discard rwPerm ob -∗
-      (∀ Ee : Addr, ⌜p.toNat % 8 = 0 ∧ p.toNat + 0x80b000 = Ee.toNat ∧ Ee - 0x80b000#64 = p⌝ -∗
+      (∀ Ee : Addr, ⌜p.toNat % 8 = 0 ∧ p.toNat + 0x800000 = Ee.toNat ∧ Ee - 0x800000#64 = p⌝ -∗
         □ vmRo Ee ob -∗ slots p 0x100000 -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   unfold vmStackIs mblock
@@ -47,15 +47,15 @@ theorem mn_stack {E : CoPset} {f : Regs} {Φ : Byte → IP} {p : Addr} {ob : Lis
   have hu' : (p + BitVec.ofNat 64 (8 * 0xfffff)).toNat < 2 ^ 47 := hu
   imod ptsN_persist 8 _ _ _ $$ HE with #HE
   imod ptsN_persist 8 _ _ _ $$ Hp with #Hp
-  have hpe : (p + 0x80b000#64).toNat = p.toNat + 0x80b000 := by
+  have hpe : (p + 0x800000#64).toNat = p.toNat + 0x800000 := by
     rw [BitVec.toNat_add] at hu' ⊢; simp at hu' ⊢; omega
-  iapply K $$ %(p + 0x80b000#64) %⟨by omega, hpe.symm, by bv_omega⟩ [] [HB HL]
+  iapply K $$ %(p + 0x800000#64) %⟨by omega, hpe.symm, by bv_omega⟩ [] [HB HL]
   · unfold vmRo; isplitr
     · ipureintro; refine ⟨hob, ?_, ?_⟩ <;> rw [hpe] <;>
         rw [BitVec.toNat_add] at hu' <;> simp at hu' <;> omega
     isplitl; · iexact HE
     isplitl; · iexact HO
-    rw [show p + 0x80b000#64 - 0x80b000#64 = p by bv_omega]; iexact Hp
+    rw [show p + 0x800000#64 - 0x800000#64 = p by bv_omega]; iexact Hp
   · iapply (slots_split (a := p) (b := p + BitVec.ofNat 64 (8 * 0xfffff)) 0xfffff 1 rfl).2
     iframe HB
     iapply slots_succ.2; isplitl [HL]
@@ -101,7 +101,7 @@ theorem mn_sz {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra : Addr} {dq' : DF
     (j4 : (f .GPR)[4]! = S - 40) (j15 : (f .GPR)[15]! = Gr[15]!)
     (j13 : (f .GPR)[13]! = a) (j3 : (f .GPR)[3]! = fopenSlot)
     (hal : S.toNat % 16 = 8) (hsl : 8 * (mW + 6) ≤ S.toNat)
-    (hBE : Ee - 0x80b000#64 = B) (hB : B.toNat % 8 = 0) (hE : B.toNat + 0x80b000 = Ee.toNat)
+    (hBE : Ee - 0x800000#64 = B) (hB : B.toNat % 8 = 0) (hE : B.toNat + 0x800000 = Ee.toNat)
     (hfp : pf.r = true) (hfn : fname.length < 2 ^ 47) (ha : a ≠ 0)
     (hfd : FileFd os fd) :
     ⊢ codeAt 0x401030#64 mnCode -∗ □ VC -∗ □ CP -∗ □ rtCtx pm -∗ □ (∀ b, Φ b) -∗ □ vmRo Ee ob -∗

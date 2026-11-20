@@ -143,9 +143,9 @@ theorem vb_sx32_ofNat {w : Nat} (hw : w < 2 ^ 31) :
   · rw [BitVec.msb_eq_false_iff_two_mul_lt]; simp; omega
 
 theorem vb_opn_addr (b : BitVec 8) :
-    BitVec.setWidth 64 b <<< 3#2 + 4378624#64 = 4378624#64 + BitVec.ofNat 64 (8 * b.toNat) := by
-  have key : ∀ b : BitVec 8, BitVec.setWidth 64 b <<< 3#2 + 4378624#64 =
-      4378624#64 + BitVec.setWidth 64 b * 8#64 := by intro b; bv_decide
+    BitVec.setWidth 64 b <<< 3#2 + 4333568#64 = 4333568#64 + BitVec.ofNat 64 (8 * b.toNat) := by
+  have key : ∀ b : BitVec 8, BitVec.setWidth 64 b <<< 3#2 + 4333568#64 =
+      4333568#64 + BitVec.setWidth 64 b * 8#64 := by intro b; bv_decide
   rw [key]; congr 1
   apply BitVec.eq_of_toNat_eq
   rw [BitVec.toNat_mul, BitVec.toNat_setWidth, BitVec.toNat_ofNat, BitVec.toNat_ofNat]

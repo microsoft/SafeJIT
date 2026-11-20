@@ -115,8 +115,8 @@ theorem vb_hd_tr {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {H : IP}
     xstep Hc with Hnm (v := nm)
     all_goals vc_side (try (simp (disch := decide) only [hgpr, vector_set!_getElem!_ne, q3]))
     all_goals vc_side (try pside)
-    have eop : BitVec.setWidth 64 (fi.fc.code.getD pc 0) <<< 3#2 + 4378624#64 =
-        4378624#64 + BitVec.ofNat 64 (8 * fi.fc.byte pc) := vb_opn_addr _
+    have eop : BitVec.setWidth 64 (fi.fc.code.getD pc 0) <<< 3#2 + 4333568#64 =
+        4333568#64 + BitVec.ofNat 64 (8 * fi.fc.byte pc) := vb_opn_addr _
     xstep Hc with Hop (v := opPtrs.getD (fi.fc.byte pc) 0)
     all_goals vc_side (try (simp (disch := decide) only [hgpr, vector_set!_getElem!_ne,
       vector_set!_getElem!_self]))

@@ -218,7 +218,7 @@ theorem xfor_cnd (hx : XsE pm' G0 src bs n tb) {e2 : Em} (hX : e.Ext e2) (hs2 : 
   have k7 : (f .GPR)[7]! = G0[7]! := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, s6]
     exact h13
-  have k6 : (f .GPR)[6]! = 0x4198a2#64 := by
+  have k6 : (f .GPR)[6]! = 0x41817c#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, s6]
   have k13 : (f .GPR)[13]! = G0[7]! := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, s6]; exact h13
@@ -277,7 +277,7 @@ theorem xfor_cnd (hx : XsE pm' G0 src bs n tb) {e2 : Em} (hX : e.Ext e2) (hs2 : 
   have u4 : (f2 .GPR)[4]! = G0[4]! - 360 := by xsreg; exact g4
   have u5 : (f2 .GPR)[5]! = G0[7]! + 32#64 := by xsreg; exact q5
   have u3 : (f2 .GPR)[3]!.setWidth 32 = xfCj none := by xsreg; exact q3
-  have u6 : (f2 .GPR)[6]! = 0x4198a2#64 := by xsreg
+  have u6 : (f2 .GPR)[6]! = 0x41817c#64 := by xsreg
   have u7 : (f2 .GPR)[7]! = G0[7]! + 32#64 := by xsreg; exact q5
   clear hgpr t0 t0' t12
   -- `tok_is(&c->lex, ";")`
@@ -299,7 +299,7 @@ theorem xfor_cnd (hx : XsE pm' G0 src bs n tb) {e2 : Em} (hX : e.Ext e2) (hs2 : 
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]; exact hs8'
   have c7 : (f2 .GPR)[7]! = G0[7]! + 32#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact u7
-  have c6 : (f2 .GPR)[6]! = 0x4198a2#64 := by
+  have c6 : (f2 .GPR)[6]! = 0x41817c#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact u6
   have r13 : (f2 .GPR)[13]! = G0[7]! := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact u13

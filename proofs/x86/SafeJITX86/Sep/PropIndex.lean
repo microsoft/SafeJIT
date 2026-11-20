@@ -579,7 +579,7 @@ spec_holds vm_init_spec := by
   rw [bytesOf_qword ra1]
   have h4c : (f .GPR)[4]! = sp - 16 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, hs16]
-  have h7c : (f .GPR)[7]! = 0x80b000#64 := by
+  have h7c : (f .GPR)[7]! = 0x800000#64 := by
     rw [hgpr, e1]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
     try rfl
   have hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = Gr[i]! := by
@@ -603,7 +603,7 @@ spec_holds vm_init_spec := by
   have hk' : ∀ i ∈ calleeSaved, (f2 .GPR)[i]! = Gr[i]! := fun i hi => (hk2 i hi).trans (hk i hi)
   clear hk hk2
   generalize hF2 : f2 .GPR = F2 at *
-  rw [show xmSize 0x80b000#64 = 0x80b000 from rfl]
+  rw [show xmSize 0x800000#64 = 0x800000 from rfl]
   unfold vmVars
   icases HV with ⟨%a0, %b0, Hv0, Hv1⟩
   rw [ptsN_eq_bytes 8 (&vm_stack#64), ptsN_eq_bytes 8 (&vm_stack_end#64)]
@@ -611,7 +611,7 @@ spec_holds vm_init_spec := by
   all_goals unless_iris (try (simp only [hp] at hdat hfit huser ⊢))
   all_goals unless_iris (try mside)
   xstep Hc
-  have hrax : (f2 .GPR)[0]! = p + 0x80b000#64 := by
+  have hrax : (f2 .GPR)[0]! = p + 0x800000#64 := by
     rw [hgpr]; first
       | (simp (disch := decide) only [vector_set!_getElem!_self]; rw [← hp]; rfl)
       | (rw [← hp]; exact vector_set!_getElem!_self _ _ _ (by decide))

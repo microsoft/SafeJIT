@@ -130,7 +130,7 @@ spec_holds mk_number_spec := by
   generalize hG : f .GPR = Gr at *
   rw [ptsN_eq_bytes 8 0x4194e0#64, ptsN_eq_bytes 8 0x4194e8#64]
   xstep Hc with Hm0 (b := (0 : BitVec 8) + (0x05 : BitVec 8))
-    (d := (0 : BitVec 32) + (0xd3f8 : BitVec 32))
+    (d := (0 : BitVec 32) + (0x132f8 : BitVec 32))
     (v := leBytes 8 fun j => (bytesOf 8 (0xc1e0000000000000#64 : BitVec (8 * 8))).getD j 0)
   · simpa using hdat.load hfit (n := 8) (off := 0) (by simp [bytesOf])
   · simpa using hdat.readable hfit hpm (n := 8) (off := 0) (by simp [bytesOf])
@@ -141,7 +141,7 @@ spec_holds mk_number_spec := by
   · ihave H := mk_low hpr' $$ Hc
     iapply H $$ %f %⟨hcfg, hrip, hI⟩ Hr K
   xstep Hc with Hm1 (b := (0 : BitVec 8) + (0x0d : BitVec 8))
-    (d := (0 : BitVec 32) + (0xd3f6 : BitVec 32))
+    (d := (0 : BitVec 32) + (0x132f6 : BitVec 32))
     (v := leBytes 8 fun j => (bytesOf 8 (0x41dfffffffc00000#64 : BitVec (8 * 8))).getD j 0)
   · simpa using hdat.load hfit (n := 8) (off := 0) (by simp [bytesOf])
   · simpa using hdat.readable hfit hpm (n := 8) (off := 0) (by simp [bytesOf])

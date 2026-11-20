@@ -167,7 +167,7 @@ theorem mn_fin {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra : Addr} {dq' : D
 
 theorem mn_vmRo {Ee : Addr} {ob : List Byte} : vmRo Ee ob ⊢
     ⌜ob.length = 16 ∧ Ee.toNat % 8 = 0 ∧ Ee.toNat ≤ 2 ^ 47⌝ ∗
-      ptsN &vm_stack#64 .discard rwPerm 8 (Ee - 0x80b000#64) := by
+      ptsN &vm_stack#64 .discard rwPerm 8 (Ee - 0x800000#64) := by
   unfold vmRo; iintro ⟨%h, -, -, H⟩; iframe H; ipureintro; exact h
 
 set_option maxRecDepth 100000 in
@@ -178,7 +178,7 @@ theorem mn_vmc {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra : Addr} {dq' : D
     (hpr' : pm'.r = true) (hcfg : Cfg f) (hrip : f .RIP = 0x401196#64)
     (h4 : (f .GPR)[4]! = S - 40) (h15 : (f .GPR)[15]! = Gr[15]!) (h0 : (f .GPR)[0]! = p)
     (hal : S.toNat % 16 = 8) (hsl : 8 * (mW + 6) ≤ S.toNat)
-    (hBE : Ee - 0x80b000#64 = B) (hB : B.toNat % 8 = 0) (hE : B.toNat + 0x80b000 = Ee.toNat) :
+    (hBE : Ee - 0x800000#64 = B) (hB : B.toNat % 8 = 0) (hE : B.toNat + 0x800000 = Ee.toNat) :
     ⊢ codeAt 0x401030#64 mnCode -∗ □ VC -∗ □ rtCtx pm -∗ □ (∀ b, Φ b) -∗ □ vmRo Ee ob -∗
       □ valOk (objTag ||| p) -∗ slots B 0x100000 -∗ slots (mnLo S) (mW + 1) -∗ vmWorld 0 0 -∗
       mnSaved S Gr -∗ mnK E Φ S ra dq' pm' Gr -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -260,7 +260,7 @@ theorem mn_cp {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra : Addr} {dq' : DF
     (h4 : (f .GPR)[4]! = S - 40) (h15 : (f .GPR)[15]! = Gr[15]!)
     (h13 : (f .GPR)[13]! = a) (h12 : (f .GPR)[12]! = buf)
     (hal : S.toNat % 16 = 8) (hsl : 8 * (mW + 6) ≤ S.toNat)
-    (hBE : Ee - 0x80b000#64 = B) (hB : B.toNat % 8 = 0) (hE : B.toNat + 0x80b000 = Ee.toNat)
+    (hBE : Ee - 0x800000#64 = B) (hB : B.toNat % 8 = 0) (hE : B.toNat + 0x800000 = Ee.toNat)
     (hfp : pf.r = true) (hfn : fname.length < 2 ^ 47) (ha : a ≠ 0)
     (hbs : bs.length ≤ 2 ^ 30) (hb0 : 0 < buf.toNat) (hbe : buf.toNat + bs.length < 2 ^ 64) :
     ⊢ codeAt 0x401030#64 mnCode -∗ □ VC -∗ □ CP -∗ □ rtCtx pm -∗ □ (∀ b, Φ b) -∗ □ vmRo Ee ob -∗

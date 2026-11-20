@@ -37,7 +37,7 @@ theorem bo_fmod {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' :
     | mjump 0x40a29d#64 (fmod_j2 hpr')
     | (guard_hyp hrip : f .RIP = 0x40a320#64
        xstep Hc with Hn (b := (0 : BitVec 8) + (0x0d : BitVec 8))
-         (d := (0 : BitVec 32) + (0x3948 : BitVec 32))
+         (d := (0 : BitVec 32) + (0xf1e8 : BitVec 32))
          (v := leBytes 8 fun j => (bytesOf 8 (0x7ff8000000000000#64 : BitVec 64)).getD j 0)
        · simpa using hdat.load hfit (n := 8) (off := 0) (by simp [bytesOf])
        · simpa using hdat.readable hfit hpm (n := 8) (off := 0) (by simp [bytesOf])

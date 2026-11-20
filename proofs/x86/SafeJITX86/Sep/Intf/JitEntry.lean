@@ -67,7 +67,7 @@ structure JePre (f : Regs) (nj d : Nat) (Ee : Addr) (fi : FnInfo) (a : Addr) (pc
   fit : fi.fc.nlocals + fi.fc.maxStack ≤ ls.length + st.length + n
   bal : B.toNat % 8 = 0
   blo : B.toNat + 8 * rs.length = a.toNat
-  bsz : B.toNat + 0x80b000 = Ee.toNat
+  bsz : B.toNat + 0x800000 = Ee.toNat
 
 /-- What `jit_enter(jc, fr, pc)` hands back, in a later heap epoch `HG'` that kept the lower
 roots: either `0` with a valid value in `fr->ret`, or `1` with a consistent interpreter
