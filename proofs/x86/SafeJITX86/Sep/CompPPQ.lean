@@ -171,7 +171,7 @@ theorem ppq_dot (hal : G0[4]!.toNat % 16 = 8) (hn : n ≤ 1000)
   have k0 : (f4 .GPR)[0]!.setWidth 32 = t2.line := by pprr k0
   -- `cur_line = line`
   iunfold cpVarsF at HV
-  icases HV with ⟨Hfn, %wl, Hcl⟩
+  icases HV with ⟨Hfn, ⟨%wl, Hcl⟩, HJ0⟩
   rw [ptsN_eq_bytes 4 (&cur_line#64)]
   have el0 : gpr32 f4 0 = t2.line := by simp only [gpr32]; exact k0
   xstep Hc with Hcl writes (bytesOf 4 t2.line)
@@ -185,8 +185,8 @@ theorem ppq_dot (hal : G0[4]!.toNat % 16 = 8) (hn : n ≤ 1000)
     | exact hdat.store (n := 4) (by simp [bytesOf]) (by decide) _
     | skip
   ihave Hcl := ptsN_of_bytes $$ Hcl
-  ihave HV : cpVarsF fa $$ [Hfn Hcl]
-  · iunfold cpVarsF; iframe Hfn; iexists _; iexact Hcl
+  ihave HV : cpVarsF fa $$ [Hfn Hcl HJ0]
+  · iunfold cpVarsF; iframe Hfn HJ0; iexists _; iexact Hcl
   have w6 : (f4 .GPR)[6]! = ((Gr[12]!.setWidth 32 &&& 7#32).setWidth 64 ||| Gr[5]! <<< 32) := by first | pprr w6 | ppqv [q6, g5]
   have w12 : (f4 .GPR)[12]! = 4#64 := by pprr w12
   have c3 : (f4 .GPR)[3]! = G0[7]! := by pprr g3

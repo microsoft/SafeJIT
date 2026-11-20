@@ -153,6 +153,7 @@ variable [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.memset_spec.Stmt]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.gc_add_fn_spec.Stmt]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.xmalloc_spec.Stmt]
+variable [SafeJIT.Holds SafeJIT.X86.Sep.disasm_function_spec.Stmt]
 variable {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm}
 
 set_option maxRecDepth 200000 in
@@ -163,7 +164,8 @@ theorem ff_mid {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {fa : Addr} {
     {sp s p nm : Addr} {e : Em} {cs : List (BitVec 64)} {ls : List Loc} {np : Nat} {R : IP}
     (hpr' : pm'.r = true) (hcfg : Cfg f) (hrip : f .RIP = 0x403d33#64)
     (h4 : (f .GPR)[4]! = sp - 24) (h5 : (f .GPR)[5]! = s)
-    (hk : ∀ i ∈ [12, 13, 14, 15], (f .GPR)[i]! = Gr[i]!) (hsl : 1976 ≤ sp.toNat)
+    (hk : ∀ i ∈ [12, 13, 14, 15], (f .GPR)[i]! = Gr[i]!) (hal : sp.toNat % 16 = 8)
+    (hsl : 226104 ≤ sp.toNat)
     (hwf : e.fc.CodeWF ∧ e.fc.WalkWF ∧ e.fc.TgtWF e.tgt) (hnp : np ≤ e.nlocals)
     (hn : e.nconsts = cs.length)
     (hics : ∀ q, 0 ≤ e.fc.depthAt q → (e.fc.byte q = Op.GET_PROP ∨ e.fc.byte q = Op.SET_PROP) →
@@ -172,13 +174,14 @@ theorem ff_mid {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {fa : Addr} {
     ⊢ codeAt 0x403d00#64 ffCode -∗ □ cCtx pm fa fn -∗ □ Φ 1 -∗ slots (sp - 1968) 242 -∗
       slots (sp - 32) 1 -∗ slots (sp - 24) 1 -∗
       ptsN (sp - 16) (.own 1) rwPerm 8 Gr[3]! -∗ ptsN (sp - 8) (.own 1) rwPerm 8 Gr[5]! -∗ rtWorld -∗
+      slots (sp - 226096) 28016 -∗ globalsInv -∗ joinSt 0 -∗
       ptsN (s + 8#64) (.own 1) rwPerm 8 p -∗ emAt s e -∗ csAt s cs e.nics -∗
       lcAt s ls e.nlocals -∗ fnFresh p nm np -∗ R -∗ bytesQ sp dq' pm' (qword ra) -∗
       retK E Φ sp ra dq' pm' Gr (fun f' => iprop(⌜(f' .GPR)[0]! = p⌝ ∗ □ valOk (objTag ||| p) ∗
-        slots (sp - 1968) 246 ∗ rtWorld ∗ R ∗ ptsN (s + 8#64) (.own 1) rwPerm 8 p ∗
+        slots (sp - 1968) 246 ∗ rtWorld ∗ slots (sp - 226096) 28016 ∗ globalsInv ∗ joinSt 0 ∗ R ∗ ptsN (s + 8#64) (.own 1) rwPerm 8 p ∗
         lcAt s ls e.nlocals ∗ fsShell s)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
-  iintro #Hc #HC #HΦ Hs S32 S24 S16 S8 HW Hfs HE Hcs Hlc Hp HRf Hra K
+  iintro #Hc #HC #HΦ Hs S32 S24 S16 S8 HW Hx HG HJ Hfs HE Hcs Hlc Hp HRf Hra K
   unfold emAt
   icases HE with ⟨%hbe, HB, Hsp, Hmx, Hpt, Hlo, Hpo, Hbar⟩
   unfold bufAt
@@ -423,10 +426,10 @@ theorem ff_mid {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {fa : Addr} {
   rw [← ptsN_eq_bytes 4 (s + 24660#64)]
   have FE := ff_end (E := E) (Φ := Φ) (ra := ra) (dq' := dq') (pm := pm) (fa := fa) (fn := fn) (fi := xffFi e np cs pc pk pd pt ip ns) (L := e.code.length)
     (R := iprop(R ∗ bytesQ (s + 8#64) (.own 1) rwPerm (bytesOf 8 p) ∗ lcAt s ls e.nlocals ∗ fsShell s))
-    hpr' hcfg2 hrip2 g4 g3 hfb gk hsl hL ⟨hp47.1, hp47.2.1, hp47.2.2⟩
+    hpr' hcfg2 hrip2 g4 g3 hfb gk hal hsl hL ⟨hp47.1, hp47.2.1, hp47.2.2⟩
   unfold lcAt rtWorld at FE
   iapply FE $$ Hc HC HΦ Hs S32 S24 S16 S8
-    [Hos HSt Herr HA HW] HB P40 P80 P0 HRest HBody [HRf Hfs La Ls Hnn Hns Hsd HS] Hra K
+    [Hos HSt Herr HA HW] Hx HG HJ HB P40 P80 P0 HRest HBody [HRf Hfs La Ls Hnn Hns Hsd HS] Hra K
   · iexists os; iframe
   · iframe; isplitl []
     · ipureintro; exact hlo

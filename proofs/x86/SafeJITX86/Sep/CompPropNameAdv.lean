@@ -265,7 +265,7 @@ theorem pn_adv (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8) (hsl : 1976 �
   xstep Hc with E1 (v := u1)
   all_goals try qside g4
   iunfold cpVarsF at HV
-  icases HV with ⟨Hfn, %w, Hcl⟩
+  icases HV with ⟨Hfn, ⟨%w, Hcl⟩, HJ0⟩
   rw [ptsN_eq_bytes 4 (&cur_line#64)]
   have e0 : gpr32 f2 0 = t2.line := by
     simp only [gpr32]; rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne,
@@ -282,8 +282,8 @@ theorem pn_adv (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8) (hsl : 1976 �
     | exact hdat.store (n := 4) (by simp [bytesOf]) (by decide) _
     | skip
   ihave Hcl := ptsN_of_bytes $$ Hcl
-  ihave HV : cpVarsF fa $$ [Hfn Hcl]
-  · iunfold cpVarsF; iframe Hfn; iexists _; iexact Hcl
+  ihave HV : cpVarsF fa $$ [Hfn Hcl HJ0]
+  · iunfold cpVarsF; iframe Hfn HJ0; iexists _; iexact Hcl
   have g5e : (f2 .GPR)[5]! = BitVec.ofNat 64 i := by
     first | (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact gk.2.1) | exact gk.2.1
   xstep Hc

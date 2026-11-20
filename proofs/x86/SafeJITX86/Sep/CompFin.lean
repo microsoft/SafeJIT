@@ -35,6 +35,7 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.gc_add_fn_spec.Stmt]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.xmalloc_spec.Stmt]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.emit_const_spec.Stmt]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.emit_op_effect_spec.Stmt]
+variable [SafeJIT.Holds SafeJIT.X86.Sep.disasm_function_spec.Stmt]
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 8000000 in
@@ -46,8 +47,12 @@ spec_holds finish_function_spec := by
   obtain ⟨c, hc⟩ : ∃ c, Gr[7]! = c := ⟨_, rfl⟩
   rw [hsp] at hal hsl ⊢
   rw [hc]
-  iintro #HC #HΦ HV Hs HW Hfs Hsp8 HE Hcs Hlc Hp Hra K
+  have hffw : ffWx = 28262 := rfl
+  rw [hffw] at hsl ⊢
+  iintro #HC #HΦ HV Hs HW HG Hfs Hsp8 HE Hcs Hlc Hp Hra K
   ihave #Hc := hTC $$ HC
+  ihave Hs := slots_mvk (b := sp - 226096) (k' := 28016 + 246) (by bv_omega) rfl $$ Hs
+  ihave ⟨Hx, Hs⟩ := (slots_split (b := sp - 1968) 28016 246 (by bv_omega)).1 $$ Hs
   ihave ⟨%hlo, Hlc⟩ := xff_lc_ok $$ Hlc
   ihave ⟨Hs, Hs4⟩ := (slots_split (b := sp - 32) 242 4 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w0, S32⟩, Hs4⟩ := slots_succ.1 $$ Hs4
@@ -206,8 +211,9 @@ spec_holds finish_function_spec := by
   have M := ff_mid (E := E) (Φ := Φ) (ra := ra) (dq' := dq') (pm' := pm') (Gr := Gr) (pm := pm)
     (fa := fa) (fn := fn) (sp := sp) (s := s) (p := p) (nm := nm) (e := e2)
     (cs := addC cs 0xfffa000000000003#64) (ls := ls) (np := np)
-    (R := iprop(cpVarsF fa ∗ ptsN (c + 128#64) (.own 1) rwPerm 8 s))
-    hpr' hcfg3 hrip3 (by rw [h43]; bv_omega) f5 fk hsl hwf (by rw [hnl2]; exact hnp) hnc2 hics hl1 hc1
+    (R := iprop((ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
+      ∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) ∗ ptsN (c + 128#64) (.own 1) rwPerm 8 s))
+    hpr' hcfg3 hrip3 (by rw [h43]; bv_omega) f5 fk hal hsl hwf (by rw [hnl2]; exact hnp) hnc2 hics hl1 hc1
   rw [hnl2, hni] at M
   ihave Hs : slots (sp - 1968) 242 $$ [H6 H12 Hs]
   · iapply slots_cat (a := sp - 1968) (b := sp - 1888) 10 232 (by bv_omega) $$ [H6 H12] Hs
@@ -215,16 +221,29 @@ spec_holds finish_function_spec := by
   ihave S24 := slots_of_ptsN $$ S24
   ihave S16 := ptsN_of_bytes $$ S16
   ihave S8 := ptsN_of_bytes $$ S8
-  iapply M $$ Hc HC HΦ Hs S32 S24 S16 S8 HW Hsp8 HE Hcs Hlc Hp [HV Hfs] Hra
+  ihave ⟨Hfa, Hln, HJ⟩ := (show cpVarsF fa ⊢ iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
+    (∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) ∗ joinSt 0) from .rfl) $$ HV
+  iapply M $$ Hc HC HΦ Hs S32 S24 S16 S8 HW Hx HG HJ Hsp8 HE Hcs Hlc Hp [Hfa Hln Hfs] Hra
   · iframe
-  iintro %f' %hx ⟨%h0, #Hv, Hs, HW, ⟨HV, Hfs⟩, Hsp8, Hlc, Hsh⟩ Hra
-  iapply K $$ %f' %hx [Hs HW HV Hfs Hsp8 Hlc Hsh] Hra
+  iintro %f' %hx ⟨%h0, #Hv, Hs, HW, Hx, HG, HJ, ⟨⟨Hfa, Hln⟩, Hfs⟩, Hsp8, Hlc, Hsh⟩ Hra
+  iapply K $$ %f' %hx [Hs Hx HW HG HJ Hfa Hln Hfs Hsp8 Hlc Hsh] Hra
   simp only []
   rw [← ptsN_eq_bytes 8 (c + 128#64) s]
-  iframe
   isplitl []
   · ipureintro; exact h0
+  isplitl []
   · iexact Hv
+  isplitl [Hs Hx]
+  · iapply slots_mvk (a := sp - 226096) (k := 28016 + 246) (by bv_omega) rfl
+    iapply (slots_split (b := sp - 1968) 28016 246 (by bv_omega)).2
+    iframe
+  isplitl [HW]
+  · iexact HW
+  isplitl [HG]
+  · iexact HG
+  isplitl [Hfa Hln HJ]
+  · unfold cpVarsF; iframe
+  iframe
 
 end main
 

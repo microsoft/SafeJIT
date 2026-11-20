@@ -133,7 +133,7 @@ theorem xvd_comma (hal : G0[4]!.toNat % 16 = 8) (hsl : 8 * vdS n + 8 ≤ G0[4]!.
   xstep Hc with E1 (v := u1)
   all_goals try qside g4
   iunfold cpVarsF at HV
-  icases HV with ⟨Hfn, %w, Hcl⟩
+  icases HV with ⟨Hfn, ⟨%w, Hcl⟩, HJ0⟩
   rw [ptsN_eq_bytes 4 (&cur_line#64)]
   have el0 : gpr32 f2 0 = t2.line := by
     simp only [gpr32]; rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne,
@@ -150,8 +150,8 @@ theorem xvd_comma (hal : G0[4]!.toNat % 16 = 8) (hsl : 8 * vdS n + 8 ≤ G0[4]!.
     | exact hdat.store (n := 4) (by simp [bytesOf]) (by decide) _
     | skip
   ihave Hcl := ptsN_of_bytes $$ Hcl
-  ihave HV : cpVarsF fa $$ [Hfn Hcl]
-  · iunfold cpVarsF; iframe Hfn; iexists _; iexact Hcl
+  ihave HV : cpVarsF fa $$ [Hfn Hcl HJ0]
+  · iunfold cpVarsF; iframe Hfn HJ0; iexists _; iexact Hcl
   have hz4 : (f2 .ZMM)[2]!.extractLsb' 0 128 = u1 := by
     rw [hzmm]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, tk_setXmm_lo]
   xstep Hc with C1 writes (bytesOf 16 u1)

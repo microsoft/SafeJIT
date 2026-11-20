@@ -195,7 +195,7 @@ theorem serr_tail {E : CoPset} {Φ : Byte → IP} {sp : Addr} {f : Regs} {os : O
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   generalize hG : f .GPR = Gr at *
   unfold cpVarsF
-  iintro #Hc #Ht #HF #HM #HN ⟨Hfa, %wl, Hl⟩ HL Hs HR Hos
+  iintro #Hc #Ht #HF #HM #HN ⟨Hfa, ⟨%wl, Hl⟩, -⟩ HL Hs HR Hos
     ⟨%po, %pe, %fo, %uo, %ao, %fe, %ue, %ae, %qo, %qe, Hpo, Hpe, HFo, HFe, %hout⟩ Hbn Hd HB HSs HΦ
   obtain ⟨ho, he, hpo0, hpe0⟩ := hout
   ihave ⟨⟨%w0, H0⟩, Hs⟩ := slots_succ.1 $$ Hs
