@@ -144,11 +144,28 @@ theorem xjd_rtWorld_err {pe : Addr} : ⊢ ptsN &stderr#64 .discard rwPerm 8 pe -
 At a call site `rsp = S` (16-aligned) with `K` words of stack below `S`; the callee is entered
 with the return address in the word below `S`. -/
 
+/-- The callee's chunk out of the stack below the return address. -/
+theorem xjd_split {S b : Addr} {K : Nat} (j : Nat) (hj : j + 1 ≤ K) (hK : 8 * K ≤ S.toNat)
+    (hb : b = S - 8#64 - BitVec.ofNat 64 (8 * j)) :
+    slots (S - BitVec.ofNat 64 (8 * K)) (K - 1) ⊣⊢
+      slots (S - BitVec.ofNat 64 (8 * K)) (K - 1 - j) ∗ slots b j :=
+  slots_split_top j (by omega) (by subst hb; bv_omega)
+
+theorem xjd_merge {S b ra : Addr} {K : Nat} (j : Nat) (hj : j + 1 ≤ K) (hK : 8 * K ≤ S.toNat)
+    (hb : b = S - 8#64 - BitVec.ofNat 64 (8 * j)) :
+    slots (S - BitVec.ofNat 64 (8 * K)) (K - 1 - j) ∗ slots b j ∗ bytesAt (S - 8#64) rwPerm (bytesOf 8 ra) ⊢
+      slots (S - BitVec.ofNat 64 (8 * K)) K := by
+  iintro ⟨Hlo, Hhi, Hr⟩
+  iapply (xjd_stk_ra (by omega) hK).2
+  isplitl [Hlo Hhi]
+  · iapply (xjd_split j hj hK hb).2; iframe
+  · iapply xjd_slot $$ Hr
+
 section calls
 variable [SafeJIT.Holds fprintf_spec.Stmt]
 
 set_option maxRecDepth 200000 in
-/-- `fprintf(stderr, fs, …)`. -/
+/-- `fprintf(stderr, fs, …)`, entered with the return address `ra` at `S - 8`. -/
 theorem xjd_fprintf {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra pe : Addr} {K : Nat} {pm : Perm}
     {fs : List Byte} {dqf : DFrac} {pf : Perm} {args : List (BitVec 64)} {ss : List StrR} {mr : Nat}
     (hcfg : Cfg f) (hrip : f .RIP = &fprintf#64) (h4 : (f .GPR)[4]! = S - 8#64) (hal : S.toNat % 16 = 0)
@@ -158,8 +175,8 @@ theorem xjd_fprintf {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra pe : Addr} 
     ⊢ □ rtCtx pm -∗ □ ptsN &stderr#64 .discard rwPerm 8 pe -∗
       slots (S - BitVec.ofNat 64 (8 * K)) (K - 1) -∗ rtWorld -∗ bytesQ (f .GPR)[6]! dqf pf (fs ++ [0]) -∗
       strsAt ss -∗ bytesAt (S - 8#64) rwPerm (bytesOf 8 ra) -∗
-      (∀ f', ⌜XRet (f .GPR) (S - 8#64) ra f'⌝ -∗ slots (S - BitVec.ofNat 64 (8 * K)) (K - 1) -∗ rtWorld -∗
-        bytesQ (f .GPR)[6]! dqf pf (fs ++ [0]) -∗ strsAt ss -∗ bytesAt (S - 8#64) rwPerm (bytesOf 8 ra) -∗
+      (∀ f', ⌜XRet (f .GPR) (S - 8#64) ra f'⌝ -∗ slots (S - BitVec.ofNat 64 (8 * K)) K -∗ rtWorld -∗
+        bytesQ (f .GPR)[6]! dqf pf (fs ++ [0]) -∗ strsAt ss -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #HC #Hpe Hs HW HB HSs Hr K
@@ -167,8 +184,7 @@ theorem xjd_fprintf {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra pe : Addr} 
   ihave %hpm := rtCtx_pm $$ HC
   ihave #HF := (rtCtx_ro.trans roImg_fmt) $$ HC
   ihave ⟨%os, %fe, %ue, %ae, %qe, Hos, HFe, %⟨ho, hpe⟩, Hbn, Hd, Hcl⟩ := xjd_rtWorld_err $$ Hpe HW
-  ihave ⟨Hlo, Hhi⟩ := (slots_split_top (a := S - BitVec.ofNat 64 (8 * K)) (b := S - 8#64 - 1568) 196
-    (by omega) (by bv_omega)).1 $$ Hs
+  ihave ⟨Hlo, Hhi⟩ := (xjd_split (b := S - 8#64 - 1568) 196 (by omega) hK (by bv_omega)).1 $$ Hs
   have M := fprintf_spec (E := E) (Φ := Φ) (os := os) (fd := fe) (u := ue) (af := ae) (pos := qe)
     (m := mr) (dqf := dqf) (pf := pf) (fs := fs) (dqo := .own 1) (po := rwPerm)
     (O := []) (args := args) (ss := ss) (pm := pm) (ra := ra) (dq' := .own 1) (pm' := rwPerm)
@@ -180,12 +196,111 @@ theorem xjd_fprintf {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra pe : Addr} 
   iapply M $$ Ht HF Hhi Hos HFe HB [] HSs Hbn Hd Hr
   · simp only [argsAt]; iempintro
   iintro %f' %hx ⟨%os1, %hs1, Hhi, Hos, ⟨%fd1, %u1, %af1, %pos1, %hout1, HFe⟩, HB, -, HSs, Hbn, Hd⟩ Hr
-  iapply K $$ %f' [] [Hlo Hhi] [Hos HFe Hbn Hd Hcl] HB HSs [Hr]
+  iapply K $$ %f' [] [Hlo Hhi Hr] [Hos HFe Hbn Hd Hcl] HB HSs
   · ipureintro; exact hx
-  · iapply (slots_split_top (a := S - BitVec.ofNat 64 (8 * K)) (b := S - 8#64 - 1568) 196
-      (by omega) (by bv_omega)).2; iframe Hlo; iexact Hhi
+  · iapply xjd_merge (ra := ra) (b := S - 8#64 - 1568) 196 (by omega) hK (by bv_omega)
+    iframe Hlo Hhi; rw [bytesOf_qword]; iexact Hr
   · iapply Hcl $$ %os1 %fd1 %u1 %af1 %pos1 %⟨hs1, hout1⟩ Hos HFe Hbn Hd
-  · rw [bytesOf_qword]; iexact Hr
+
+end calls
+
+section calls
+variable [SafeJIT.Holds fputc_spec.Stmt]
+
+set_option maxRecDepth 200000 in
+/-- `fputc(c, stderr)`, entered with the return address `ra` at `S - 8`. -/
+theorem xjd_fputc {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra pe : Addr} {K : Nat} {pm : Perm}
+    (hcfg : Cfg f) (hrip : f .RIP = &fputc#64) (h4 : (f .GPR)[4]! = S - 8#64)
+    (hK : 8 * K ≤ S.toNat) (hK1 : 17 ≤ K) (h6 : (f .GPR)[6]! = pe) :
+    ⊢ □ rtCtx pm -∗ □ ptsN &stderr#64 .discard rwPerm 8 pe -∗
+      slots (S - BitVec.ofNat 64 (8 * K)) (K - 1) -∗ rtWorld -∗ bytesAt (S - 8#64) rwPerm (bytesOf 8 ra) -∗
+      (∀ f', ⌜XRet (f .GPR) (S - 8#64) ra f'⌝ -∗ slots (S - BitVec.ofNat 64 (8 * K)) K -∗ rtWorld -∗
+        WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #HC #Hpe Hs HW Hr K
+  ihave #Ht := SafeJIT.X86.Sep.rtCtx_text $$ HC
+  ihave ⟨%os, %fe, %ue, %ae, %qe, Hos, HFe, %⟨ho, hpe⟩, Hbn, Hd, Hcl⟩ := xjd_rtWorld_err $$ Hpe HW
+  ihave ⟨Hlo, Hhi⟩ := (xjd_split (b := S - 8#64 - 128) 16 (by omega) hK (by bv_omega)).1 $$ Hs
+  have M := fputc_spec (E := E) (Φ := Φ) (os := os) (fd := fe) (u := ue) (af := ae) (pos := qe)
+    (ra := ra) (dq' := .own 1) (pm' := rwPerm) hcfg hrip rfl ho
+  rw [h4, h6] at M
+  ihave Hr : bytesQ (S - 8#64) (.own 1) rwPerm (qword ra) $$ [Hr]
+  · rw [← bytesOf_qword]; iexact Hr
+  iapply M $$ Ht Hhi Hos HFe Hr
+  iintro %f' %hx ⟨%os1, %pos1, %hs1, Hhi, Hos, HFe⟩ Hr
+  iapply K $$ %f' [] [Hlo Hhi Hr] [Hos HFe Hbn Hd Hcl]
+  · ipureintro; exact hx
+  · iapply xjd_merge (ra := ra) (b := S - 8#64 - 128) 16 (by omega) hK (by bv_omega)
+    iframe Hlo Hhi; rw [bytesOf_qword]; iexact Hr
+  · iapply Hcl $$ %os1 %fe %ue %ae %pos1 %⟨hs1, ho⟩ Hos HFe Hbn Hd
+
+end calls
+
+section calls
+variable [SafeJIT.Holds fwrite_spec.Stmt]
+
+set_option maxRecDepth 200000 in
+/-- `fwrite(bs, 1, n, stderr)`, entered with the return address `ra` at `S - 8`. -/
+theorem xjd_fwrite {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra pe : Addr} {K : Nat} {pm : Perm}
+    {dq : DFrac} {pb : Perm} {bs : List Byte}
+    (hcfg : Cfg f) (hrip : f .RIP = &fwrite#64) (h4 : (f .GPR)[4]! = S - 8#64)
+    (hK : 8 * K ≤ S.toNat) (hK1 : 15 ≤ K) (h1 : (f .GPR)[1]! = pe)
+    (hlen : bs.length = (f .GPR)[6]!.toNat * (f .GPR)[2]!.toNat) (hpb : pb.r = true) :
+    ⊢ □ rtCtx pm -∗ □ ptsN &stderr#64 .discard rwPerm 8 pe -∗
+      slots (S - BitVec.ofNat 64 (8 * K)) (K - 1) -∗ rtWorld -∗ bytesQ (f .GPR)[7]! dq pb bs -∗
+      bytesAt (S - 8#64) rwPerm (bytesOf 8 ra) -∗
+      (∀ f', ⌜XRet (f .GPR) (S - 8#64) ra f'⌝ -∗ slots (S - BitVec.ofNat 64 (8 * K)) K -∗ rtWorld -∗
+        bytesQ (f .GPR)[7]! dq pb bs -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #HC #Hpe Hs HW HB Hr K
+  ihave #Ht := SafeJIT.X86.Sep.rtCtx_text $$ HC
+  ihave ⟨%os, %fe, %ue, %ae, %qe, Hos, HFe, %⟨ho, hpe⟩, Hbn, Hd, Hcl⟩ := xjd_rtWorld_err $$ Hpe HW
+  ihave ⟨Hlo, Hhi⟩ := (xjd_split (b := S - 8#64 - 112) 14 (by omega) hK (by bv_omega)).1 $$ Hs
+  have M := fwrite_spec (E := E) (Φ := Φ) (os := os) (fd := fe) (u := ue) (af := ae) (pos := qe)
+    (dq := dq) (p := pb) (bs := bs) (ra := ra) (dq' := .own 1) (pm' := rwPerm) hcfg hrip rfl ho hlen hpb
+  rw [h4, h1] at M
+  ihave Hr : bytesQ (S - 8#64) (.own 1) rwPerm (qword ra) $$ [Hr]
+  · rw [← bytesOf_qword]; iexact Hr
+  iapply M $$ Ht Hhi Hos HFe HB Hr
+  iintro %f' %hx ⟨%os1, %pos1, %hs1, Hhi, Hos, HFe, HB⟩ Hr
+  iapply K $$ %f' [] [Hlo Hhi Hr] [Hos HFe Hbn Hd Hcl] HB
+  · ipureintro; exact hx
+  · iapply xjd_merge (ra := ra) (b := S - 8#64 - 112) 14 (by omega) hK (by bv_omega)
+    iframe Hlo Hhi; rw [bytesOf_qword]; iexact Hr
+  · iapply Hcl $$ %os1 %fe %ue %ae %pos1 %⟨hs1, ho⟩ Hos HFe Hbn Hd
+
+end calls
+
+section calls
+variable [SafeJIT.Holds disasm_insn_spec.Stmt]
+
+set_option maxRecDepth 200000 in
+/-- `disasm_insn(stderr, p, pc)`, entered with the return address `ra` at `S - 8`. -/
+theorem xjd_disasm {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra pe p : Addr} {K nj pc : Nat} {pm : Perm}
+    {fi : FnInfo}
+    (hcfg : Cfg f) (hrip : f .RIP = &disasm_insn#64) (h4 : (f .GPR)[4]! = S - 8#64) (hal : S.toNat % 16 = 0)
+    (hK : 8 * K ≤ S.toNat) (hK1 : diWx nj + 1 ≤ K) (h7 : (f .GPR)[7]! = pe) (h6 : (f .GPR)[6]! = p)
+    (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofNat 32 pc) (hpcl : pc < fi.fc.len) (hd : 0 ≤ fi.fc.depthAt pc) :
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ ptsN &stderr#64 .discard rwPerm 8 pe -∗ □ objAt p (.fn fi) -∗
+      slots (S - BitVec.ofNat 64 (8 * K)) (K - 1) -∗ rtWorld -∗ globalsInv -∗ joinSt nj -∗
+      bytesAt (S - 8#64) rwPerm (bytesOf 8 ra) -∗
+      (∀ f', ⌜XRet (f .GPR) (S - 8#64) ra f'⌝ -∗ slots (S - BitVec.ofNat 64 (8 * K)) K -∗ rtWorld -∗
+        globalsInv -∗ joinSt nj -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #HC #HΦ #Hpe #Ho Hs HW Hg Hj Hr K
+  ihave ⟨Hlo, Hhi⟩ := (xjd_split (b := S - 8#64 - BitVec.ofNat 64 (8 * diWx nj)) (diWx nj) hK1 hK rfl).1 $$ Hs
+  have M := disasm_insn_spec (E := E) (Φ := Φ) (pm := pm) (nj := nj) (p := p) (fi := fi) (pc := pc)
+    (ra := ra) (dq' := .own 1) (pm' := rwPerm) hcfg hrip rfl (by rw [h4]; bv_omega) (by rw [h4]; bv_omega)
+    h6 h2 hpcl hd
+  rw [h4, h7] at M
+  ihave Hr : bytesQ (S - 8#64) (.own 1) rwPerm (qword ra) $$ [Hr]
+  · rw [← bytesOf_qword]; iexact Hr
+  iapply M $$ HC HΦ Hpe Ho Hhi HW Hg Hj Hr
+  iintro %f' %hx ⟨-, Hhi, HW, Hg, Hj⟩ Hr
+  iapply K $$ %f' [] [Hlo Hhi Hr] HW Hg Hj
+  · ipureintro; exact hx
+  · iapply xjd_merge (ra := ra) (b := S - 8#64 - BitVec.ofNat 64 (8 * diWx nj)) (diWx nj) hK1 hK rfl
+    iframe Hlo Hhi; rw [bytesOf_qword]; iexact Hr
 
 end calls
 

@@ -72,7 +72,7 @@ spec_holds xjc_ftr := by
   ihave HSs : strsAt [⟨nm, .discard, pn, s⟩] $$ []
   · simp only [strsAt]; iframe Hs'
   iapply M $$ HC Hpe Hs HW HB HSs Hr
-  iintro %f1 %⟨hcfg1, hrip1, h41, hk1⟩ Hs HW - - Hr
+  iintro %f1 %⟨hcfg1, hrip1, h41, hk1⟩ Hs HW - -
   rw [hra] at hrip1
   have k : ∀ i ∈ calleeSaved, (f1 .GPR)[i]! = G0[i]! := fun i hi => (hk1 i hi).trans (by
     rw [hgpr]; simp only [calleeSaved, List.mem_cons, List.mem_nil_iff, _root_.or_false] at hi
@@ -82,12 +82,10 @@ spec_holds xjc_ftr := by
   clear hgpr hk1 h41
   generalize hG1 : f1 .GPR = G1 at *
   xstep Hc2
-  iapply K $$ %f [] [Hs Hr] HW
-  · ipureintro
-    refine ⟨hcfg, hrip, ?_⟩
-    rw [hgpr]
-    exact ⟨k4, k 5 (by decide), k 12 (by decide), k 15 (by decide)⟩
-  iapply (xjd_stk_ra (S := S) (K := 257) (by omega) (by omega)).2
-  iframe Hs; iapply xjd_slot $$ Hr
+  iapply K $$ %f [] Hs HW
+  ipureintro
+  refine ⟨hcfg, hrip, ?_⟩
+  rw [hgpr]
+  exact ⟨k4, k 5 (by decide), k 12 (by decide), k 15 (by decide)⟩
 
 end SafeJIT.X86.Sep
