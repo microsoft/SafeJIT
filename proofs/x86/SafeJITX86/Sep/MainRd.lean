@@ -48,7 +48,7 @@ theorem mn_rd {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra : Addr} {dq' : DF
     (hn : n.toNat ≤ 2 ^ 30)
     (hal : S.toNat % 16 = 8) (hsl : 8 * (mW + 6) ≤ S.toNat)
     (hBE : Ee - 0x800000#64 = B) (hB : B.toNat % 8 = 0) (hE : B.toNat + 0x800000 = Ee.toNat)
-    (hob : ob.getD 14 0 = 0) (hfp : pf.r = true) (hfn : fname.length < 2 ^ 47) (ha : a ≠ 0)
+    (hfp : pf.r = true) (hfn : fname.length < 2 ^ 47) (ha : a ≠ 0)
     (hfd : FileFd os fd) :
     ⊢ codeAt 0x401030#64 mnCode -∗ □ VC -∗ □ CP -∗ □ rtCtx pm -∗ □ (∀ b, Φ b) -∗ □ vmRo Ee ob -∗
       □ cstrQ a .discard pf fname -∗ fileAt fp fd u af 0 -∗ mnW os -∗ globalsInv -∗ cpVars -∗
@@ -240,7 +240,7 @@ theorem mn_rd {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra : Addr} {dq' : DF
   ihave Hs := (mn_take 10 (by omega) hsl).2 $$ [HL H10 H0]
   · iframe HL H10 H0
   ihave HW := mnW_mk $$ Hos HSt He HA HH Hbn Hd Hsd
-  iapply mn_cp hpr' hcfg hrip j4 j15 j13 j12 hal hsl hBE hB hE hob hfp hfn ha (by omega) (by omega)
+  iapply mn_cp hpr' hcfg hrip j4 j15 j13 j12 hal hsl hBE hB hE hfp hfn ha (by omega) (by omega)
     (by omega) $$ Hc HV HP HC HΦ HR Hn HB Hcv Hk Hs HW HGl HJ HD HS K
 
 end rd

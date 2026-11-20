@@ -34,18 +34,19 @@ theorem mn_z {w : Nat} {b : BitVec w} (h : b ≠ 0) : BitVec.ofBool (b == 0) = 0
   cases hb : (b == 0) <;> simp_all
 
 omit G HG J in
-theorem mn_optOb_ok (b : BitVec (8 * 1)) (thr md : BitVec (8 * 4)) :
-    (optOb b thr md).length = 16 ∧ (optOb b thr md).getD 12 0 = 0 ∧ (optOb b thr md).getD 13 0 = 0 ∧
-      (optOb b thr md).getD 14 0 = 0 := by
+theorem mn_optOb_ok (b : BitVec (8 * 1)) (thr md : BitVec (8 * 4)) (tj dj db : BitVec (8 * 1)) :
+    (optOb b thr md tj dj db).length = 16 := by
   simp [optOb, bytesOf]
 
 omit HG J in
-theorem mn_opt_bytes {b : BitVec (8 * 1)} {thr md : BitVec (8 * 4)} :
+theorem mn_opt_bytes {b tj dj db : BitVec (8 * 1)} {thr md : BitVec (8 * 4)} :
     ⊢ ptsN &opt#64 (.own 1) rwPerm 1 b -∗ ptsN &opt+0x4#64 (.own 1) rwPerm 4 thr -∗
-      ptsN &opt+0x8#64 (.own 1) rwPerm 4 md -∗ optRest -∗ bytesAt &opt#64 rwPerm (optOb b thr md) := by
+      ptsN &opt+0x8#64 (.own 1) rwPerm 4 md -∗ ptsN &opt+0xc#64 (.own 1) rwPerm 1 tj -∗
+      ptsN &opt+0xd#64 (.own 1) rwPerm 1 dj -∗ ptsN &opt+0xe#64 (.own 1) rwPerm 1 db -∗ optRest -∗
+      bytesAt &opt#64 rwPerm (optOb b thr md tj dj db) := by
   unfold optRest optOb
   simp only [ptsN_eq_bytes]
-  iintro Hb Ht Hm ⟨H1, H2⟩
+  iintro Hb Ht Hm Htj Hdj Hdb ⟨H1, H2⟩
   iapply (bytesQ_append _ _ _).2; isplitl [Hb]; · iexact Hb
   rw [show (&opt#64 : Addr) + BitVec.ofNat 64 (bytesOf 1 b).length = &opt+0x1#64 by simp]
   iapply (bytesQ_append _ _ _).2; isplitl [H1]; · iexact H1
@@ -54,6 +55,12 @@ theorem mn_opt_bytes {b : BitVec (8 * 1)} {thr md : BitVec (8 * 4)} :
   rw [show (&opt+0x4#64 : Addr) + BitVec.ofNat 64 (bytesOf 4 thr).length = &opt+0x8#64 by simp]
   iapply (bytesQ_append _ _ _).2; isplitl [Hm]; · iexact Hm
   rw [show (&opt+0x8#64 : Addr) + BitVec.ofNat 64 (bytesOf 4 md).length = &opt+0xc#64 by simp]
+  iapply (bytesQ_append _ _ _).2; isplitl [Htj]; · iexact Htj
+  rw [show (&opt+0xc#64 : Addr) + BitVec.ofNat 64 (bytesOf 1 tj).length = &opt+0xd#64 by simp]
+  iapply (bytesQ_append _ _ _).2; isplitl [Hdj]; · iexact Hdj
+  rw [show (&opt+0xd#64 : Addr) + BitVec.ofNat 64 (bytesOf 1 dj).length = &opt+0xe#64 by simp]
+  iapply (bytesQ_append _ _ _).2; isplitl [Hdb]; · iexact Hdb
+  rw [show (&opt+0xe#64 : Addr) + BitVec.ofNat 64 (bytesOf 1 db).length = &opt+0xf#64 by simp]
   iexact H2
 
 section ex
@@ -67,7 +74,7 @@ variable [SafeJIT.Holds usage_spec.Stmt] [SafeJIT.Holds fprintf_spec.Stmt]
 /-- `0x4010f6`: make `opt` read-only, then `mn_open`. -/
 theorem mn_tail {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra : Addr} {dq' : DFrac} {pm' : Perm}
     {Gr : Vector (BitVec 64) 16} {pm pa : Perm} {r : Addr} {s : List Byte}
-    {b : BitVec (8 * 1)} {thr md : BitVec (8 * 4)} {fd0 af0 : BitVec 32} {pos0 : Nat}
+    {b tj dj db : BitVec (8 * 1)} {thr md : BitVec (8 * 4)} {fd0 af0 : BitVec 32} {pos0 : Nat}
     (hpr' : pm'.r = true) (hcfg : Cfg f) (hrip : f .RIP = 0x4010f6#64)
     (h4 : (f .GPR)[4]! = S - 40) (h15 : (f .GPR)[15]! = Gr[15]!) (h13 : (f .GPR)[13]! = r)
     (hal : S.toNat % 16 = 8) (hsl : 8 * (mW + 6) ≤ S.toNat)
@@ -75,14 +82,15 @@ theorem mn_tail {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra : Addr} {dq' : 
     ⊢ codeAt 0x401030#64 mnCode -∗ □ VC -∗ □ CP -∗ □ rtCtx pm -∗ □ (∀ b, Φ b) -∗
       □ cstrQ r .discard pa s -∗ ptsN &opt#64 (.own 1) rwPerm 1 b -∗
       ptsN &opt+0x4#64 (.own 1) rwPerm 4 thr -∗ ptsN &opt+0x8#64 (.own 1) rwPerm 4 md -∗
-      optRest -∗ rtWorld -∗ slots (mnLo S) (mW + 1) -∗
+      ptsN &opt+0xc#64 (.own 1) rwPerm 1 tj -∗ ptsN &opt+0xd#64 (.own 1) rwPerm 1 dj -∗
+      ptsN &opt+0xe#64 (.own 1) rwPerm 1 db -∗ optRest -∗ rtWorld -∗ slots (mnLo S) (mW + 1) -∗
       fileAt fopenSlot fd0 0 af0 pos0 -∗ vmVars -∗ globalsInv -∗ cpVars -∗ joinSt 0 -∗ cdIs 0 -∗
       mnSaved S Gr -∗ mnK E Φ S ra dq' pm' Gr -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
-  iintro #Hc #HV #HP #HC #HΦ #Hn Hb Ht Hm HR HW Hs HFo Hvv HGl Hcv HJ HD HS K
-  ihave HO := mn_opt_bytes $$ Hb Ht Hm HR
+  iintro #Hc #HV #HP #HC #HΦ #Hn Hb Ht Hm Htj Hdj Hdb HR HW Hs HFo Hvv HGl Hcv HJ HD HS K
+  ihave HO := mn_opt_bytes $$ Hb Ht Hm Htj Hdj Hdb HR
   imod bytesQ_persist _ _ _ $$ HO with #HO
-  iapply mn_open hpr' hcfg hrip h4 h15 h13 hal hsl (mn_optOb_ok b thr md) hpa hsn hr $$
+  iapply mn_open hpr' hcfg hrip h4 h15 h13 hal hsl (mn_optOb_ok b thr md tj dj db) hpa hsn hr $$
     Hc HV HP HC HΦ HO Hn HFo Hvv HW HGl Hcv HJ HD Hs HS K
 
 set_option maxRecDepth 100000 in
@@ -100,7 +108,7 @@ theorem mn_exit {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra : Addr} {dq' : 
       slots (mnLo S) (mW + 1) -∗ mnFr E Φ S ra dq' pm' Gr fd0 af0 pos0 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   unfold optSt
-  iintro #Hc #HV #HP #HC #HΦ #HA #HF ⟨%b, %thr, %md, Hb, Ht, Hm⟩ HR HW Hs
+  iintro #Hc #HV #HP #HC #HΦ #HA #HF ⟨%b, %thr, %md, %tj, %dj, %db, Hb, Ht, Hm, Htj, Hdj, Hdb⟩ HR HW Hs
     ⟨HFo, Hvv, HGl, Hcv, HJ, HD, HS, K⟩
   ihave #Htx := rtCtx_text $$ HC
   ihave #HΦ2 := HΦ $$ %(2 : Byte)
@@ -138,7 +146,7 @@ theorem mn_exit {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra : Addr} {dq' : 
     rw [if_neg (by decide)] at hrip
     clear hzf hsf hpf hcf hof hgpr hG
     iapply mn_tail hpr' hcfg hrip l4 l15 l13 hal hsl hpa hr hsn $$ Hc HV HP HC HΦ Hn Hb Ht Hm
-      HR HW Hs HFo Hvv HGl Hcv HJ HD HS K
+      Htj Hdj Hdb HR HW Hs HFo Hvv HGl Hcv HJ HD HS K
   rw [if_pos (mn_z hb)] at hrip
   clear hzf hsf hpf hcf hof hgpr hG
   -- jit_supported()
@@ -183,7 +191,7 @@ theorem mn_exit {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra : Addr} {dq' : 
   ihave Hs := (mn_take 0 (by omega) hsl).2 $$ [HL H0 Hr]
   · iframe HL H0 Hr
   iapply mn_tail hpr' hcfg hrip (by rw [hgpr]; exact j4) (by rw [hgpr]; exact j15) (by rw [hgpr]; exact j13)
-    hal hsl hpa hr hsn $$ Hc HV HP HC HΦ Hn Hb Ht Hm HR HW Hs HFo Hvv HGl Hcv HJ HD HS K
+    hal hsl hpa hr hsn $$ Hc HV HP HC HΦ Hn Hb Ht Hm Htj Hdj Hdb HR HW Hs HFo Hvv HGl Hcv HJ HD HS K
 
 end ex
 

@@ -32,7 +32,7 @@ omit HG in
 /-- Turn the fresh VM stack into what `vm_call` needs: `vm_stack`/`vm_stack_end` read-only,
 the stack as free words, and `vm_stack_end ≤ 2^47`. -/
 theorem mn_stack {E : CoPset} {f : Regs} {Φ : Byte → IP} {p : Addr} {ob : List Byte}
-    (hob : ob.length = 16 ∧ ob.getD 12 0 = 0 ∧ ob.getD 13 0 = 0) :
+    (hob : ob.length = 16) :
     ⊢ vmStackIs p -∗ □ bytesQ &opt#64 .discard rwPerm ob -∗
       (∀ Ee : Addr, ⌜p.toNat % 8 = 0 ∧ p.toNat + 0x800000 = Ee.toNat ∧ Ee - 0x800000#64 = p⌝ -∗
         □ vmRo Ee ob -∗ slots p 0x100000 -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -51,7 +51,7 @@ theorem mn_stack {E : CoPset} {f : Regs} {Φ : Byte → IP} {p : Addr} {ob : Lis
     rw [BitVec.toNat_add] at hu' ⊢; simp at hu' ⊢; omega
   iapply K $$ %(p + 0x800000#64) %⟨by omega, hpe.symm, by bv_omega⟩ [] [HB HL]
   · unfold vmRo; isplitr
-    · ipureintro; refine ⟨hob.1, hob.2.1, ?_, ?_, hob.2.2⟩ <;> rw [hpe] <;>
+    · ipureintro; refine ⟨hob, ?_, ?_⟩ <;> rw [hpe] <;>
         rw [BitVec.toNat_add] at hu' <;> simp at hu' <;> omega
     isplitl; · iexact HE
     isplitl; · iexact HO
@@ -102,7 +102,7 @@ theorem mn_sz {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra : Addr} {dq' : DF
     (j13 : (f .GPR)[13]! = a) (j3 : (f .GPR)[3]! = fopenSlot)
     (hal : S.toNat % 16 = 8) (hsl : 8 * (mW + 6) ≤ S.toNat)
     (hBE : Ee - 0x800000#64 = B) (hB : B.toNat % 8 = 0) (hE : B.toNat + 0x800000 = Ee.toNat)
-    (hob : ob.getD 14 0 = 0) (hfp : pf.r = true) (hfn : fname.length < 2 ^ 47) (ha : a ≠ 0)
+    (hfp : pf.r = true) (hfn : fname.length < 2 ^ 47) (ha : a ≠ 0)
     (hfd : FileFd os fd) :
     ⊢ codeAt 0x401030#64 mnCode -∗ □ VC -∗ □ CP -∗ □ rtCtx pm -∗ □ (∀ b, Φ b) -∗ □ vmRo Ee ob -∗
       □ cstrQ a .discard pf fname -∗ fileAt fopenSlot fd 1 0 0 -∗ mnW os -∗ globalsInv -∗ cpVars -∗
@@ -194,7 +194,7 @@ theorem mn_sz {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra : Addr} {dq' : DF
   · ihave HW := mnW_mk $$ Hos HSt He HA HH Hbn Hd Hsd
     iapply mn_big (pa := pf) (s := fname) hcfg hrip l4 l13 hal hsl hfp ha hfn $$ Hc HC Hn Hs HW HΦ1
   ihave HW := mn_mkW $$ Hos HSt He HA HH Hbn Hd Hsd
-  iapply mn_rd hpr' hcfg hrip l4 l15 l13 l3 l5 hn hal hsl hBE hB hE hob hfp hfn ha hs4.2 $$
+  iapply mn_rd hpr' hcfg hrip l4 l15 l13 l3 l5 hn hal hsl hBE hB hE hfp hfn ha hs4.2 $$
     Hc HV HP HC HΦ HR Hn HF HW HGl Hcv HJ HD Hk Hs HS K
 
 set_option maxRecDepth 100000 in
@@ -206,7 +206,7 @@ theorem mn_open {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra : Addr} {dq' : 
     (hpr' : pm'.r = true) (hcfg : Cfg f) (hrip : f .RIP = 0x4010f6#64)
     (h4 : (f .GPR)[4]! = S - 40) (h15 : (f .GPR)[15]! = Gr[15]!) (h13 : (f .GPR)[13]! = a)
     (hal : S.toNat % 16 = 8) (hsl : 8 * (mW + 6) ≤ S.toNat)
-    (hob : ob.length = 16 ∧ ob.getD 12 0 = 0 ∧ ob.getD 13 0 = 0 ∧ ob.getD 14 0 = 0)
+    (hob : ob.length = 16)
     (hfp : pf.r = true) (hfn : fname.length < 2 ^ 47) (ha : a ≠ 0) :
     ⊢ codeAt 0x401030#64 mnCode -∗ □ VC -∗ □ CP -∗ □ rtCtx pm -∗ □ (∀ b, Φ b) -∗
       □ bytesQ &opt#64 .discard rwPerm ob -∗ □ cstrQ a .discard pf fname -∗
@@ -251,7 +251,7 @@ theorem mn_open {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra : Addr} {dq' : 
   ihave Hs := (mn_take 208 (by omega) hsl).2 $$ [HL H206 H0]
   · iframe HL H206 H0
   clear hcs h41 M hgpr hG1
-  iapply mn_stack ⟨hob.1, hob.2.1, hob.2.2.1⟩ $$ Hvs HO
+  iapply mn_stack hob $$ Hvs HO
   iintro %Ee %⟨hp8, hpE, hBE⟩ #HR Hk
   unfold rtWorld
   icases HW with ⟨%os, Hos, HSt, He, HA, HH, Hbn, Hd, Hsd⟩
@@ -427,7 +427,7 @@ theorem mn_open {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra : Addr} {dq' : 
   ihave Hs := (mn_take 4 (by omega) hsl).2 $$ [HL H4 H0]
   · iframe HL H4 H0
   ihave HW := mn_mkW $$ Hos HSt He HA HH Hbn Hd Hsd
-  iapply mn_sz hpr' hcfg hrip j4 j15 j13 j3 hal hsl hBE hp8 hpE hob.2.2.2 hfp hfn ha hs3.2 $$
+  iapply mn_sz hpr' hcfg hrip j4 j15 j13 j3 hal hsl hBE hp8 hpE hfp hfn ha hs3.2 $$
     Hc HV HP HC HΦ HR Hn HF HW HGl Hcv HJ HD Hk Hs HS K
 
 end op
