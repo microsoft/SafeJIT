@@ -30,10 +30,10 @@ theorem MRet_mono {G Gr : Vector (BitVec 64) 16} {sp ra : Addr} {f' : Regs} {v :
     MRet Gr sp ra f' v :=
   ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, fun i hi => (h.2.2.2.2 i hi).trans (hg i hi)⟩
 
-theorem binsAddr_x86 : (binsAddr : Addr) = 4442112#64 := rfl
+theorem binsAddr_x86 : (binsAddr : Addr) = 4487168#64 := rfl
 
 theorem bins_slot {k : Nat} (hk : k ≤ 94) :
-    BitVec.ofNat 64 k <<< 3#2 + 4442112#64 = binsAddr + BitVec.ofNat 64 (8 * k) := by
+    BitVec.ofNat 64 k <<< 3#2 + 4487168#64 = binsAddr + BitVec.ofNat 64 (8 * k) := by
   rw [binsAddr_x86, show ∀ x : BitVec 64, x <<< 3#2 = x <<< (3 : Nat) from fun _ => rfl,
     BitVec.shiftLeft_eq_mul_twoPow]
   have : k < 2 ^ 64 := by omega

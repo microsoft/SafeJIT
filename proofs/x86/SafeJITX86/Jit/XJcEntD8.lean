@@ -29,7 +29,7 @@ theorem xjd7_sm2 {f : Regs} {pm : Perm} {S p b : Addr} {os : OS} {bs : List Byte
       ptsN (S + 0x60#64 + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (S + 0x60#64 + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 bs.length) -∗
       ptsN (S + 0x60#64 + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf b cap bs -∗
-      (∀ f' b' cap', ⌜xjd7It S p 0x419bf0#64 (bs ++ [8] ++ xjd7Pops).length b' cap' f' ∧
+      (∀ f' b' cap', ⌜xjd7It S p 0x419bd0#64 (bs ++ [8] ++ xjd7Pops).length b' cap' f' ∧
           (bs ++ [8] ++ xjd7Pops).length ≤ cap' ∧ cap' ≤ max 4096 (2 * (bs ++ [8] ++ xjd7Pops).length)⌝ -∗
         slots (S - 2056#64) 257 -∗ xjOs os -∗ slots (S + 16#64) 1 -∗
         ptsN (S + 0x60#64 + 8#64) (.own 1) rwPerm 8 b' -∗

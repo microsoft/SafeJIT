@@ -189,7 +189,7 @@ theorem gp_err {E : CoPset} {Φ : Byte → IP} {f : Regs} {sp : Addr} {pm : Perm
   xstep Hc with Hn (v := BitVec.ofNat 32 n)
   gside
   have e2 := hgpr
-  have hpa : BitVec.setWidth 64 (BitVec.ofNat 32 n) <<< 3#2 + 4399936#64 =
+  have hpa : BitVec.setWidth 64 (BitVec.ofNat 32 n) <<< 3#2 + 4444992#64 =
       propNamesA + BitVec.ofNat 64 (8 * n) := by
     rw [show BitVec.setWidth 64 (BitVec.ofNat 32 n) = BitVec.ofNat 64 n by
       apply BitVec.eq_of_toNat_eq; simp; omega]

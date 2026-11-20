@@ -337,7 +337,7 @@ theorem vb_const {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} {p :
   simp only [List.length_append, List.length_cons, List.length_nil]; bv_omega
 
 theorem vb_g_addr {k : Nat} (h : k < 65536) :
-    BitVec.setWidth 64 (BitVec.ofNat 16 k) <<< 3#2 + 4367136#64 = gVals + BitVec.ofNat 64 (8 * k) := by
+    BitVec.setWidth 64 (BitVec.ofNat 16 k) <<< 3#2 + 4412192#64 = gVals + BitVec.ofNat 64 (8 * k) := by
   rw [vb_u16_sh h, BitVec.add_comm, show (gVals : Addr) = 0x435320#64 from rfl]
 
 set_option maxHeartbeats 8000000 in

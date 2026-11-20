@@ -15,7 +15,7 @@ open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 open Em
 
-theorem pkh_addr : ∀ j < 22, (BitVec.ofNat 64 j + 1#64) <<< (4#8 &&& 63#8) + 4271616#64 =
+theorem pkh_addr : ∀ j < 22, (BitVec.ofNat 64 j + 1#64) <<< (4#8 &&& 63#8) + 4295936#64 =
     0x418d00#64 + BitVec.ofNat 64 (16 * (j + 1)) := by
   decide
 

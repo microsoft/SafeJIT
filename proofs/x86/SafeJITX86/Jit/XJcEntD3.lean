@@ -89,13 +89,13 @@ theorem xjd7_sd {f : Regs} {pm : Perm} {S p : Addr} {os : OS} {bs : List Byte}
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ slots (S - 2056#64) 257 -∗ xjOs os -∗ xjBuf (S + 0x60#64) bs -∗
       (∀ f', ⌜xjd7I p 0x40e987#64 S f'⌝ -∗ slots (S - 2056#64) 257 -∗ xjOs os -∗
         xjBuf (S + 0x60#64) (bs ++ Jit.liB 14 (0xfff9000000000000#64).toInt ++ Jit.liB 15 (0xfffa000000000000#64).toInt ++
-          Jit.liB 13 0x419c80 ++ Jit.liB 12 0x435320) -∗
+          Jit.liB 13 0x419c60 ++ Jit.liB 12 0x435320) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   obtain ⟨hcfg, hrip, h4, h14⟩ := hI
   have l1 := xjd7_liB_len (d := 14) (v := (0xfff9000000000000#64).toInt)
   have l2 := xjd7_liB_len (d := 15) (v := (0xfffa000000000000#64).toInt)
-  have l3 := xjd7_liB_len (d := 13) (v := 0x419c80)
+  have l3 := xjd7_liB_len (d := 13) (v := 0x419c60)
   iintro #HR #HΦ Hs Hos HB K
   ihave #Ht := (@SafeJIT.X86.Sep.rtCtx_text G pm) $$ HR
   ihave #Hc := xje_cC $$ Ht
@@ -152,7 +152,7 @@ theorem xjd7_sd {f : Regs} {pm : Perm} {S p : Addr} {os : OS} {bs : List Byte}
   all_goals try (rw [h4])
   all_goals try (subst hra; xd7m)
   have M := xjd7_li (n := 0) (E := E) (Φ := Φ) (pm := pm) (os := os) (S := S) (j := S + 0x60#64) (ra := ra)
-    (d := 13) (v := 0x419c80) (bs := bs ++ Jit.liB 14 (0xfff9000000000000#64).toInt ++ Jit.liB 15 (0xfffa000000000000#64).toInt) (Or.inl rfl) hcfg hrip (by xd7r [h4]) hS hsl (by xd7r [h4]) (by xrg) (by xd7r [])
+    (d := 13) (v := 0x419c60) (bs := bs ++ Jit.liB 14 (0xfff9000000000000#64).toInt ++ Jit.liB 15 (0xfffa000000000000#64).toInt) (Or.inl rfl) hcfg hrip (by xd7r [h4]) hS hsl (by xd7r [h4]) (by xrg) (by xd7r [])
     (by decide) (by decide) (by decide) (by (try simp only [List.length_append]); omega)
   try simp only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceSub] at M
   ihave Hz := (slots_zero (a := S - BitVec.ofNat 64 0))
@@ -171,7 +171,7 @@ theorem xjd7_sd {f : Regs} {pm : Perm} {S p : Addr} {os : OS} {bs : List Byte}
   all_goals try (rw [h4])
   all_goals try (subst hra; xd7m)
   have M := xjd7_li (n := 0) (E := E) (Φ := Φ) (pm := pm) (os := os) (S := S) (j := S + 0x60#64) (ra := ra)
-    (d := 12) (v := 0x435320) (bs := bs ++ Jit.liB 14 (0xfff9000000000000#64).toInt ++ Jit.liB 15 (0xfffa000000000000#64).toInt ++ Jit.liB 13 0x419c80) (Or.inl rfl) hcfg hrip (by xd7r [h4]) hS hsl (by xd7r [h4]) (by xrg) (by xd7r [])
+    (d := 12) (v := 0x435320) (bs := bs ++ Jit.liB 14 (0xfff9000000000000#64).toInt ++ Jit.liB 15 (0xfffa000000000000#64).toInt ++ Jit.liB 13 0x419c60) (Or.inl rfl) hcfg hrip (by xd7r [h4]) hS hsl (by xd7r [h4]) (by xrg) (by xd7r [])
     (by decide) (by decide) (by decide) (by (try simp only [List.length_append]); omega)
   try simp only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceSub] at M
   ihave Hz := (slots_zero (a := S - BitVec.ofNat 64 0))

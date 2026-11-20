@@ -95,7 +95,7 @@ theorem pkg_d (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8) (hn : n ≤ 10
   xstep Hc
   have s1 := hgpr
   xstep Hc
-  have q12 : Gr[12]! <<< (4#8 &&& 63#8) + 4271616#64 + 8#64 =
+  have q12 : Gr[12]! <<< (4#8 &&& 63#8) + 4295936#64 + 8#64 =
       0x418d00#64 + BitVec.ofNat 64 (16 * j) + 8#64 := by
     rw [h12, pkg_shl j (by omega)]; ac_rfl
   xstep Hc with Hw (v := BitVec.ofNat 32 (pkBP j))

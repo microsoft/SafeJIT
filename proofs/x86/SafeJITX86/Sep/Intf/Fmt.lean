@@ -23,8 +23,8 @@ variable [G : EngineGS]
 
 /-- The 16-byte runs of spaces and of `'0'`s in `.rodata` that `field` pads from. -/
 abbrev padRo (pm : Perm) : IP :=
-  iprop(bytesQ &rodata+0x1280#64 .discard pm (List.replicate 16 32) ∗
-    bytesQ &rodata+0x1290#64 .discard pm (List.replicate 16 48))
+  iprop(bytesQ &rodata+0x1180#64 .discard pm (List.replicate 16 32) ∗
+    bytesQ &rodata+0x1190#64 .discard pm (List.replicate 16 48))
 
 /-- `out(o, p, n)`: emit `p[0..n)` to the sink `o`. -/
 spec_theorem out_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}

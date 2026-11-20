@@ -137,7 +137,7 @@ theorem xga_s2 {G0 : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp j : Addr}
         (f' .GPR)[3]! = j → (f' .GPR)[2]!.setWidth 32 = BitVec.ofNat 32 nc → (f' .GPR)[6]! = BitVec.ofNat 64 nc →
         (∀ i ∈ calleeSaved, (f' .GPR)[i]! = G0[i]!) → bs.length < nc → nc ≤ max 4096 (2 * (bs.length + 1)) →
         nc < 2 ^ 31 →
-        ⊢ □ codeAt (4234336#64) xgaCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗
+        ⊢ □ codeAt (4247904#64) xgaCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗
           slots (sp - 336) 37 -∗ xjOs os -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗
           ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 bs.length) -∗
           ptsN (j + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 bs.length) -∗ gbuf b bs.length bs -∗

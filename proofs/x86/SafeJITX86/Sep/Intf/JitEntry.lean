@@ -3,7 +3,7 @@ import SafeJIT.Holds
 import SafeJITX86.Sep.Intf.VmCall
 
 /-! The JIT's entry points as the interpreter uses them: `jit_compile` (`0x40e780`),
-`jit_has_entry` (`0x4112e0`) and `jit_enter` (`0x4112f0`), ported from RV64
+`jit_has_entry` (`0x4112b0`) and `jit_enter` (`0x4112c0`), ported from RV64
 (`SafeJIT.Jit.JcSpec.jit_compile_spec`, `SafeJIT.Jit.Intf.Enter`).
 
 These are proof obligations of the x86 JIT backend; the interpreter (`vm_call_body`) assumes
@@ -40,7 +40,7 @@ spec_theorem jit_compile_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' :
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
 omit HG in
-/-- **`jit_has_entry(jc, pc)`** (`0x4112e0`): nonzero (in AL) only at an entry. -/
+/-- **`jit_has_entry(jc, pc)`** (`0x4112b0`): nonzero (in AL) only at an entry. -/
 spec_theorem jit_has_entry_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm}
     {f : Regs} {p : Addr} {fi : FnInfo} {pc : Nat}
     (hcfg : Cfg f) (hrip : f .RIP = &jit_has_entry#64) (hpr' : pm'.r = true)
@@ -84,7 +84,7 @@ def jeQ (fr sp : Addr) (nj d : Nat) (p : Addr) (fi : FnInfo) (a : Addr) (m : Nat
       (⌜(f' .GPR)[0]!.setWidth 32 = 1⌝ ∗ ∃ pc' ls' st' n', ⌜pc' < fi.fc.len ∧
         ls'.length + st'.length + n' = m⌝ ∗ frameAt (HG := HG') fr p fi a pc' ls' st' n')))
 
-/-- **`jit_enter(jc, fr, pc)`** (`0x4112f0`): run the JIT code `jc` of the frame `fr` from
+/-- **`jit_enter(jc, fr, pc)`** (`0x4112c0`): run the JIT code `jc` of the frame `fr` from
 `pc`. -/
 spec_theorem jit_enter_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm}
     {f : Regs} {nj d : Nat} {pm : Perm} {Ee : Addr} {ob : List Byte} {p : Addr} {fi : FnInfo}

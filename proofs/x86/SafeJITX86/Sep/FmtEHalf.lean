@@ -70,7 +70,7 @@ theorem e_hstep {P : EP} (hP : EOk P) {Pn neg nd : Nat} {up ex : BitVec 32} (hnd
   have k7 : gpr32 f 7 = BitVec.ofNat 32 nd := h7
   generalize hG : f .GPR = G0 at *
   xstep Hc
-  have ea : G0[1]! + 4441312#64 = eDig + BitVec.ofNat 64 c := by
+  have ea : G0[1]! + 4486368#64 = eDig + BitVec.ofNat 64 c := by
     rw [h1, show eDig = 0x4474e0#64 from rfl, BitVec.add_comm]
   xstep Hc with HD (v := ds.getD c 0)
   all_goals try rw [ea]
@@ -139,7 +139,7 @@ theorem e_half {P : EP} (hP : EOk P) {Pn neg nd : Nat} {up ex : BitVec 32} {ds :
   all_goals try exact hdat.loadW hfit
   all_goals try (simpa using hdat.readable hfit rfl (n := 4) (off := 0) (by simp [bytesOf]))
   ihave H28 := ptsN_of_bytes $$ H28
-  have ea : BitVec.signExtend 64 (BitVec.ofNat 32 Pn) + 4441312#64 = eDig + BitVec.ofNat 64 Pn := by
+  have ea : BitVec.signExtend 64 (BitVec.ofNat 32 Pn) + 4486368#64 = eDig + BitVec.ofNat 64 Pn := by
     rw [fe_sext hPn, show eDig = 0x4474e0#64 from rfl, BitVec.add_comm]
   xstep Hc with HD (v := ds.getD Pn 0)
   all_goals try rw [ea]

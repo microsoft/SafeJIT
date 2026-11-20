@@ -490,7 +490,7 @@ theorem gc_sweep {S0 : List Addr} (hok : GcOk M L FS) :
     xstep Hc
     xstep Hc
     xstep Hc with Hg writes (bytesOf 8 (0#64 : BitVec 64))
-    all_goals try rw [show (4334328#64 : BitVec 64) = gcObjsA from rfl]
+    all_goals try rw [show (4379384#64 : BitVec 64) = gcObjsA from rfl]
     · simpa using (huser 0 (by simp [bytesOf])).canonical
     · simpa using hdat.readable hfit rfl (n := 8) (off := 0) (by simp)
     · simpa using hdat.writable hfit rfl (n := 8) (off := 0) (by simp)
@@ -508,7 +508,7 @@ theorem gc_sweep {S0 : List Addr} (hok : GcOk M L FS) :
     xstep Hc
     xstep Hc
     xstep Hc
-    have hga : gcx_linkA (keptL [] S) = 4334328#64 := rfl
+    have hga : gcx_linkA (keptL [] S) = 4379384#64 := rfl
     iapply gc_sw_loop (L := o :: Lr) (S := S) (sp := sp) (g15 := g15) hok Lr [] o rfl $$ Hc HC %f2
       %⟨hcfg, hrip, by gcfact, by gcfact, by gcfact, by rw [hga]; gcfact, by gcfact⟩ HA Hw [Hg] Hl
     · iapply gcx_keptSeg_nil; rw [ptsN_eq_bytes]; iexact Hg

@@ -32,7 +32,7 @@ def perrTbl : List Byte :=
    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 144, 38, 65, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 174,
    38, 65, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
    224, 44, 65, 0, 0, 0, 0, 0]
-/-- `"Unknown error %d\n"` and the first block of messages (`.rodata + 0x59a`). -/
+/-- `"Unknown error %d\n"` and the first block of messages (`.rodata + 0x52b`). -/
 def perrA : List Byte :=
   [85, 110, 107, 110, 111, 119, 110, 32, 101, 114, 114, 111, 114, 32, 37, 100, 10, 0, 78, 111, 32,
    115, 117, 99, 104, 32, 102, 105, 108, 101, 32, 111, 114, 32, 100, 105, 114, 101, 99, 116, 111,
@@ -49,7 +49,7 @@ def perrA : List Byte :=
    117, 109, 101, 114, 105, 99, 97, 108, 32, 114, 101, 115, 117, 108, 116, 32, 111, 117, 116, 32,
    111, 102, 32, 114, 97, 110, 103, 101, 0, 70, 105, 108, 101, 32, 110, 97, 109, 101, 32, 116, 111,
    111, 32, 108, 111, 110, 103, 0]
-/-- The second block of messages (`.rodata + 0xcb8`). -/
+/-- The second block of messages (`.rodata + 0xbd0`). -/
 def perrB : List Byte :=
   [82, 101, 115, 111, 117, 114, 99, 101, 32, 116, 101, 109, 112, 111, 114, 97, 114, 105, 108, 121,
    32, 117, 110, 97, 118, 97, 105, 108, 97, 98, 108, 101, 0, 0, 0, 0, 0, 0, 0, 0, 84, 111, 111, 32,
@@ -58,7 +58,7 @@ def perrB : List Byte :=
 
 /-- `perror`'s read-only data: the message strings, `CSWTCH.26`, `": "` and `"\n"`. -/
 abbrev perrRo (pm : Perm) : IP :=
-  iprop(bytesQ &rodata+0x59a#64 .discard pm perrA ∗ bytesQ &rodata+0xcb8#64 .discard pm perrB ∗
+  iprop(bytesQ &rodata+0x52b#64 .discard pm perrA ∗ bytesQ &rodata+0xbd0#64 .discard pm perrB ∗
     bytesQ &CSWTCH_26#64 .discard pm perrTbl ∗ bytesQ &"%s:%d: SyntaxError: "+0x12#64 .discard pm [58, 32] ∗
     bytesQ &"[jit] OSR into %s at pc %d\n"+0x1a#64 .discard pm [10])
 

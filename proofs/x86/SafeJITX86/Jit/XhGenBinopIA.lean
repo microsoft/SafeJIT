@@ -64,7 +64,7 @@ theorem xgbi15_dsp {f : Regs} {pm : Perm} {sp j : Addr} {op : Nat}
   have hz : G2[5]! = BitVec.ofNat 64 (op - 8) := by
     rw [e3]; simp (disch := decide) only [vector_set!_getElem!_self]
     rcases hops with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide
-  have had : BitVec.ofNat 64 (op - 8) <<< 3#2 + 4273760#64 = BitVec.ofNat 64 (4273760 + 8 * (op - 8)) := by
+  have had : BitVec.ofNat 64 (op - 8) <<< 3#2 + 4298656#64 = BitVec.ofNat 64 (4298656 + 8 * (op - 8)) := by
     rcases hops with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide
   have hy : gpr32 f 5 = BitVec.ofNat 32 op - 8#32 := by
     simp only [gpr32, hG2, e3]; simp (disch := decide) only [vector_set!_getElem!_self]; exact xgbi15_w32 _

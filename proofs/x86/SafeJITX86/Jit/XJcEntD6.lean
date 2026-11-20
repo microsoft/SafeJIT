@@ -18,7 +18,7 @@ set_option maxRecDepth 10000
 def xjd7It (S p a : Addr) (n : Nat) (b : Addr) (cap : Nat) (f : Regs) : Prop :=
   Cfg f ∧ (f .GPR)[4]! = S ∧ (f .GPR)[14]! = p ∧ (f .GPR)[7]! = b ∧
   (f .GPR)[15]!.setWidth 32 = BitVec.ofNat 32 cap ∧ (f .GPR)[12]!.setWidth 32 = BitVec.ofNat 32 n ∧
-  (if a = 0x419bf0#64 then f .RIP = 0x40eb0a#64 ∧ (f .GPR)[13]!.setWidth 32 = BitVec.ofNat 32 (n - 1)
+  (if a = 0x419bd0#64 then f .RIP = 0x40eb0a#64 ∧ (f .GPR)[13]!.setWidth 32 = BitVec.ofNat 32 (n - 1)
    else f .RIP = 0x40eaa7#64 ∧ (f .GPR)[5]! = a - 4#64)
 
 theorem xjd7_nx_it {S p a b : Addr} {len cap : Nat} {r13 : BitVec 64} {f : Regs}

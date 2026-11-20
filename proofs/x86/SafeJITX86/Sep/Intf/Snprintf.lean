@@ -44,7 +44,7 @@ spec_theorem snprintf_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DF
 
 /-- `sprintf`'s initial `{cap, len} = {SIZE_MAX, 0}` in `.rodata`. -/
 abbrev sprRo (pm : Perm) : IP :=
-  iprop(bytesQ &rodata+0x12a0#64 .discard pm (bytesOf 8 0xffffffffffffffff#64 ++ bytesOf 8 0#64))
+  iprop(bytesQ &rodata+0x11a0#64 .discard pm (bytesOf 8 0xffffffffffffffff#64 ++ bytesOf 8 0#64))
 
 /-- `sprintf(buf, fmt, …)` emitting at most `m` bytes into the `m + 1` bytes at `buf`. -/
 spec_theorem sprintf_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}

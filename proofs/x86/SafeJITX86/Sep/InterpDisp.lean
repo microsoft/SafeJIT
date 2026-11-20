@@ -23,10 +23,10 @@ theorem vb_sx32 {n : Nat} (h : n < 2 ^ 31) :
     intro x hx; bv_decide
   exact key _ (by apply BitVec.lt_def.2; simp; omega)
 
-theorem vb_jt_addr (b : BitVec 8) : BitVec.setWidth 64 b <<< 3#2 + 4272816#64 =
+theorem vb_jt_addr (b : BitVec 8) : BitVec.setWidth 64 b <<< 3#2 + 4297136#64 =
     BitVec.ofNat 64 (0x4191b0 + 8 * b.toNat) := by
-  have key : ∀ b : BitVec 8, BitVec.setWidth 64 b <<< 3#2 + 4272816#64 =
-      4272816#64 + BitVec.setWidth 64 b * 8#64 := by intro b; bv_decide
+  have key : ∀ b : BitVec 8, BitVec.setWidth 64 b <<< 3#2 + 4297136#64 =
+      4297136#64 + BitVec.setWidth 64 b * 8#64 := by intro b; bv_decide
   rw [key, BitVec.ofNat_add]
   congr 1
   apply BitVec.eq_of_toNat_eq
@@ -35,10 +35,10 @@ theorem vb_jt_addr (b : BitVec 8) : BitVec.setWidth 64 b <<< 3#2 + 4272816#64 =
   omega
 
 theorem vb_ab_addr {k : Nat} (hk : k < 45) :
-    BitVec.signExtend 64 ((BitVec.ofNat 64 k).setWidth 32) <<< 2#2 + 4272544#64 =
+    BitVec.signExtend 64 ((BitVec.ofNat 64 k).setWidth 32) <<< 2#2 + 4296864#64 =
       BitVec.ofNat 64 (0x4190a0 + 4 * k) := by
   rw [vb_sx32 (by omega)]
-  have key : ∀ x : BitVec 64, x <<< 2#2 + 4272544#64 = 4272544#64 + x * 4#64 := by
+  have key : ∀ x : BitVec 64, x <<< 2#2 + 4296864#64 = 4296864#64 + x * 4#64 := by
     intro x; bv_decide
   rw [key, BitVec.ofNat_add]
   congr 1
@@ -215,7 +215,7 @@ theorem vb_disp {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} {p : 
     rw [← hbn]
     have : b ≤ 41#8 := by revert hc; bv_decide
     rw [BitVec.le_def] at this; simp at this; omega
-  have eaddr : BitVec.setWidth 64 b <<< 3#2 + 4272816#64 =
+  have eaddr : BitVec.setWidth 64 b <<< 3#2 + 4297136#64 =
       BitVec.ofNat 64 (0x4191b0 + 8 * fi.fc.byte pc) := by
     rw [← hbn]; exact vb_jt_addr b
   ihave #T := vb_jt (pm := A.pm) hlt $$ HC
@@ -253,7 +253,7 @@ theorem vb_adv {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} {p : A
   ihave #Ht := rtCtx_text $$ HC
   ihave #Hc := vcb_code $$ Ht
   ihave #T := vb_ab (pm := A.pm) hop $$ HC
-  have ea : BitVec.signExtend 64 (gpr32 f 3) <<< 2#2 + 4272544#64 = BitVec.ofNat 64 (0x4190a0 + 4 * op) := by
+  have ea : BitVec.signExtend 64 (gpr32 f 3) <<< 2#2 + 4296864#64 = BitVec.ofNat 64 (0x4190a0 + 4 * op) := by
     simp only [gpr32, h3]; exact vb_ab_addr hop
   generalize hG : f .GPR = Gr at *
   xstep Hc

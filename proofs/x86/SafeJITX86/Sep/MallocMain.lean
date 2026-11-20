@@ -248,7 +248,7 @@ spec_holds malloc_spec := by
   unfold binAt
   icases Hbk with ⟨%h, %l, Hbin, Hfl⟩
   rw [ptsN_eq_bytes 8 _ h]
-  have hba : G2[0]! <<< 3#2 + 4442112#64 = binsAddr + BitVec.ofNat 64 (8 * mclass n) := by
+  have hba : G2[0]! <<< 3#2 + 4487168#64 = binsAddr + BitVec.ofNat 64 (8 * mclass n) := by
     rw [h02]; exact bins_slot hk
   by_cases hsm : mclass n ≤ 64
   · have hja : ∀ x : BitVec 64, x ≤ 64#64 → ¬(BitVec.ofBool (x.usubOverflow 64#64) = 0#1 ∧

@@ -224,7 +224,7 @@ theorem gc_glb_iter {vals : List (BitVec 64)} {i : Nat} (hok : GcOk M L FS)
   rw [hvl]
   by_cases h : i + 1 < 4096
   · rw [if_pos h, if_pos]
-    have : (4399904#64 - (4367136#64 + BitVec.ofNat 64 (8 * (i + 1))) == 0) = false := by
+    have : (4444960#64 - (4412192#64 + BitVec.ofNat 64 (8 * (i + 1))) == 0) = false := by
       simp only [beq_eq_false_iff_ne, ne_eq]; bv_omega
     rw [this]; rfl
   · obtain rfl : i = 4095 := by omega

@@ -25,7 +25,7 @@ theorem xjd7_eq64 {x y : BitVec 64} : (BitVec.ofBool (x - y == 0) = 1#1) = (x = 
 def xjd7Nx (S p a : Addr) (len : Nat) (r13 : BitVec 64) (r15 : BitVec 32) (f : Regs) : Prop :=
   Cfg f ∧ (f .GPR)[4]! = S ∧ (f .GPR)[14]! = p ∧ (f .GPR)[15]!.setWidth 32 = r15 ∧
   (f .GPR)[12]!.setWidth 32 = BitVec.ofNat 32 (len + 1) ∧
-  (if a = 0x419bf0#64 then f .RIP = 0x40eb0a#64 ∧ (f .GPR)[13]! = r13
+  (if a = 0x419bd0#64 then f .RIP = 0x40eb0a#64 ∧ (f .GPR)[13]! = r13
    else f .RIP = 0x40eaa7#64 ∧ (f .GPR)[5]! = a - 4#64)
 
 variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS] {E : CoPset} {Φ : Byte → IP}
@@ -83,7 +83,7 @@ theorem xjd7_la1 {f : Regs} {pm : Perm} {S p a b : Addr} {bs : List Byte} {cap :
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
     apply BitVec.eq_of_toNat_eq; have := congrArg BitVec.toNat h13
     simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat, BitVec.toNat_add] at this ⊢; omega
-  by_cases ha : a = 0x419bf0#64
+  by_cases ha : a = 0x419bd0#64
   · rw [if_pos (by rw [h5, xjd7_eq64]; exact ha)] at hrip
     iapply K $$ %f %⟨⟨hcfg, by xd7r [h4], by xd7r [h14], by xd7r [], r12, by
       rw [if_pos ha]; exact ⟨hrip, by xd7r []⟩⟩, by xd7r [h7]⟩ Hlen Bc

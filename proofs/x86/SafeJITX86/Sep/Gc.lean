@@ -45,7 +45,7 @@ theorem gc_epi (hpr' : pm'.r = true) {Gr : Vector (BitVec 64) 16} {f : Regs} (hc
   · rw [h4]; simpa using hdat.readable hfit rfl (n := 8) (off := 0) (by simp [qword])
   rw [ptsN_eq_bytes 8 gcCountA]
   xstep Hc with Hcnt writes (bytesOf 8 (0#64 : BitVec 64))
-  all_goals try rw [show (4334288#64 : BitVec 64) = gcCountA from rfl]
+  all_goals try rw [show (4379344#64 : BitVec 64) = gcCountA from rfl]
   all_goals try mside
   xstep Hc with H5 (v := Gr[5]!)
   all_goals try simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, h4]
@@ -54,7 +54,7 @@ theorem gc_epi (hpr' : pm'.r = true) {Gr : Vector (BitVec 64) 16} {f : Regs} (hc
   · simpa using hdat.readable hfit rfl (n := 8) (off := 0) (by simp [qword])
   rw [ptsN_eq_bytes 8 gcLimitA]
   xstep Hc with Hlim writes (bytesOf 8 G0[0]!)
-  all_goals try rw [show (4288872#64 : BitVec 64) = gcLimitA from rfl]
+  all_goals try rw [show (4333928#64 : BitVec 64) = gcLimitA from rfl]
   all_goals try mside
   xstep Hc with H12 (v := Gr[12]!)
   all_goals try simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, h4]
@@ -181,11 +181,11 @@ spec_holds gc_spec := by
   xstep Hc
   rw [ptsN_eq_bytes 8 gcCapA]
   xstep Hc with Hcap writes (bytesOf 8 (256#64 : BitVec 64))
-  all_goals try rw [show (4334296#64 : BitVec 64) = gcCapA from rfl]
+  all_goals try rw [show (4379352#64 : BitVec 64) = gcCapA from rfl]
   all_goals try mside
   rw [ptsN_eq_bytes 8 gcNA]
   xstep Hc with Hn writes (bytesOf 8 (0#64 : BitVec 64))
-  all_goals try rw [show (4334304#64 : BitVec 64) = gcNA from rfl]
+  all_goals try rw [show (4379360#64 : BitVec 64) = gcNA from rfl]
   all_goals try mside
   rw [ptsN_eq_bytes 8 (sp - 48) w0]
   obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x404f8e#64 := ⟨_, rfl⟩
@@ -236,7 +236,7 @@ spec_holds gc_spec := by
   xstep Hc
   rw [ptsN_eq_bytes 8 gcStkA]
   xstep Hc with Hstk writes (bytesOf 8 d)
-  all_goals try rw [show (4334312#64 : BitVec 64) = gcStkA from rfl]
+  all_goals try rw [show (4379368#64 : BitVec 64) = gcStkA from rfl]
   all_goals try simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, hd]
   · simpa using hdat.readable hfit rfl (n := 8) (off := 0) (by simp)
   · simpa using hdat.writable hfit rfl (n := 8) (off := 0) (by simp)

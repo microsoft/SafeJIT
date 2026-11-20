@@ -94,7 +94,7 @@ theorem xga_it {G0 : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp j : Addr}
         (f' .GPR)[5]! = BitVec.ofNat 64 (8 * n) → (f' .GPR)[14]! = 0xfffc#64 → (f' .GPR)[12]! = G0[12]! →
         (f' .GPR)[15]! = G0[15]! → (f' .GPR)[13]!.setWidth 8 = xgaLB n →
         bs.length < nc → nc ≤ max 4096 (2 * (bs.length + 1)) → nc < 2 ^ 31 →
-        ⊢ □ codeAt (4234336#64) xgaCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗
+        ⊢ □ codeAt (4247904#64) xgaCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗
           slots (sp - 336) 37 -∗ xjOs os -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗
           ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 bs.length) -∗
           ptsN (j + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 bs.length) -∗ gbuf b bs.length bs -∗

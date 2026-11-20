@@ -25,10 +25,10 @@ theorem vb_bjt_has : ∀ i, i < 18 →
 
 variable [G : EngineGS] [J : SafeJIT.Sep.JitModel]
 
-theorem vb_bjt_addr (b : BitVec 8) : BitVec.setWidth 64 b <<< 3#2 + 4273152#64 =
+theorem vb_bjt_addr (b : BitVec 8) : BitVec.setWidth 64 b <<< 3#2 + 4297472#64 =
     BitVec.ofNat 64 (0x419300 + 8 * b.toNat) := by
-  have key : ∀ b : BitVec 8, BitVec.setWidth 64 b <<< 3#2 + 4273152#64 =
-      4273152#64 + BitVec.setWidth 64 b * 8#64 := by intro b; bv_decide
+  have key : ∀ b : BitVec 8, BitVec.setWidth 64 b <<< 3#2 + 4297472#64 =
+      4297472#64 + BitVec.setWidth 64 b * 8#64 := by intro b; bv_decide
   rw [key, BitVec.ofNat_add]
   congr 1
   apply BitVec.eq_of_toNat_eq
@@ -144,7 +144,7 @@ theorem vb_bint {HG0 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} {p : 
       omega
     have hbn := vb_bd_idx h9 hop26
     have eaddr : BitVec.setWidth 64 (BitVec.setWidth 8 (BitVec.setWidth 64 (BitVec.ofNat 32 op - 9#32))) <<< 3#2
-        + 4273152#64 = BitVec.ofNat 64 (0x419300 + 8 * (op - 9)) := by
+        + 4297472#64 = BitVec.ofNat 64 (0x419300 + 8 * (op - 9)) := by
       rw [vb_bjt_addr, hbn]
     ihave #T := vb_bjt (pm := A.pm) (i := op - 9) (by omega) $$ HC
     xstep Hc

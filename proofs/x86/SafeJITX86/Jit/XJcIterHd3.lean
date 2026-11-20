@@ -68,10 +68,10 @@ theorem xji_ja2 (a : Nat) (h1 : 41 < a) (h2 : a < 45) :
 
 omit G HG in
 theorem xji_jt_addr (a : Nat) (h : a < 256) :
-    BitVec.setWidth 64 (BitVec.setWidth 8 (BitVec.ofNat 64 a)) <<< 3#2 + 4274184#64 =
-      BitVec.ofNat 64 (4274184 + 8 * a) := by
-  have key : ∀ b : BitVec 8, BitVec.setWidth 64 b <<< 3#2 + 4274184#64 =
-      4274184#64 + BitVec.setWidth 64 b * 8#64 := by intro b; bv_decide
+    BitVec.setWidth 64 (BitVec.setWidth 8 (BitVec.ofNat 64 a)) <<< 3#2 + 4299280#64 =
+      BitVec.ofNat 64 (4299280 + 8 * a) := by
+  have key : ∀ b : BitVec 8, BitVec.setWidth 64 b <<< 3#2 + 4299280#64 =
+      4299280#64 + BitVec.setWidth 64 b * 8#64 := by intro b; bv_decide
   rw [key, BitVec.ofNat_add]
   congr 1
   apply BitVec.eq_of_toNat_eq
@@ -81,10 +81,10 @@ theorem xji_jt_addr (a : Nat) (h : a < 256) :
 
 omit G HG in
 theorem xji_jt_addr1 (a : Nat) (h : a < 256) :
-    BitVec.setWidth 64 (BitVec.setWidth 8 (BitVec.ofNat 64 a)) <<< 3#2 + 4273848#64 =
+    BitVec.setWidth 64 (BitVec.setWidth 8 (BitVec.ofNat 64 a)) <<< 3#2 + 4298944#64 =
       BitVec.ofNat 64 (0x4198c0 + 8 * a) := by
-  have key : ∀ b : BitVec 8, BitVec.setWidth 64 b <<< 3#2 + 4273848#64 =
-      4273848#64 + BitVec.setWidth 64 b * 8#64 := by intro b; bv_decide
+  have key : ∀ b : BitVec 8, BitVec.setWidth 64 b <<< 3#2 + 4298944#64 =
+      4298944#64 + BitVec.setWidth 64 b * 8#64 := by intro b; bv_decide
   rw [key, BitVec.ofNat_add]
   congr 1
   apply BitVec.eq_of_toNat_eq

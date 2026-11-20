@@ -223,8 +223,8 @@ theorem xgbi15_dc {f : Regs} {pm : Perm} {sp j p pmp : Addr} {dq : DFrac} {os : 
       rw [xgbi15_take_set _ _ _ (by omega), hg3]; simp
     rw [xgbi15_jds c i s hn]
     first
-    | (have _ : f Register.RIP = 4238623#64 ∨ f Register.RIP = 4238425#64 ∨
-         f Register.RIP = 4238540#64 := by rw [hrip]; decide
+    | (have _ : f Register.RIP = 4252191#64 ∨ f Register.RIP = 4251993#64 ∨
+         f Register.RIP = 4252108#64 := by rw [hrip]; decide
        xstep Hc
        have hGf : f .GPR = G3 := hgpr
        iapply K $$ %f %⟨⟨hcfg, by rw [hGf, q4]; try simp, by rw [hGf, q3]⟩, hrip,

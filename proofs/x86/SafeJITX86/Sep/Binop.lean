@@ -138,8 +138,8 @@ macro "bo_jt " k:num addr:num tgt:num : tactic => `(tactic| (
   ihave #T := (rtCtx_ro.trans (roImg_bytes (by decide +kernel)) :
     rtCtx pm ⊢ bytesQ (BitVec.ofNat 64 $addr) .discard pm (qword (BitVec.ofNat 64 $tgt))) $$ HC
   xstep Hc with T (v := (BitVec.ofNat 64 $tgt))
-  all_goals bo_noniris (try (rw [show ((BitVec.setWidth 64 (BitVec.ofNat 32 $k)) <<< 3#2 + 4273312#64) = (BitVec.ofNat 64 $addr) by decide]))
-  all_goals bo_noniris (try (rw [show ((BitVec.ofNat 64 $k) <<< 3#2 + 4273312#64) = (BitVec.ofNat 64 $addr) by decide]))
+  all_goals bo_noniris (try (rw [show ((BitVec.setWidth 64 (BitVec.ofNat 32 $k)) <<< 3#2 + 4297632#64) = (BitVec.ofNat 64 $addr) by decide]))
+  all_goals bo_noniris (try (rw [show ((BitVec.ofNat 64 $k) <<< 3#2 + 4297632#64) = (BitVec.ofNat 64 $addr) by decide]))
   all_goals bo_noniris (try (simpa using hdat.readable hfit hpm (n := 8) (off := 0) (by simp [qword])))
   all_goals bo_noniris (try (exact hdat.load8 hfit))
   all_goals bo_noniris (try decide)
@@ -262,43 +262,43 @@ spec_holds rt_binop_spec := by
   ihave %hpm := rtCtx_pm $$ HC
   generalize ht : BitVec.setWidth 32 (Gr[7]! + 18446744073709551608#64) = t at *
   rcases bo_case t hc with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · bo_jt 0 4273312 4224792
+  · bo_jt 0 4297632 4224792
     iapply (bo_add hpr' (bo_hop ht (by decide)) hsl hal hcfg hrip q4 q3 q5 q6) $$ HC HΦ Hc Ha Hb Fr HW HJ Hra K
-  · bo_jt 1 4273320 4224704
+  · bo_jt 1 4297640 4224704
     iapply (bo_divsub (Or.inr rfl) hpr' (bo_hop ht (by decide)) hsl hal hcfg hrip q4 q5 q6) $$ HC HΦ Hc Ha Hb Fr HW HJ Hra K
-  · bo_jt 2 4273328 4224752
+  · bo_jt 2 4297648 4224752
     iapply (bo_muladd (Or.inl rfl) hpr' (bo_hop ht (by decide)) hsl hal hcfg hrip q4 q3 q5 q6) $$ HC HΦ Hc Ha Hb Fr HW HJ Hra K
-  · bo_jt 3 4273336 4224000
+  · bo_jt 3 4297656 4224000
     iapply (bo_divsub (Or.inl rfl) hpr' (bo_hop ht (by decide)) hsl hal hcfg hrip q4 q5 q6) $$ HC HΦ Hc Ha Hb Fr HW HJ Hra K
-  · bo_jt 4 4273344 4224056
+  · bo_jt 4 4297664 4224056
     iapply (bo_mod hpr' (bo_hop ht (by decide)) hsl hal hcfg hrip q4 q3 q5) $$ HC HΦ Hc Ha Hb Fr HW HJ Hra K
-  · bo_jt 5 4273352 4224136
+  · bo_jt 5 4297672 4224136
     iapply (bo_bit (Or.inl rfl) hpr' (bo_hop ht (by decide)) hsl hal hcfg hrip q4 q5 q6) $$ HC HΦ Hc Ha Hb Fr HW HJ Hra K
-  · bo_jt 6 4273360 4224208
+  · bo_jt 6 4297680 4224208
     iapply (bo_bit (Or.inr (Or.inl rfl)) hpr' (bo_hop ht (by decide)) hsl hal hcfg hrip q4 q5 q6) $$ HC HΦ Hc Ha Hb Fr HW HJ Hra K
-  · bo_jt 7 4273368 4224288
+  · bo_jt 7 4297688 4224288
     iapply (bo_bit (Or.inr (Or.inr (Or.inl rfl))) hpr' (bo_hop ht (by decide)) hsl hal hcfg hrip q4 q5 q6) $$ HC HΦ Hc Ha Hb Fr HW HJ Hra K
-  · bo_jt 8 4273376 4224448
+  · bo_jt 8 4297696 4224448
     iapply (bo_bit (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))) hpr' (bo_hop ht (by decide)) hsl hal hcfg hrip q4 q5 q6) $$ HC HΦ Hc Ha Hb Fr HW HJ Hra K
-  · bo_jt 9 4273384 4224368
+  · bo_jt 9 4297704 4224368
     iapply (bo_bit (Or.inr (Or.inr (Or.inr (Or.inl rfl)))) hpr' (bo_hop ht (by decide)) hsl hal hcfg hrip q4 q5 q6) $$ HC HΦ Hc Ha Hb Fr HW HJ Hra K
-  · bo_jt 10 4273392 4224528
+  · bo_jt 10 4297712 4224528
     iapply (bo_bit (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl))))) hpr' (bo_hop ht (by decide)) hsl hal hcfg hrip q4 q5 q6) $$ HC HΦ Hc Ha Hb Fr HW HJ Hra K
-  · bo_jt 11 4273400 4223808
+  · bo_jt 11 4297720 4223808
     iapply (bo_cmp hpr' hsl hal hcfg hrip q4 q3 q5 q6) $$ HC HΦ Hc Ha Hb Fr HW HJ Hra K
-  · bo_jt 12 4273408 4223808
+  · bo_jt 12 4297728 4223808
     iapply (bo_cmp hpr' hsl hal hcfg hrip q4 q3 q5 q6) $$ HC HΦ Hc Ha Hb Fr HW HJ Hra K
-  · bo_jt 13 4273416 4223808
+  · bo_jt 13 4297736 4223808
     iapply (bo_cmp hpr' hsl hal hcfg hrip q4 q3 q5 q6) $$ HC HΦ Hc Ha Hb Fr HW HJ Hra K
-  · bo_jt 14 4273424 4223808
+  · bo_jt 14 4297744 4223808
     iapply (bo_cmp hpr' hsl hal hcfg hrip q4 q3 q5 q6) $$ HC HΦ Hc Ha Hb Fr HW HJ Hra K
-  · bo_jt 15 4273432 4223952
+  · bo_jt 15 4297752 4223952
     iapply (bo_eq (Or.inl rfl) hpr' hsl hal hcfg hrip q4 q3 q5) $$ HC HΦ Hc Ha Hb Fr HW HJ Hra K
-  · bo_jt 16 4273440 4224640
+  · bo_jt 16 4297760 4224640
     iapply (bo_eq (Or.inr (Or.inl rfl)) hpr' hsl hal hcfg hrip q4 q3 q5) $$ HC HΦ Hc Ha Hb Fr HW HJ Hra K
-  · bo_jt 17 4273448 4224672
+  · bo_jt 17 4297768 4224672
     iapply (bo_eq (Or.inr (Or.inr (Or.inl rfl))) hpr' hsl hal hcfg hrip q4 q3 q5) $$ HC HΦ Hc Ha Hb Fr HW HJ Hra K
-  · bo_jt 18 4273456 4224608
+  · bo_jt 18 4297776 4224608
     iapply (bo_eq (Or.inr (Or.inr (Or.inr rfl))) hpr' hsl hal hcfg hrip q4 q3 q5) $$ HC HΦ Hc Ha Hb Fr HW HJ Hra K
 
 end heap

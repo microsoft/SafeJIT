@@ -87,7 +87,7 @@ def tgtX (c : Byte) : BitVec 64 :=
 
 /-- The `.rodata` that `__fmt` and its callees read. -/
 abbrev fmtRo (pm : Perm) : IP :=
-  iprop(bytesQ &rodata+0x1a78#64 .discard pm (tblQ (fun k => tgtX (BitVec.ofNat 8 (k + 88))) 33) ∗
+  iprop(bytesQ &rodata+0x1550#64 .discard pm (tblQ (fun k => tgtX (BitVec.ofNat 8 (k + 88))) 33) ∗
     bytesQ &"%"#64 .discard pm [37] ∗ bytesQ &"[jit] OSR into %s at pc %d\n"+0x1b#64 .discard pm [0] ∗
     bytesQ &"(null)"#64 .discard pm [40, 110, 117, 108, 108, 41, 0] ∗
     (∃ du dl : List Byte, ⌜du.length = 16 ∧ dl.length = 16⌝ ∗

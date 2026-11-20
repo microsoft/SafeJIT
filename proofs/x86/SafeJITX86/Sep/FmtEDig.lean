@@ -99,7 +99,7 @@ theorem eDL_iter {P : EP} (hP : EOk P) {Pn neg nt fl k : Nat} {w : List Byte} {z
   generalize hG : f .GPR = G0 at *
   iintro #Hc #Ht #Hro ⟨Hs, HR, H8, H16, H28, H32, H40, H48, H64, HD⟩ Hos Hk HS K
   ihave ⟨%ds, %hds, HD⟩ := fd_anyBytes_open _ _ $$ HD
-  have ea : G0[3]! + 4441313#64 = eDig + BitVec.ofNat 64 (i + 1) := by
+  have ea : G0[3]! + 4486369#64 = eDig + BitVec.ofNat 64 (i + 1) := by
     rw [h3, show eDig = 0x4474e0#64 from rfl, BitVec.ofNat_add]; generalize BitVec.ofNat 64 i = x; bv_omega
   xstep Hc with HD (v := ds.getD (i + 1) 0)
   all_goals try rw [ea]

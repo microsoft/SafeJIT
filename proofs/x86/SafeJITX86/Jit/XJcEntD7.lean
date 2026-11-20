@@ -25,7 +25,7 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt]
 set_option maxHeartbeats 2000000 in
 /-- A later iteration of the `POP` loop, from the previous one's postcondition. -/
 theorem xjd7_st {f : Regs} {pm : Perm} {S p a b : Addr} {os : OS} {bs : List Byte} {cap r : Nat}
-    (ha : a ≠ 0x419bf0#64) (hI : xjd7It S p a bs.length b cap f)
+    (ha : a ≠ 0x419bd0#64) (hI : xjd7It S p a bs.length b cap f)
     (hr : r < 16) (hsl : 2056 ≤ S.toNat) (hbc : bs.length ≤ cap)
     (hcap : cap ≤ max 4096 (2 * bs.length)) (hl : bs.length + 34 < 2 ^ 29) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ bytesQ (a - 4#64) .discard pm (bytesOf 4 (BitVec.ofNat 32 r)) -∗
@@ -52,7 +52,7 @@ set_option maxHeartbeats 4000000 in
 /-- The `POP` loop: `popAll (savedRegs.reverse)`, from `0x40eaa7` (`rbp` at the table's end). -/
 theorem xjd7_lp {f : Regs} {pm : Perm} {S p b : Addr} {os : OS} {bs : List Byte} {cap : Nat}
     (hcfg : Cfg f) (hrip : f .RIP = 0x40eaa7#64) (h4 : (f .GPR)[4]! = S) (h14 : (f .GPR)[14]! = p)
-    (h5 : (f .GPR)[5]! = 0x419c04#64) (h7 : (f .GPR)[7]! = b)
+    (h5 : (f .GPR)[5]! = 0x419be4#64) (h7 : (f .GPR)[7]! = b)
     (h12 : (f .GPR)[12]!.setWidth 32 = BitVec.ofNat 32 bs.length)
     (h15 : (f .GPR)[15]!.setWidth 32 = BitVec.ofNat 32 cap)
     (hsl : 2056 ≤ S.toNat) (hbc : bs.length ≤ cap)
@@ -61,7 +61,7 @@ theorem xjd7_lp {f : Regs} {pm : Perm} {S p b : Addr} {os : OS} {bs : List Byte}
       ptsN (S + 0x60#64 + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (S + 0x60#64 + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 bs.length) -∗
       ptsN (S + 0x60#64 + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf b cap bs -∗
-      (∀ f' b' cap', ⌜xjd7It S p 0x419bf0#64 (bs ++ xjd7Pops).length b' cap' f' ∧
+      (∀ f' b' cap', ⌜xjd7It S p 0x419bd0#64 (bs ++ xjd7Pops).length b' cap' f' ∧
           (bs ++ xjd7Pops).length ≤ cap' ∧ cap' ≤ max 4096 (2 * (bs ++ xjd7Pops).length)⌝ -∗
         slots (S - 2056#64) 257 -∗ xjOs os -∗ ptsN (S + 0x60#64 + 8#64) (.own 1) rwPerm 8 b' -∗
         ptsN (S + 0x60#64 + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 (bs ++ xjd7Pops).length) -∗
@@ -70,17 +70,17 @@ theorem xjd7_lp {f : Regs} {pm : Perm} {S p b : Addr} {os : OS} {bs : List Byte}
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   have hP : bs ++ xjd7Pops = bs ++ Jit.xjPopB 15 ++ Jit.xjPopB 14 ++ Jit.xjPopB 13 ++ Jit.xjPopB 12 ++
       Jit.xjPopB 5 ++ Jit.xjPopB 3 := by simp [xjd7Pops, Jit.savedRegs, Jit.RBX, Jit.RBP, Jit.R12, Jit.R13, Jit.R14, Jit.R15]
-  have hA : (0x419c04#64 : Addr) - 4#64 - 4#64 - 4#64 - 4#64 - 4#64 = 0x419bf0#64 := by decide
+  have hA : (0x419be4#64 : Addr) - 4#64 - 4#64 - 4#64 - 4#64 - 4#64 = 0x419bd0#64 := by decide
   rw [hP, ← hA]
   have hL : ∀ r, (Jit.xjPopB r).length ≤ 2 := by intro r; unfold Jit.xjPopB; split <;> simp
   have l1 := hL 15; have l2 := hL 14; have l3 := hL 13; have l4 := hL 12; have l5 := hL 5
   iintro #HR #HΦ Hs Hos Hpb Hlen Hcap Bc K
-  ihave #Q0 := xjd7_tq (pm := pm) (a := 0x419c04#64) (r := 15) (by decide +kernel) $$ HR
-  ihave #Q1 := xjd7_tq (pm := pm) (a := 0x419c04#64 - 4#64) (r := 14) (by decide +kernel) $$ HR
-  ihave #Q2 := xjd7_tq (pm := pm) (a := 0x419c04#64 - 4#64 - 4#64) (r := 13) (by decide +kernel) $$ HR
-  ihave #Q3 := xjd7_tq (pm := pm) (a := 0x419c04#64 - 4#64 - 4#64 - 4#64) (r := 12) (by decide +kernel) $$ HR
-  ihave #Q4 := xjd7_tq (pm := pm) (a := 0x419c04#64 - 4#64 - 4#64 - 4#64 - 4#64) (r := 5) (by decide +kernel) $$ HR
-  ihave #Q5 := xjd7_tq (pm := pm) (a := 0x419c04#64 - 4#64 - 4#64 - 4#64 - 4#64 - 4#64) (r := 3)
+  ihave #Q0 := xjd7_tq (pm := pm) (a := 0x419be4#64) (r := 15) (by decide +kernel) $$ HR
+  ihave #Q1 := xjd7_tq (pm := pm) (a := 0x419be4#64 - 4#64) (r := 14) (by decide +kernel) $$ HR
+  ihave #Q2 := xjd7_tq (pm := pm) (a := 0x419be4#64 - 4#64 - 4#64) (r := 13) (by decide +kernel) $$ HR
+  ihave #Q3 := xjd7_tq (pm := pm) (a := 0x419be4#64 - 4#64 - 4#64 - 4#64) (r := 12) (by decide +kernel) $$ HR
+  ihave #Q4 := xjd7_tq (pm := pm) (a := 0x419be4#64 - 4#64 - 4#64 - 4#64 - 4#64) (r := 5) (by decide +kernel) $$ HR
+  ihave #Q5 := xjd7_tq (pm := pm) (a := 0x419be4#64 - 4#64 - 4#64 - 4#64 - 4#64 - 4#64) (r := 3)
     (by decide +kernel) $$ HR
   iapply xjd7_it (r := 15) hcfg hrip h4 h14 h5 h7 h12 h15 (by decide) hsl hbc hcap (by omega) $$
     HR HΦ Q0 Hs Hos Hpb Hlen Hcap Bc

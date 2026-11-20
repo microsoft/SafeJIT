@@ -85,7 +85,7 @@ theorem xje_fnnl {p : Addr} {fi : FnInfo} :
 set_option maxHeartbeats 8000000 in
 theorem xje_a1 {E : CoPset} {Φ : Byte → IP} {g : Regs} {S p : Addr} {os : OS} {pm : Perm}
     {fi : FnInfo} {i : Jit.JIn} (hfc : i.fc = fi.fc) (hcfg : Cfg g) (hrip : g .RIP = 0x40e7af#64) (h4 : (g .GPR)[4]! = S)
-    (h14 : (g .GPR)[14]! = p) (h13 : (g .GPR)[13]! = 0x419bf0#64) (h15 : (g .GPR)[15]! = 0x419c08#64)
+    (h14 : (g .GPR)[14]! = p) (h13 : (g .GPR)[13]! = 0x419bd0#64) (h15 : (g .GPR)[15]! = 0x419be8#64)
     (hS : S.toNat % 16 = 0) (hS2 : 2056 ≤ S.toNat) (hS3 : S.toNat + 504 < 2 ^ 64)
     (hl1 : 1 ≤ fi.fc.len) (hl2 : fi.fc.len ≤ 65535) (hms : fi.fc.maxStack ≤ 30001)
     (hnl : fi.fc.nlocals ≤ 65535) :
@@ -100,7 +100,7 @@ theorem xje_a1 {E : CoPset} {Φ : Byte → IP} {g : Regs} {S p : Addr} {os : OS}
       ptsN (S + 0x1a0#64) (.own 1) rwPerm 8 0 -∗ ptsN (S + 0x1a8#64) (.own 1) rwPerm 8 0 -∗
       ptsN (S + 0x1b0#64) (.own 1) rwPerm 8 0 -∗ ptsN (S + 0x1b8#64) (.own 1) rwPerm 1 0 -∗
       (∀ g' pmp, ⌜Cfg g' ∧ g' .RIP = 0x40e819#64 ∧ (g' .GPR)[4]! = S ∧ (g' .GPR)[14]! = p ∧
-          (g' .GPR)[13]! = 0x419bf0#64 ∧ (g' .GPR)[15]! = 0x419c08#64 ∧ (g' .GPR)[3]! = 0#64 ∧
+          (g' .GPR)[13]! = 0x419bd0#64 ∧ (g' .GPR)[15]! = 0x419be8#64 ∧ (g' .GPR)[3]! = 0#64 ∧
           (g' .GPR)[12]! = 0#64⌝ -∗
         slots (S - 136#64) 16 -∗ slots (S - 8#64) 1 -∗ xjOs os -∗ ptsN (S + 0x60#64) (.own 1) rwPerm 8 p -∗
         xjSt (S + 0x60#64) pmp (Jit.jexec Jit.forgetAll i (Jit.initState i)).2 -∗
@@ -118,8 +118,8 @@ theorem xje_a1 {E : CoPset} {Φ : Byte → IP} {g : Regs} {S p : Addr} {os : OS}
   rw [← ptsN_eq_bytes 4 (p + 40#64) (BitVec.ofNat 32 fi.fc.len)]
   have a4 : (f .GPR)[4]! = S := by xjnq; exact h4
   have a14 : (f .GPR)[14]! = p := by xjnq; exact h14
-  have a13 : (f .GPR)[13]! = 0x419bf0#64 := by xjnq; exact h13
-  have a15 : (f .GPR)[15]! = 0x419c08#64 := by xjnq; exact h15
+  have a13 : (f .GPR)[13]! = 0x419bd0#64 := by xjnq; exact h13
+  have a15 : (f .GPR)[15]! = 0x419be8#64 := by xjnq; exact h15
   have a7 : (f .GPR)[7]! = BitVec.signExtend 64 (BitVec.ofNat 32 fi.fc.len) := by xjnq
   clear hzf hsf hpf hcf hof hzmm
   generalize hG1 : f .GPR = G1 at *
@@ -132,8 +132,8 @@ theorem xje_a1 {E : CoPset} {Φ : Byte → IP} {g : Regs} {S p : Addr} {os : OS}
   xstep Hc
   have b4 : (f .GPR)[4]! = S := by xjnq; exact a4
   have b14 : (f .GPR)[14]! = p := by xjnq; exact a14
-  have b13 : (f .GPR)[13]! = 0x419bf0#64 := by xjnq; exact a13
-  have b15 : (f .GPR)[15]! = 0x419c08#64 := by xjnq; exact a15
+  have b13 : (f .GPR)[13]! = 0x419bd0#64 := by xjnq; exact a13
+  have b15 : (f .GPR)[15]! = 0x419be8#64 := by xjnq; exact a15
   have b7 : (f .GPR)[7]! = BitVec.ofNat 64 (4 * fi.fc.len) := by
     xjnq; rw [a7]; exact xjn_rdi4 _ hl2
   clear hzf hsf hpf hcf hof hzmm hpost4
@@ -159,8 +159,8 @@ theorem xje_a1 {E : CoPset} {Φ : Byte → IP} {g : Regs} {S p : Addr} {os : OS}
   generalize hG3 : g1 .GPR = G3 at *
   have c4 : G3[4]! = S := h41
   have c14 : G3[14]! = p := (cs 14 (by decide)).trans b14
-  have c13 : G3[13]! = 0x419bf0#64 := (cs 13 (by decide)).trans b13
-  have c15 : G3[15]! = 0x419c08#64 := (cs 15 (by decide)).trans b15
+  have c13 : G3[13]! = 0x419bd0#64 := (cs 13 (by decide)).trans b13
+  have c15 : G3[15]! = 0x419be8#64 := (cs 15 (by decide)).trans b15
   clear cs hk1 h41 hcfg hrip hgpr M k7 hra1 b4 b14 b13 b15 b7 hzf hsf hpf hcf hof hzmm
   generalize hpmp : G3[0]! = pmp at *
   rw [ptsN_eq_bytes 4 (p + 24#64) (BitVec.ofNat 32 fi.fc.maxStack)]
@@ -169,8 +169,8 @@ theorem xje_a1 {E : CoPset} {Φ : Byte → IP} {g : Regs} {S p : Addr} {os : OS}
   rw [← ptsN_eq_bytes 4 (p + 24#64) (BitVec.ofNat 32 fi.fc.maxStack)]
   have d4 : (f .GPR)[4]! = S := by (xjeq) <;> exact c4
   have d14 : (f .GPR)[14]! = p := by (xjeq) <;> exact c14
-  have d13 : (f .GPR)[13]! = 0x419bf0#64 := by (xjeq) <;> exact c13
-  have d15 : (f .GPR)[15]! = 0x419c08#64 := by (xjeq) <;> exact c15
+  have d13 : (f .GPR)[13]! = 0x419bd0#64 := by (xjeq) <;> exact c13
+  have d15 : (f .GPR)[15]! = 0x419be8#64 := by (xjeq) <;> exact c15
   have d0 : (f .GPR)[0]! = pmp := by (xjeq) <;> exact hpmp
   have d7 : (f .GPR)[7]! = BitVec.ofNat 64 fi.fc.maxStack := by
     xjnq; exact xje_sx _ (by omega)
@@ -184,8 +184,8 @@ theorem xje_a1 {E : CoPset} {Φ : Byte → IP} {g : Regs} {S p : Addr} {os : OS}
   all_goals try mside
   have e4 : (f .GPR)[4]! = S := by (xjeq) <;> exact d4
   have e14 : (f .GPR)[14]! = p := by (xjeq) <;> exact d14
-  have e13 : (f .GPR)[13]! = 0x419bf0#64 := by (xjeq) <;> exact d13
-  have e15 : (f .GPR)[15]! = 0x419c08#64 := by (xjeq) <;> exact d15
+  have e13 : (f .GPR)[13]! = 0x419bd0#64 := by (xjeq) <;> exact d13
+  have e15 : (f .GPR)[15]! = 0x419be8#64 := by (xjeq) <;> exact d15
   have e7 : (f .GPR)[7]! = BitVec.ofNat 64 fi.fc.maxStack := by (xjeq) <;> exact d7
   clear hzf hsf hpf hcf hof hzmm
   generalize hG5 : f .GPR = G5 at *
@@ -209,8 +209,8 @@ theorem xje_a1 {E : CoPset} {Φ : Byte → IP} {g : Regs} {S p : Addr} {os : OS}
   generalize hG6 : g2 .GPR = G6 at *
   have c4 : G6[4]! = S := h42
   have c14 : G6[14]! = p := (cs 14 (by decide)).trans e14
-  have c13 : G6[13]! = 0x419bf0#64 := (cs 13 (by decide)).trans e13
-  have c15 : G6[15]! = 0x419c08#64 := (cs 15 (by decide)).trans e15
+  have c13 : G6[13]! = 0x419bd0#64 := (cs 13 (by decide)).trans e13
+  have c15 : G6[15]! = 0x419be8#64 := (cs 15 (by decide)).trans e15
   clear cs hk2 h42 hcfg hrip hgpr M k7 hra2 e4 e14 e13 e15 e7 hzf hsf hpf hcf hof hzmm
   generalize hps : G6[0]! = ps at *
   rw [ptsN_eq_bytes 4 (p + 24#64) (BitVec.ofNat 32 fi.fc.maxStack)]
@@ -219,8 +219,8 @@ theorem xje_a1 {E : CoPset} {Φ : Byte → IP} {g : Regs} {S p : Addr} {os : OS}
   rw [← ptsN_eq_bytes 4 (p + 24#64) (BitVec.ofNat 32 fi.fc.maxStack)]
   have d4 : (f .GPR)[4]! = S := by (xjeq) <;> exact c4
   have d14 : (f .GPR)[14]! = p := by (xjeq) <;> exact c14
-  have d13 : (f .GPR)[13]! = 0x419bf0#64 := by (xjeq) <;> exact c13
-  have d15 : (f .GPR)[15]! = 0x419c08#64 := by (xjeq) <;> exact c15
+  have d13 : (f .GPR)[13]! = 0x419bd0#64 := by (xjeq) <;> exact c13
+  have d15 : (f .GPR)[15]! = 0x419be8#64 := by (xjeq) <;> exact c15
   have d0 : (f .GPR)[0]! = ps := by (xjeq) <;> exact hps
   have d7 : (f .GPR)[7]! = BitVec.signExtend 64 (BitVec.ofNat 32 fi.fc.maxStack) := by xjnq
   clear hzf hsf hpf hcf hof hzmm
@@ -234,8 +234,8 @@ theorem xje_a1 {E : CoPset} {Φ : Byte → IP} {g : Regs} {S p : Addr} {os : OS}
   xstep Hc
   have e4 : (f .GPR)[4]! = S := by (xjeq) <;> exact d4
   have e14 : (f .GPR)[14]! = p := by (xjeq) <;> exact d14
-  have e13 : (f .GPR)[13]! = 0x419bf0#64 := by (xjeq) <;> exact d13
-  have e15 : (f .GPR)[15]! = 0x419c08#64 := by (xjeq) <;> exact d15
+  have e13 : (f .GPR)[13]! = 0x419bd0#64 := by (xjeq) <;> exact d13
+  have e15 : (f .GPR)[15]! = 0x419be8#64 := by (xjeq) <;> exact d15
   have e7 : (f .GPR)[7]! = BitVec.ofNat 64 (4 * fi.fc.maxStack) := by
     xjnq; rw [d7]; exact xjn_rdi4 _ (by omega)
   clear hzf hsf hpf hcf hof hzmm hpost4
@@ -260,15 +260,15 @@ theorem xje_a1 {E : CoPset} {Φ : Byte → IP} {g : Regs} {S p : Addr} {os : OS}
   generalize hG9 : g3 .GPR = G9 at *
   have c4 : G9[4]! = S := h43
   have c14 : G9[14]! = p := (cs 14 (by decide)).trans e14
-  have c13 : G9[13]! = 0x419bf0#64 := (cs 13 (by decide)).trans e13
-  have c15 : G9[15]! = 0x419c08#64 := (cs 15 (by decide)).trans e15
+  have c13 : G9[13]! = 0x419bd0#64 := (cs 13 (by decide)).trans e13
+  have c15 : G9[15]! = 0x419be8#64 := (cs 15 (by decide)).trans e15
   clear cs hk3 h43 hcfg hrip hgpr M k7 hra3 e4 e14 e13 e15 e7 hzf hsf hpf hcf hof hzmm
   generalize hpq : G9[0]! = pq at *
   xstep Hc
   have d4 : (f .GPR)[4]! = S := by (xjeq) <;> exact c4
   have d14 : (f .GPR)[14]! = p := by (xjeq) <;> exact c14
-  have d13 : (f .GPR)[13]! = 0x419bf0#64 := by (xjeq) <;> exact c13
-  have d15 : (f .GPR)[15]! = 0x419c08#64 := by (xjeq) <;> exact c15
+  have d13 : (f .GPR)[13]! = 0x419bd0#64 := by (xjeq) <;> exact c13
+  have d15 : (f .GPR)[15]! = 0x419be8#64 := by (xjeq) <;> exact c15
   have d0 : (f .GPR)[0]! = pq := by (xjeq) <;> exact hpq
   have d2 : (f .GPR)[2]! = 1#64 := by xjnq
   clear hzf hsf hpf hcf hof hzmm
@@ -288,8 +288,8 @@ theorem xje_a1 {E : CoPset} {Φ : Byte → IP} {g : Regs} {S p : Addr} {os : OS}
   have t2 : gpr32 f 2 = 1#32 := by unfold gpr32; xjnq; rw [d2]; rfl
   have t4 : (f .GPR)[4]! = S := by (xjeq) <;> exact d4
   have t14 : (f .GPR)[14]! = p := by (xjeq) <;> exact d14
-  have t13 : (f .GPR)[13]! = 0x419bf0#64 := by (xjeq) <;> exact d13
-  have t15 : (f .GPR)[15]! = 0x419c08#64 := by (xjeq) <;> exact d15
+  have t13 : (f .GPR)[13]! = 0x419bd0#64 := by (xjeq) <;> exact d13
+  have t15 : (f .GPR)[15]! = 0x419be8#64 := by (xjeq) <;> exact d15
   clear hzf hsf hpf hcf hof hzmm
   generalize hG11 : f .GPR = G11 at *
   clear hgpr
@@ -303,8 +303,8 @@ theorem xje_a1 {E : CoPset} {Φ : Byte → IP} {g : Regs} {S p : Addr} {os : OS}
     xjnq; rw [t0, u0, u2]
   have v4 : (f .GPR)[4]! = S := by (xjeq) <;> first | exact t4 | (rw [hG11]; exact t4)
   have v14 : (f .GPR)[14]! = p := by (xjeq) <;> first | exact t14 | (rw [hG11]; exact t14)
-  have v13 : (f .GPR)[13]! = 0x419bf0#64 := by (xjeq) <;> first | exact t13 | (rw [hG11]; exact t13)
-  have v15 : (f .GPR)[15]! = 0x419c08#64 := by (xjeq) <;> first | exact t15 | (rw [hG11]; exact t15)
+  have v13 : (f .GPR)[13]! = 0x419bd0#64 := by (xjeq) <;> first | exact t13 | (rw [hG11]; exact t13)
+  have v15 : (f .GPR)[15]! = 0x419be8#64 := by (xjeq) <;> first | exact t15 | (rw [hG11]; exact t15)
   clear hzf hsf hpf hcf hof hzmm u0 u2 t0 t2
   generalize hG12 : f .GPR = G12 at *
   clear hgpr
@@ -315,8 +315,8 @@ theorem xje_a1 {E : CoPset} {Φ : Byte → IP} {g : Regs} {S p : Addr} {os : OS}
   xstep Hc
   have w4 : (f .GPR)[4]! = S := by xjnq; exact v4
   have w14 : (f .GPR)[14]! = p := by xjnq; exact v14
-  have w13 : (f .GPR)[13]! = 0x419bf0#64 := by xjnq; exact v13
-  have w15 : (f .GPR)[15]! = 0x419c08#64 := by xjnq; exact v15
+  have w13 : (f .GPR)[13]! = 0x419bd0#64 := by xjnq; exact v13
+  have w15 : (f .GPR)[15]! = 0x419be8#64 := by xjnq; exact v15
   have w3 : (f .GPR)[3]! = 0#64 := by xjnq
   have w12 : (f .GPR)[12]! = 0#64 := by xjnq
   have w7 : (f .GPR)[7]! = BitVec.ofNat 64 (max fi.fc.nlocals 1) := by
@@ -343,8 +343,8 @@ theorem xje_a1 {E : CoPset} {Φ : Byte → IP} {g : Regs} {S p : Addr} {os : OS}
   generalize hG14 : g4 .GPR = G14 at *
   have c4 : G14[4]! = S := h44
   have c14 : G14[14]! = p := (cs 14 (by decide)).trans w14
-  have c13 : G14[13]! = 0x419bf0#64 := (cs 13 (by decide)).trans w13
-  have c15 : G14[15]! = 0x419c08#64 := (cs 15 (by decide)).trans w15
+  have c13 : G14[13]! = 0x419bd0#64 := (cs 13 (by decide)).trans w13
+  have c15 : G14[15]! = 0x419be8#64 := (cs 15 (by decide)).trans w15
   have c3 : G14[3]! = 0#64 := (cs 3 (by decide)).trans w3
   have c12 : G14[12]! = 0#64 := (cs 12 (by decide)).trans w12
   clear cs hk4 h44 hcfg hrip hgpr M k7 hra4 w4 w14 w13 w15 w3 w12 w7 hzf hsf hpf hcf hof hzmm
@@ -352,8 +352,8 @@ theorem xje_a1 {E : CoPset} {Φ : Byte → IP} {g : Regs} {S p : Addr} {os : OS}
   xstep Hc
   have d4 : (f .GPR)[4]! = S := by (xjeq) <;> exact c4
   have d14 : (f .GPR)[14]! = p := by (xjeq) <;> exact c14
-  have d13 : (f .GPR)[13]! = 0x419bf0#64 := by (xjeq) <;> exact c13
-  have d15 : (f .GPR)[15]! = 0x419c08#64 := by (xjeq) <;> exact c15
+  have d13 : (f .GPR)[13]! = 0x419bd0#64 := by (xjeq) <;> exact c13
+  have d15 : (f .GPR)[15]! = 0x419be8#64 := by (xjeq) <;> exact c15
   have d3 : (f .GPR)[3]! = 0#64 := by (xjeq) <;> exact c3
   have d12 : (f .GPR)[12]! = 0#64 := by (xjeq) <;> exact c12
   have d0 : (f .GPR)[0]! = pl := by (xjeq) <;> exact hpl
@@ -377,8 +377,8 @@ theorem xje_a1 {E : CoPset} {Φ : Byte → IP} {g : Regs} {S p : Addr} {os : OS}
     iframe
   have e4 : (f .GPR)[4]! = S := by (xjeq) <;> exact d4
   have e14 : (f .GPR)[14]! = p := by (xjeq) <;> exact d14
-  have e13 : (f .GPR)[13]! = 0x419bf0#64 := by (xjeq) <;> exact d13
-  have e15 : (f .GPR)[15]! = 0x419c08#64 := by (xjeq) <;> exact d15
+  have e13 : (f .GPR)[13]! = 0x419bd0#64 := by (xjeq) <;> exact d13
+  have e15 : (f .GPR)[15]! = 0x419be8#64 := by (xjeq) <;> exact d15
   have e3 : (f .GPR)[3]! = 0#64 := by (xjeq) <;> exact d3
   have e12 : (f .GPR)[12]! = 0#64 := by (xjeq) <;> exact d12
   have e7 : (f .GPR)[7]! = S + 0x60#64 := by (xjeq) <;> exact d7

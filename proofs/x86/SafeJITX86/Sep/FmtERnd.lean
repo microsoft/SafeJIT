@@ -62,7 +62,7 @@ theorem e_round {P : EP} (hP : EOk P) {Pn neg nd : Nat} {up ex : BitVec 32} {ds 
   by_cases hge : nd ≤ Pn + 1
   · rw [if_pos ((fe_jae64 hPn hnd).2 hge)] at hrip
     xstep Hc with HD (v := ds.getD 0 0)
-    all_goals try rw [show (4441312#64 : BitVec 64) = eDig + BitVec.ofNat 64 0 from rfl]
+    all_goals try rw [show (4486368#64 : BitVec 64) = eDig + BitVec.ofNat 64 0 from rfl]
     all_goals try exact (huser 0 (by omega)).canonical
     all_goals try exact hdat.load1 (i := 0) (by omega)
     all_goals try exact hdat.readable hfit rfl (by omega)
@@ -87,7 +87,7 @@ theorem e_round {P : EP} (hP : EOk P) {Pn neg nd : Nat} {up ex : BitVec 32} {ds 
     xstep Hc
     have g13 : gpr32 f 13 = BitVec.ofNat 32 (Pn + 1) := by
       simp only [gpr32]; pfxreg; apply BitVec.eq_of_toNat_eq; simp <;> omega
-    have ea : BitVec.signExtend 64 (gpr32 f 13) + 4441312#64 = eDig + BitVec.ofNat 64 (Pn + 1) := by
+    have ea : BitVec.signExtend 64 (gpr32 f 13) + 4486368#64 = eDig + BitVec.ofNat 64 (Pn + 1) := by
       rw [g13, fe_sext (by omega), show eDig = 0x4474e0#64 from rfl, BitVec.add_comm]
     xstep Hc
     have hl : Pn + 1 < ds.length := by rw [hds]; omega

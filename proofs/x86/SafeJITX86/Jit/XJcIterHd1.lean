@@ -70,8 +70,8 @@ theorem xji_hd_sh1 (a : Addr) (pc : Nat) (h : pc < 2 ^ 31) :
 
 omit G in
 theorem xji_hd_ab (b : BitVec 8) :
-    BitVec.setWidth 64 b <<< 2#2 + 4272544#64 = BitVec.ofNat 64 (0x4190a0 + 4 * b.toNat) := by
-  have key : ∀ x : BitVec 64, x <<< 2#2 + 4272544#64 = 4272544#64 + x * 4#64 := by
+    BitVec.setWidth 64 b <<< 2#2 + 4296864#64 = BitVec.ofNat 64 (0x4190a0 + 4 * b.toNat) := by
+  have key : ∀ x : BitVec 64, x <<< 2#2 + 4296864#64 = 4296864#64 + x * 4#64 := by
     intro x; bv_decide
   rw [key, BitVec.ofNat_add]
   congr 1
@@ -159,7 +159,7 @@ theorem xji_hda {E : CoPset} {Φ : Byte → IP} {pm : Perm} {S p pmp : Addr} {fi
     xji_hd_sh2 _ _ (by omega)
   have ha : fi.depthP + BitVec.signExtend 64 (BitVec.ofNat 32 pc) <<< 1#2 = fi.depthP + BitVec.ofNat 64 (2 * pc) :=
     xji_hd_sh1 _ _ (by omega)
-  have eb : BitVec.setWidth 64 (fi.fc.code.getD pc 0) <<< 2#2 + 4272544#64 =
+  have eb : BitVec.setWidth 64 (fi.fc.code.getD pc 0) <<< 2#2 + 4296864#64 =
       BitVec.ofNat 64 (0x4190a0 + 4 * fi.fc.byte pc) := xji_hd_ab _
   have sx : BitVec.signExtend 64 (BitVec.ofNat 32 pc) = BitVec.ofNat 64 pc := cs_sext_ofNat (by omega)
   generalize hG : g .GPR = G0 at *

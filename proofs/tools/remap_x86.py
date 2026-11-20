@@ -139,7 +139,9 @@ def main():
     files = [f for f in args[2:] if not f.startswith('--')]
     M = Map(args[0], args[1])
     hexre = re.compile(r'\b0x([0-9a-fA-F]+)\b')
-    decre = re.compile(r'\b(' + '|'.join(str(d) for d in DEC) + r')\b')
+    # --dec: every 7-digit decimal (an address in the image) instead of just DEC
+    decre = re.compile(r'\b(4[0-9]{6})\b' if '--dec' in args else
+                       r'\b(' + '|'.join(str(d) for d in DEC) + r')\b')
     changed = 0
     for f in files:
         src = open(f).read()
@@ -152,9 +154,11 @@ def main():
             return hex(r)
 
         def dc(m):
+            if not 0x400000 <= int(m.group(1)) < 0x4a00000:
+                return m.group(0)
             r = M(int(m.group(1)))
             return m.group(0) if r is None else str(r)
-        out = decre.sub(dc, hexre.sub(hx, src))
+        out = decre.sub(dc, src if '--dec-only' in args else hexre.sub(hx, src))
         if out != src:
             changed += 1
             if apply:

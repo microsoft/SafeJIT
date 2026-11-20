@@ -3,7 +3,7 @@ import SafeJITX86.Jit.XJcEntB
 /-! # The entry of `jit_compile`, part C
 
 The inlined `PUSH`es of the callee-saved registers (`0x40e819` → `0x40e895`): a loop over the
-table `{3, 5, 12, 13, 14, 15}` at `0x419bf0`, appending `xjPushB r` for each. -/
+table `{3, 5, 12, 13, 14, 15}` at `0x419bd0`, appending `xjPushB r` for each. -/
 
 namespace SafeJIT.X86.Sep
 open SafeJIT.Sep
@@ -25,21 +25,21 @@ theorem xje_sx2 (n : Nat) (h : n < 2 ^ 31) : BitVec.signExtend 64 (BitVec.ofNat 
   apply BitVec.eq_of_toNat_eq; simp; omega
 
 theorem xje_kz : ∀ k < 6,
-    (0x419c08#64 - BitVec.ofNat 64 (0x419bf0 + 4 * (k + 1)) == 0) = decide (k = 5) := by decide
+    (0x419be8#64 - BitVec.ofNat 64 (0x419bd0 + 4 * (k + 1)) == 0) = decide (k = 5) := by decide
 
 set_option maxHeartbeats 8000000 in
 /-- The room path of the push loop (`0x40e820`): append the byte in `bpl`, then loop or exit. -/
 theorem xje_pb {E : CoPset} {Φ : Byte → IP} {f : Regs} {S p b : Addr} {k : Nat} {y : Byte} {w : BitVec 32}
     {code : List Byte}
     (hcfg : Cfg f) (hrip : f .RIP = 0x40e820#64) (h4 : (f .GPR)[4]! = S) (h14 : (f .GPR)[14]! = p)
-    (h13 : (f .GPR)[13]! = BitVec.ofNat 64 (0x419bf0 + 4 * k)) (h15 : (f .GPR)[15]! = 0x419c08#64)
+    (h13 : (f .GPR)[13]! = BitVec.ofNat 64 (0x419bd0 + 4 * k)) (h15 : (f .GPR)[15]! = 0x419be8#64)
     (h7 : (f .GPR)[7]! = b) (h3 : (f .GPR)[3]! = BitVec.ofNat 64 code.length)
     (h5 : (f .GPR)[5]!.setWidth 8 = y) (hk : k < 6) (hn : code.length < 4096) :
     ⊢ codeAt 0x40e780#64 xjeCA -∗ ptsN (S + 0x70#64) (.own 1) rwPerm 4 w -∗
       ptsN (S + 0x74#64) (.own 1) rwPerm 4 4096#32 -∗ gbuf b 4096 code -∗
       (∀ f', ⌜Cfg f' ∧ (f' .GPR)[4]! = S ∧ (f' .GPR)[14]! = p ∧ (f' .GPR)[7]! = b ∧
-          (f' .GPR)[15]! = 0x419c08#64 ∧ (k = 5 → f' .RIP = 0x40e895#64) ∧
-          (k < 5 → f' .RIP = 0x40e83c#64 ∧ (f' .GPR)[13]! = BitVec.ofNat 64 (0x419bf0 + 4 * (k + 1)) ∧
+          (f' .GPR)[15]! = 0x419be8#64 ∧ (k = 5 → f' .RIP = 0x40e895#64) ∧
+          (k < 5 → f' .RIP = 0x40e83c#64 ∧ (f' .GPR)[13]! = BitVec.ofNat 64 (0x419bd0 + 4 * (k + 1)) ∧
             (f' .GPR)[3]! = BitVec.ofNat 64 (code.length + 1) ∧ (f' .GPR)[12]!.setWidth 32 = 4096#32)⌝ -∗
         ptsN (S + 0x70#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 (code.length + 1)) -∗
         ptsN (S + 0x74#64) (.own 1) rwPerm 4 4096#32 -∗ gbuf b 4096 (code ++ [y]) -∗
@@ -55,9 +55,9 @@ theorem xje_pb {E : CoPset} {Φ : Byte → IP} {f : Regs} {S p b : Addr} {k : Na
   have a4 : (f .GPR)[4]! = S := by xjnq; exact h4
   have a5 : (f .GPR)[5]!.setWidth 8 = y := by xjnq; exact h5
   have a7 : (f .GPR)[7]! = b := by xjnq; exact h7
-  have a13 : (f .GPR)[13]! = BitVec.ofNat 64 (0x419bf0 + 4 * k) := by xjnq; exact h13
+  have a13 : (f .GPR)[13]! = BitVec.ofNat 64 (0x419bd0 + 4 * k) := by xjnq; exact h13
   have a14 : (f .GPR)[14]! = p := by xjnq; exact h14
-  have a15 : (f .GPR)[15]! = 0x419c08#64 := by xjnq; exact h15
+  have a15 : (f .GPR)[15]! = 0x419be8#64 := by xjnq; exact h15
   clear hzf hsf hpf hcf hof hzmm
   generalize hG1 : f .GPR = G1 at *
   clear hgpr
@@ -67,10 +67,10 @@ theorem xje_pb {E : CoPset} {Φ : Byte → IP} {f : Regs} {S p b : Addr} {k : Na
   have b4 : (f .GPR)[4]! = S := by xjnq; exact a4
   have b5 : (f .GPR)[5]!.setWidth 8 = y := by xjnq; exact a5
   have b7 : (f .GPR)[7]! = b := by xjnq; exact a7
-  have b13 : (f .GPR)[13]! = BitVec.ofNat 64 (0x419bf0 + 4 * (k + 1)) := by
+  have b13 : (f .GPR)[13]! = BitVec.ofNat 64 (0x419bd0 + 4 * (k + 1)) := by
     xjnq; rw [a13]; apply BitVec.eq_of_toNat_eq; simp; omega
   have b14 : (f .GPR)[14]! = p := by xjnq; exact a14
-  have b15 : (f .GPR)[15]! = 0x419c08#64 := by xjnq; exact a15
+  have b15 : (f .GPR)[15]! = 0x419be8#64 := by xjnq; exact a15
   clear hzf hsf hpf hcf hof hzmm
   generalize hG2 : f .GPR = G2 at *
   clear hgpr
@@ -87,15 +87,15 @@ theorem xje_pb {E : CoPset} {Φ : Byte → IP} {f : Regs} {S p b : Addr} {k : Na
   all_goals try (rw [b4])
   all_goals try (rw [c0])
   all_goals try (pside)
-  have d13 : (f .GPR)[13]! = BitVec.ofNat 64 (0x419bf0 + 4 * (k + 1)) := by (xjeq) <;> exact b13
-  have d15 : (f .GPR)[15]! = 0x419c08#64 := by (xjeq) <;> exact b15
+  have d13 : (f .GPR)[13]! = BitVec.ofNat 64 (0x419bd0 + 4 * (k + 1)) := by (xjeq) <;> exact b13
+  have d15 : (f .GPR)[15]! = 0x419be8#64 := by (xjeq) <;> exact b15
   xstep Hc
   have hz : (G2[15]! - G2[13]! == 0) = decide (k = 5) := by rw [b15, b13]; exact xje_kz k hk
   have e4 : (f .GPR)[4]! = S := by rw [hgpr]; exact b4
   have e7 : (f .GPR)[7]! = b := by rw [hgpr]; exact b7
   have e14 : (f .GPR)[14]! = p := by rw [hgpr]; exact b14
-  have e15 : (f .GPR)[15]! = 0x419c08#64 := by rw [hgpr]; exact b15
-  have e13 : (f .GPR)[13]! = BitVec.ofNat 64 (0x419bf0 + 4 * (k + 1)) := by rw [hgpr]; exact b13
+  have e15 : (f .GPR)[15]! = 0x419be8#64 := by rw [hgpr]; exact b15
+  have e13 : (f .GPR)[13]! = BitVec.ofNat 64 (0x419bd0 + 4 * (k + 1)) := by rw [hgpr]; exact b13
   have e0 : (f .GPR)[0]! = BitVec.ofNat 64 (code.length + 1) := by rw [hgpr]; exact b0
   rw [hz] at hzf
   clear hsf hpf hcf hof hzmm
@@ -107,8 +107,8 @@ theorem xje_pb {E : CoPset} {Φ : Byte → IP} {f : Regs} {S p b : Addr} {k : Na
   have g4 : (f .GPR)[4]! = S := by rw [hgpr]; exact b4
   have g7 : (f .GPR)[7]! = b := by rw [hgpr]; exact b7
   have g14 : (f .GPR)[14]! = p := by rw [hgpr]; exact b14
-  have g15 : (f .GPR)[15]! = 0x419c08#64 := by rw [hgpr]; exact b15
-  have g13 : (f .GPR)[13]! = BitVec.ofNat 64 (0x419bf0 + 4 * (k + 1)) := by rw [hgpr]; exact b13
+  have g15 : (f .GPR)[15]! = 0x419be8#64 := by rw [hgpr]; exact b15
+  have g13 : (f .GPR)[13]! = BitVec.ofNat 64 (0x419bd0 + 4 * (k + 1)) := by rw [hgpr]; exact b13
   have g0 : (f .GPR)[0]! = BitVec.ofNat 64 (code.length + 1) := by rw [hgpr]; exact b0
   by_cases hk5 : k = 5
   · rw [if_pos (by simp [hk5])] at hrip
@@ -147,15 +147,15 @@ set_option maxHeartbeats 8000000 in
 theorem xje_p345 {E : CoPset} {Φ : Byte → IP} {f : Regs} {S p b : Addr} {k r : Nat} {w : BitVec 32}
     {code : List Byte}
     (hcfg : Cfg f) (hrip : f .RIP = 0x40e845#64) (h4 : (f .GPR)[4]! = S) (h14 : (f .GPR)[14]! = p)
-    (h13 : (f .GPR)[13]! = BitVec.ofNat 64 (0x419bf0 + 4 * k)) (h15 : (f .GPR)[15]! = 0x419c08#64)
+    (h13 : (f .GPR)[13]! = BitVec.ofNat 64 (0x419bd0 + 4 * k)) (h15 : (f .GPR)[15]! = 0x419be8#64)
     (h7 : (f .GPR)[7]! = b) (h3 : (f .GPR)[3]! = BitVec.ofNat 64 code.length)
     (h12 : (f .GPR)[12]!.setWidth 32 = 4096#32)
     (h5 : (f .GPR)[5]!.setWidth 32 = BitVec.ofNat 32 r) (hr : r < 16) (hk : k < 6) (hn : code.length < 4095) :
     ⊢ codeAt 0x40e780#64 xjeCA -∗ ptsN (S + 0x70#64) (.own 1) rwPerm 4 w -∗
       ptsN (S + 0x74#64) (.own 1) rwPerm 4 4096#32 -∗ gbuf b 4096 code -∗
       (∀ f', ⌜Cfg f' ∧ (f' .GPR)[4]! = S ∧ (f' .GPR)[14]! = p ∧ (f' .GPR)[7]! = b ∧
-          (f' .GPR)[15]! = 0x419c08#64 ∧ (k = 5 → f' .RIP = 0x40e895#64) ∧
-          (k < 5 → f' .RIP = 0x40e83c#64 ∧ (f' .GPR)[13]! = BitVec.ofNat 64 (0x419bf0 + 4 * (k + 1)) ∧
+          (f' .GPR)[15]! = 0x419be8#64 ∧ (k = 5 → f' .RIP = 0x40e895#64) ∧
+          (k < 5 → f' .RIP = 0x40e83c#64 ∧ (f' .GPR)[13]! = BitVec.ofNat 64 (0x419bd0 + 4 * (k + 1)) ∧
             (f' .GPR)[3]! = BitVec.ofNat 64 (code.length + 1) ∧ (f' .GPR)[12]!.setWidth 32 = 4096#32)⌝ -∗
         ptsN (S + 0x70#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 (code.length + 1)) -∗
         ptsN (S + 0x74#64) (.own 1) rwPerm 4 4096#32 -∗
@@ -172,9 +172,9 @@ theorem xje_p345 {E : CoPset} {Φ : Byte → IP} {f : Regs} {S p b : Addr} {k r 
   have a4 : (f .GPR)[4]! = S := by xjnq; exact h4
   have a7 : (f .GPR)[7]! = b := by xjnq; exact h7
   have a12 : (f .GPR)[12]!.setWidth 32 = 4096#32 := by xjnq; exact h12
-  have a13 : (f .GPR)[13]! = BitVec.ofNat 64 (0x419bf0 + 4 * k) := by xjnq; exact h13
+  have a13 : (f .GPR)[13]! = BitVec.ofNat 64 (0x419bd0 + 4 * k) := by xjnq; exact h13
   have a14 : (f .GPR)[14]! = p := by xjnq; exact h14
-  have a15 : (f .GPR)[15]! = 0x419c08#64 := by xjnq; exact h15
+  have a15 : (f .GPR)[15]! = 0x419be8#64 := by xjnq; exact h15
   clear hzf hsf hpf hcf hof hzmm
   generalize hG1 : f .GPR = G1 at *
   clear hgpr
@@ -185,9 +185,9 @@ theorem xje_p345 {E : CoPset} {Φ : Byte → IP} {f : Regs} {S p b : Addr} {k r 
   have b4 : (f .GPR)[4]! = S := by xjnq; exact a4
   have b7 : (f .GPR)[7]! = b := by xjnq; exact a7
   have b12 : (f .GPR)[12]!.setWidth 32 = 4096#32 := by xjnq; exact a12
-  have b13 : (f .GPR)[13]! = BitVec.ofNat 64 (0x419bf0 + 4 * k) := by xjnq; exact a13
+  have b13 : (f .GPR)[13]! = BitVec.ofNat 64 (0x419bd0 + 4 * k) := by xjnq; exact a13
   have b14 : (f .GPR)[14]! = p := by xjnq; exact a14
-  have b15 : (f .GPR)[15]! = 0x419c08#64 := by xjnq; exact a15
+  have b15 : (f .GPR)[15]! = 0x419be8#64 := by xjnq; exact a15
   have t3 : gpr32 f 3 = BitVec.ofNat 32 code.length := by
     unfold gpr32; rw [b3]; apply BitVec.eq_of_toNat_eq
     simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]; omega
@@ -212,16 +212,16 @@ set_option maxHeartbeats 8000000 in
 theorem xje_plo {E : CoPset} {Φ : Byte → IP} {f : Regs} {S p b : Addr} {k r : Nat} {w : BitVec 32}
     {pm : Perm} {code : List Byte}
     (hcfg : Cfg f) (hrip : f .RIP = 0x40e83c#64) (h4 : (f .GPR)[4]! = S) (h14 : (f .GPR)[14]! = p)
-    (h13 : (f .GPR)[13]! = BitVec.ofNat 64 (0x419bf0 + 4 * k)) (h15 : (f .GPR)[15]! = 0x419c08#64)
+    (h13 : (f .GPR)[13]! = BitVec.ofNat 64 (0x419bd0 + 4 * k)) (h15 : (f .GPR)[15]! = 0x419be8#64)
     (h7 : (f .GPR)[7]! = b) (h3 : (f .GPR)[3]! = BitVec.ofNat 64 code.length)
     (h12 : (f .GPR)[12]!.setWidth 32 = 4096#32) (hpm : pm.r = true)
     (hr : r < 8) (hk : k < 6) (hn : code.length < 4095) :
-    ⊢ codeAt 0x40e780#64 xjeCA -∗ ptsN (BitVec.ofNat 64 (0x419bf0 + 4 * k)) .discard pm 4 (BitVec.ofNat 32 r) -∗
+    ⊢ codeAt 0x40e780#64 xjeCA -∗ ptsN (BitVec.ofNat 64 (0x419bd0 + 4 * k)) .discard pm 4 (BitVec.ofNat 32 r) -∗
       ptsN (S + 0x70#64) (.own 1) rwPerm 4 w -∗
       ptsN (S + 0x74#64) (.own 1) rwPerm 4 4096#32 -∗ gbuf b 4096 code -∗
       (∀ f', ⌜Cfg f' ∧ (f' .GPR)[4]! = S ∧ (f' .GPR)[14]! = p ∧ (f' .GPR)[7]! = b ∧
-          (f' .GPR)[15]! = 0x419c08#64 ∧ (k = 5 → f' .RIP = 0x40e895#64) ∧
-          (k < 5 → f' .RIP = 0x40e83c#64 ∧ (f' .GPR)[13]! = BitVec.ofNat 64 (0x419bf0 + 4 * (k + 1)) ∧
+          (f' .GPR)[15]! = 0x419be8#64 ∧ (k = 5 → f' .RIP = 0x40e895#64) ∧
+          (k < 5 → f' .RIP = 0x40e83c#64 ∧ (f' .GPR)[13]! = BitVec.ofNat 64 (0x419bd0 + 4 * (k + 1)) ∧
             (f' .GPR)[3]! = BitVec.ofNat 64 (code ++ Jit.xjPushB r).length ∧
             (f' .GPR)[12]!.setWidth 32 = 4096#32)⌝ -∗
         ptsN (S + 0x70#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 (code ++ Jit.xjPushB r).length) -∗
@@ -243,9 +243,9 @@ theorem xje_plo {E : CoPset} {Φ : Byte → IP} {f : Regs} {S p b : Addr} {k r :
   have a4 : (f .GPR)[4]! = S := by xjnq; exact h4
   have a7 : (f .GPR)[7]! = b := by xjnq; exact h7
   have a12 : (f .GPR)[12]!.setWidth 32 = 4096#32 := by xjnq; exact h12
-  have a13 : (f .GPR)[13]! = BitVec.ofNat 64 (0x419bf0 + 4 * k) := by xjnq; exact h13
+  have a13 : (f .GPR)[13]! = BitVec.ofNat 64 (0x419bd0 + 4 * k) := by xjnq; exact h13
   have a14 : (f .GPR)[14]! = p := by xjnq; exact h14
-  have a15 : (f .GPR)[15]! = 0x419c08#64 := by xjnq; exact h15
+  have a15 : (f .GPR)[15]! = 0x419be8#64 := by xjnq; exact h15
   clear hzf hsf hpf hcf hof hzmm
   generalize hG1 : f .GPR = G1 at *
   clear hgpr
@@ -269,16 +269,16 @@ set_option maxHeartbeats 8000000 in
 theorem xje_phi {E : CoPset} {Φ : Byte → IP} {f : Regs} {S p b : Addr} {k r : Nat} {w : BitVec 32}
     {pm : Perm} {code : List Byte}
     (hcfg : Cfg f) (hrip : f .RIP = 0x40e83c#64) (h4 : (f .GPR)[4]! = S) (h14 : (f .GPR)[14]! = p)
-    (h13 : (f .GPR)[13]! = BitVec.ofNat 64 (0x419bf0 + 4 * k)) (h15 : (f .GPR)[15]! = 0x419c08#64)
+    (h13 : (f .GPR)[13]! = BitVec.ofNat 64 (0x419bd0 + 4 * k)) (h15 : (f .GPR)[15]! = 0x419be8#64)
     (h7 : (f .GPR)[7]! = b) (h3 : (f .GPR)[3]! = BitVec.ofNat 64 code.length)
     (h12 : (f .GPR)[12]!.setWidth 32 = 4096#32) (hpm : pm.r = true)
     (hr : 8 ≤ r) (hr' : r < 16) (hk : k < 6) (hn : code.length < 4094) :
-    ⊢ codeAt 0x40e780#64 xjeCA -∗ ptsN (BitVec.ofNat 64 (0x419bf0 + 4 * k)) .discard pm 4 (BitVec.ofNat 32 r) -∗
+    ⊢ codeAt 0x40e780#64 xjeCA -∗ ptsN (BitVec.ofNat 64 (0x419bd0 + 4 * k)) .discard pm 4 (BitVec.ofNat 32 r) -∗
       ptsN (S + 0x70#64) (.own 1) rwPerm 4 w -∗
       ptsN (S + 0x74#64) (.own 1) rwPerm 4 4096#32 -∗ gbuf b 4096 code -∗
       (∀ f', ⌜Cfg f' ∧ (f' .GPR)[4]! = S ∧ (f' .GPR)[14]! = p ∧ (f' .GPR)[7]! = b ∧
-          (f' .GPR)[15]! = 0x419c08#64 ∧ (k = 5 → f' .RIP = 0x40e895#64) ∧
-          (k < 5 → f' .RIP = 0x40e83c#64 ∧ (f' .GPR)[13]! = BitVec.ofNat 64 (0x419bf0 + 4 * (k + 1)) ∧
+          (f' .GPR)[15]! = 0x419be8#64 ∧ (k = 5 → f' .RIP = 0x40e895#64) ∧
+          (k < 5 → f' .RIP = 0x40e83c#64 ∧ (f' .GPR)[13]! = BitVec.ofNat 64 (0x419bd0 + 4 * (k + 1)) ∧
             (f' .GPR)[3]! = BitVec.ofNat 64 (code ++ Jit.xjPushB r).length ∧
             (f' .GPR)[12]!.setWidth 32 = 4096#32)⌝ -∗
         ptsN (S + 0x70#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 (code ++ Jit.xjPushB r).length) -∗
@@ -300,9 +300,9 @@ theorem xje_phi {E : CoPset} {Φ : Byte → IP} {f : Regs} {S p b : Addr} {k r :
   have a4 : (f .GPR)[4]! = S := by xjnq; exact h4
   have a7 : (f .GPR)[7]! = b := by xjnq; exact h7
   have a12 : (f .GPR)[12]!.setWidth 32 = 4096#32 := by xjnq; exact h12
-  have a13 : (f .GPR)[13]! = BitVec.ofNat 64 (0x419bf0 + 4 * k) := by xjnq; exact h13
+  have a13 : (f .GPR)[13]! = BitVec.ofNat 64 (0x419bd0 + 4 * k) := by xjnq; exact h13
   have a14 : (f .GPR)[14]! = p := by xjnq; exact h14
-  have a15 : (f .GPR)[15]! = 0x419c08#64 := by xjnq; exact h15
+  have a15 : (f .GPR)[15]! = 0x419be8#64 := by xjnq; exact h15
   clear hzf hsf hpf hcf hof hzmm
   generalize hG1 : f .GPR = G1 at *
   clear hgpr
@@ -330,9 +330,9 @@ theorem xje_phi {E : CoPset} {Φ : Byte → IP} {f : Regs} {S p b : Addr} {k r :
   have c5 : (f .GPR)[5]!.setWidth 32 = BitVec.ofNat 32 r := by xjnq; exact a5
   have c7 : (f .GPR)[7]! = b := by xjnq; exact a7
   have c12 : (f .GPR)[12]!.setWidth 32 = 4096#32 := by xjnq; exact a12
-  have c13 : (f .GPR)[13]! = BitVec.ofNat 64 (0x419bf0 + 4 * k) := by xjnq; exact a13
+  have c13 : (f .GPR)[13]! = BitVec.ofNat 64 (0x419bd0 + 4 * k) := by xjnq; exact a13
   have c14 : (f .GPR)[14]! = p := by xjnq; exact a14
-  have c15 : (f .GPR)[15]! = 0x419c08#64 := by xjnq; exact a15
+  have c15 : (f .GPR)[15]! = 0x419be8#64 := by xjnq; exact a15
   clear hzf hsf hpf hcf hof hzmm
   generalize hG2 : f .GPR = G2 at *
   clear hgpr
@@ -375,15 +375,15 @@ set_option maxHeartbeats 16000000 in
 theorem xje_pfirst {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {S p : Addr} {pm : Perm}
     {v1 : BitVec 64} {v2 v3 : BitVec 32}
     (hcfg : Cfg f) (hrip : f .RIP = 0x40e819#64) (h4 : (f .GPR)[4]! = S) (h14 : (f .GPR)[14]! = p)
-    (h13 : (f .GPR)[13]! = 0x419bf0#64) (h15 : (f .GPR)[15]! = 0x419c08#64)
+    (h13 : (f .GPR)[13]! = 0x419bd0#64) (h15 : (f .GPR)[15]! = 0x419be8#64)
     (h3 : (f .GPR)[3]! = 0#64) (h12 : (f .GPR)[12]! = 0#64) (hS : S.toNat % 16 = 0) (hS2 : 2056 ≤ S.toNat)
     (hS3 : S.toNat + 0x1c8 < 2 ^ 47) :
     ⊢ codeAt 0x40e780#64 xjeCA -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (S - 152#64) 19 -∗ xjOs os -∗
-      ptsN 0x419bf0#64 .discard pm 4 3#32 -∗
+      ptsN 0x419bd0#64 .discard pm 4 3#32 -∗
       ptsN (S + 0x68#64) (.own 1) rwPerm 8 v1 -∗ ptsN (S + 0x70#64) (.own 1) rwPerm 4 v2 -∗
       ptsN (S + 0x74#64) (.own 1) rwPerm 4 v3 -∗
       (∀ f' b, ⌜Cfg f' ∧ f' .RIP = 0x40e83c#64 ∧ (f' .GPR)[4]! = S ∧ (f' .GPR)[14]! = p ∧
-          (f' .GPR)[7]! = b ∧ (f' .GPR)[15]! = 0x419c08#64 ∧ (f' .GPR)[13]! = 0x419bf4#64 ∧
+          (f' .GPR)[7]! = b ∧ (f' .GPR)[15]! = 0x419be8#64 ∧ (f' .GPR)[13]! = 0x419bd4#64 ∧
           (f' .GPR)[3]! = 1#64 ∧ (f' .GPR)[12]!.setWidth 32 = 4096#32⌝ -∗
         slots (S - 152#64) 19 -∗ xjOs os -∗ ptsN (S + 0x68#64) (.own 1) rwPerm 8 b -∗
         ptsN (S + 0x70#64) (.own 1) rwPerm 4 1#32 -∗ ptsN (S + 0x74#64) (.own 1) rwPerm 4 4096#32 -∗
@@ -398,9 +398,9 @@ theorem xje_pfirst {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {S p : A
   have a4 : (f .GPR)[4]! = S := by xjnq; exact h4
   have a7 : (f .GPR)[7]! = 0#64 := by xjnq
   have a12 : (f .GPR)[12]! = 0#64 := by xjnq; exact h12
-  have a13 : (f .GPR)[13]! = 0x419bf0#64 := by xjnq; exact h13
+  have a13 : (f .GPR)[13]! = 0x419bd0#64 := by xjnq; exact h13
   have a14 : (f .GPR)[14]! = p := by xjnq; exact h14
-  have a15 : (f .GPR)[15]! = 0x419c08#64 := by xjnq; exact h15
+  have a15 : (f .GPR)[15]! = 0x419be8#64 := by xjnq; exact h15
   clear hzf hsf hpf hcf hof hzmm
   generalize hG1 : f .GPR = G1 at *
   clear hgpr
@@ -414,9 +414,9 @@ theorem xje_pfirst {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {S p : A
   have b4 : (f .GPR)[4]! = S := by xjnq; exact a4
   have b7 : (f .GPR)[7]! = 0#64 := by xjnq; exact a7
   have b12 : (f .GPR)[12]! = 0#64 := by xjnq; exact a12
-  have b13 : (f .GPR)[13]! = 0x419bf0#64 := by xjnq; exact a13
+  have b13 : (f .GPR)[13]! = 0x419bd0#64 := by xjnq; exact a13
   have b14 : (f .GPR)[14]! = p := by xjnq; exact a14
-  have b15 : (f .GPR)[15]! = 0x419c08#64 := by xjnq; exact a15
+  have b15 : (f .GPR)[15]! = 0x419be8#64 := by xjnq; exact a15
   clear hzf hsf hpf hcf hof hzmm
   generalize hG2 : f .GPR = G2 at *
   clear hgpr
@@ -432,9 +432,9 @@ theorem xje_pfirst {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {S p : A
   have c4 : (f .GPR)[4]! = S := by xjnq; exact b4
   have c7 : (f .GPR)[7]! = 0#64 := by xjnq; exact b7
   have c12 : (f .GPR)[12]! = 0#64 := by xjnq; exact b12
-  have c13 : (f .GPR)[13]! = 0x419bf0#64 := by xjnq; exact b13
+  have c13 : (f .GPR)[13]! = 0x419bd0#64 := by xjnq; exact b13
   have c14 : (f .GPR)[14]! = p := by xjnq; exact b14
-  have c15 : (f .GPR)[15]! = 0x419c08#64 := by xjnq; exact b15
+  have c15 : (f .GPR)[15]! = 0x419be8#64 := by xjnq; exact b15
   clear hzf hsf hpf hcf hof hzmm
   generalize hG3 : f .GPR = G3 at *
   clear hgpr
@@ -445,9 +445,9 @@ theorem xje_pfirst {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {S p : A
   have d4 : (f .GPR)[4]! = S := by xjnq; exact c4
   have d7 : (f .GPR)[7]! = 0#64 := by xjnq; exact c7
   have d12 : (f .GPR)[12]! = 0#64 := by xjnq; exact c12
-  have d13 : (f .GPR)[13]! = 0x419bf0#64 := by xjnq; exact c13
+  have d13 : (f .GPR)[13]! = 0x419bd0#64 := by xjnq; exact c13
   have d14 : (f .GPR)[14]! = p := by xjnq; exact c14
-  have d15 : (f .GPR)[15]! = 0x419c08#64 := by xjnq; exact c15
+  have d15 : (f .GPR)[15]! = 0x419be8#64 := by xjnq; exact c15
   have t3 : gpr32 f 3 = 0#32 := by unfold gpr32; rw [d3]; rfl
   have t12 : gpr32 f 12 = 0#32 := by unfold gpr32; rw [d12]; rfl
   clear hzf hsf hpf hcf hof hzmm
@@ -503,9 +503,9 @@ theorem xje_pfirst {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {S p : A
   have g3 : G5[3]! = 0#64 := by rw [hk2 3 (by decide), hk1 3 (by decide), d3]
   have g5 : G5[5]!.setWidth 8 = 0x53#8 := by rw [hk2 5 (by decide), hk1 5 (by decide), c5]
   have g12 : G5[12]! = 0#64 := by rw [hk2 12 (by decide), hk1 12 (by decide), d12]
-  have g13 : G5[13]! = 0x419bf0#64 := by rw [hk2 13 (by decide), hk1 13 (by decide), d13]
+  have g13 : G5[13]! = 0x419bd0#64 := by rw [hk2 13 (by decide), hk1 13 (by decide), d13]
   have g14 : G5[14]! = p := by rw [hk2 14 (by decide), hk1 14 (by decide), d14]
-  have g15 : G5[15]! = 0x419c08#64 := by rw [hk2 15 (by decide), hk1 15 (by decide), d15]
+  have g15 : G5[15]! = 0x419be8#64 := by rw [hk2 15 (by decide), hk1 15 (by decide), d15]
   have g4 : G5[4]! = S := by rw [h42]; bv_omega
   clear hk1 hk2 h42
   obtain ⟨b, hb⟩ : ∃ v : BitVec 64, v = G5[0]! := ⟨_, rfl⟩
@@ -537,7 +537,7 @@ set_option maxHeartbeats 16000000 in
 theorem xje_push {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {S p : Addr} {pm : Perm}
     {v1 : BitVec 64} {v2 v3 : BitVec 32}
     (hcfg : Cfg f) (hrip : f .RIP = 0x40e819#64) (h4 : (f .GPR)[4]! = S) (h14 : (f .GPR)[14]! = p)
-    (h13 : (f .GPR)[13]! = 0x419bf0#64) (h15 : (f .GPR)[15]! = 0x419c08#64)
+    (h13 : (f .GPR)[13]! = 0x419bd0#64) (h15 : (f .GPR)[15]! = 0x419be8#64)
     (h3 : (f .GPR)[3]! = 0#64) (h12 : (f .GPR)[12]! = 0#64) (hS : S.toNat % 16 = 0) (hS2 : 2056 ≤ S.toNat)
     (hS3 : S.toNat + 0x1c8 < 2 ^ 47) :
     ⊢ codeAt 0x40e780#64 xjeCA -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (S - 152#64) 19 -∗ xjOs os -∗
@@ -551,12 +551,12 @@ theorem xje_push {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {S p : Add
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HR #HΦ Hs Hos P68 P70 P74 K
   ihave %hpm := rtCtx_pm $$ HR
-  ihave #Q0 := xje_tq (pm := pm) (a := 0x419bf0#64) (r := 3) (by decide +kernel) $$ HR
-  ihave #Q1 := xje_tq (pm := pm) (a := BitVec.ofNat 64 (0x419bf0 + 4 * 1)) (r := 5) (by decide +kernel) $$ HR
-  ihave #Q2 := xje_tq (pm := pm) (a := BitVec.ofNat 64 (0x419bf0 + 4 * 2)) (r := 12) (by decide +kernel) $$ HR
-  ihave #Q3 := xje_tq (pm := pm) (a := BitVec.ofNat 64 (0x419bf0 + 4 * 3)) (r := 13) (by decide +kernel) $$ HR
-  ihave #Q4 := xje_tq (pm := pm) (a := BitVec.ofNat 64 (0x419bf0 + 4 * 4)) (r := 14) (by decide +kernel) $$ HR
-  ihave #Q5 := xje_tq (pm := pm) (a := BitVec.ofNat 64 (0x419bf0 + 4 * 5)) (r := 15) (by decide +kernel) $$ HR
+  ihave #Q0 := xje_tq (pm := pm) (a := 0x419bd0#64) (r := 3) (by decide +kernel) $$ HR
+  ihave #Q1 := xje_tq (pm := pm) (a := BitVec.ofNat 64 (0x419bd0 + 4 * 1)) (r := 5) (by decide +kernel) $$ HR
+  ihave #Q2 := xje_tq (pm := pm) (a := BitVec.ofNat 64 (0x419bd0 + 4 * 2)) (r := 12) (by decide +kernel) $$ HR
+  ihave #Q3 := xje_tq (pm := pm) (a := BitVec.ofNat 64 (0x419bd0 + 4 * 3)) (r := 13) (by decide +kernel) $$ HR
+  ihave #Q4 := xje_tq (pm := pm) (a := BitVec.ofNat 64 (0x419bd0 + 4 * 4)) (r := 14) (by decide +kernel) $$ HR
+  ihave #Q5 := xje_tq (pm := pm) (a := BitVec.ofNat 64 (0x419bd0 + 4 * 5)) (r := 15) (by decide +kernel) $$ HR
   iapply xje_pfirst (E := E) (Φ := Φ) (S := S) (p := p) hcfg hrip h4 h14 h13 h15 h3 h12 hS hS2 hS3 $$
     Hc HR HΦ Hs Hos Q0 P68 P70 P74
   iintro %f1 %b %⟨c1, r1, a1, e1, g1, t1, d1, x1, w1⟩ Hs Hos P68 P70 P74 Bc

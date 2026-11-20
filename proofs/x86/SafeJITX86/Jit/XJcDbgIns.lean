@@ -15,8 +15,8 @@ variable [G : EngineGS] [HG : HeapGS]
 
 omit G HG in
 theorem xjd_nmA (j : Nat) (hj : j < 5) :
-    BitVec.ofNat 64 j <<< 3#2 + 4274560#64 = 0x419bc0#64 + BitVec.ofNat 64 (8 * j) := by
-  have h : ∀ x : BitVec 64, x < 8#64 → x <<< 3#2 + 4274560#64 = 0x419bc0#64 + x * 8#64 := by
+    BitVec.ofNat 64 j <<< 3#2 + 4299680#64 = 0x419ba0#64 + BitVec.ofNat 64 (8 * j) := by
+  have h : ∀ x : BitVec 64, x < 8#64 → x <<< 3#2 + 4299680#64 = 0x419ba0#64 + x * 8#64 := by
     intro x; bv_decide
   rw [h _ (by rw [BitVec.lt_def]; simp; omega)]
   congr 1; apply BitVec.eq_of_toNat_eq; simp; omega
@@ -36,8 +36,8 @@ theorem xjd_sep (c : Prop) [Decidable c] : ∃ (A : Addr) (s : List Byte),
 
 omit G HG in
 theorem xjd_stA (t : Nat) (ht : t ≤ 5) :
-    BitVec.ofNat 64 t <<< 3#2 + 4274656#64 = 0x419c40#64 + BitVec.ofNat 64 (8 * t) := by
-  have h : ∀ x : BitVec 64, x < 8#64 → x <<< 3#2 + 4274656#64 = 0x419c40#64 + x * 8#64 := by
+    BitVec.ofNat 64 t <<< 3#2 + 4299808#64 = 0x419c20#64 + BitVec.ofNat 64 (8 * t) := by
+  have h : ∀ x : BitVec 64, x < 8#64 → x <<< 3#2 + 4299808#64 = 0x419c20#64 + x * 8#64 := by
     intro x; bv_decide
   rw [h _ (by rw [BitVec.lt_def]; simp; omega)]
   congr 1; apply BitVec.eq_of_toNat_eq; simp; omega

@@ -167,7 +167,7 @@ theorem ff_end {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {fa : Addr} {
   ihave #HRt := cCtx_rt $$ HC
   unfold cCtx
   icases HC with ⟨-, -, -, %b, #Hopt⟩
-  rw [ptsN_eq_bytes 1 (4288894#64)]
+  rw [ptsN_eq_bytes 1 (4333950#64)]
   xstep Hc with Hopt (v := b)
   · simpa [bytesOf] using (hdat.load1 (i := 0) (by simp [bytesOf]))
   · simpa using hdat.readable hfit rfl (n := 1) (off := 0) (by simp [bytesOf])

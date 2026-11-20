@@ -66,7 +66,7 @@ theorem tsj_init {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {p
   xstep Hc with Hn writes (bytesOf 4 (BitVec.ofNat 32 (nj + 1)))
   all_goals try rw [g0]
   all_goals try nside
-  rw [show (4432740#64 : Addr) = &njoining#64 from rfl]
+  rw [show (4477796#64 : Addr) = &njoining#64 from rfl]
   ihave Hn := ptsN_of_bytes $$ Hn
   ihave Hw := ptsN_of_bytes $$ Hw
   ihave Hw := slots_of_ptsN $$ Hw

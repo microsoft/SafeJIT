@@ -60,7 +60,7 @@ theorem e_r0 {P : EP} (hP : EOk P) {Pn neg nd : Nat} {up ex : BitVec 32} {ds : L
   iintro #Hc #Ht #Hro #Hdot #Hm ⟨Hs, HR, H8, H12, H16, H20, H28, H32, H40, H48, H64, HD⟩ Hos Hk HS K
   generalize hG : f .GPR = G0 at *
   xstep Hc with HD (v := ds.getD 0 0)
-  all_goals try rw [show (4441312#64 : BitVec 64) = eDig + BitVec.ofNat 64 0 from rfl]
+  all_goals try rw [show (4486368#64 : BitVec 64) = eDig + BitVec.ofNat 64 0 from rfl]
   all_goals try exact (huser 0 (by omega)).canonical
   all_goals try exact hdat.load1 (i := 0) (by omega)
   all_goals try exact hdat.readable hfit rfl (by omega)
@@ -112,7 +112,7 @@ theorem e_carry_step {P : EP} (hP : EOk P) {Pn neg nd : Nat} {up ex : BitVec 32}
   obtain ⟨hcfg, h4, h15, h14, h12, hW, hneg, hPn, hB, hBw, hBr, hr⟩ := hK
   iintro #Hc #Ht #Hro #Hdot #Hm ⟨Hs, HR, H8, H12, H16, H20, H28, H32, H40, H48, H64, HD⟩ Hos Hk HS K
   generalize hG : f .GPR = G0 at *
-  have ea : G0[2]! + 4441312#64 = eDig + BitVec.ofNat 64 k := by
+  have ea : G0[2]! + 4486368#64 = eDig + BitVec.ofNat 64 k := by
     rw [h2, show eDig = 0x4474e0#64 from rfl]; bv_omega
   xstep Hc with HD (v := ds.getD k 0)
   all_goals try rw [ea]
@@ -138,7 +138,7 @@ theorem e_carry_step {P : EP} (hP : EOk P) {Pn neg nd : Nat} {up ex : BitVec 32}
     · subst hk0
       rw [if_pos ((fe_km1 hk).2 rfl)] at hrip
       xstep Hc with HD writes ((ds.set 0 0#8).set 0 1#8)
-      all_goals try rw [show (4441312#64 : BitVec 64) = eDig + BitVec.ofNat 64 0 from rfl]
+      all_goals try rw [show (4486368#64 : BitVec 64) = eDig + BitVec.ofNat 64 0 from rfl]
       all_goals try exact (huser 0 (by simp [hds])).canonical
       all_goals try exact hdat.readable hfit rfl (by simp [hds])
       all_goals try exact hdat.writable hfit rfl (by simp [hds])
@@ -165,7 +165,7 @@ theorem e_carry_step {P : EP} (hP : EOk P) {Pn neg nd : Nat} {up ex : BitVec 32}
       try rw [hgpr]
       rw [h2]
       apply BitVec.eq_of_toNat_eq; simp <;> omega
-    have eb : BitVec.signExtend 64 (gpr32 f 2) + 4441312#64 = eDig + BitVec.ofNat 64 k := by
+    have eb : BitVec.signExtend 64 (gpr32 f 2) + 4486368#64 = eDig + BitVec.ofNat 64 k := by
       rw [g2, fe_sext (by omega), show eDig = 0x4474e0#64 from rfl, BitVec.add_comm]
     xstep Hc
     xstep Hc with HD writes (ds.set k (ds.getD k 0 + 1)) (v := ds.getD k 0)

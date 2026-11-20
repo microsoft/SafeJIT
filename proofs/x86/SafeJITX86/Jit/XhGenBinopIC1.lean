@@ -1,6 +1,6 @@
 /-
 `gen_binop`, `S_INT` compare operators: the condition code (`0x40db8c`, from `CSWTCH_63` at
-`0x419b80`) and the set-up of the `CMP rax, rcx` emit (to `call emit` at `0x40dbc2`), and the pops
+`0x419b60`) and the set-up of the `CMP rax, rcx` emit (to `call emit` at `0x40dbc2`), and the pops
 after it.
 -/
 import SafeJITX86.Jit.XhGenBinopI
@@ -19,11 +19,11 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 def xgbic14Tab : List Nat := [0xc, 0xe, 0xf, 0xd, 4, 5, 4]
 
 theorem xgbic14_tab_has : ∀ a, a < 7 →
-    RoHas (BitVec.ofNat 64 (0x419b80 + 4 * a)) (bytesOf 4 (BitVec.ofNat 32 (xgbic14Tab.getD a 0))) := by
+    RoHas (BitVec.ofNat 64 (0x419b60 + 4 * a)) (bytesOf 4 (BitVec.ofNat 32 (xgbic14Tab.getD a 0))) := by
   decide +kernel
 
 theorem xgbic14_tab {pm : Perm} {a : Nat} (h : a < 7) [G : EngineGS] :
-    rtCtx pm ⊢ bytesQ (BitVec.ofNat 64 (0x419b80 + 4 * a)) .discard pm
+    rtCtx pm ⊢ bytesQ (BitVec.ofNat 64 (0x419b60 + 4 * a)) .discard pm
       (bytesOf 4 (BitVec.ofNat 32 (xgbic14Tab.getD a 0))) :=
   rtCtx_ro.trans (roImg_bytes (xgbic14_tab_has a h))
 
@@ -59,13 +59,13 @@ theorem xgbic14_lea (x : BitVec 64) (op : Nat) (h : x.setWidth 32 = BitVec.ofNat
 
 variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS] {E : CoPset} {Φ : Byte → IP}
 
-theorem xgbic14_ad0 : ∀ a, a < 8 → BitVec.setWidth 64 (BitVec.ofNat 32 a) <<< 2#2 + 4274528#64 =
-    BitVec.ofNat 64 (4274528 + 4 * a) := by decide
+theorem xgbic14_ad0 : ∀ a, a < 8 → BitVec.setWidth 64 (BitVec.ofNat 32 a) <<< 2#2 + 4299616#64 =
+    BitVec.ofNat 64 (4299616 + 4 * a) := by decide
 
 theorem xgbic14_ad (x : BitVec 64) (op : Nat) (h : x.setWidth 32 = BitVec.ofNat 32 op)
     (h1 : 19 ≤ op) (h2 : op ≤ 26) :
-    BitVec.setWidth 64 (BitVec.setWidth 32 (x + 18446744073709551597#64)) <<< 2#2 + 4274528#64 =
-      BitVec.ofNat 64 (4274528 + 4 * (op - 19)) := by
+    BitVec.setWidth 64 (BitVec.setWidth 32 (x + 18446744073709551597#64)) <<< 2#2 + 4299616#64 =
+      BitVec.ofNat 64 (4299616 + 4 * (op - 19)) := by
   have := xgbic14_lea x op h h1 h2
   rw [BitVec.setWidth_setWidth_of_le _ (by decide : 32 ≤ 64), BitVec.setWidth_eq] at this
   rw [this]; exact xgbic14_ad0 _ (by omega)

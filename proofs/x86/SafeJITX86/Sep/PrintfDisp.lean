@@ -53,8 +53,8 @@ theorem ofNat64_8 (t : BitVec 8) : BitVec.ofNat 64 (8 * t.toNat) = t.setWidth 64
 
 omit G in
 theorem disp_ea (x : BitVec 8) : BitVec.setWidth 64 (BitVec.setWidth 8 (BitVec.setWidth 64 (BitVec.setWidth 32
-    (BitVec.setWidth 64 x + 18446744073709551528#64)))) <<< 3#2 + 4274808#64 =
-    4274808#64 + BitVec.ofNat 64 (8 * (x - 88#8).toNat) := by
+    (BitVec.setWidth 64 x + 18446744073709551528#64)))) <<< 3#2 + 4299960#64 =
+    4299960#64 + BitVec.ofNat 64 (8 * (x - 88#8).toNat) := by
   rw [ofNat64_8]; bv_decide
 
 set_option maxHeartbeats 8000000 in

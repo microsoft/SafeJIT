@@ -48,7 +48,7 @@ theorem f_snull {P : FP} (hP : FOk P) {i k js : Nat} {out : List Byte} {c c' : V
   xstep Hc
   rw [g1] at hgpr
   ihave ⟨-, -, #Hj, #Hn, -⟩ := HR
-  have hF' : ∀ x : BitVec 64, FR P (((G1.set! 9 4268951#64).set! 0 4269459#64).set! 9 x) := fun x =>
+  have hF' : ∀ x : BitVec 64, FR P (((G1.set! 9 4293529#64).set! 0 4293924#64).set! 9 x) := fun x =>
     ((hF.set 9 _ (by decide)).set 0 _ (by decide)).set 9 _ (by decide)
   by_cases h6 : BitVec.ofBool (Pv.usubOverflow 6#32) = 0#1
   · rw [if_pos h6] at hgpr

@@ -71,7 +71,7 @@ theorem vb_ret0 {HG0 HG1 : HeapGS} {E : CoPset} {Φ : Byte → IP} {A : VbAct} {
   have hsub : BitVec.ofNat 32 (A.d + 1) - 1#32 = BitVec.ofNat 32 A.d := by
     have := hfx.d; bv_omega
   xstep Hc with HD writes (bytesOf 4 (BitVec.ofNat 32 A.d)) (v := BitVec.ofNat 32 (A.d + 1))
-  all_goals vc_side (try rw [show (4399904#64 : Addr) = cdA from rfl])
+  all_goals vc_side (try rw [show (4444960#64 : Addr) = cdA from rfl])
   all_goals vc_side (try rw [hsub])
   all_goals vc_side (try pside)
   xstep Hc

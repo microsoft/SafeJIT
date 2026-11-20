@@ -229,7 +229,7 @@ theorem xjd7_sng {f : Regs} {pm : Perm} {S p b pmp : Addr} {os : OS} {bs : List 
 set_option maxHeartbeats 4000000 in
 /-- `0x40eb0a`: `put(j, 0xc3)` (the epilogue's `ret`), `pc = 0`, `rcx = pc_map`. -/
 theorem xjd7_sn {f : Regs} {pm : Perm} {S p b pmp : Addr} {os : OS} {bs : List Byte} {cap n : Nat}
-    (hI : xjd7It S p 0x419bf0#64 bs.length b cap f)
+    (hI : xjd7It S p 0x419bd0#64 bs.length b cap f)
     (hsl : 2056 ≤ S.toNat) (h1 : 1 ≤ bs.length) (hbc : bs.length ≤ cap)
     (hcap : cap ≤ max 4096 (2 * bs.length)) (hl : bs.length + 1 < 2 ^ 29) (hn0 : 0 < n) (hn1 : n < 2 ^ 31) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ ptsN (p + 40#64) .discard rwPerm 4 (BitVec.ofNat 32 n) -∗
