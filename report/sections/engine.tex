@@ -1,8 +1,9 @@
 \section{The \safejit Engine}
 \label{sec:engine}
 
-\safejit is a JavaScript engine written in C: about 3{,}900 lines for the
-engine, 1{,}100 for the x86-64 JIT backend, and 1{,}500 for a freestanding C
+\safejit is a JavaScript engine written in C: about 2{,}500 lines for the
+compiler, interpreter, runtime and collector, 1{,}400 for the RISC-V JIT
+backend, 1{,}100 for the x86-64 JIT backend, and 1{,}500 for a freestanding C
 library. \Cref{fig:overview} shows its structure. A single-pass compiler
 translates source code to stack bytecode. An interpreter runs the bytecode and
 records type feedback. Hot functions are compiled to native code that speculates
