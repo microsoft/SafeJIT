@@ -71,8 +71,8 @@ set_option hygiene false in
 local macro "ge_tail " rs:term ", " st:term : tactic => `(tactic| (
   sl_steps Hc
   all_goals try bv_omega
-  repeat (sl_pc_notin 1073798848; sl_step Hc; all_goals try bv_omega)
-  sl_pc_is 1073798848
+  repeat (sl_pc_notin 1073799556; sl_step Hc; all_goals try bv_omega)
+  sl_pc_is 1073799556
   sl_regs zt hzt
   rcarry hzt
   have hret : Clobbers y zt callerSaved := by rret

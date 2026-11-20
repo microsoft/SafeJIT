@@ -1,4 +1,4 @@
-import SafeJIT.Jit.GBr
+import SafeJIT.Jit.GJtp
 
 /-! # Small emitters: `box_bool`, `box_int`, `call_helper`, `canon_nan` -/
 
@@ -174,7 +174,7 @@ theorem spl1 {e : GEnv} {Φ : Byte → IP} {N : Nat} {f x : Nat → BitVec 64} {
           slt_ofNat (show e.fi.fc.nlocals < 2 ^ 31 by omega) (show 5 < 2 ^ 31 by omega),
           slt_ofNat (show 5 < 2 ^ 31 by omega) (show e.fi.fc.nlocals < 2 ^ 31 by omega),
           decide_eq_true_eq, Bool.not_eq_true', decide_eq_false_iff_not] at hb))
-    | (sl_pc_notin 1073795568 1073795652; sl_step Hc))
+    | (sl_pc_notin 1073796404 1073796488; sl_step Hc))
   all_goals
     sl_regs z2 hz2
     rcarry hz2
@@ -396,7 +396,7 @@ theorem fl1 {e : GEnv} {Φ : Byte → IP} {N : Nat} {f x : Nat → BitVec 64} {s
           slt_ofNat (show e.fi.fc.nlocals < 2 ^ 31 by omega) (show 5 < 2 ^ 31 by omega),
           slt_ofNat (show 5 < 2 ^ 31 by omega) (show e.fi.fc.nlocals < 2 ^ 31 by omega),
           decide_eq_true_eq, Bool.not_eq_true', decide_eq_false_iff_not] at hb))
-    | (sl_pc_notin 1073794772 1073794836; sl_step Hc))
+    | (sl_pc_notin 1073795608 1073795672; sl_step Hc))
   all_goals
     sl_regs z2 hz2
     rcarry hz2
@@ -765,17 +765,6 @@ theorem canonNan_word3 {r : Nat} (hr : r < 32) :
   rw [ofNat32_of_lt hr, show BitVec.ofInt 12 36 = 36#12 from rfl]
   have : BitVec.ofNat 64 r < 32#64 := by apply BitVec.lt_def.2; simp; omega
   generalize BitVec.ofNat 64 r = A at *
-  bv_decide
-
-omit G in
-theorem sext_pred {L : Nat} (h : L < 2 ^ 28) :
-    BitVec.signExtend 64 (BitVec.extractLsb' 0 32 (BitVec.ofNat 64 (L + 1) + 18446744073709551615#64)) =
-      BitVec.ofNat 64 L := by
-  have e1 : BitVec.ofNat 64 (L + 1) = BitVec.ofNat 64 L + 1#64 := by
-    apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]; try omega
-  have hA : BitVec.ofNat 64 L < 0x10000000#64 := by apply BitVec.lt_def.2; simp; omega
-  rw [e1]
-  generalize BitVec.ofNat 64 L = A at *
   bv_decide
 
 omit G in

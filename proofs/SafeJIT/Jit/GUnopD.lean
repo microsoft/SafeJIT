@@ -102,16 +102,16 @@ local macro "un_fin " P:term ", " pf:term ", " L:term ", " w:term : tactic => `(
 
 set_option hygiene false in
 local macro "un_leaf" : tactic => `(tactic| first
-  | (sl_pc_is 1073800776; un_fin strategy e.i pc = 1, (strat_of_bv (hv := by decide)), unDisp_int,
+  | (sl_pc_is 1073801612; un_fin strategy e.i pc = 1, (strat_of_bv (hv := by decide)), unDisp_int,
       (w_unopInt (e := e) (Φ := Φ) (n := n) (f := f) (s := s) (op := op) (d := d) (by omega) hn' hc
         (by first | assumption | rfacts) (by first | assumption | rfacts) hop hd1 hd hds (by omega)))
-  | (sl_pc_is 1073800672; un_fin strategy e.i pc = 3, (strat_of_bv (hv := by decide)), unDisp_bool,
+  | (sl_pc_is 1073801508; un_fin strategy e.i pc = 3, (strat_of_bv (hv := by decide)), unDisp_bool,
       (w_unopBool (e := e) (Φ := Φ) (n := n) (f := f) (s := s) (d := d) (by omega) hn' hc
         (by first | assumption | rfacts) hd1 hd hds (by omega)))
-  | (sl_pc_is 1073801172; un_fin strategy e.i pc = 2, (strat_of_bv (hv := by decide)), unDisp_dbl,
+  | (sl_pc_is 1073802008; un_fin strategy e.i pc = 2, (strat_of_bv (hv := by decide)), unDisp_dbl,
       (w_unopDouble (e := e) (Φ := Φ) (n := n) (f := f) (s := s) (op := op) (d := d) (by omega) hn' hc
         (by first | assumption | rfacts) (by first | assumption | rfacts) hop hd1 hd hds (by omega)))
-  | (sl_pc_is 1073798568; un_fin strategy e.i pc ≠ 1 ∧ strategy e.i pc ≠ 2 ∧ strategy e.i pc ≠ 3,
+  | (sl_pc_is 1073800116; un_fin strategy e.i pc ≠ 1 ∧ strategy e.i pc ≠ 2 ∧ strategy e.i pc ≠ 3,
       strat_gen_bv, unDisp_gen, (w_unopGeneric (e := e) (Φ := Φ) (n := n) (f := f) (s := s) (op := op) (d := d)
           (by omega) hn' hc (by first | assumption | rfacts) (by first | assumption | rfacts) hop hd1 hd hds (by omega))))
 

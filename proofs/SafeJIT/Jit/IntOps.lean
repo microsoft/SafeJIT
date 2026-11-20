@@ -907,9 +907,10 @@ spec_holds wp_BinIC := by
 theorem wp_cmpF {F op t : Nat} {a b : BitVec 64} (hF : BrF3 F) (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f)
     (hls : ls.length = ε.i.fc.nlocals) (hd : ε.i.fc.depthAt t = st.length) (hs : StW s)
     (hpb : st.length ≤ s.pb) {p : JS} (hpk : p.pkind = s.pkind) (hpa : p.parg = s.parg) (hpp : p.pb = s.pb)
+    {hd' : List Int} (hh : s.head = hd')
     (hc : CF ε.i q s (exec (cmpF st.length F op t) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KDP ε Φ q (exec (cmpF st.length F op t) ε.i s).2 p ls (st ++ [a, b]) -∗
-      KF ε Φ (exec (cmpF st.length F op t) ε.i s).2 st.length -∗ ▷ KJ ε Φ t -∗
+      KF ε Φ (exec (cmpF st.length F op t) ε.i s).2 st.length -∗ ▷ KJ ε Φ t hd' -∗
       tyOk s ls (st ++ [a, b]) -∗ jResP ε Φ s.pkind s.parg s.pb x ls (st ++ [a, b]) -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
   rw [show ∀ X st', KDP ε Φ q X p ls st' = KDP ε Φ q X s ls st' from fun _ _ => by unfold KDP; rw [hpk, hpa, hpp]]
@@ -920,22 +921,25 @@ theorem wp_cmpF {F op t : Nat} {a b : BitVec 64} (hF : BrF3 F) (hr : RegsOk ε x
   have s1 := (ext_exec (g2_spec st.length) ε.i hs).sw
   have ir := intRef_g2 st.length ε.i s
   have W := (scr_g2 st.length).2 (Φ := Φ) (f := f) hs c0 hr
+  have hh2 : (exec (g2 st.length) ε.i s).2.head = hd' := by
+    rw [← hh]; simp only [g2, exec_bind]
+    rw [head_exec (fun hd => HK.guardInt_spec hd _ _), head_exec (fun hd => HK.guardInt_spec hd _ _)]
   simp only [exec_bind] at c1 ⊢
   obtain ⟨s2, hs2⟩ : ∃ s2, (exec (g2 st.length) ε.i s).2 = s2 := ⟨_, rfl⟩
-  rw [hs2] at c1 s1 ir W
+  rw [hs2] at c1 s1 ir W hh2
   rw [hs2]
   iapply W $$ Hc
   isplit
   · iintro %x' %f' %⟨hr', hf', hg⟩
     unfold KDP
-    iapply D $$ %(by simpa [jumpToPcUnless, exec_bind, exec_jumpToPc, put] using hg) %x' %f' %⟨hr'.1, hf.trans hf'⟩
+    iapply D $$ %(by rw [(jtu_keeps _ _ _ _ _ _).1]; exact hg) %x' %f' %⟨hr'.1, hf.trans hf'⟩
     iapply (jResP_agree (fun k _ _ => hr'.2 _ (preg_mem k))) $$ R
   · iintro %x' %f' %⟨hr', hf'⟩
     replace hf := hf.trans hf'
     rw [show st ++ [a, b] = (st ++ [a]) ++ [b] by simp] at *
     ihave R := jResP_pop $$ R
     ihave R := (jResP_pop (v := a)).trans (jResP_to hpb) $$ R
-    iapply (wp_cjTail (cmpX_lt op) (cmpY_lt op) hF hr'.1 hf hls hd s1 c1) $$ Hj K KJ [] R HV
+    iapply (wp_cjTail (cmpX_lt op) (cmpY_lt op) hF hr'.1 hf hls hd s1 hh2 c1) $$ Hj K KJ [] R HV
     iapply (tyOk_int ir)
     iapply tyOk_pop
     iapply tyOk_pop $$ Ht
@@ -964,7 +968,7 @@ spec_holds wp_BinIF := by
   iapply (wp_ld2 (a := a) (b := b) hr hV.virt hls (by omega) hC) $$ Hj R
   iintro !> %x' %⟨hr', -, -⟩ R #Ha #Hb
   rw [← lsW_len2]
-  iapply (wp_cmpF hF3 hr'.1 hf hls hd hs1 hpb (p := s) rfl rfl rfl c1) $$ Hj D K KJ [] R HV
+  iapply (wp_cmpF hF3 hr'.1 hf hls hd hs1 hpb (p := s) rfl rfl rfl rfl c1) $$ Hj D K KJ [] R HV
   iapply (tyOk_congr (s := s) (by rfl) (by rfl) (by rfl))
   iexact Ht
 

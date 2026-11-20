@@ -196,8 +196,10 @@ theorem exec_virtKeep (pc op : Nat) (d : Int) (i : JIn) (s : JS) :
 namespace St
 variable (i : JIn) (m : Nat)
 
-/-- When the step sets its `pc_map` entry. -/
-def s0 : JS := preInsn (traj i m).1 i (traj i m).2
+/-- When the step sets its `pc_map` entry (the entry of the step's code). -/
+def sE : JS := preInsn (traj i m).1 i (traj i m).2
+/-- After the checks of the loop facts: where the code of the body starts. -/
+def s0 : JS := preBody (traj i m).1 i (traj i m).2
 /-- `virtKeep`'s result. -/
 def keep : Int := (exec (virtKeep (traj i m).1 (i.fc.byte (traj i m).1) (i.fc.depthAt (traj i m).1)) i (s0 i m)).1
 /-- After the flush of the slots the op can't take pending. -/
@@ -285,7 +287,7 @@ theorem postStub_eq (i : JIn) (m : Nat) :
     postStub (traj i m).1 i (traj i m).2 = ((St.ins i m).1, (exec (genStub (traj i m).1) i (St.S3 i m)).2) := by
   have e := exec_virtKeep (traj i m).1 (i.fc.byte (traj i m).1) (i.fc.depthAt (traj i m).1) i (St.s0 i m)
   simp only [postStub, genBody, exec_bind, exec_read, exec_get, exec_modify]
-  rw [show preInsn (traj i m).1 i (traj i m).2 = St.s0 i m from rfl]
+  rw [show preBody (traj i m).1 i (traj i m).2 = St.s0 i m from rfl]
   generalize hk : exec (virtKeep _ _ _) i (St.s0 i m) = K at e
   obtain ⟨k, K⟩ := K
   dsimp only at e; subst e
@@ -326,6 +328,7 @@ over the deopt stub and the stub. `N` is where the next step's code starts. -/
 theorem step_code {i : JIn} (hok : (compile i).failed = false) (hwf : i.fc.CodeWF) (m : Nat)
     (hpc : (traj i m).1 < i.fc.len) (hd : ¬i.fc.depthAt (traj i m).1 < 0) :
     let pc := (traj i m).1
+    let sE := St.sE i m
     let s0 := St.s0 i m
     let sP := St.sP i m
     let S1 := St.S1 i m
@@ -334,7 +337,8 @@ theorem step_code {i : JIn} (hok : (compile i).failed = false) (hwf : i.fc.CodeW
     let l0 := stubW i.fc.nlocals S3.spb S3.spk S3.spa S3.spb (min (i.fc.depthAt pc - S3.spb).toNat NPOOL) ++
       liCode T0 pc
     let l1 := liCode T1 (i.fc.depthAt pc)
-    StW s0 ∧ s0.buf.length = (traj i m).2.buf.length ∧
+    StW s0 ∧ (StW sE ∧ sE.buf.length = (traj i m).2.buf.length ∧ Ext sE s0 ∧
+      CF i (S3.buf.length + 1) sE s0) ∧
     Seg (compile i).buf s0.buf.length (St.fw1 i m) ∧
     StW sP ∧ Ext sP S1 ∧ CF i (S3.buf.length + 1) sP S1 ∧
     (St.cnd i m → Seg (compile i).buf S1.buf.length (St.fw3 i m)) ∧
@@ -345,16 +349,20 @@ theorem step_code {i : JIn} (hok : (compile i).failed = false) (hwf : i.fc.CodeW
       Seg (compile i).buf S3.buf.length
         (encJ (poff S3.buf.length N) ZERO :: l0 ++ l1 ++ [encJ (poff (N - 1) (proCode i).length) ZERO])) ∧
     StW S3 := by
-  intro pc s0 sP S1 S3 N l0 l1
+  intro pc sE s0 sP S1 S3 N l0 l1
   have hnl : i.fc.nlocals < 2 ^ 20 := by have := hwf.2.2.1; omega
   have hp' : pc < 2 ^ 31 := by have := hwf.2.1; omega
   have hdb := depthAt_lt i.fc pc
-  obtain ⟨hf0, hb0⟩ : s0.fix = (traj i m).2.fix ∧ s0.buf = (traj i m).2.buf := preInsn_fix pc i (traj i m).2
+  obtain ⟨hf0, hb0⟩ : sE.fix = (traj i m).2.fix ∧ sE.buf = (traj i m).2.buf := preInsn_fix pc i (traj i m).2
   have hw := traj_fixW i m
-  have hg0 : s0.guards = [] := by
+  have hg0 : sE.guards = [] := by
     show (preInsn pc i (traj i m).2).guards = []; unfold preInsn; dsimp only; repeat' split
     all_goals rfl
-  have hs0 : StW s0 := ⟨by show FixC 0 0 _ _; rw [hf0, hb0]; exact hw, by simp [hg0]⟩
+  have hsE : StW sE := ⟨by show FixC 0 0 _ _; rw [hf0, hb0]; exact hw, by simp [hg0]⟩
+  have hE0 : Ext sE s0 :=
+    preBody_inv (P := fun _ s => Pre (snapE sE) s) (fun f => checkFacts_spec f _)
+      (fun pc v => setHead_spec pc v _) (Ext.refl hsE)
+  have hs0 := hE0.sw
   -- the pre part
   have eP := St.sP_eq i m hnl
   have hP0 : Ext s0 sP := by
@@ -381,14 +389,15 @@ theorem step_code {i : JIn} (hok : (compile i).failed = false) (hwf : i.fc.CodeW
   have hde : S3.deoptExit = (proCode i).length := by
     rw [f7, he.1.2.2.2.1]; show sP.deoptExit = _; rw [hP0.1.2.2.2.1]
     show s0.deoptExit = _
-    have : s0.deoptExit = (traj i m).2.deoptExit := by
+    rw [hE0.1.2.2.2.1]; show sE.deoptExit = _
+    have : sE.deoptExit = (traj i m).2.deoptExit := by
       show (preInsn pc i (traj i m).2).deoptExit = _; unfold preInsn; dsimp only; repeat' split
       all_goals rfl
     rw [this, (traj_exits i m).1, startState_eq]
   have hd' : ¬i.fc.depthAt pc < 0 := hd
   have hdl : -2 ^ 63 ≤ i.fc.depthAt pc ∧ i.fc.depthAt pc < 2 ^ 63 := by omega
   -- `CF` for all the code of the step up to the stub
-  have hCF : CF i (S3.buf.length + 1) s0 S3 ∧ (S1.guards = [] → S3.buf.length = N) ∧
+  have hCF : CF i (S3.buf.length + 1) sE S3 ∧ (S1.guards = [] → S3.buf.length = N) ∧
       (S1.guards ≠ [] → N = S3.buf.length + 1 + l0.length + l1.length + 1 ∧
         -(2 ^ 20) ≤ poff (N - 1) (proCode i).length ∧ poff (N - 1) (proCode i).length < 2 ^ 20 ∧
         -(2 ^ 20) ≤ poff S3.buf.length N ∧ poff S3.buf.length N < 2 ^ 20 ∧
@@ -440,9 +449,10 @@ theorem step_code {i : JIn} (hok : (compile i).failed = false) (hwf : i.fc.CodeW
         simp only [List.length_cons, List.length_append, List.length_nil]
         omega
   obtain ⟨hc3, hN0, hG⟩ := hCF
-  obtain ⟨hcS1, hc13⟩ := CF.split (Nat.le_trans hP0.len he.len) he3 hc3
-  obtain ⟨hc0P, hcP1⟩ := CF.split hP0.len he hcS1
-  refine ⟨hs0, by rw [hb0], ?_, hsP, he, hcP1, fun hc => ?_, hN0, hG, hs3⟩
+  obtain ⟨hcS1, hc13⟩ := CF.split (Nat.le_trans hE0.len (Nat.le_trans hP0.len he.len)) he3 hc3
+  obtain ⟨hcEP, hcP1⟩ := CF.split (Nat.le_trans hE0.len hP0.len) he hcS1
+  obtain ⟨hcE0, hc0P⟩ := CF.split hE0.len hP0 hcEP
+  refine ⟨hs0, ⟨hsE, by rw [hb0], hE0, hcE0⟩, ?_, hsP, he, hcP1, fun hc => ?_, hN0, hG, hs3⟩
   · exact CF.app' hs0 (by show (St.sP i m).buf = _; rw [eP]) (by show (St.sP i m).fix = _; rw [eP])
       (by show (St.sP i m).guards = _; rw [eP]) hc0P
   · refine CF.app' hs1 (by rw [f8, if_pos hc]) f1 f2 hc13

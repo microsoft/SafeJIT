@@ -222,7 +222,8 @@ theorem gi_tBin {e : GEnv} {Φ : Byte → IP} {n : Nat} {y x f : Nat → BitVec 
   have hch := w_binop (e := e) (Φ := Φ) (n := n - 8) (y := z) (f := f) (s := s) (pc := pc) (op := op) (d := d)
     (br := some (e.i.fc.byte (pc + 1), e.i.fc.u16 (pc + 2))) (by omega) (by omega) gi_gc (by rfacts) (by rfacts)
     (by rfacts) (by rw [r14, hfc]; rfl) (by rw [r15, hfc]; rfl) hpc
-    (by omega) ⟨byte_lt _ _, u16_lt _ _⟩ hpop (by rw [hfc]; omega) (by omega) (by omega) hF
+    (by omega) ⟨byte_lt _ _, u16_lt _ _, by
+      rw [hfc]; have := iwf_tgt hi1 (by simp only [Sep.Op.JMP_IF_FALSE, Sep.Op.JMP_IF_TRUE]; omega); simpa using this⟩ hpop (by rw [hfc]; omega) (by omega) (by omega) hF
   unfold GSpec gP at hch
   iapply hch $$ [] [HW]
   · iframe Hc HR HΦ Hfi
@@ -239,8 +240,8 @@ theorem gi_tBin {e : GEnv} {Φ : Byte → IP} {n : Nat} {y x f : Nat → BitVec 
     (&op_operand_bytes#64 + BitVec.ofNat 64 (4 * e.fi.fc.byte (pc + 1))) (by bv_omega) $$ HT
   ihave HW := gW_congr (sp' := y 2 - 64#64) (by rfacts <;> bv_omega) rfl $$ HW
   ihave ⟨Hs, HG⟩ := gW_open $$ HW
-  unfold gR jPcMap
-  icases HG with ⟨Hos, HS, He, HA, HJC, HF, HX, ⟨%p, Hpp, Hm⟩, HD, HB⟩
+  unfold gR jMaps jPcMap
+  icases HG with ⟨Hos, HS, He, HA, HJC, HF, HX, ⟨⟨%p, Hpp, Hm⟩, HLp⟩, HD, HB⟩
   ihave ⟨%hp4, Hw, Hmk⟩ := mb32_rw' p _ (pc + 1) hpl' $$ Hm
   sl_step Hc
   sl_step Hc
@@ -271,9 +272,9 @@ theorem gi_tBin {e : GEnv} {Φ : Byte → IP} {n : Nat} {y x f : Nat → BitVec 
   ihave Hm := Hmk $$ %(-1) [Hw]
   · rw [show (4294967295#32) = BitVec.ofInt 32 (-1) by decide]; iexact Hw
   ihave HW : gW e (n - 8) (y 2 - 64#64) (exec (setPcMap (pc + 1) (-1)) e.i (exec (genBinop pc op (d : Int)
-      (some (e.i.fc.byte (pc + 1), e.i.fc.u16 (pc + 2)))) e.i s).2).2 $$ [Hs Hos HS He HA HJC HF HX Hpp Hm HD HB]
+      (some (e.i.fc.byte (pc + 1), e.i.fc.u16 (pc + 2)))) e.i s).2).2 $$ [Hs Hos HS He HA HJC HF HX Hpp Hm HLp HD HB]
   · generalize (exec (genBinop pc op (d : Int) (some (e.i.fc.byte (pc + 1), e.i.fc.u16 (pc + 2)))) e.i s).2 = s'
-    rw [exec_setPcMap]; dsimp only; unfold gW gR jPcMap; simp only [jCore_pcMap]
+    rw [exec_setPcMap]; dsimp only; unfold gW gR jMaps jPcMap; simp only [jCore_pcMap]
     isplitl [Hs]; · iexact Hs
     isplitl [Hos]; · iexact Hos
     isplitl [HS]; · iexact HS
@@ -282,7 +283,9 @@ theorem gi_tBin {e : GEnv} {Φ : Byte → IP} {n : Nat} {y x f : Nat → BitVec 
     isplitl [HJC]; · iexact HJC
     isplitl [HF]; · iexact HF
     isplitl [HX]; · iexact HX
-    isplitl [Hpp Hm]; · iexists p; iframe Hpp; rw [List.length_set]; iexact Hm
+    isplitl [Hpp Hm HLp]
+    · isplitl [Hpp Hm]; · iexists p; iframe Hpp; rw [List.length_set]; iexact Hm
+      iexact HLp
     isplitl [HD]; · iexact HD
     icases HB with ⟨HB, %hTL⟩; iframe HB; ipureintro; exact hTL
   have hcl2 : Clobbers y zr giCl := by rret' giCl

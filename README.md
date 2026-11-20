@@ -98,9 +98,11 @@ The theorem is about the **binary**. It covers everything in it:
 * the interpreter, its type-feedback recording, tier-up, OSR entry and deopt resume;
 * the **JIT compiler** `jit_compile`, and the code it generates for every well-formed function
   and every feedback: speculative int/double/bool/array fast paths, type guards, guard
-  elimination from abstract types, fused compare-and-branch, register allocation of locals and
-  of a virtual operand stack (with deopt metadata), object inline caches, deopt stubs and OSR
-  entry points;
+  elimination from abstract types, type facts carried across loop back-edges (RISC-V: loop
+  heads check assumed local types once, back-edges that imply them skip the checks, and
+  `jit_compile` infers the facts in a first compilation pass), fused compare-and-branch,
+  register allocation of locals and of a virtual operand stack (with deopt metadata), object
+  inline caches, deopt stubs and OSR entry points;
 * re-entrancy between JIT code and the interpreter (JIT code calls back into `vm_call`);
 * the runtime (NaN-boxed values, strings, arrays, conversions, number printing) and builtins;
 * a freestanding libc (`malloc`, exact `strtod` and `printf("%e")`, stdio, syscall wrappers),
@@ -231,9 +233,10 @@ already done. Our assessment of the current proof:
   fast paths for them have the same shape as the existing array and object paths: tag guard,
   kind guard, bounds or shape check, then a direct access.
 * **More optimizations**: these depend on the optimization.
-  * Carrying type facts across loop back-edges (a CFG fixpoint) only changes which abstract
-    types the JIT uses. Safety already goes through the soundness of those types (`tyOk`), so
-    this is cheap.
+  * Carrying type facts across loop back-edges (done for RISC-V) only changed which abstract
+    types the JIT uses. Safety already went through the soundness of those types (`tyOk`); the
+    new obligation was that a back-edge only skips a loop head's checks when its state implies
+    them, and that any inferred facts are sound (they are only hints).
   * An optimizing tier (SSA, inlining, bounds-check elimination, LICM) is where most production
     JIT bugs are. It is verified-compiler work at scale. The structure (a Lean model that is
     proved safe, and a binary proved to refine it) carries over. The binary refinement is
@@ -261,20 +264,16 @@ already done. Our assessment of the current proof:
 
 ### Suggested next targets, in order of value
 
-1. **Type facts across loop back-edges.** The type tracker currently forgets everything at
-   merge points (`forget_all`), so every loop iteration re-checks the types of its locals.
-   Computing the facts as a fixpoint over the CFG, and proving the guard elimination sound
-   across back-edges, covers the class of bugs behind CVE-2019-8518.
-2. **Bounds-check elimination.** Array accesses always emit a bounds check (`jit.c`,
+1. **Bounds-check elimination.** Array accesses always emit a bounds check (`jit.c`,
    `gen_get_elem`). Eliminating it when an index is known to be in range (for example a loop
-   counter compared against `length`) needs range facts on top of item 1 and an invariant
+   counter compared against `length`) needs range facts on top of the loop type facts and an invariant
    that the array's length does not shrink in the meantime.
-3. **Wider register allocation.** Only `NLREG = 5` locals are register-allocated, and pending
+2. **Wider register allocation.** Only `NLREG = 5` locals are register-allocated, and pending
    stack slots (at most `NPOOL = 8`) are flushed at every merge point. Keeping pending state
    across merge points (with a join of the register maps) would remove most of the remaining
    frame traffic in loops.
-4. **JIT-code reclamation** (see above), together with collectable functions (closures).
-5. Optionally, an **eBPF verifier and JIT** in the same framework, as a second demonstrator
+3. **JIT-code reclamation** (see above), together with collectable functions (closures).
+4. Optionally, an **eBPF verifier and JIT** in the same framework, as a second demonstrator
    of immediate practical relevance to the Linux kernel.
 
 ## Repository layout

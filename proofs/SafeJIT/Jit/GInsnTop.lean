@@ -37,7 +37,7 @@ set_option maxHeartbeats 64000000 in
 /-- `gen_insn` from `4000f16c`: the jump table, for `op ≤ 41` with feedback (if needed). -/
 theorem gi_disp {e : GEnv} {Φ : Byte → IP} {n : Nat} {y x f : Nat → BitVec 64} {s : JS} {pc op d : Nat}
     (h : GiH e n y x s pc op d) (x14 : x 14 = BitVec.ofNat 64 (4 * op)) :
-    ⊢ giWP e Φ n y x f s pc op d 1073805268#64 := by
+    ⊢ giWP e Φ n y x f s pc op d 1073806104#64 := by
   have h' := h
   gi_open
   ihave HI := gRo_img $$ Hfi
@@ -113,7 +113,7 @@ theorem w_insn {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64}
     (hcs : e.i.consts = e.fi.consts) (hti : e.i.tgts = e.fi.tgts) (hics : e.i.ics = e.fi.icsP)
     (hst : s.stype.length = e.fi.fc.maxStack) (hlt : s.ltype.length = max e.fi.fc.nlocals 1)
     (hl : s.buf.length + 100 < 2 ^ 28) (hF : s.fix.length + 1 < 2 ^ 28) (hep : s.epilogue < 2 ^ 28)
-    (hw : FixW s) (hg : s.guards = []) (hpl : s.pcMap.length = e.fi.fc.len) :
+    (hw : FixW s) (hg : ∀ g ∈ s.guards, g < s.buf.length) (hpl : s.pcMap.length = e.fi.fc.len) :
     ⊢ GSpec e Φ n &gen_insn#64 y f s (genInsn pc op (d : Int)) insnRes := by
   have hfc := e.hfc
   have hlen : e.fi.fc.len = e.fi.fc.code.length := rfl

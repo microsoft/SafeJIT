@@ -3,6 +3,7 @@ import SafeJIT.Jit.Intf.Call
 import SafeJIT.Jit.Intf.ArrSet
 import SafeJIT.Jit.Intf.ObjRt
 import SafeJIT.Jit.Intf.PropRt
+import SafeJIT.Jit.Intf.Facts
 
 /-! The interface of `SafeJIT.Jit.Dispatch`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/

@@ -156,8 +156,8 @@ theorem fx_step1 {e : GEnv} {Φ : Byte → IP} {f x : Nat → BitVec 64} {fxP pm
     sl_step Hc
     sl_step Hc
     rw [x9, addiw1 k (by omega), x14, slt_ofNat64 (by omega) (by omega), x20,
-      show (if (!decide (k + 1 < F.length)) = true then (1073794548#64 : BitVec 64) else 1073794500#64) =
-        (if k + 1 < F.length then 1073794500#64 else 1073794548#64) by
+      show (if (!decide (k + 1 < F.length)) = true then (1073794980#64 : BitVec 64) else 1073794932#64) =
+        (if k + 1 < F.length then 1073794932#64 else 1073794980#64) by
           by_cases hc : k + 1 < F.length <;> simp [hc]]
     sl_regs z hz
     rcarry hz
@@ -196,8 +196,8 @@ theorem fx_step1 {e : GEnv} {Φ : Byte → IP} {f x : Nat → BitVec 64} {fxP pm
     sl_step Hc
     rw [addiw1 k (by omega)] at x9
     rw [x9, sext_ofNat (by omega), slt_ofNat64 (by omega) (by omega),
-      show (if decide (k + 1 < F.length) = true then (1073794500#64 : BitVec 64) else 1073794548#64) =
-        (if k + 1 < F.length then 1073794500#64 else 1073794548#64) by
+      show (if decide (k + 1 < F.length) = true then (1073794932#64 : BitVec 64) else 1073794980#64) =
+        (if k + 1 < F.length then 1073794932#64 else 1073794980#64) by
           by_cases hc : k + 1 < F.length <;> simp [hc]]
     sl_regs z hz
     rcarry hz
@@ -262,8 +262,8 @@ theorem w_applyFixups {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → Bit
   icases HG with ⟨Hos, HS, He, HA, ⟨HJ, HF, HGd, HT, HV⟩, HX, Hfn, HM, HD, HB, %hTL⟩
   unfold jFix
   icases HX with ⟨%fxP, %cap, %rest, %hfl, Hp, Hn, Hcap, Hob⟩
-  unfold jPcMap
-  icases HM with ⟨%pmP, Hpp, Hpm⟩
+  unfold jMaps jPcMap
+  icases HM with ⟨⟨%pmP, Hpp, Hpm⟩, HLp⟩
   have hsp0 := hc.sp
   have hr0 := hc.r0
   have hr3 := hc.r3
@@ -287,11 +287,11 @@ theorem w_applyFixups {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → Bit
     iapply (gW_split 6 hn hn').2
     unfold gR jCore
     iframe Hk Hs Hos HS He HA HJ HF HGd HT HV Hfn HD HB
-    isplitr [Hpp Hpm]
+    isplitr [Hpp Hpm HLp]
     · unfold jFix; iexists fxP; iexists cap; iexists rest; iframe Hp Hcap Hob
       isplitr; · ipureintro; exact hfl
       iexact Hn
-    · unfold jPcMap; isplitl [Hpp Hpm]; · iexists pmP; iframe Hpp Hpm
+    · unfold jMaps jPcMap; isplitl [Hpp Hpm HLp]; · iframe HLp; iexists pmP; iframe Hpp Hpm
       ipureintro; exact hTL
   · have hne : s.fix ≠ [] := by
       intro h; apply c; rw [h]; decide
@@ -372,11 +372,11 @@ theorem w_applyFixups {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → Bit
       iapply slots_succ.2; isplitl [F4]; · iexists _; iexact F4
       iapply slots_succ.2; isplitl [F5]; · iexists _; iexact F5
       simp only [slots]; iempintro
-    isplitr [Hpp Hq1 Hq2 Hpm]
+    isplitr [Hpp Hq1 Hq2 Hpm HLp]
     · unfold jFix oldBlk mblock; iexists fxP; iexists cap; iexists rest; iframe Hp Hcap Hn
       isplitr; · ipureintro; exact hfl
       iright; iframe Hm1 Hm2 Hfx; ipureintro; exact hm
-    · unfold jPcMap mblock; isplitl [Hpp Hq1 Hq2 Hpm]; · iexists pmP; iframe Hpp Hq1 Hq2 Hpm; ipureintro; exact hq
+    · unfold jMaps jPcMap mblock; isplitl [Hpp Hq1 Hq2 Hpm HLp]; · iframe HLp; iexists pmP; iframe Hpp Hq1 Hq2 Hpm; ipureintro; exact hq
       ipureintro; exact hTL
 
 end SafeJIT.Jit

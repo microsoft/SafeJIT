@@ -54,7 +54,7 @@ theorem SDX_spec (rd b off) : ⦃fun i s => ⌜TL i s⌝⦄ (SDX rd b off) ⦃�
 theorem jumpFwd_spec : ⦃fun i s => ⌜TL i s⌝⦄ jumpFwd ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by mvcgen [jumpFwd] <;> tl
 theorem jumpBack_spec (t) : ⦃fun i s => ⌜TL i s⌝⦄ (jumpBack t) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by mvcgen [jumpBack] <;> tl
 theorem jumpToPc_spec (t) : ⦃fun i s => ⌜TL i s⌝⦄ (jumpToPc t) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
-  mvcgen [jumpToPc] <;> tl
+  mvcgen [jumpToPc, jumpBack_spec] <;> tl
 attribute [local spec] LDX_spec SDX_spec jumpFwd_spec jumpBack_spec jumpToPc_spec
 theorem jumpToPcUnless_spec (f a b t) :
     ⦃fun i s => ⌜TL i s⌝⦄ (jumpToPcUnless f a b t) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by mvcgen [jumpToPcUnless] <;> tl
@@ -186,6 +186,19 @@ theorem clearPcMap_spec (a k) : ⦃fun i s => ⌜TL i s⌝⦄ (clearPcMap a k) �
   | zero => mvcgen [clearPcMap] <;> tl
   | succ k ih => mvcgen [clearPcMap, ih] <;> tl
 attribute [local spec] genStub_spec clearPcMap_spec
+theorem checkOne_spec (l t) : ⦃fun i s => ⌜TL i s⌝⦄ (checkOne l t) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  mvcgen [checkOne] <;> tl
+attribute [local spec] checkOne_spec
+theorem checkN_spec (f l n) : ⦃fun i s => ⌜TL i s⌝⦄ (checkN f l n) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  induction n generalizing l with
+  | zero => mvcgen [checkN] <;> tl
+  | succ n ih => mvcgen [checkN, ih] <;> tl
+attribute [local spec] checkN_spec
+theorem checkFacts_spec (f) : ⦃fun i s => ⌜TL i s⌝⦄ (checkFacts f) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  mvcgen [checkFacts] <;> tl
+theorem setHead_spec (pc v) : ⦃fun i s => ⌜TL i s⌝⦄ (setHead pc v) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
+  mvcgen [setHead] <;> tl
+attribute [local spec] checkFacts_spec setHead_spec
 theorem genStep_spec (pc) : ⦃fun i s => ⌜TL i s⌝⦄ (genStep pc) ⦃⇓ _ i s => ⌜TL i s⌝⦄ := by
   mvcgen [genStep, genBody] <;> tl
 

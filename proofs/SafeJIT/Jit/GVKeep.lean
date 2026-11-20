@@ -141,10 +141,10 @@ elab "vk_step" : tactic => withMainContext do
   let some ⟨_, v⟩ ← getBitVecValue? pc | throwError "vk_step: leaf"
   let gs ← getGoals
   setGoals [g]
-  let tbl : List (Nat × Name) := [(0x4000fb20, `Hj), (0x4000fb48, `Hfbp), (0x4000fb50, `Hb),
-    (0x4000fb58, `Hfbp), (0x4000fb5c, `Hcp), (0x4000fb64, `Hb), (0x4000fb74, `Ho), (0x4000fbb4, `Ht1),
-    (0x4000fc18, `Ht2), (0x4000fc60, `Ht3), (0x4000fcb8, `Hob), (0x4000fcbc, `Hlen), (0x4000fce0, `Hnb),
-    (0x4000fcec, `Htp), (0x4000fcf8, `Htb), (0x4000fd30, `Hps), (0x4000fd40, `Hsb), (0x4000fd98, `Ht4)]
+  let tbl : List (Nat × Name) := [(0x4000fe64, `Hj), (0x4000fe8c, `Hfbp), (0x4000fe94, `Hb),
+    (0x4000fe9c, `Hfbp), (0x4000fea0, `Hcp), (0x4000fea8, `Hb), (0x4000feb8, `Ho), (0x4000fef8, `Ht1),
+    (0x4000ff5c, `Ht2), (0x4000ffa4, `Ht3), (0x4000fffc, `Hob), (0x40010000, `Hlen), (0x40010024, `Hnb),
+    (0x40010030, `Htp), (0x4001003c, `Htb), (0x40010074, `Hps), (0x40010084, `Hsb), (0x400100dc, `Ht4)]
   match tbl.lookup v.toNat with
   | some h => evalTactic (← `(tactic| sl_step $hc with $(mkIdent h):ident))
   | none => evalTactic (← `(tactic| sl_step $hc))

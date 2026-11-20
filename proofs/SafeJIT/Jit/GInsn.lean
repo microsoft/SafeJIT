@@ -112,8 +112,9 @@ theorem gi_binF {op : Nat} (h1 : 8 ≤ op) (h2 : op ≤ 26) (hfb : fbAt i pc ≠
 end
 
 theorem genBinop_keep' (pc op : Nat) (d : Int) (br : Option (Nat × Nat)) (i : JIn) (s : JS) (hw : FixW s)
-    (hg : s.guards = []) : (exec (genBinop pc op d br) i s).2.pcMap = s.pcMap := by
-  have h0 : Pre (snap s s.pcMap.length) s := ⟨pfx_snap s _ hw, by simp [snap], by simp [snap, hg], by simp [hg]⟩
+    (hg : ∀ g ∈ s.guards, g < s.buf.length) : (exec (genBinop pc op d br) i s).2.pcMap = s.pcMap := by
+  have h0 : Pre { snap s s.pcMap.length with G := s.guards } s :=
+    ⟨pfx_snap s _ hw, List.prefix_refl _, by simp, hg⟩
   obtain ⟨⟨-, hP, hL, -⟩, -⟩ := triple_exec (genBinop_spec pc op d br _) i s h0
   simp only [snap, List.take_length] at hP hL
   exact (hP.eq_of_length hL.symm).symm
@@ -237,7 +238,7 @@ theorem gi_epi {e : GEnv} {Φ : Byte → IP} {n : Nat} {y x f : Nat → BitVec 6
       gW e (n - 8) (y 2 - 64#64) s' -∗
       (∀ y', ⌜Clobbers y y' callerSaved ∧ insnRes (exec m e.i s).1 (y' 10)⌝ -∗ gW e n (y 2) (exec m e.i s).2 -∗
         WP (AExpr.run ⟨y 1 &&& 18446744073709551614#64, y', f⟩) {{ Φ }}) -∗
-      WP (AExpr.run ⟨1073805352#64, x, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨1073806188#64, x, f⟩) {{ Φ }} := by
   rw [hm]
   unfold gP
   iintro #⟨Hc, HR, HΦ, Hfi⟩ Hs F4 F5 F6 F7 HW K
@@ -373,7 +374,7 @@ structure GiH (e : GEnv) (n : Nat) (y x : Nat → BitVec 64) (s : JS) (pc op d :
   hF : s.fix.length + 1 < 2 ^ 28
   hep : s.epilogue < 2 ^ 28
   hw : FixW s
-  hg : s.guards = []
+  hg : ∀ g ∈ s.guards, g < s.buf.length
   hpl : s.pcMap.length = e.fi.fc.len
 
 /-- The resources of `gen_insn` after its prologue, running from `T` with register file `x`. -/

@@ -244,11 +244,11 @@ open Std.Do in
 /-- The generic comparison fused with a conditional jump, after loading its arguments. -/
 theorem wp_binGenSome {op nop t : Nat} {a b : BitVec 64} (hr : RegsOk ε x ls)
     (h1 : x A1 = a) (h2 : x A2 = b) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
-    (hd : ε.i.fc.depthAt t = st.length) (hs : StW s)
+    (hd : ε.i.fc.depthAt t = st.length) (hs : StW s) {hd' : List Int} (hh : s.head = hd')
     (hc : CF ε.i q s (exec (callHelper H_BINOP >>= fun _ => binTail op ((st ++ [a, b]).length : Int) (some (nop, t))) ε.i s).2) :
     ⊢ jCtx ε Φ -∗
       KF ε Φ (exec (callHelper H_BINOP >>= fun _ => binTail op ((st ++ [a, b]).length : Int) (some (nop, t))) ε.i s).2
-        st.length -∗ ▷ KJ ε Φ t -∗
+        st.length -∗ ▷ KJ ε Φ t hd' -∗
       tyOk s ls (st ++ [a, b]) -∗ jRes ε Φ ls (st ++ [a, b]) -∗ □ valOk a -∗ □ valOk b -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
   iintro #Hj K KJ #Ht R #Ha #Hb #HV
@@ -256,9 +256,10 @@ theorem wp_binGenSome {op nop t : Nat} {a b : BitVec 64} (hr : RegsOk ε x ls)
     (fun σ => callHelper_spec _ σ) (fun σ => binTail_spec _ _ _ σ) hs hc
   have s1 := (ext_exec (fun σ => callHelper_spec H_BINOP σ) ε.i hs).sw
   obtain ⟨e1, e2, e3⟩ := callHelper_types H_BINOP ε.i s
+  have hh2 := (head_exec (fun hd => HK.callHelper_spec hd H_BINOP) ε.i s).trans hh
   simp only [exec_bind] at c1 ⊢
   obtain ⟨s2, hs2⟩ : ∃ s2, (exec (callHelper H_BINOP) ε.i s).2 = s2 := ⟨_, rfl⟩
-  rw [hs2] at c1 s1 e1 e2 e3
+  rw [hs2] at c1 s1 e1 e2 e3 hh2
   simp only [binTail] at c1 ⊢
   iapply (wp_binopH (x := x) (ls := ls) (st := st ++ [a, b]) hr hls hs c0) $$ Hj [] [] R
   · rw [h1]; iexact Ha
@@ -269,7 +270,7 @@ theorem wp_binGenSome {op nop t : Nat} {a b : BitVec 64} (hr : RegsOk ε x ls)
   ihave R := jRes_pop $$ R
   ihave R := jRes_pop $$ R
   iapply (wp_cjTail (show A0 < 32 by decide) (show S3 < 32 by decide)
-    (by unfold BrF3; split <;> decide) hr' (hf.trans hfk) hls hd s1 c1) $$ Hj K KJ [] R HV
+    (by unfold BrF3; split <;> decide) hr' (hf.trans hfk) hls hd s1 hh2 c1) $$ Hj K KJ [] R HV
   iapply (tyOk_congr e1 e2 e3)
   iapply tyOk_pop
   iapply tyOk_pop $$ Ht
@@ -376,7 +377,12 @@ spec_holds wp_BinGF := by
   iintro #Hj K KJ #Ht R HV
   iapply (wp_genBinopG h1 h2 hop hr hls hms hs hvf hc) $$ Hj R Ht
   iintro %x' %s' %⟨hr', e0, e1, e2, hs', -, c', e⟩ R #Ht' #Ha #Hb
-  have W := wp_binGenSome (ε := ε) (Φ := Φ) (f := f) (ls := ls) hr' e1 e2 hf hls hd hs' c'
+  have hh : s'.head = s.head := by
+    have := congrArg JS.head e
+    simp only [exec_bind, binTail] at this
+    rwa [head_exec (fun hd => HK.jumpToPcUnless_spec hd _ _ _ _), head_exec (fun hd => HK.callHelper_spec hd _),
+      head_exec (fun hd => HK.genBinop_spec hd _ _ _ _)] at this
+  have W := wp_binGenSome (ε := ε) (Φ := Φ) (f := f) (ls := ls) hr' e1 e2 hf hls hd hs' hh c'
   rw [e] at W
   iapply W $$ Hj K KJ Ht' R Ha Hb HV
 

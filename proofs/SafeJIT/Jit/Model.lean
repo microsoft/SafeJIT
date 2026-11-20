@@ -214,6 +214,8 @@ structure JIn where
   globals : BitVec 64 := globalsAddr
   /-- `fn->ics`, the function's inline caches -/
   ics : BitVec 64
+  /-- the loop facts `lf[pc]`: assumed types (4 bits each) of the first `NFACT` locals -/
+  lf : List (BitVec 64) := []
 
 /-- `struct J`, minus the fields that stay constant (`fn`) or only matter for memory
 management (`cap`, `cap_fix`). -/
@@ -243,6 +245,8 @@ structure JS where
   spb : Nat
   spk : List Nat
   spa : List (BitVec 64)
+  /-- bytecode pc → instruction index after its loop-fact checks, or `-1` -/
+  head : List Int
 
 abbrev JM := ReaderT JIn (StateM JS)
 
@@ -394,11 +398,27 @@ def jumpBack (target : Nat) : JM Unit := do
   put (encJ 0 ZERO)
   patchTo ((← len) - 1) target
 
-/-- Jump to the code of bytecode `targetPc` (patched at the end). -/
+/-! ### Loop facts -/
+
+def NFACT := 16
+/-- The type that the facts `f` assume for local `l`. -/
+def factOf (f : BitVec 64) (l : Nat) : Nat := ((f >>> (4 * l)) &&& 15).toNat
+/-- The number of locals with facts. -/
+def nfact (i : JIn) : Nat := min i.fc.nlocals NFACT
+/-- The local types `lt` imply the facts `f` (`implies`). -/
+def impliesF (lt : List Nat) (n : Nat) (f : BitVec 64) : Bool :=
+  (List.range n).all fun l => factOf f l = AT_UNKNOWN ∨ factOf f l = lt.getD l 0
+
+/-- Jump to the code of bytecode `targetPc`: straight to the head of a loop whose facts we know,
+or (patched at the end) to its entry. -/
 def jumpToPc (targetPc : Nat) : JM Unit := do
-  let at_ ← len
-  modify fun s => { s with fix := s.fix ++ [(at_, targetPc)] }
-  put (encJ 0 ZERO)
+  let h := (← get).head.getD targetPc (-1)
+  if 0 ≤ h ∧ impliesF (← get).ltype (nfact (← read)) ((← read).lf.getD targetPc 0) then
+    jumpBack h.toNat
+  else
+    let at_ ← len
+    modify fun s => { s with fix := s.fix ++ [(at_, targetPc)] }
+    put (encJ 0 ZERO)
 
 /-- `if !(rs1 <cond> rs2) goto targetPc`. -/
 def jumpToPcUnless (f3 rs1 rs2 targetPc : Nat) : JM Unit := do
@@ -975,6 +995,40 @@ def genPrologue : JM Unit := do
 def setPcMap (pc : Nat) (v : Int) : JM Unit :=
   modify fun s => { s with pcMap := s.pcMap.set pc v }
 
+/-- The check of fact `t` (`AT_INT` … `AT_ARRAY`) about local `l` (`check_facts`). -/
+def checkOne (l t : Nat) : JM Unit := do
+  loadLocal A0 l
+  SRLI T0 A0 48
+  if t = AT_INT then deoptIf BNE T0 S4
+  else if t = AT_DOUBLE then deoptIf BGEU T0 S4
+  else if t = AT_BOOL then do
+    XOR T0 A0 S3
+    SLTIU T0 T0 2
+    deoptIf BEQ T0 ZERO
+  else do
+    ADDI T1 S4 (TAG_OBJ - TAG_INT)
+    deoptIf BNE T0 T1
+    SLLI A0 A0 16
+    SRLI A0 A0 16
+    LWU T0 A0 AR_TYPE
+    ADDI T1 ZERO OBJ_ARRAY
+    deoptIf BNE T0 T1
+  modify fun s => { s with ltype := s.ltype.set l t }
+
+/-- The checks of the facts `f` about the `n` locals from `l`. -/
+def checkN (f : BitVec 64) : Nat → Nat → JM Unit
+  | _, 0 => pure ()
+  | l, n + 1 => do
+    let t := factOf f l
+    if t = AT_UNKNOWN ∨ AT_ARRAY < t then pure () else checkOne l t
+    checkN f (l + 1) n
+
+/-- The checks of the loop facts `f` at a merge point; afterwards we know them. -/
+def checkFacts (f : BitVec 64) : JM Unit := do checkN f 0 (nfact (← read))
+
+def setHead (pc : Nat) (v : Int) : JM Unit :=
+  modify fun s => { s with head := s.head.set pc v }
+
 /-- `pc_map[i] = -1` for the `n` entries from `a`. -/
 def clearPcMap (a : Nat) : Nat → JM Unit
   | 0 => pure ()
@@ -1168,6 +1222,8 @@ def genStep (pc : Nat) : JM {k : Nat // 0 < k} := do
       modify fun s => { s with pb := d.toNat }
       forgetAll
     setPcMap pc (← len)
+    if (← read).tgts.getD pc 0 ≠ 0 then checkFacts ((← read).lf.getD pc 0)
+    setHead pc (← len)
     let extra ← genBody pc op d
     clearPcMap (pc + 1) (opSize op + extra - 1)
     return ⟨opSize op + extra, by simp only [opSize]; omega⟩
@@ -1195,7 +1251,7 @@ def initState (i : JIn) : JS :=
     ssrc := List.replicate i.fc.maxStack 0, ltype := List.replicate (max i.fc.nlocals 1) 0,
     failed := false, virt := false, pb := 0, pkind := List.replicate (max i.fc.maxStack 1) 0,
     parg := List.replicate (max i.fc.maxStack 1) 0, spb := 0, spk := List.replicate 8 0,
-    spa := List.replicate 8 0 }
+    spa := List.replicate 8 0, head := List.replicate i.fc.len (-1) }
 
 /-- The whole compiler. -/
 def compileM : JM Unit := do

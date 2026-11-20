@@ -176,7 +176,7 @@ theorem bd_boxTail {e : GEnv} {Φ : Byte → IP} {n d : Nat} {y z f : Nat → Bi
       ptsN (y 2 - 64#64 + 8 + 8 + 8 + 8 + 8 + 8) (.own 1) rwPerm 8 (y 8) -∗
       ptsN (y 2 - 64#64 + 8 + 8 + 8 + 8 + 8 + 8 + 8) (.own 1) rwPerm 8 (y 1) -∗
       gW e (n - 8) (y 2 + 18446744073709551552#64) T -∗
-      WP (AExpr.run ⟨1073803052#64, z, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨1073803888#64, z, f⟩) {{ Φ }} := by
   unfold gP
   iintro #⟨Hc, HR, HΦ, Hfi⟩ K F0 F1 F2 F3 F4 F5 F6 F7 HW
   unfold bdL at hclT
@@ -231,7 +231,7 @@ theorem bd_jtpuTail {e : GEnv} {Φ : Byte → IP} {n : Nat} {y z f : Nat → Bit
     {w0 : BitVec 64} {f3 t : Nat} (hn : 54 ≤ n) (hn' : n < 2 ^ 60) (hsp0 : (y 2).toNat % 16 = 0)
     (hclT : Clobbers y z bdL) (r0 : z 0 = 0) (r3 : z 3 = gpAddr) (r2 : z 2 = y 2 + 18446744073709551552#64)
     (r8 : z 8 = e.j) (r18 : z 18 = BitVec.ofNat 64 f3) (r19 : z 19 = BitVec.ofNat 64 t) (hf3 : f3 < 8)
-    (hl : T.buf.length + 2 < 2 ^ 28) (hF : T.fix.length + 1 < 2 ^ 28)
+    (hl : T.buf.length + 2 < 2 ^ 28) (hF : T.fix.length + 1 < 2 ^ 28) (ht : t < e.i.fc.len)
     (hm : (exec m e.i s).2 = (exec (jumpToPcUnless f3 A3 ZERO t) e.i T).2) :
     ⊢ gP e Φ -∗ (∀ y', ⌜Clobbers y y' callerSaved ∧ noRes (exec m e.i s).1 (y' 10)⌝ -∗ gW e n (y 2) (exec m e.i s).2 -∗
         WP (AExpr.run ⟨y 1 &&& 18446744073709551614#64, y', f⟩) {{ Φ }}) -∗
@@ -243,7 +243,7 @@ theorem bd_jtpuTail {e : GEnv} {Φ : Byte → IP} {n : Nat} {y z f : Nat → Bit
       ptsN (y 2 - 64#64 + 8 + 8 + 8 + 8 + 8 + 8) (.own 1) rwPerm 8 (y 8) -∗
       ptsN (y 2 - 64#64 + 8 + 8 + 8 + 8 + 8 + 8 + 8) (.own 1) rwPerm 8 (y 1) -∗
       gW e (n - 8) (y 2 + 18446744073709551552#64) T -∗
-      WP (AExpr.run ⟨1073803164#64, z, f⟩) {{ Φ }} := by
+      WP (AExpr.run ⟨1073804000#64, z, f⟩) {{ Φ }} := by
   unfold gP
   iintro #⟨Hc, HR, HΦ, Hfi⟩ K F0 F1 F2 F3 F4 F5 F6 F7 HW
   unfold bdL at hclT
@@ -255,7 +255,7 @@ theorem bd_jtpuTail {e : GEnv} {Φ : Byte → IP} {n : Nat} {y z f : Nat → Bit
   have hret : Clobbers y z5 callerSaved := by rret
   have hs := w_jtpu (e := e) (Φ := Φ) (n := n) (y := z5) (f := f) (rs1 := A3) (rs2 := ZERO) (t := t)
     (f3 := f3) (s := T) (by omega) hn' hc5 (by rw [r11]; try rfl) (by rw [r12]; rfl) (by rw [r13]; rfl)
-    (by rw [r14]; try rfl) hf3 (by decide) (by decide) hl hF
+    (by rw [r14]; try rfl) hf3 (by decide) (by decide) hl hF ht
   unfold GSpec gP at hs
   sl_step Hc
   iapply hs $$ [] [HW F0 F1 F2 F3 F4 F5 F6 F7]
@@ -364,7 +364,7 @@ macro "bd_prune" : tactic => `(tactic| (
 
 set_option hygiene false in
 macro "bd_walk" : tactic => `(tactic| (
-    repeat' (sl_pc_notin 1073792064 1073803052 1073803164; sl_step Hc; try (sl_cases; all_goals try bd_prune))
+    repeat' (sl_pc_notin 1073792208 1073803888 1073804000; sl_step Hc; try (sl_cases; all_goals try bd_prune))
     all_goals try bv_omega))
 
 set_option hygiene false in
@@ -438,7 +438,7 @@ macro "bd_jt" : tactic => `(tactic| (
       (m := genBinopDouble op ((d - 2 : Nat) : Int) ((d - 1 : Nat) : Int) (some (o, t))) (by omega) hn' hsp0
       (by unfold bdL; rret) (by assumption) (by assumption) (by assumption) (by assumption)
       (by rw [r18]; (first | rw [decide_eq_true hX] | rw [decide_eq_false hX]); bd_f3) (by assumption) (by split <;> decide)
-      (by simp only [hCl]; omega) (by rw [bdCmp_fix, bdS2_fix _ _ hd]; omega)
+      (by simp only [hCl]; omega) (by rw [bdCmp_fix, bdS2_fix _ _ hd]; omega) (by omega)
       (by simp only [genBinopDouble, bdS2, exec_bind, if_neg hA]))
       $$ [] K F0 F1 F2 F3 F4 F5 F6 F7 HW
     unfold gP; iframe Hc HR HΦ Hfi))

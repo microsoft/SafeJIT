@@ -135,7 +135,7 @@ theorem branchFwd_grows (f a b : Nat) : Grows (branchFwd f a b) 1 := by unfold b
 theorem jumpFwd_grows : Grows jumpFwd 1 := by unfold jumpFwd; grows_le
 theorem patchHere_grows (a : Nat) : Grows (patchHere a) 0 := by unfold patchHere; grows_le [patchTo_grows]
 theorem jumpBack_grows (t : Nat) : Grows (jumpBack t) 1 := by unfold jumpBack; grows_le [patchTo_grows]
-theorem jumpToPc_grows (t : Nat) : Grows (jumpToPc t) 1 := by unfold jumpToPc; grows_le
+theorem jumpToPc_grows (t : Nat) : Grows (jumpToPc t) 1 := by unfold jumpToPc; grows_le [jumpBack_grows]
 theorem jumpToPcUnless_grows (f a b t : Nat) : Grows (jumpToPcUnless f a b t) 2 := by
   unfold jumpToPcUnless; grows_le [jumpToPc_grows]
 theorem deoptIf_grows (f a b : Nat) : Grows (deoptIf f a b) 1 := by
@@ -361,11 +361,29 @@ theorem genBody_grows (pc op : Nat) (d : Int) (hp : pc < 2 ^ 20) (hop : op < 256
   unfold genBody
   grows_le [virtKeep_grows, flushBelow_depth, flushBelow_grows, snapN_grows, genInsn_grows, genStub_grows]
 
-theorem genStep_grows (pc : Nat) (hp : pc < 2 ^ 20) : Grows (genStep pc) 900 := by
-  unfold genStep
-  grows_le [setPcMap_grows, clearPcMap_grows, forgetAll_grows, genBody_grows]
+theorem checkOne_grows (l t : Nat) (hl : l ≤ 2 ^ 40) : Grows (checkOne l t) 30 := by
+  unfold checkOne; unfold_emit
+  grows_le [loadLocal_grows A0 (l : Int) (by omega), deoptIf_grows]
 
-theorem genFrom_grows (L : Nat) (hL : L ≤ 2 ^ 20) : ∀ n pc, L - pc = n → Grows (genFrom L pc) (900 * n)
+theorem checkN_grows (f : BitVec 64) : ∀ n l, l + n ≤ 2 ^ 40 → Grows (checkN f l n) (30 * n)
+  | 0, _, _ => by unfold checkN; grows_le
+  | n + 1, l, h => by
+    unfold checkN
+    grows_le [checkOne_grows l (factOf f l) (by omega), checkN_grows f n (l + 1) (by omega)]
+
+theorem checkFacts_grows (f : BitVec 64) : Grows (checkFacts f) 480 := ⟨fun i s hi => by
+  simp only [checkFacts, exec_bind, exec_read]
+  have : nfact i ≤ 16 := by unfold nfact NFACT; omega
+  have := (checkN_grows f (nfact i) 0 (by omega)).le i s hi
+  omega⟩
+
+theorem setHead_grows (pc : Nat) (v : Int) : Grows (setHead pc v) 0 := by unfold setHead; grows_le
+
+theorem genStep_grows (pc : Nat) (hp : pc < 2 ^ 20) : Grows (genStep pc) 1400 := by
+  unfold genStep
+  grows_le [setPcMap_grows, clearPcMap_grows, forgetAll_grows, genBody_grows, checkFacts_grows, setHead_grows]
+
+theorem genFrom_grows (L : Nat) (hL : L ≤ 2 ^ 20) : ∀ n pc, L - pc = n → Grows (genFrom L pc) (1400 * n)
   | n, pc, hn => by
     rw [genFrom]
     by_cases h : pc < L
@@ -395,7 +413,7 @@ theorem genFixups_grows : ∀ fs : List (Nat × Nat), Grows (genFixups fs) 0
   | f :: fs => by unfold genFixups; grows_le [patchTo_grows, genFixups_grows fs]
 
 theorem compile_size (i : JIn) (hn : i.fc.nlocals ≤ 65535) (hL : i.fc.len ≤ 2 ^ 20) :
-    (compile i).buf.length ≤ 100 + 900 * i.fc.len := by
+    (compile i).buf.length ≤ 100 + 1400 * i.fc.len := by
   have e : compile i = (exec compileM i (initState i)).2 := rfl
   rw [e]; unfold compileM; simp only [exec_bind, exec_read, exec_get]
   have h1 := forgetAll_grows.le i (initState i) hn

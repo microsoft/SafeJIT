@@ -130,24 +130,24 @@ theorem snapL_step {α} (f : List α) (d : α) (pb i m : Nat) (l : List α) :
   simp only [snapL, Nat.add_sub_cancel_left]; rfl
 
 set_option maxHeartbeats 16000000 in
-/-- The snapshot loop of `gen_step` (`+0x130`), at iteration `i`: `spk[i] = pkind[pb+i]`,
+/-- The snapshot loop of `gen_step` (`+0x174`), at iteration `i`: `spk[i] = pkind[pb+i]`,
 `spa[i] = parg[pb+i]`. -/
 theorem snap_loop {f : Nat → BitVec 64} {Φ : Byte → IP} (j ppk ppa : Addr) (pb c : Nat) (pk : List Nat)
     (pa : List (BitVec 64)) (hj : j.toNat % 8 = 0) (hpa8 : ppa.toNat % 8 = 0) (hc : c ≤ 8)
     (hpbc : pb + c ≤ pk.length) (hpal : pa.length = pk.length) (hpb : pb < 2 ^ 31) (hk : ∀ t ∈ pk, t < 256) :
     ∀ (m i : Nat) (x : Nat → BitVec 64) (L : List Nat) (A : List (BitVec 64)), i + m + 1 = c →
       L.length = 8 → A.length = 8 →
-      x 15 = BitVec.ofNat 64 i → x 17 = BitVec.ofNat 64 pb → x 13 = ppk →
-      x 11 = ppa + BitVec.ofNat 64 (8 * (pb + i)) → x 10 = j + 384#64 + BitVec.ofNat 64 (8 * i) →
-      x 16 = BitVec.ofNat 64 c → x 9 = j →
+      x 15 = BitVec.ofNat 64 i → x 16 = BitVec.ofNat 64 pb → x 17 = ppk →
+      x 12 = ppa + BitVec.ofNat 64 (8 * (pb + i)) → x 11 = j + 384#64 + BitVec.ofNat 64 (8 * i) →
+      x 13 = BitVec.ofNat 64 c → x 9 = j →
       ⊢ textCode -∗ bytesAt ppk rwPerm (pk.map (BitVec.ofNat 8)) -∗ bytesAt ppa rwPerm (wordsBytes pa) -∗
         bytesAt (j + 372#64) rwPerm (L.map (BitVec.ofNat 8)) -∗ bytesAt (j + 384#64) rwPerm (wordsBytes A) -∗
         (∀ x', ⌜Clobbers x x' [10, 11, 12, 14, 15]⌝ -∗
           bytesAt ppk rwPerm (pk.map (BitVec.ofNat 8)) -∗ bytesAt ppa rwPerm (wordsBytes pa) -∗
           bytesAt (j + 372#64) rwPerm ((snapL pk 0 pb (pb + i) (m + 1) L).map (BitVec.ofNat 8)) -∗
           bytesAt (j + 384#64) rwPerm (wordsBytes (snapL pa 0 pb (pb + i) (m + 1) A)) -∗
-          WP (AExpr.run ⟨&gen_step+0x160#64, x', f⟩) {{ Φ }}) -∗
-        WP (AExpr.run ⟨&gen_step+0x130#64, x, f⟩) {{ Φ }} := by
+          WP (AExpr.run ⟨&gen_step+0x1a4#64, x', f⟩) {{ Φ }}) -∗
+        WP (AExpr.run ⟨&gen_step+0x174#64, x, f⟩) {{ Φ }} := by
   intro m
   induction m with
   | zero =>

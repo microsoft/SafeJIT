@@ -73,8 +73,8 @@ set_option hygiene false in
 local macro "cj_tail " rs2:term : tactic => `(tactic| (
   sl_steps Hc
   all_goals try bv_omega
-  repeat (sl_pc_notin 1073797192; sl_step Hc; all_goals try bv_omega)
-  sl_pc_is 1073797192
+  repeat (sl_pc_notin 1073797916; sl_step Hc; all_goals try bv_omega)
+  sl_pc_is 1073797916
   sl_regs zt hzt
   rcarry hzt
   have hret : Clobbers y zt callerSaved := by rret
@@ -83,7 +83,7 @@ local macro "cj_tail " rs2:term : tactic => `(tactic| (
     (f3 := if op = Sep.Op.JMP_IF_TRUE then BEQ else BNE) (s := s2)
     (by omega) hn' ⟨by assumption, by assumption, by rfacts; bv_omega, by assumption⟩
     (by rfacts) (by rfacts; try rfl) (by rfacts; try rfl) (by rfacts) (by split <;> decide) (by decide) (by decide)
-    (by omega) (by omega)
+    (by omega) (by omega) htl
   unfold GSpec gP at hs
   sl_step Hc
   iapply hs $$ [] [HW F0 F1 F2 F3 F4 F5]
@@ -127,7 +127,7 @@ set_option maxHeartbeats 32000000 in
 theorem w_condJump {e : GEnv} {Φ : Byte → IP} {n : Nat} {y f : Nat → BitVec 64} {s : JS} {pc op d t : Nat}
     (hn : 58 ≤ n) (hn' : n < 2 ^ 60) (hc : GC e y) (h11 : y 11 = BitVec.ofNat 64 pc)
     (h12 : y 12 = BitVec.ofNat 64 op) (h13 : y 13 = BitVec.ofNat 64 d) (h14 : y 14 = BitVec.ofNat 64 t)
-    (hpc : pc < e.fi.fc.len) (hop : op < 256) (ht : t < 2 ^ 16) (hd1 : 1 ≤ d)
+    (hpc : pc < e.fi.fc.len) (hop : op < 256) (ht : t < 2 ^ 16) (htl : t < e.i.fc.len) (hd1 : 1 ≤ d)
     (hd : e.i.fc.nlocals + d < 2 ^ 20) (hds : d ≤ s.stype.length)
     (hl : s.buf.length + 31 < 2 ^ 28) (hF : s.fix.length + 1 < 2 ^ 28) :
     ⊢ GSpec e Φ n &gen_cond_jump#64 y f s (genCondJump pc op (d : Int) t) noRes := by
