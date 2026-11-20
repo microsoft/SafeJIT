@@ -197,16 +197,38 @@ theorem XPfx.setPcMap {σ : XSnap} {s : JS} {j : Nat} {v : Int} (hp : XPfx σ s)
     ⦃fun _ s => ⌜XPre σ s⌝⦄ (jumpBack t) ⦃⇓ _ _ s => ⌜XPre σ s⌝⦄ := by
   mvcgen [jumpBack]; xjvc
 
-theorem jexec_jumpToPcIf (cc : Option Nat) (t : Nat) (i : JIn) (s : JS) :
+/-- `jumpToPcIf` jumps straight to the head of the loop at `t`: its head is known and the local
+types imply its loop facts. -/
+def xjHead (i : JIn) (s : JS) (t : Nat) : Prop :=
+  0 ≤ s.head.getD t (-1) ∧ impliesF s.ltype (nfact i) (i.lf.getD t 0) = true
+
+instance (i : JIn) (s : JS) (t : Nat) : Decidable (xjHead i s t) :=
+  inferInstanceAs (Decidable (_ ∧ _))
+
+/-- A jump to the entry of `t` (patched at the end). -/
+theorem jexec_jumpToPcIf_fix (cc : Option Nat) (t : Nat) (i : JIn) (s : JS) (hj : ¬ xjHead i s t) :
     jexec (jumpToPcIf cc t) i s = ((), { s with
       buf := s.buf ++ xjBrOp cc ++ le32 0
       fix := s.fix ++ [(s.buf.length + (xjBrOp cc).length, t)] }) := by
-  simp [jumpToPcIf, jexec_bind, jexec_branchFwd]; rfl
+  unfold xjHead at hj
+  simp only [jumpToPcIf, jexec_bind, jexec_get, jexec_read]
+  rw [if_neg hj]
+  simp [jexec_bind, jexec_branchFwd]; rfl
 
-@[spec] theorem xjumpToPcIf_spec (cc t σ) :
-    ⦃fun _ s => ⌜XPre σ s⌝⦄ (jumpToPcIf cc t) ⦃⇓ _ _ s => ⌜XPre σ s⌝⦄ := by
-  refine xj_triple_of fun i s h => ?_
-  rw [jexec_jumpToPcIf]
+/-- A jump straight to the head of `t`. -/
+theorem jexec_jumpToPcIf_head (cc : Option Nat) (t : Nat) (i : JIn) (s : JS) (hj : xjHead i s t) :
+    jexec (jumpToPcIf cc t) i s = jexec (patchTo (s.buf.length + (xjBrOp cc).length)
+      (s.head.getD t (-1)).toNat) i { s with buf := s.buf ++ xjBrOp cc ++ le32 0 } := by
+  unfold xjHead at hj
+  simp only [jumpToPcIf, jexec_bind, jexec_get, jexec_read]
+  rw [if_pos hj]
+  simp only [jexec_bind, jexec_branchFwd]
+
+/-- The fields of `s` after a jump to an entry. -/
+theorem XPre.jfix {σ : XSnap} {s : JS} (cc : Option Nat) (t : Nat) (h : XPre σ s) :
+    XPre σ { s with
+      buf := s.buf ++ xjBrOp cc ++ le32 0
+      fix := s.fix ++ [(s.buf.length + (xjBrOp cc).length, t)] } := by
   obtain ⟨⟨h1, h2, h3, h4, h5, h6, ⟨h7, h8, h9⟩, h10⟩, g1, g2, g3⟩ := h
   have hB := h1.length_le
   refine ⟨⟨xj_prefix_app (xj_prefix_app h1), h2, h3, h4, h5, xj_prefix_app h6, ⟨?_, ?_, ?_⟩, h10⟩, g1, g2,
@@ -226,6 +248,16 @@ theorem jexec_jumpToPcIf (cc : Option Nat) (t : Nat) (i : JIn) (s : JS) :
     rcases hf with hf | rfl
     · exact h9 f hf
     · simp; omega
+
+@[spec] theorem xjumpToPcIf_spec (cc t σ) :
+    ⦃fun _ s => ⌜XPre σ s⌝⦄ (jumpToPcIf cc t) ⦃⇓ _ _ s => ⌜XPre σ s⌝⦄ := by
+  refine xj_triple_of fun i s h => ?_
+  by_cases hj : xjHead i s t
+  · rw [jexec_jumpToPcIf_head _ _ _ _ hj]
+    have hB := h.1.1.length_le
+    exact xj_triple_jexec (xpatchTo_spec _ _ σ (by omega)) i _ (by simpa using h.app (bs := xjBrOp cc ++ le32 0))
+  · rw [jexec_jumpToPcIf_fix _ _ _ _ hj]
+    exact h.jfix cc t
 
 @[simp] theorem jexec_modify' (g : JS → JS) (i : JIn) (s : JS) :
     jexec (modify g : JM Unit) i s = ((), g s) := rfl
@@ -296,10 +328,10 @@ theorem jexec_jumpToPcIf (cc : Option Nat) (t : Nat) (i : JIn) (s : JS) :
 
 @[spec] theorem xgenBinop_spec (pc op d br σ) :
     ⦃fun _ s => ⌜XPre σ s⌝⦄ (genBinop pc op d br) ⦃⇓ _ _ s => ⌜XPre σ s⌝⦄ := by
-  rcases br with _ | ⟨_, _⟩ <;> mvcgen [genBinop] <;> xjvc
+  rcases br with _ | ⟨_, _⟩ <;> mvcgen [genBinop, genBinopInt, genBinopDouble, genBinopGeneric] <;> xjvc
 @[spec] theorem xgenUnop_spec (pc op d σ) :
     ⦃fun _ s => ⌜XPre σ s⌝⦄ (genUnop pc op d) ⦃⇓ _ _ s => ⌜XPre σ s⌝⦄ := by
-  mvcgen [genUnop]; xjvc
+  mvcgen [genUnop, genUnopInt, genUnopBool, genUnopDouble, genUnopGeneric]; xjvc
 @[spec] theorem xgenCondJump_spec (pc op d t σ) :
     ⦃fun _ s => ⌜XPre σ s⌝⦄ (genCondJump pc op d t) ⦃⇓ _ _ s => ⌜XPre σ s⌝⦄ := by
   mvcgen [genCondJump]; xjvc
@@ -346,7 +378,8 @@ theorem jexec_jumpToPcIf (cc : Option Nat) (t : Nat) (i : JIn) (s : JS) :
 set_option maxRecDepth 10000 in
 @[spec] theorem xgenInsn_spec (pc op d σ) (h : σ.P.length ≤ pc + 1) :
     ⦃fun _ s => ⌜XPre σ s⌝⦄ (genInsn pc op d) ⦃⇓ _ _ s => ⌜XPre σ s⌝⦄ := by
-  mvcgen [genInsn]
+  mvcgen [genInsn, genConst, genDup, genDup2, genGetLocal, genSetLocal, genGetGlobal, genSetGlobal,
+    genCall, genReturn, genNewArray]
   all_goals first
     | (simp_all only [XPre, XPfx]; done)
     | (simp +zetaDelta only [Sep.opSize]; omega)
@@ -373,9 +406,27 @@ theorem XPre.guards_ge {σ : XSnap} {s : JS} (h : XPre σ s) (hG : σ.G = []) :
     exact xj_triple_jexec (ih (a + 1) (by omega)) i _ (hs.setPcMap h)
 
 @[spec] theorem xforgetAll_spec (σ) :
-    ⦃fun _ s => ⌜XPfx σ s⌝⦄ forgetAll ⦃⇓ _ _ s => ⌜XPfx σ s⌝⦄ := by
+    ⦃fun _ s => ⌜XPre σ s⌝⦄ forgetAll ⦃⇓ _ _ s => ⌜XPre σ s⌝⦄ := by
   refine xj_triple_of fun i s hs => ?_
   simp only [jexec_forgetAll]; exact hs
+
+@[spec] theorem xcheckOne_spec (l t σ) :
+    ⦃fun _ s => ⌜XPre σ s⌝⦄ (checkOne l t) ⦃⇓ _ _ s => ⌜XPre σ s⌝⦄ := by
+  mvcgen [checkOne] <;> simp_all [XPre, XPfx]
+
+@[spec] theorem xcheckN_spec (f n l σ) :
+    ⦃fun _ s => ⌜XPre σ s⌝⦄ (checkN f l n) ⦃⇓ _ _ s => ⌜XPre σ s⌝⦄ := by
+  induction n generalizing l with
+  | zero => mvcgen [checkN]
+  | succ n ih => mvcgen [checkN, ih]
+
+@[spec] theorem xcheckFacts_spec (f σ) :
+    ⦃fun _ s => ⌜XPre σ s⌝⦄ (checkFacts f) ⦃⇓ _ _ s => ⌜XPre σ s⌝⦄ := by
+  mvcgen [checkFacts]
+
+@[spec] theorem xsetHead_spec (pc v σ) :
+    ⦃fun _ s => ⌜XPre σ s⌝⦄ (setHead pc v) ⦃⇓ _ _ s => ⌜XPre σ s⌝⦄ := by
+  mvcgen [setHead] <;> simp_all [XPre, XPfx]
 
 /-- One step of the main loop leaves the state so far alone (whatever the pending guards). -/
 theorem xgenStep_spec' (pc σ) (h : σ.P.length ≤ pc) (hG : σ.G = []) :
