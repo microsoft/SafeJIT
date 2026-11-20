@@ -1,0 +1,82 @@
+\section{What the Proof Found}
+\label{sec:findings}
+
+\safejit was written to be verified, and it was tested and hardened before
+the proof started: a differential test suite against Node.js, a robustness
+suite of about 200 malformed and adversarial programs, and a round of review and
+fuzzing, which led to fixes for deep nesting, cyclic arrays, out-of-bounds reads
+in the lexer, length overflows, and unchecked \code{realloc} and
+\code{mprotect} results. Nevertheless, two bugs that testing had not found surfaced during
+verification. Neither was found by the proof alone. Both
+were found when we asked an agent based on a different model to
+assess how strong the safety claim was and where its assumptions were
+unrealistic. That review pointed out two places where the trusted model was too
+optimistic, the instruction cache and the size of the address space. Once we made the
+model faithful, the proofs of the existing code failed, and the failures
+pointed at the code that had to change.
+
+\paragraph{Unchecked instruction-cache flush.}
+The Sail RISC-V model executes \code{fence.i} as a no-op, and the first
+version of the process model did not model instruction caches at all. With that
+model the JIT was provably safe, but the model was wrong: a real RISC-V core
+can fetch stale instructions after the JIT writes new code. We added dirty-byte
+tracking to the process model (\cref{sec:theorem}), and the proof of
+\code{jit\_compile} failed. (The review had already predicted this failure.) The C code called gcc's
+\code{\_\_builtin\_\_\_clear\_cache}, which on Linux/RISC-V calls the
+\code{riscv\_flush\_icache} system call, but discards its result. If the
+system call fails, the engine runs code that the hart may not see. The fix is to
+call \code{\_\_riscv\_flush\_icache} directly and unmap the code and fail
+the compilation if it returns an error. The system call rarely fails in practice,
+but this is exactly the kind of assumption that verification is supposed to
+eliminate: the contract says that it may fail, so a proof must handle it.
+
+\paragraph{Addresses above $2^{47}$.}
+\safejit's NaN-boxing stores pointers in the low 48 bits of a value. The first
+version of the trusted model assumed that the kernel places all memory below
+$2^{38}$, which is the user address limit on Sv39. That is not true on
+Sv48, where it is $2^{47}$, nor on Sv57: there, before Linux~6.6, the initial
+stack could be placed just below $2^{56}$, and \code{mmap} returns addresses above
+$2^{47}$ once the lower part of the address space is exhausted. A pointer above
+$2^{48}$ would be truncated when boxed, and the engine would access the wrong
+memory. When we changed the model to let the kernel use any address below $2^{56}$,
+the proofs of the start-up code and of \code{mmap}'s callers failed. Now
+\code{\_\_libc\_start} exits with status 127 if the initial stack or any
+\code{argv} string lies at or above $2^{47}$, and the \code{mmap} wrapper
+unmaps any mapping that reaches above $2^{47}$ and fails with
+\code{ENOMEM}, so that \code{malloc} and \code{jit\_compile} fail cleanly.
+The checks are in the shared libc, so the x86-64 build has them too, and its
+proof uses them in the same way.
+
+\paragraph{A lesson about the trusted base.}
+Both bugs survived a mechanized proof for a while because the trusted model
+encoded the same optimistic assumption that the programmer (here, an agent)
+had made. The trusted base deserves as much review as the code. For each
+feature of the real system that the model abstracts away (caches,
+address-space layout, failing system calls), one should ask whether the
+abstraction is conservative. Asking an agent built on a different
+model was a cheap way to get such a review, and it found
+both problems in minutes. We now state the
+syscall contract so that every call may fail, every \code{mmap} may return any
+address below $2^{56}$, and only a successful flush makes new code fetchable.
+
+\paragraph{Tools.}
+Generating the models exposed bugs in the tools as well. Sail's Lean backend printed
+\code{flen = flen\_bytes * 8} without parentheses in the RISC-V model, making
+every floating-point register eight bits wide. The x86 model hit
+ten more bugs in the Lean backend and two problems in Lean
+(\cref{sec:x86}). Such bugs are a reminder that the generated model is part of the trusted base:
+a model bug that makes an instruction behave more nicely than the hardware could
+hide a real bug in the engine.
+
+\paragraph{Engine changes for verifiability.}
+Some changes were not bug fixes but made the engine easier to verify. The
+compiler records stack depths and jump targets as it emits code, replacing a
+separate bytecode verifier that ran at load time; the proof that the
+compiler's output is well formed is simpler than a proof of the verifier would
+have been, and it removes a pass. Every code generator in the JIT is marked
+\code{noipa}, so that gcc compiles it separately, and a change to one generator
+does not change the machine code, and hence the proofs, of the others. The
+engine is compiled for RV64G without compressed instructions, so that
+instructions are aligned 32-bit words. The libc is freestanding, with raw
+system calls and a static 64\,MiB stack, so that the specifications
+need not depend on glibc or on resource limits.

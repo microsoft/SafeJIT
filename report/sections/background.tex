@@ -1,0 +1,69 @@
+\section{Background}
+\label{sec:background}
+
+\subsection{Speculating JIT engines}
+
+Production JavaScript engines (V8, SpiderMonkey, JavaScriptCore) execute a
+function first in an interpreter. While interpreting, they record
+\emph{type feedback}: which types each arithmetic operation, comparison or
+property access has seen. Once a function is hot, a JIT compiler translates it
+to machine code that \emph{speculates} that the future resembles the past. If
+an addition has only ever seen small integers, the compiler emits a 32-bit
+integer addition, preceded by \emph{guards} that check the operands' tags and
+followed by an overflow check. A guard that fails \emph{deoptimizes}: it rebuilds
+the interpreter's frame from the machine state and resumes in the interpreter at
+the corresponding bytecode instruction~\cite{deopt92}. Conversely, a function
+that is stuck in a long-running loop can switch from the interpreter into
+freshly compiled code at a loop header, by \emph{on-stack replacement} (OSR).
+Property accesses on objects are accelerated by \emph{hidden classes}
+(shapes, maps) and \emph{inline caches}, which remember the shape seen at an
+access site and the slot where the property lives~\cite{smalltalk84,self89}.
+
+Every one of these mechanisms has an invariant that is easy to break. A guard
+may be removed because an analysis wrongly concludes it is redundant. The
+deopt metadata, which maps machine registers back to interpreter slots, may be
+wrong at a particular exit. An OSR entry may assume facts that hold on the
+normal entry path but not on the one taken from the interpreter. A cached shape
+may outlive the assumption that justified it. The resulting code then reads or
+writes memory based on a value whose type it has misjudged. That is a type
+confusion, and it is the standard first step of a JIT exploit.
+
+\subsection{Sail ISA models}
+
+Sail~\cite{sail} is a language for describing instruction set architectures.
+The official RISC-V model~\cite{sail-riscv} is maintained by RISC-V International
+and is the golden reference for the ISA; a Sail model of x86-64 also
+exists~\cite{sail-x86}. Sail compiles models to theorem provers, including
+Lean~4. In the Lean backend we use (a free-monad fork of lean-sail inherited
+from xv6iris~\cite{xv6iris}), the model is a Lean program in a free monad
+whose effects (memory reads and writes, \code{undefined} values, barriers) are
+answered by the caller. A machine step (\code{cycle}) fetches, decodes and
+executes one instruction and may raise exceptions, which in our setting are
+crashes.
+
+\subsection{Separation logic and Iris}
+
+We reason in Iris~\cite{iris}, a higher-order concurrent separation logic, via
+its Lean~4 port iris-lean~\cite{iris-lean}. Iris propositions describe
+\emph{resources}: $\ell \mapsto v$ owns the memory at $\ell$,
+$P \sep Q$ holds if the resources split into parts satisfying $P$ and $Q$, and
+$P \wand Q$ (``magic wand'') turns $P$ into $Q$. Persistent propositions
+$\always P$ describe knowledge that can be duplicated freely: in our proofs,
+that a word of code is at an address, or that an object of a given kind lives at
+a pointer. Iris's weakest precondition $\wpre{e}{\Phi}$ says that $e$ is safe to
+execute and that $\Phi$ holds of its result, and \emph{adequacy} turns a closed
+proof of a weakest precondition into a statement about the operational
+semantics, namely that execution never gets stuck. The later modality
+$\later P$ together with L\"ob induction ($(\later P \wand P) \vdash P$) gives
+recursion and loops without explicit termination measures.
+
+\subsection{MachCSL and xv6iris}
+
+Kaashoek and Zeldovich verified the xv6 kernel at the RISC-V binary
+level~\cite{xv6iris} with MachCSL, a concurrent separation logic over the Sail
+RISC-V model, again with AI agents doing most of the proof work. \safejit
+builds on their setup: we reuse their Sail configuration, their free-monad
+lean-sail fork and a few pieces of MachCSL, such as the boot-register
+interpreter. The two projects differ in their object: xv6iris verifies a kernel
+whose code is fixed when the proof is done, whereas a large part of
+\safejit's executed code does not exist until run time.

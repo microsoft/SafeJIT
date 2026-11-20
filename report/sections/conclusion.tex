@@ -1,0 +1,32 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+\safejit is a JavaScript engine with a speculating JIT compiler whose RISC-V and
+x86-64 executables are proved, in Lean against the Sail ISA models, never to
+get stuck on any input. The proof covers everything that runs: the parser and
+bytecode compiler, the interpreter, the runtime and garbage collector, the
+freestanding libc, the JIT compiler, and every piece of code that the JIT
+could emit for any program and any type feedback, including its guards,
+deoptimization exits and on-stack-replacement entries. Neither the C compiler
+nor floating-point arithmetic is trusted.
+
+The engine is small, and its JIT is a baseline JIT. But the parts that make
+JITs dangerous, speculation over attacker-controlled feedback, removal of guards
+based on abstract types, and transitions between tiers, are all there, and
+they are verified at the level where an attacker operates. Two lessons stand
+out. First, binary-level verification does not remove the need for compiler
+verification when the binary contains a compiler; the two have to be combined,
+and a model of the JIT that is proved safe and refined by the binary is an
+effective way to combine them. Second, AI agents change the economics of this
+kind of work. The proof is 75 times the size of the code and took four weeks,
+with one researcher whose role was to set goals, steer the design, and check
+the statement and the trusted base. We think this makes it plausible that
+production JIT engines, and other security-critical systems that were long
+considered out of reach, can be verified at the level of their binaries.
+
+\begin{acks}
+\safejit builds on xv6iris by M.\ Frans Kaashoek and Nickolai Zeldovich: its
+Sail model configuration and Lean backend fork, and parts of its MachCSL
+framework (MIT license). We thank the authors of Sail, the Sail RISC-V and
+x86 models, Lean, and iris-lean, on which this work depends.
+\end{acks}

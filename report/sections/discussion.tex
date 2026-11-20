@@ -1,0 +1,102 @@
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{Binary verification does not make compilers obsolete}
+
+Kaashoek and Zeldovich argue that verifying the binary ``allows MachCSL to
+factor out the compiler, linker, assembler, and other parts of the build process
+from the trusted computing base''~\cite{xv6iris}, and that the proofs absorb
+gcc's optimizations for free. \safejit relies on the same idea: gcc is
+untrusted, and we never reason about C.
+
+A JIT shows where this argument stops. The machine code a JIT runs does not
+exist when the proof is done. It is generated later, from programs and type
+feedback chosen by the attacker. The binary can be verified, but one function in
+it is a compiler, and its specification must quantify over every program
+it could be given and every code it could emit. ``For every well-formed
+function and every feedback vector, the emitted code preserves the
+invariants'' is a compiler-verification theorem, and most of the
+work in \safejit's proof is spent there: template lemmas for each opcode,
+soundness of the abstract types that remove guards, and the consistency of deopt and OSR
+exits with the interpreter. Binary-level verification removes gcc from the
+trusted base; it does not remove the need to verify the compilers that are
+part of the system. JIT engines are such systems, and they are some of the most
+attacked software in existence. Verified-compiler research is still needed, now
+inside binary-level proofs.
+
+The two-layer structure of the JIT proof (\cref{sec:jit}) is how we combine
+them: a model of the JIT that is a Lean function, proved safe with the usual
+tools of compiler verification, and a proof that the binary of
+\code{jit\_compile} refines that model. The refinement layer is mechanical
+(about 12k lines for the RISC-V JIT) and does not grow with the
+sophistication of the analysis, only with the size of the code generator.
+
+\subsection{Limitations}
+
+\paragraph{Safety, not correctness.}
+The theorem says that the engine never gets stuck. It does not say
+that it computes the right answer, that it terminates, or that it is free of
+side channels. Speculative-execution attacks are outside the model, as they
+are for most verified systems; V8's developers concluded that code-level
+mitigations cannot fully contain Spectre and turned to process
+isolation~\cite{spectre-here-to-stay}. A wrong answer
+from the JIT is still a serious bug, but it is not an exploitable one in the
+sense of \cref{sec:intro}: in a production engine, type confusion is dangerous
+because it leads to memory corruption, and memory corruption is what the theorem rules out.
+
+\paragraph{A small engine.}
+\safejit lacks closures, exceptions, \code{eval}, most of the standard library,
+regular expressions, typed arrays and concurrency. Its JIT is a baseline JIT
+with simple register allocation; it has no optimizing tier. We believe that
+the missing language features are ``more of the same'': each new heap kind
+extends the heap invariant and the interpreter's opcode proofs, and JIT fast
+paths for them have the same shape as the existing paths for arrays and objects (tag guard,
+kind guard, bounds or shape check, then a direct access). Native library
+functions are proved separately against a fixed interface and do not touch
+the JIT proof. An optimizing tier is a different matter. It is where most
+production JIT bugs are, and verifying one is verified-compiler work at scale.
+The structure of our proof carries over, but the effort will be larger.
+
+\paragraph{Memory reclamation.}
+The collector frees strings, arrays and objects, but not functions or JIT code.
+Functions are immortal anyway, and since a function is compiled at most
+eight times, the code leaked by deopts is bounded by a constant multiple of
+the program's size. Reclaiming code becomes necessary once functions can die,
+and it is a cross-cutting change: code ownership (\lean{codeAt}) is a
+persistent fact in the proof, so a running activation would need
+non-persistent evidence that its code stays mapped. We plan to keep the live
+code in a per-epoch invariant that the collector opens, and to count the
+activations of each piece of code.
+
+\paragraph{Single-threaded.}
+There is no background compilation and no concurrent collection. The logic
+supports concurrency (MachCSL verifies multi-core xv6), but the engine would
+need the most changes.
+
+\paragraph{Trusted base.}
+The theorem trusts the Sail models, our process model of Linux, Lean's kernel,
+and the LRAT checker of \lean{bv_decide} (\cref{sec:theorem}). The process
+model is ours, and \cref{sec:findings} shows that it can be wrong in
+ways that matter. On x86-64, the floating-point instructions are opaque, and the proof
+assumes that the MXCSR register keeps its default value (\cref{sec:x86}).
+
+\subsection{Future work}
+
+In order of value, the next steps are:
+\begin{enumerate}
+\item \textbf{Bounds-check elimination.} Array accesses always check the index.
+  Eliminating the check when the index is known to be in range, such as a loop
+  counter compared against \code{length}, needs range facts on top of the loop type
+  facts, and an invariant that the array does not shrink in the meantime. This
+  is the optimization behind CVE-2019-8518.
+\item \textbf{Wider register allocation.} Only five locals live in registers,
+  and pending stack slots are flushed at every merge point. Keeping pending state
+  across merges would remove most of the remaining frame traffic in loops.
+\item \textbf{Parity for x86-64.} The x86-64 JIT has no register allocation,
+  virtual stack or loop facts. Porting them is mostly a matter of porting the
+  RISC-V model and proofs, which is the kind of work that agents do well.
+\item \textbf{Code reclamation and closures}, as described above.
+\item \textbf{eBPF.} An eBPF verifier and JIT in the same framework would be a
+  second demonstrator with immediate practical relevance, and the verifier's range
+  analysis is the kind of analysis that bounds-check elimination needs.
+\end{enumerate}

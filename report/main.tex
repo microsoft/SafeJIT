@@ -1,0 +1,85 @@
+\documentclass[sigplan,nonacm,screen]{acmart}
+
+\usepackage{listings}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc}
+\usepackage{xspace}
+\usepackage{stmaryrd}
+\usepackage{newunicodechar}
+\newunicodechar{ε}{\ensuremath{\varepsilon}}
+\newunicodechar{Φ}{\ensuremath{\Phi}}
+\newunicodechar{σ}{\ensuremath{\sigma}}
+\newunicodechar{₀}{\ensuremath{_0}}
+\newunicodechar{⊢}{\ensuremath{\vdash}}
+\newunicodechar{→}{\ensuremath{\to}}
+\newunicodechar{∀}{\ensuremath{\forall}}
+\usepackage[capitalise,nameinlink]{cleveref}
+
+\settopmatter{printacmref=false,printccs=false,printfolios=true}
+\renewcommand\footnotetextcopyrightpermission[1]{}
+\setcopyright{none}
+
+\input{macros}
+
+\begin{document}
+
+\title{SafeJIT: A Speculating JIT Engine Verified Down to the Machine Code}
+
+\author{Gabriel Ebner}
+\affiliation{%
+  \institution{Microsoft Research}
+  \country{USA}}
+\email{gabrielebner@microsoft.com}
+
+\begin{abstract}
+  JIT compilers are among the most attacked components of modern software.
+  They compile attacker-chosen programs, speculate on attacker-influenced type
+  feedback, and run the result at full native privilege. A single wrongly
+  eliminated guard or a missing deoptimization becomes memory corruption.
+  We present \safejit, a small JavaScript engine with a speculating baseline JIT,
+  together with a machine-checked proof in Lean~4 that its statically linked
+  RISC-V and x86-64 executables \emph{never crash, on any input}. The theorem is
+  about the shipped binaries, executed instruction by instruction on the official
+  Sail ISA models, and it covers everything in them: the parser and bytecode
+  compiler, the interpreter and its type-feedback recording, the JIT compiler,
+  all machine code the JIT can generate for any program and any feedback (type
+  guards, guard elimination, loop type facts, register allocation with
+  deoptimization metadata, inline caches, deoptimization and on-stack
+  replacement), a mark-sweep garbage collector, the runtime, and a freestanding
+  libc. The C compiler, assembler and linker are not trusted, and neither is
+  floating-point arithmetic. The proof uses separation logic (iris-lean) over a
+  model of a Linux user process whose stuck states are exactly the ways a
+  process can crash, including fetching code that has not been made executable
+  or whose instruction cache has not been flushed.
+
+  The engine and its proofs were written by AI coding agents guided by a
+  single researcher. An initial RISC-V version took about ten working days; the
+  full development, with about 6{,}500 lines of C and 485{,}000 lines of Lean,
+  took four weeks. We describe the engine, the theorem and its trusted base, the
+  proof architecture, the bugs the proof found, and the methodology. We also
+  argue that binary-level verification does not make compiler verification
+  obsolete: a JIT is a compiler inside the binary, and most of the proof effort
+  goes into showing that the code it generates is safe for every input.
+\end{abstract}
+
+\maketitle
+
+\input{sections/intro}
+\input{sections/background}
+\input{sections/engine}
+\input{sections/theorem}
+\input{sections/proof}
+\input{sections/jit}
+\input{sections/x86}
+\input{sections/findings}
+\input{sections/eval}
+\input{sections/agents}
+\input{sections/discussion}
+\input{sections/related}
+\input{sections/conclusion}
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{refs}
+
+\end{document}

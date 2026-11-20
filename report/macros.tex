@@ -1,0 +1,89 @@
+% Names
+\newcommand{\safejit}{SafeJIT\xspace}
+\DisableLigatures[-]{encoding=T1,family=tt*}
+\newcommand{\code}[1]{\texttt{#1}}
+\makeatletter
+% Inline Lean: typewriter text with _ # % & ^ ~ read verbatim; Unicode via newunicodechar.
+\newcommand{\lean}{\begingroup\catcode`\_=12 \catcode`\#=12 \catcode`\%=12
+  \catcode`\&=12 \catcode`\^=12 \catcode`\~=12 \lean@}
+\newcommand{\lean@}[1]{\texttt{#1}\endgroup}
+\makeatother
+\newcommand{\cc}[1]{\lstinline[style=c]{#1}}
+\newcommand{\mlean}[1]{\text{\upshape\ttfamily\detokenize{#1}}}
+\newcommand{\ie}{i.e.,\xspace}
+\newcommand{\eg}{e.g.,\xspace}
+\newcommand{\etal}{et~al.\xspace}
+
+% Separation logic notation (in math mode)
+\newcommand{\wand}{\mathrel{-\!\!*}}
+\newcommand{\sep}{\mathrel{*}}
+\newcommand{\later}{\mathop{\triangleright}}
+\newcommand{\always}{\mathop{\Box}}
+\newcommand{\pure}[1]{\ulcorner #1 \urcorner}
+\newcommand{\wpre}[2]{\mathrm{WP}\;#1\;\{\!\{#2\}\!\}}
+\newcommand{\pred}[1]{\mathsf{#1}}
+
+\lstdefinestyle{lean}{
+  basicstyle=\ttfamily\footnotesize,
+  columns=fullflexible,
+  keepspaces=true,
+  breaklines=true,
+  breakatwhitespace=true,
+  breakindent=2em,
+  postbreak=\mbox{},
+  mathescape=false,
+  morekeywords={def,theorem,spec_theorem,spec_holds,structure,inductive,where,fun,let,if,then,else,by,variable,instance,abbrev},
+  keywordstyle=\bfseries,
+  morecomment=[l]{--},
+  commentstyle=\itshape\color{black!60},
+  literate=
+    {⊢}{{$\vdash$}}1
+    {∗}{{$*$}}1
+    {-∗}{{$\wand$}}2
+    {⌜}{{$\ulcorner$}}1
+    {⌝}{{$\urcorner$}}1
+    {∀}{{$\forall$}}1
+    {∃}{{$\exists$}}1
+    {□}{{$\Box$}}1
+    {▷}{{$\triangleright$}}1
+    {∧}{{$\wedge$}}1
+    {∨}{{$\vee$}}1
+    {¬}{{$\neg$}}1
+    {→}{{$\to$}}1
+    {↔}{{$\leftrightarrow$}}1
+    {≤}{{$\le$}}1
+    {≠}{{$\ne$}}1
+    {⟨}{{$\langle$}}1
+    {⟩}{{$\rangle$}}1
+    {σ₀}{{$\sigma_0$}}2
+    {ε}{{$\varepsilon$}}1
+    {Φ}{{$\Phi$}}1
+    {∈}{{$\in$}}1
+    {⦃}{{$\{\!|$}}1
+    {⦄}{{$|\!\}$}}1
+    {«}{{\guillemotleft}}1
+    {»}{{\guillemotright}}1
+}
+
+\lstdefinestyle{c}{
+  language=C,
+  basicstyle=\ttfamily\footnotesize,
+  columns=fullflexible,
+  keepspaces=true,
+  breaklines=true,
+  breakatwhitespace=true,
+  keywordstyle=\bfseries,
+  commentstyle=\itshape\color{black!60},
+}
+
+\lstdefinestyle{asm}{
+  basicstyle=\ttfamily\scriptsize,
+  columns=fixed,
+  keepspaces=true,
+  morecomment=[l]{\#},
+  commentstyle=\itshape\color{black!60},
+}
+
+\lstset{style=lean}
+
+\setlength{\emergencystretch}{2em}

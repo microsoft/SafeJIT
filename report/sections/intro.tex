@@ -1,0 +1,130 @@
+\section{Introduction}
+\label{sec:intro}
+
+Just-in-time (JIT) compilers exist to run \emph{untrusted} code as fast as
+possible: JavaScript and WebAssembly from any web page, and eBPF programs loaded
+into the Linux kernel. Their input is chosen by an attacker and their output runs
+at full native privilege, outside any type system. A logic error in the
+optimizer, such as a guard that was wrongly removed or a type assumption that is
+never invalidated, does not cause a wrong answer; it causes memory corruption,
+and memory corruption in a browser renderer is the first step of a typical
+exploit chain.
+
+The numbers bear this out. All Chrome exploits caught in the wild in 2021--2023
+began with renderer memory corruption, and 60\% of those were bugs in V8;
+historically about half of the exploited V8 bugs were in one of its
+compilers~\cite{v8sandbox}. Microsoft found that about 45\% of V8 CVEs were
+JIT-related~\cite{edgesdsm}. Of the 97 zero-days Google tracked in the wild in
+2023, 9 were in JavaScript engines~\cite{tag2024}, and in 2021 six of Chrome's
+fourteen zero-days were in V8, including a TurboFan type confusion caused by a
+missing deoptimization (CVE-2021-30632)~\cite{p0-2021}. The usual mitigation for
+at-risk users is to switch the JIT off entirely, as in Apple's Lockdown Mode and
+Edge's enhanced security mode~\cite{lockdown,edgesdsm}, at a cost of
+1.5--10$\times$ on compute-heavy code~\cite{v8sandbox}. Memory-safe implementation
+languages do not help: ``memory safety cannot be guaranteed by the compiler if a
+compiler is directly part of the attack surface''~\cite{v8sandbox}. Fuzzing
+\cite{fuzzilli,jitpicking} and sandboxing~\cite{v8sandbox} reduce the damage. A
+proof can remove the bug class.
+
+Prior verification work has covered two complementary halves of this problem
+(\cref{sec:related}). Work on \emph{speculation and deoptimization}, from
+sourir~\cite{sourir} to CoreJIT~\cite{corejit,corejit-native}, proves the key
+compiler transformations correct on intermediate representations and models,
+but stops before the interpreter, runtime and machine code of a real engine.
+Work on \emph{real JITs}, such as Jitk~\cite{jitk},
+Jitterbug~\cite{jitterbug} and the WebAssembly compilers
+\cite{veriwasm,vwasm,crocus}, reaches machine code and production compilers,
+but only for small, statically typed languages without speculation. Neither line
+proves a theorem about the \emph{binary} of an engine for a dynamic language, at
+the level where an attacker actually operates.
+
+\paragraph{This paper.}
+We present \safejit, a small JavaScript engine with a speculating JIT compiler,
+and a machine-checked proof in Lean~4~\cite{lean4} that its compiled RISC-V
+(RV64) and x86-64 executables never get stuck on any input:
+
+\begin{lstlisting}
+def BinarySafe : Prop :=
+  ∀ argv fs σ₀, Init Image.entry Image.segments argv fs σ₀ →
+    ∀ c, Reach (Loop, σ₀) c → PrimStep.NotStuck c
+
+theorem memory_safe : BinarySafe         -- RISC-V
+theorem memory_safe_final : BinarySafe   -- x86-64
+\end{lstlisting}
+
+\noindent
+Here \lean{Image} is the executable, \lean{Init} says that $\sigma_0$ is the
+state right after Linux has executed it with arguments \lean{argv} and file
+system \lean{fs}, \lean{Reach} is reachability in the operational semantics
+of the process, and \lean{NotStuck c} says that configuration \lean{c} has
+exited or can take a step (\cref{sec:theorem}).
+
+For every command line (including the debugging flags \code{--trace-jit},
+\code{--dump-jit} and \code{--dump-bytecode}) and every file system, the
+statically linked ELF executable, run instruction by instruction on the official
+Sail ISA model~\cite{sail,sail-riscv,sail-x86}, never executes an illegal
+instruction or traps, never touches memory that is unmapped or has the wrong
+protection (including fetching from JIT code that has not been made executable),
+never fetches an instruction whose bytes were written since the last
+instruction-cache flush (on RISC-V, where this is required), and only makes
+well-formed system calls. This holds for
+any JavaScript program the user supplies and for any type feedback that program
+produces. The proofs contain no \lean{sorry} and no axioms beyond Lean's
+standard ones and the auxiliary axioms that \lean{bv_decide} introduces for its
+verified LRAT checker.
+
+\safejit is a demonstrator: the engine is small. But the theorem has the shape one
+would want for a production engine, and it covers the part of a JIT that is
+hardest to get right. \safejit records type feedback in its interpreter,
+compiles hot functions to native code that \emph{speculates} on the observed
+types, eliminates redundant guards using abstract types (within basic blocks and,
+on RISC-V, across loop back-edges), allocates locals and a virtual operand stack
+to registers, caches property lookups on hidden classes, \emph{deoptimizes} to
+the interpreter when a guard fails, and enters compiled code in the middle of a
+loop by \emph{on-stack replacement} (OSR). CVE-2021-30632 (a missing deopt after
+a map change) and CVE-2019-8518 (a bounds check hoisted incorrectly) are bugs in
+exactly these mechanisms.
+
+\paragraph{Contributions.}
+\begin{itemize}
+\item An end-to-end safety theorem for the binaries of a complete JIT engine for
+  a dynamic language, stated against authoritative ISA models, for all inputs,
+  with neither the C toolchain nor floating point in the trusted base
+  (\cref{sec:theorem}). To our knowledge it is the first such theorem for an
+  engine that speculates, deoptimizes and performs OSR.
+\item A proof architecture that makes this tractable
+  (\cref{sec:proof,sec:jit}): a per-instruction bridge from Sail to an abstract
+  ISA; a separation logic over whole instructions in which code, including JIT
+  code, is a persistent resource; modular specifications that build in
+  parallel; GC epochs for a verified collector; and a two-layer JIT proof, in
+  which a Lean model of the JIT is proved to emit safe code for every
+  well-formed function and every feedback vector, and the binary's JIT is
+  proved to write exactly the model's code.
+\item Two targets with very different ISAs, RISC-V and x86-64, sharing the
+  architecture-neutral parts of the logic (\cref{sec:x86}).
+\item Bugs and gaps found during verification (\cref{sec:findings}), among them an
+  unchecked instruction-cache flush and unchecked assumptions about the size of
+  the address space.
+\item An account of how the system was built: almost entirely by AI coding
+  agents, with one researcher guiding them, in four weeks
+  (\cref{sec:agents}). The proof is about 75 times the size of the C code;
+  that would be prohibitive for people, but it is affordable for agents.
+\item An argument that binary-level verification, which factors the C compiler
+  out of the trusted base, does not make compiler verification obsolete. A JIT
+  is a compiler inside the binary. Most of our effort is
+  compiler-verification work, done inside a binary-level proof
+  (\cref{sec:discussion}).
+\end{itemize}
+
+\paragraph{Safety, not correctness.}
+The theorem is safety, not functional correctness: we do not prove that
+\safejit computes what the ECMAScript specification says. For a JIT, safety is
+the security property that matters. An attacker needs the engine to corrupt
+memory, to execute attacker-controlled bytes, or to misuse system calls. A proof
+that the process cannot get stuck rules out all three, because each of them
+first requires some access that the model does not permit.
+
+\paragraph{Artifact.}
+The engine, the proofs and the tooling are open source at
+\url{https://github.com/microsoft/SafeJIT}. Paths in this paper refer to that
+repository.

@@ -1,0 +1,172 @@
+\section{Development with AI Agents}
+\label{sec:agents}
+
+All of \safejit (the engine, the libc, the tests, the Lean models, the proofs and
+the proof tooling) was written by AI agents: Claude Opus~5.5 running in the
+GitHub Copilot CLI, guided by one researcher. Nearly all of the 1{,}418
+non-merge commits carry an agent's session identifier; the researcher's own
+commits are a handful of README edits and housekeeping. This section describes
+how the work was organized, what it cost, and what we learned. We think
+this is the most important result of the project: not that a small JIT can be
+verified, which was never in doubt, but that it took four weeks.
+
+\subsection{Setup and timeline}
+
+The project started from a single prompt, asking for ``a simple javascript
+engine with a risc-v jit compiler'' that does ``some basic type speculation''.
+The agent produced the engine in under two hours. A second agent session was
+asked to replicate the approach of xv6iris on this engine, with the
+goal of proving it memory safe ``in particular that the optimized jit-generated
+code doesn't break that safety either'', and allowing it to change how the
+engine is built. This session ran for four weeks and produced the
+RISC-V proof. \Cref{tab:timeline} shows the milestones.
+
+\begin{table}
+\caption{Milestones (2026). Commits per day peaked at 339, 344 and 250 on
+Nov.~16--18, when parallel workers were active.}
+\label{tab:timeline}
+\small
+\begin{tabular}{@{}lp{0.74\columnwidth}@{}}
+\toprule
+Oct 23 & Engine written; verification session starts \\
+Oct 28 & Researcher review: proofs are not using separation logic; migration to Iris \\
+Nov 6  & First unconditional safety theorem for the RISC-V binary \\
+Nov 9  & Allocator with a verified \code{free}; initial version complete (404 commits) \\
+Nov 10 & Objects and inline caches, GC; x86-64 session starts \\
+Nov 13 & I-cache and address-space model fixes (\cref{sec:findings}) \\
+Nov 14 & Debugging options verified \\
+Nov 15 & RISC-V register allocation \\
+Nov 16 & ELF cross-check; x86-64 proofs parallelized \\
+Nov 17 & Loop facts \\
+Nov 18 & Unconditional theorem for the x86-64 binary \\
+Nov 20 & x86-64 debugging options verified \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The initial RISC-V version (engine, interpreter, baseline JIT with
+speculation, OSR and deopts, allocator, and the proof) took about ten working
+days. Later features (objects, the GC, register allocation, the virtual
+stack and loop facts) were added in the same session, each on its own
+branch, and merged once the proof covered it again.
+
+For the x86-64 port, the researcher started a second, concurrent session.
+For its first week, that session worked alone: it ported the engine,
+patched the Sail x86 model's Lean output, generated the bridge lemmas and
+built the shared modules. On Nov.~16 the researcher suggested porting the specification
+files first and then discharging the proofs in parallel. The agent then acted as
+a coordinator: it wrote the specifications, assigned groups of functions
+to worker agents (22 sub-agents over the session, typically about six at a
+time), each in its own branch, reviewed and merged their branches, and
+forwarded fixes between workers. Within three days the x86-64 theorem
+was proved without premises.
+
+\subsection{What the researcher did}
+
+\Cref{tab:effort} summarizes the interaction. Across all sessions, the
+researcher wrote about 180 prompts totalling about 17{,}000
+characters, roughly the size of this section. Of these, 68 were some
+variant of ``Excellent work, please continue!''\ and another 14 asked the agent
+to merge a branch. The rest fall into a few categories:
+\begin{itemize}
+\item \textbf{Setting goals.} The initial prompts, and the choice of each next
+  feature: ``Are we already in a good shape to add a GC?'', ``let's tackle
+  inferring type facts across loop back-edges next'', ``There's a brand new x86
+  model for sail \ldots\ we should try it.''
+\item \textbf{Steering the design.} The most consequential intervention came on
+  the fifth day: ``We don't seem to be using separation logic at all. It's a whole
+  lot slower than xv6.'' Until then the agent had reasoned about
+  executions directly, with a whole-machine safety notion and no framing, and
+  about 28k lines of proofs had to be migrated to the Iris-based logic. Others asked to prove properties instead of checking them at run time
+  (which led to bytecode metadata by construction, \cref{sec:findings}), to make proofs
+  robust against recompilation (which led to symbolic addresses), to keep the
+  x86-64 proofs in separation logic rather than repeating a ``historic
+  artifact'' of the RISC-V proof, and to align the x86-64 specification pattern with the RISC-V one.
+\item \textbf{Keeping the agent honest.} The researcher asked the agent to remove a
+  \lean{sorry} that was only a fallback in a tactic, and challenged a
+  status report that described the RISC-V JIT proof as an assumption, which it was not. The researcher also
+  asked a different agent how strong the safety claim was, which led to
+  the two model fixes of \cref{sec:findings}.
+\item \textbf{Operations.} Machine reboots, a stuck build, and file-descriptor
+  limits that the parallel builds exceeded.
+\end{itemize}
+The researcher did not write proofs, and did not need to read most of
+them: the Lean kernel checks them, and the only things a human must
+check are the statement of the theorem, the trusted base, and the axioms
+the proof depends on (\cref{sec:theorem}).
+
+\begin{table}
+\caption{Effort. Model time is the sum of the durations of model requests,
+including concurrent ones. Tokens include cached input.}
+\label{tab:effort}
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+& RISC-V & x86-64 & all \\
+\midrule
+calendar days & 29 & 11 & 29 \\
+researcher prompts & 56 & 69 & 182 \\
+sub-agents & 2 & 22 & 33 \\
+model requests & 33.6k & 41.5k & 79.5k \\
+input tokens & 3.6\,G & 4.4\,G & 8.4\,G \\
+\quad of which cached & & & 97\% \\
+output tokens & 33\,M & 34\,M & 71\,M \\
+model time & 91\,h & 94\,h & 196\,h \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Lessons}
+
+\paragraph{The proof checker is the reviewer.}
+A proof assistant is an ideal environment for an agent: every claim is either
+checked or not, and the agent cannot talk its way past the kernel. Agents do
+make mistakes in their reports: once, an agent missed a \lean{sorry} in a
+lemma it had reported as proved (and found and fixed it in the next step). Such mistakes
+are caught by looking at the theorem statement and at \lean{\#print axioms},
+not by reading hundreds of thousands of lines of proof. Our checklist at each milestone was short:
+no \lean{sorry}, no \lean{native\_decide}, the expected axioms only, and an
+unchanged statement.
+
+\paragraph{Specifications are the unit of parallelism.}
+Because every function's proof depends only on the specifications of its callees
+(\cref{sec:proof}), proofs can be done in any order and by different
+agents. In the first week of the x86-64 work, a single agent built the model,
+the bridge lemmas and the shared infrastructure, and verified the first few
+functions. Once the specifications were in place and the work was
+parallelized, the remaining functions, including the JIT, took three days.
+The coordinator's job was then mostly to merge branches, rebuild, and pass
+fixes from one worker to another (for example, a workaround for a proof that
+the elaborator accepted but the kernel rejected).
+
+\paragraph{Mechanical size is cheap.}
+The proof is about 75 times the size of the code. For humans this would be
+prohibitive: seL4's proof took about 20 person-years~\cite{sel4}. xv6iris, also
+built with agents, took 102 days including its framework~\cite{xv6iris}. For agents, the size of a proof matters much less
+than its difficulty, and much of \safejit's proof is easy but long:
+symbolic execution of straight-line code, one lemma per instruction form,
+one template lemma per opcode. Investments that make proofs more
+mechanical (scripts that generate bridge lemmas, tactics like \lean{twalk},
+symbolic addresses that let proofs survive a relink) paid off more than
+investments that make them shorter.
+
+\paragraph{Executable models catch mistakes early.}
+The JIT model is a Lean function that can run, and testing it against the C
+code on every compilation in the test suite (\cref{sec:eval}) found most
+mistakes in the model in seconds, long before a proof attempt
+would have.
+
+\paragraph{The trusted base needs adversarial review.}
+The agent that wrote the proofs also wrote the process model, and both bugs
+of \cref{sec:findings} hid in that model. A model that the proof's author
+chose is a weak point whether the author is a human or an agent. Asking a
+different agent to attack the claim was cheap and effective, and we would
+make it a routine step.
+
+\paragraph{Resources.}
+Build time was a constant concern. The Lean build grew to over 1{,}400 jobs,
+and some single proofs took tens of CPU-minutes to check. The agents spent
+noticeable effort on build performance (splitting modules, reducing imports,
+replacing expensive tactic calls), often at the researcher's prompting. With
+several agents building at once, the machine (128 cores) ran into its
+file-descriptor limit.
