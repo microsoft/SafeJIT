@@ -520,7 +520,7 @@ spec_holds global_index_spec := by
   generalize hsp : Gr[4]! = sp at *
   iintro #HC #HΦ #Hn Hs HG HW Hra K
   unfold rtCtx
-  icases HC with ⟨%hpm, #Ht, #Hro, -⟩
+  icases HC with ⟨%hpm, #Ht, #Hro, #Hdb⟩
   ihave #Hc := gi_code $$ Ht
   ihave ⟨Hs, Hs2⟩ := (slots_split (a := sp - 1616) (b := sp - 32) 198 4 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w0, H0⟩, Hs2⟩ := slots_succ.1 $$ Hs2
@@ -602,7 +602,9 @@ spec_holds global_index_spec := by
     · ipureintro; exact hpm
     isplit
     · iexact Ht
-    · iexact Hro
+    · isplit
+      · iexact Hro
+      · iexact Hdb
   have hne : ns.length ≠ 0 → (BitVec.ofNat 32 ns.length == 0) = false := by
     intro h0; rw [beq_eq_false_iff_ne]; intro h; apply h0
     have := congrArg BitVec.toNat h; simp at this; omega
