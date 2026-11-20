@@ -81,7 +81,7 @@ def fA2 : List Byte := [37, 45, 49, 51, 115]
 /-- `"%5d  %-13s"` (`0x412153`) -/
 def fA : List Byte := 37 :: 53 :: 100 :: 32 :: 32 :: fA2
 /-- `"#%-5d ; "` (`0x41215e`) -/
-def fK : List Byte := [35, 37, 45, 53, 100, 32, 59, 32]
+def dsFK : List Byte := [35, 37, 45, 53, 100, 32, 59, 32]
 /-- `"%s"` -/
 def fS : List Byte := [37, 115]
 /-- `"%-6d ; %s"` (`0x412167`) -/
@@ -99,7 +99,7 @@ def fH0 : List Byte := 37 :: 115 :: [32, 40, 112, 97, 114, 97, 109, 115, 61] ++ 
 def fH : List Byte := [61, 61, 32, 98, 121, 116, 101, 99, 111, 100, 101, 32, 102, 111, 114, 32] ++ fH0
 
 theorem fA_ro : RoHas 0x412153#64 (fA ++ [0]) := by decide +kernel
-theorem fK_ro : RoHas 0x41215e#64 (fK ++ [0]) := by decide +kernel
+theorem dsFK_ro : RoHas 0x41215e#64 (dsFK ++ [0]) := by decide +kernel
 theorem fG_ro : RoHas 0x412167#64 (fG ++ [0]) := by decide +kernel
 theorem fP_ro : RoHas 0x412171#64 (fP ++ [0]) := by decide +kernel
 theorem fD_ro : RoHas 0x412361#64 (fD ++ [0]) := by decide +kernel
@@ -151,7 +151,7 @@ theorem fA_fmt (v a : BitVec 64) (args : List (BitVec 64)) (ss : List StrR) (l :
     (List.append_nil ss) ▸ FmtS.dWs (w := 13) (r := []) rfl (by decide) ha (FmtS.nil _), ?_⟩
   simp only [List.length_cons, List.length_nil]; omega
 
-theorem fK_fmt (v : BitVec 64) (args : List (BitVec 64)) : ∃ mr, FmtS fK (v :: args) [] mr ∧ mr < 2 ^ 64 :=
+theorem dsFK_fmt (v : BitVec 64) (args : List (BitVec 64)) : ∃ mr, FmtS dsFK (v :: args) [] mr ∧ mr < 2 ^ 64 :=
   ⟨_, FmtS.lit _ _ _ _ _ (by decide) <| FmtS.dWd (w := 5) (r := [32, 59, 32]) rfl (by decide) <|
     ds_lits [32, 59, 32] (by decide) (FmtS.nil _), by decide⟩
 
@@ -208,7 +208,7 @@ theorem fA_va {R : List (BitVec 64)} {a b : BitVec 64} (h2 : R.getD 2 0 = a) (h3
     (ds_vaLits [32, 32] (by decide) (ds_vaD (w := 13) (r := []) rfl (.inl rfl) (by decide) h3 (VaF.nil _ _) rfl)) rfl
 
 theorem fK_va {R : List (BitVec 64)} {a : BitVec 64} (h2 : R.getD 2 0 = a) :
-    VaF R [] fK ⟨16, 48, 0⟩ [a] :=
+    VaF R [] dsFK ⟨16, 48, 0⟩ [a] :=
   VaF.lit _ _ _ _ (by decide) (ds_vaD (w := 5) (r := [32, 59, 32]) rfl (.inr rfl) (by decide) h2
     (ds_vaLits [32, 59, 32] (by decide) (VaF.nil _ _)) rfl)
 
@@ -1970,8 +1970,8 @@ theorem di_const {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {p
     rw [e5]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, e1, e2, e3, e4]
   have k13 : F1[13]! = pe := by
     rw [e5]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne, e1, e2, e3, e4, h13]
-  iapply (di_fprintf (E := E) (Φ := Φ) (fs := fK) (ss := []) hcfg hrip h4c h7c h6c fK_ro (by decide)
-    (by decide) (fun R hR => fK_va ((ds_va2 hR).1.trans h2c)) (fK_fmt _ _) hal hsl) $$ HC Hp [] R A HW B
+  iapply (di_fprintf (E := E) (Φ := Φ) (fs := dsFK) (ss := []) hcfg hrip h4c h7c h6c dsFK_ro (by decide)
+    (by decide) (fun R hR => fK_va ((ds_va2 hR).1.trans h2c)) (dsFK_fmt _ _) hal hsl) $$ HC Hp [] R A HW B
   · simp only [strsAt]; iempintro
   iintro %f3 %⟨hcfg3, hrip3, h43, hk3⟩ R HW
   rw [hra1] at hrip3

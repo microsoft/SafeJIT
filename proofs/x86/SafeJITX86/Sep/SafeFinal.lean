@@ -5,6 +5,7 @@ import SafeJITX86.Jit.XJcEnd
 import SafeJITX86.Jit.XJcFin
 import SafeJITX86.Jit.XJcDbgFtr
 import SafeJITX86.Jit.XJcDbg
+import SafeJITX86.Sep.Disasm
 import SafeJITX86.Jit.XJcFix
 import SafeJITX86.Jit.XJcTest
 import SafeJITX86.Jit.XJcIter

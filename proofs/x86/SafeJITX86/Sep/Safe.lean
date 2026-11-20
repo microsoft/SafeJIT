@@ -26,6 +26,7 @@ import SafeJITX86.Sep.BignumShr1
 import SafeJITX86.Sep.BignumSub
 import SafeJITX86.Sep.Binop
 import SafeJITX86.Sep.BootMain
+import SafeJITX86.Sep.Disasm
 import SafeJITX86.Sep.CompConst
 import SafeJITX86.Sep.CompEmitByte
 import SafeJITX86.Sep.CompErr
@@ -207,9 +208,7 @@ spec_link_x86 SafeJIT.X86.Sep.expect_ident_spec
 spec_link_x86 SafeJIT.X86.Sep.xrealloc_gbuf
 spec_link_x86 SafeJIT.X86.Sep.emit_const_spec
 spec_link_x86 SafeJIT.X86.Sep.gc_add_fn_spec
-spec_link_x86 SafeJIT.X86.Sep.finish_function_spec
 spec_link_x86 SafeJIT.X86.Sep.expect_spec
-spec_link_x86 SafeJIT.X86.Sep.fd_spec
 spec_link_x86 SafeJIT.X86.Sep.prop_index_spec
 spec_link_x86 SafeJIT.X86.Sep.prop_name_spec
 spec_link_x86 SafeJIT.X86.Sep.emit_prop_spec
@@ -229,8 +228,6 @@ spec_link_x86 SafeJIT.X86.Sep.add_patch_spec
 spec_link_x86 SafeJIT.X86.Sep.free_rt
 spec_link_x86 SafeJIT.X86.Sep.vd_spec
 spec_link_x86 SafeJIT.X86.Sep.emit_jump_spec
-spec_link_x86 SafeJIT.X86.Sep.sti_spec
-spec_link_x86 SafeJIT.X86.Sep.cp_spec
 spec_link_x86 SafeJIT.X86.Sep.js_error_spec
 spec_link_x86 SafeJIT.X86.Sep.type_name_spec
 spec_link_x86 SafeJIT.X86.Sep.gc_mark_spec
@@ -243,6 +240,13 @@ spec_link_x86 SafeJIT.X86.Sep.sprintf_spec
 spec_link_x86 SafeJIT.X86.Sep.oom_part
 spec_link_x86 SafeJIT.X86.Sep.str_new_spec
 spec_link_x86 SafeJIT.X86.Sep.to_string_spec
+spec_link_x86 SafeJIT.X86.Sep.print_value_spec
+spec_link_x86 SafeJIT.X86.Sep.disasm_insn_spec
+spec_link_x86 SafeJIT.X86.Sep.disasm_function_spec
+spec_link_x86 SafeJIT.X86.Sep.finish_function_spec
+spec_link_x86 SafeJIT.X86.Sep.fd_spec
+spec_link_x86 SafeJIT.X86.Sep.sti_spec
+spec_link_x86 SafeJIT.X86.Sep.cp_spec
 spec_link_x86 SafeJIT.X86.Sep.to_number_spec
 spec_link_x86 SafeJIT.X86.Sep.rt_set_elem_spec
 spec_link_x86 SafeJIT.X86.Sep.str_new_specL
