@@ -139,7 +139,7 @@ spec_holds gc_spec := by
   generalize hsp : Gr[4]! = sp at *
   iintro #HC #HΦ #Hvs #Hv HR Hgv Hsl HW Hra K
   unfold rtCtx
-  icases HC with ⟨%hpm, #Ht, #Hro⟩
+  icases HC with ⟨%hpm, #Ht, #Hro, #Hdb⟩
   ihave #Hrt := roImg_rt $$ Hro
   ihave #Hc := gc_code $$ Ht
   unfold rtWorld heapInv heapL gcSt
@@ -257,7 +257,7 @@ spec_holds gc_spec := by
   rw [bytesOf_qword ra2]
   subst hra2
   ihave #HC : rtCtx pm $$ []
-  · unfold rtCtx; iframe Ht Hro; ipureintro; exact hpm
+  · unfold rtCtx; iframe Ht Hro Hdb; ipureintro; exact hpm
   ihave HM : markSt M L [] [] none $$ [Hauth Hm Hcap Hn Hstk Hmb]
   · unfold markSt mstk; iframe Hauth
     isplitl [Hm]

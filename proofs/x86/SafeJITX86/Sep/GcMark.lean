@@ -185,7 +185,7 @@ spec_holds gc_mark_spec := by
   generalize hv : Gr[7]! = v at *
   iintro #HC #HΦ #Hv Hsl HA HM Hra K
   unfold rtCtx
-  icases HC with ⟨%hpm, #Ht, #Hro⟩
+  icases HC with ⟨%hpm, #Ht, #Hro, -⟩
   ihave #HR := roImg_rt $$ Hro
   ihave #Hc := gc_mark_code $$ Ht
   xstep Hc

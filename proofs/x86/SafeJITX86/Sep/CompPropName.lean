@@ -269,7 +269,7 @@ spec_holds prop_name_spec := by
   iintro #HC #HΦ #Hsrc Hs HW HP HV HT Hra K
   ihave #HR := cCtx_rt $$ HC
   unfold rtCtx
-  icases HR with ⟨%hpm, #Ht, #Hro⟩
+  icases HR with ⟨%hpm, #Ht, #Hro, -⟩
   ihave #Hc := pn_code $$ Ht
   ihave ⟨Hs, Hs9⟩ := (slots_split (b := G0[4]! - 72) 237 9 (by bv_omega)).1 $$ Hs
   ihave ⟨Htmp, Hs2⟩ := (slots_split (b := G0[4]! - 16) 7 2 (by bv_omega)).1 $$ Hs9

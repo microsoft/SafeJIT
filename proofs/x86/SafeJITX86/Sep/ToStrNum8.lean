@@ -72,8 +72,7 @@ theorem tn_539 {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   generalize hG : f .GPR = G0 at *
   iintro #HC #HΦ ⟨Hs, Hr, Hl, Hb, Hz, HW, HJ, K⟩
-  ihave ⟨%hpm, #Ht, #Hro⟩ := (show rtCtx pm ⊢ iprop(⌜pm.r = true⌝ ∗ textCode ∗ roImg pm) from
-    by unfold rtCtx; exact .rfl) $$ HC
+  ihave ⟨%hpm, #Ht, #Hro⟩ := rtCtx_tr $$ HC
   ihave #Hc := ts_code $$ Ht
   simp only [gpr32, hG] at h3 h13 h14
   xstep Hc
@@ -243,8 +242,7 @@ theorem tn_523 {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   generalize hG : f .GPR = G0 at *
   iintro #HC #HΦ ⟨Hs, Hr, Hl, Hb, Hz, HW, HJ, K⟩
-  ihave ⟨%hpm, #Ht, #Hro⟩ := (show rtCtx pm ⊢ iprop(⌜pm.r = true⌝ ∗ textCode ∗ roImg pm) from
-    by unfold rtCtx; exact .rfl) $$ HC
+  ihave ⟨%hpm, #Ht, #Hro⟩ := rtCtx_tr $$ HC
   ihave #Hc := ts_code $$ Ht
   simp only [gpr32, hG] at h13 h14
   xstep Hc

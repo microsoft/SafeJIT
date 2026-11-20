@@ -492,7 +492,7 @@ spec_holds accept_spec := by
   iintro #HC #HΦ #Hsrc #Hstr Hs HW HV HT Hra K
   ihave #HR := cCtx_rt $$ HC
   unfold rtCtx
-  icases HR with ⟨%hpm, #Ht, #Hro⟩
+  icases HR with ⟨%hpm, #Ht, #Hro, -⟩
   ihave #Hc := accept_code $$ Ht
   ihave ⟨Hs, Hs3⟩ := (slots_split (a := G0[4]! - 1968) (b := G0[4]! - 24) 243 3 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w0, H0⟩, Hs3⟩ := slots_succ.1 $$ Hs3

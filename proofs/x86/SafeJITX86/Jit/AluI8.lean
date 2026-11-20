@@ -134,7 +134,7 @@ theorem xa8_xrealloc_os {f : Regs} {os : OS} {pm : Perm} {cap n : Nat} {bs : Lis
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #HR #HΦ Hs Hos HS He HA Hg Hb K
   unfold rtCtx
-  icases HR with ⟨%hpm, #Ht, #HI⟩
+  icases HR with ⟨%hpm, #Ht, #HI, -⟩
   ihave #Hro := roImg_rt $$ HI
   ihave ⟨%rest, %hr, Ho⟩ := (show gbuf (f .GPR)[7]! cap bs ⊢ iprop(∃ rest : List Byte,
     ⌜bs.length ≤ cap ∧ cap ≤ bs.length + rest.length⌝ ∗ oldBlk (f .GPR)[7]! (bs ++ rest)) by

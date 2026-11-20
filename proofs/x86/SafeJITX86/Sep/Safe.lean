@@ -304,15 +304,15 @@ spec_link_x86 SafeJIT.X86.Sep.main_spec
 /-! `vm_call_spec`/`vm_call_body_spec` (which depend on `jit_compile_spec`) are closed by instance
 search in `memory_safe`. -/
 
-/-- **Memory safety of `safejit-x86_64`.**  Started on any arguments without the debugging
-options and on any file system, the `safejit-x86_64` executable never gets stuck: it never
+/-- **Memory safety of `safejit-x86_64`.**  Started on any arguments and on any file
+system, the `safejit-x86_64` executable never gets stuck: it never
 executes an invalid instruction, never accesses memory outside the mappings it is allowed to
 access, and only makes well-formed system calls — including in the code its JIT compiler
 generates.  Premise: the specification of the JIT compiler (`jit_compile_spec`), discharged in
 `SafeFinal.memory_safe_final`. -/
 theorem memory_safe
     [∀ G : EngineGS, SafeJIT.Holds (jit_compile_spec.Stmt (G := G) (J := x86Jit))] :
-    BinarySafeOn NoDbg :=
+    BinarySafe :=
   memory_safe_of_cp (J := x86Jit) (by intro _ _; exact cp_spec)
 
 end SafeJIT.X86.Sep

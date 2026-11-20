@@ -22,6 +22,9 @@ def SafeOn (P : List (List Byte) → Prop) (entry : Addr) (segs : List Segment) 
 /-- The binary is safe on the argument vectors satisfying `P`. -/
 def BinarySafeOn (P : List (List Byte) → Prop) : Prop := SafeOn P Image.entry Image.segments
 
+/-- The binary is safe on all argument vectors. -/
+def BinarySafe : Prop := BinarySafeOn fun _ => True
+
 /-- **Adequacy of `SafeN`**, on the argument vectors satisfying `P`. -/
 theorem safeOn_of_safeN {P : List (List Byte) → Prop} {entry : Addr} {segs : List Segment}
     (h : ∀ argv fs σ₀, P argv → Init entry segs argv fs σ₀ → ∀ n, SafeN n σ₀) :

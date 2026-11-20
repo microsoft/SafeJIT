@@ -34,18 +34,22 @@ stack and its return-address slot. -/
 theorem bt_seg3_boot {L : List Byte} (hL : BtL L) (fs : List Byte → Option (List Byte)) :
     bytesAt s3Base rwPerm L ⊢ (G.γs ↪●MAP (∅ : MemF (List Nat))) -∗
       (G.γl ↪●MAP (∅ : MemF (List Nat))) ==∗
-      optSt ∗ optRest ∗ stdStreams (initOS fs) ∗ fileAt fopenSlot 0 0 0 0 ∗ word8 gcLimitA ∗
+      dbgRo ∗ optSt ∗ optRest ∗ stdStreams (initOS fs) ∗ fileAt fopenSlot 0 0 0 0 ∗ word8 gcLimitA ∗
       cpVars ∗ cdIs 0 ∗ vmVars ∗ globalsInv ∗ joinSt 0 ∗ allocInv ∗ errno ∗ bnAt &x#64 ∗
       anyBytes &edig#64 780 ∗ sdWorld ∗ btGcBss ∗
       slots (btS - BitVec.ofNat 64 (8 * (mW + 6))) (mW + 6) ∗ bytesAt btS rwPerm (qword 0x41121b#64) := by
   iintro H HSh HLn
   ihave H := bt_carve0 $$ H
   -- `.data`
+  ihave ⟨Hdb, H⟩ := bt_cut hL _ &op_names#64 (wordsBytes opPtrs) (by decide) (by decide)
+    (by decide +kernel) $$ H
+  imod bytesQ_persist _ _ _ $$ Hdb with #Hdb
   ihave ⟨Hgl, H⟩ := bt_cut hL _ &gc_limit#64 (bytesOf 8 (100000 : BitVec (8 * 8))) (by decide) (by decide)
     (by decide +kernel) $$ H
   ihave ⟨Ho, H⟩ := bt_cut hL _ &opt#64 (optOb 1 200 8) (by decide) (by decide) (by decide +kernel) $$ H
   ihave ⟨Wpe, H⟩ := bt_cut hL _ &stderr#64 (bytesOf 8 (&files+0x2030#64)) (by decide) (by decide)
     (by decide +kernel) $$ H
+  imod bytesQ_persist _ _ _ $$ Wpe with Wpe
   ihave ⟨Wpo, H⟩ := bt_cut hL _ &stdout#64 (bytesOf 8 (&files+0x1018#64)) (by decide) (by decide)
     (by decide +kernel) $$ H
   ihave ⟨Hh1, H⟩ := bt_cut hL _ &files+0x1018#64 (btFileHdr 1 1 0) (by decide) (by decide)
@@ -120,6 +124,7 @@ theorem bt_seg3_boot {L : List Byte} (hL : BtL L) (fs : List Byte → Option (Li
       simp only [kidChain]; ipureintro; trivial
     iapply BigSepM.bigSepM_empty.2; iempintro
   imodintro
+  isplitl []; · unfold dbgRo; iexact Hdb
   ihave ⟨Hos, Hor⟩ := bt_opt_split $$ Ho
   iframe Hos Hor
   isplitl [Wpe Wpo Hh1 Hb1 Hh2 Hb2]
@@ -148,7 +153,7 @@ theorem bt_seg3_boot {L : List Byte} (hL : BtL L) (fs : List Byte → Option (Li
     iexists [], List.replicate 4096 0, List.replicate 4096 0
     isplitl []; · ipureintro; simp only [List.length_nil, List.length_replicate, Nat.zero_add, _root_.and_self]
     isplitl [Hgc]; · iapply zeros_ptsN 4 $$ Hgc
-    rw [List.nil_append, bt_wordsBytes_zero]
+    rw [List.nil_append, List.map_replicate, bt_wordsBytes_zero]
     isplitl [Hgn]; · iexact Hgn
     isplitl [Hgv]; · iexact Hgv
     isplitl []; · imodintro; first | iempintro | (iapply BigSepL.bigSepL_nil.2; iempintro)

@@ -150,7 +150,7 @@ spec_holds type_name_spec := by
   generalize hsp : Gr[4]! = sp at *
   iintro #HC #Hv HW Hra K
   unfold rtCtx
-  icases HC with ⟨%hpm, #Ht, #Hro⟩
+  icases HC with ⟨%hpm, #Ht, #Hro, -⟩
   ihave #Hc := type_name_code $$ Ht
   unfold valOk
   icases Hv with (%hn | %hs | ⟨%k, %ht, #Ho⟩)
@@ -193,7 +193,7 @@ spec_holds rt_truthy_spec := by
   generalize hsp : Gr[4]! = sp at *
   iintro #HC #Hv HW Hra K
   unfold rtCtx
-  icases HC with ⟨%hpm, #Ht, #Hro⟩
+  icases HC with ⟨%hpm, #Ht, #Hro, -⟩
   ihave #Hc := rt_truthy_code $$ Ht
   unfold valOk
   icases Hv with (%hn | %hs | ⟨%k, %ht, #Ho⟩)

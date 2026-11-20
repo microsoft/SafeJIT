@@ -106,7 +106,7 @@ spec_holds rt_new_object_spec := by
   generalize hsp : Gr[4]! = sp at *
   iintro #HC #HΦ #Hsh Hs HW Hra K
   unfold rtCtx
-  icases HC with ⟨%hpm, #Ht, #Hro⟩
+  icases HC with ⟨%hpm, #Ht, #Hro, -⟩
   ihave #Hc := rt_new_object_code $$ Ht
   ihave #HR := roImg_rt $$ Hro
   ihave #Hk := roImg_bytes (a := 0x413648#64) (bs := bytesOf 8 (0x400000004#64 : BitVec 64))

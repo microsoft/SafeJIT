@@ -291,7 +291,7 @@ theorem vb_kdisp [HG : HeapGS] {E : CoPset} {Φ : Byte → IP} {A : VbAct} {f : 
     ihave %hpa := objAt_al $$ Hob
     ihave ⟨HW, #Hcs⟩ := vb_rtWorld_consts $$ Hob HW
     ihave %hpm := (show rtCtx A.pm ⊢ ⌜A.pm.r = true⌝ by
-      iintro H; ihave ⟨%h, -⟩ := (show rtCtx A.pm ⊢ iprop(⌜A.pm.r = true⌝ ∗ textCode ∗ roImg A.pm) from .rfl) $$ H
+      iintro H; ihave ⟨%h, -⟩ := rtCtx_tr $$ H
       ipureintro; exact h) $$ HC
     ihave %hro := (show vmRo A.Ee A.ob ⊢ ⌜A.ob.length = 16 ∧ A.ob.getD 12 0 = 0 ∧ A.Ee.toNat % 8 = 0 ∧
         A.Ee.toNat ≤ 2 ^ 47 ∧ A.ob.getD 13 0 = 0⌝ by

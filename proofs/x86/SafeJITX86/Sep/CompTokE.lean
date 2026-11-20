@@ -59,7 +59,7 @@ theorem exp_err {E : CoPset} {Φ : Byte → IP} {pm : Perm} {fa : Addr} {fn : Li
   iintro #Hc #HC #HΦ #Hsrc #Hs0 Hs HW HV T
   ihave #HR := cCtx_rt $$ HC
   unfold rtCtx
-  icases HR with ⟨%hpm, #Ht, #Hro⟩
+  icases HR with ⟨%hpm, #Ht, #Hro, -⟩
   ihave #Hfm := lx_ro exF_ro $$ HC
   generalize hG : f .GPR = Gr at *
   ihave ⟨%hb, -, -, X1, N1, -, -, -, -, -, -⟩ := tokAtX_eq.1 $$ T
@@ -306,7 +306,7 @@ spec_holds expect_spec := by
   iintro #HC #HΦ #Hsrc #Hstr Hs HW HV HT Hra K
   ihave #HR := cCtx_rt $$ HC
   unfold rtCtx
-  icases HR with ⟨%hpm, #Ht, #Hro⟩
+  icases HR with ⟨%hpm, #Ht, #Hro, -⟩
   ihave #Hc := expect_code $$ Ht
   iunfold cstrQ at Hstr
   icases Hstr with ⟨%h0s, #Hs0⟩

@@ -30,7 +30,7 @@ theorem ts_tail {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm
   generalize hG : f .GPR = G0 at *
   iintro #HC #HΦ Hs Hr Hloc Hb Hz HW HJ K
   unfold rtCtx
-  icases HC with ⟨%hpm, #Ht, #Hro⟩
+  icases HC with ⟨%hpm, #Ht, #Hro, -⟩
   ihave #Hc := ts_code $$ Ht
   ihave #HR := roImg_rt $$ Hro
   unfold rtWorld

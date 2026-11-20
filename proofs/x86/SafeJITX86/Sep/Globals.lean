@@ -168,11 +168,12 @@ theorem gi_add {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
     cases rest with
     | nil => simp at hl1; omega
     | cons r rt => exact ⟨r, rt, rfl⟩
-  have hin : ns.length < (ns ++ r :: rt).length := by simp
+  have hin : ns.length < (ns ++ 0 :: rt.map fun _ => 0).length := by simp
   have hiv : ns.length < vals.length := by omega
-  ihave Hnm := (show bytesQ gNames (.own 1) rwPerm (wordsBytes (ns ++ r :: rt)) ⊢
-    bytesQ gNames (.own 1) rwPerm (wordsBytes (ns ++ r :: rt) ++ []) by rw [List.append_nil]) $$ Hnm
-  ihave ⟨Hn1, Hncl⟩ := arr_set (ns ++ r :: rt) [] ns.length gNames hin $$ Hnm
+  ihave Hnm := (show bytesQ gNames (.own 1) rwPerm (wordsBytes (ns ++ (r :: rt).map fun _ => 0)) ⊢
+    bytesQ gNames (.own 1) rwPerm (wordsBytes (ns ++ 0 :: rt.map fun _ => 0) ++ []) by
+      rw [List.map_cons, List.append_nil]) $$ Hnm
+  ihave ⟨Hn1, Hncl⟩ := arr_set (ns ++ 0 :: rt.map fun _ => 0) [] ns.length gNames hin $$ Hnm
   ihave Hvl := (show bytesQ gVals (.own 1) rwPerm (wordsBytes vals) ⊢
     bytesQ gVals (.own 1) rwPerm (wordsBytes vals ++ []) by rw [List.append_nil]) $$ Hvl
   ihave ⟨Hv1, Hvcl⟩ := arr_set vals [] ns.length gVals hiv $$ Hvl
@@ -315,8 +316,8 @@ theorem gi_read {ns rest vals : List (BitVec 64)} (i : Nat) (h : i < ns.length) 
     globalsAt ns rest vals ⊢ ⌜ns.length + rest.length = 4096⌝ ∗
       ptsN (gNames + BitVec.ofNat 64 (8 * i)) (.own 1) rwPerm 8 ns[i] ∗ □ gName ns[i] ∗
       (ptsN (gNames + BitVec.ofNat 64 (8 * i)) (.own 1) rwPerm 8 ns[i] -∗ globalsAt ns rest vals) := by
-  have h' : i < (ns ++ rest).length := by simp; omega
-  have e := args_elem (dq := .own 1) (p := rwPerm) (ns ++ rest) i gNames h'
+  have h' : i < (ns ++ rest.map fun _ => 0).length := by simp; omega
+  have e := args_elem (dq := .own 1) (p := rwPerm) (ns ++ rest.map fun _ => 0) i gNames h'
   rw [List.getElem_append_left h] at e
   unfold globalsAt
   iintro ⟨%hl, Hc, Hn, Hv, #Hns, #Hvs, HPo⟩
@@ -519,7 +520,7 @@ spec_holds global_index_spec := by
   generalize hsp : Gr[4]! = sp at *
   iintro #HC #HΦ #Hn Hs HG HW Hra K
   unfold rtCtx
-  icases HC with ⟨%hpm, #Ht, #Hro⟩
+  icases HC with ⟨%hpm, #Ht, #Hro, -⟩
   ihave #Hc := gi_code $$ Ht
   ihave ⟨Hs, Hs2⟩ := (slots_split (a := sp - 1616) (b := sp - 32) 198 4 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w0, H0⟩, Hs2⟩ := slots_succ.1 $$ Hs2

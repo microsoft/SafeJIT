@@ -85,8 +85,7 @@ theorem tn_ad0 {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   generalize hG : f .GPR = G0 at *
   iintro #HC #HΦ ⟨Hs, Hr, Hl, Hb, Hz, HW, HJ, K⟩
-  ihave ⟨%hpm, #Ht, #Hro⟩ := (show rtCtx pm ⊢ iprop(⌜pm.r = true⌝ ∗ textCode ∗ roImg pm) from
-    by unfold rtCtx; exact .rfl) $$ HC
+  ihave ⟨%hpm, #Ht, #Hro⟩ := rtCtx_tr $$ HC
   ihave #Hc := ts_code $$ Ht
   simp only [gpr32, hG] at h14 h15
   xstep Hc with Hl (v := leBytes 8 fun j => L.getD (16 + j) 0)

@@ -88,7 +88,7 @@ theorem xcs_gbuf_xr {p p' : Addr} {n : Nat} {bs rest : List Byte} (h1 : bs.lengt
 spec_holds xrealloc_gbuf := by
   iintro #HR #HΦ Hs HW Hg Hb K
   unfold rtCtx
-  icases HR with ⟨%hpm, #Ht, #HI⟩
+  icases HR with ⟨%hpm, #Ht, #HI, -⟩
   ihave #Hro := roImg_rt $$ HI
   unfold rtWorld; icases HW with ⟨%os, Hos, HS, He, HA, HW⟩
   ihave ⟨%rest, %hr, Ho⟩ := (show gbuf (f .GPR)[7]! cap bs ⊢ iprop(∃ rest : List Byte,

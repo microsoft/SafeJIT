@@ -34,15 +34,18 @@ spec_theorem usage_spec {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm pa : Perm
 
 /-! ## `main` -/
 
-/-- The options `main` writes: `opt.jit`, `opt.jit_threshold` and `opt.max_deopts`. -/
-def optSt : IP := iprop(∃ (b : BitVec (8 * 1)) (thr md : BitVec (8 * 4)),
+/-- The options `main` writes: `opt.jit`, `opt.jit_threshold`, `opt.max_deopts`, and the
+debugging flags `opt.trace_jit`, `opt.dump_jit` and `opt.dump_bytecode`. -/
+def optSt : IP := iprop(∃ (b : BitVec (8 * 1)) (thr md : BitVec (8 * 4)) (tj dj db : BitVec (8 * 1)),
   ptsN &opt#64 (.own 1) rwPerm 1 b ∗ ptsN &opt+0x4#64 (.own 1) rwPerm 4 thr ∗
-  ptsN &opt+0x8#64 (.own 1) rwPerm 4 md)
-/-- `opt`'s padding and debugging flags, all zero. -/
-def optRest : IP := iprop(bytesAt &opt+0x1#64 rwPerm [0, 0, 0] ∗ bytesAt &opt+0xc#64 rwPerm [0, 0, 0, 0])
-/-- The bytes of `opt` (the debugging flags zero). -/
-def optOb (b : BitVec (8 * 1)) (thr md : BitVec (8 * 4)) : List Byte :=
-  bytesOf 1 b ++ ([0, 0, 0] ++ (bytesOf 4 thr ++ (bytesOf 4 md ++ [0, 0, 0, 0])))
+  ptsN &opt+0x8#64 (.own 1) rwPerm 4 md ∗ ptsN &opt+0xc#64 (.own 1) rwPerm 1 tj ∗
+  ptsN &opt+0xd#64 (.own 1) rwPerm 1 dj ∗ ptsN &opt+0xe#64 (.own 1) rwPerm 1 db)
+/-- `opt`'s padding, zero. -/
+def optRest : IP := iprop(bytesAt &opt+0x1#64 rwPerm [0, 0, 0] ∗ bytesAt &opt+0xf#64 rwPerm [0])
+/-- The bytes of `opt`. -/
+def optOb (b : BitVec (8 * 1)) (thr md : BitVec (8 * 4)) (tj dj db : BitVec (8 * 1)) : List Byte :=
+  bytesOf 1 b ++ ([0, 0, 0] ++ (bytesOf 4 thr ++ (bytesOf 4 md ++
+    (bytesOf 1 tj ++ (bytesOf 1 dj ++ (bytesOf 1 db ++ [0]))))))
 
 /-- The native stack (in words) `main` needs below its saved registers and the return-address
 slot of its callees. -/
@@ -68,15 +71,15 @@ abbrev mainPost (sp : Addr) (f' : Regs) : IP :=
 
 /-- **`main(argc, argv)`** (`0x401030`): parse the options, read the script, compile it with
 `compile_program` (`CP`), run it with `vm_call` (`VC`), flush `stdout` and return 0, or exit
-(via `usage`, `perror` or `fprintf`) on bad usage or an unreadable script.  None of the
-debugging options `--trace-jit`, `--dump-jit` and `--dump-bytecode` may be given. -/
+(via `usage`, `perror` or `fprintf`) on bad usage or an unreadable script.  Any options may
+be given, including the debugging options `--trace-jit`, `--dump-jit` and `--dump-bytecode`. -/
 spec_theorem main_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
     {pm pa : Perm} {args : List (Addr × List Byte)} {fd0 af0 : BitVec 32} {pos0 : Nat}
     (hcfg : Cfg f) (hrip : f .RIP = &main#64) (hpr' : pm'.r = true) (hpa : pa.r = true)
     (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 8 * (mW + 6) ≤ (f .GPR)[4]!.toNat)
     (h7 : (f .GPR)[7]!.setWidth 32 = BitVec.ofNat 32 args.length)
     (hab : (f .GPR)[6]!.toNat + 8 * (args.length + 1) < 2 ^ 64)
-    (hlen : args.length < 2 ^ 31) (hnd : ∀ a ∈ args.drop 1, ¬ Dbg a.2) :
+    (hlen : args.length < 2 ^ 31) :
     ⊢ □ VC -∗ □ CP -∗ □ rtCtx pm -∗ □ (∀ b, Φ b) -∗ □ mnArgv pa (f .GPR)[6]! args -∗
       optSt -∗ optRest -∗ vmVars -∗ fileAt fopenSlot fd0 0 af0 pos0 -∗ rtWorld -∗ globalsInv -∗
       cpVars -∗ joinSt 0 -∗ cdIs 0 -∗

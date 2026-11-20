@@ -29,8 +29,9 @@ variable [G : EngineGS] [J : SafeJIT.Sep.JitModel]
 /-- `call_depth`. -/
 abbrev cdA : Addr := &call_depth#64
 
-/-- The deepest native stack `jit_compile` may use. -/
-def jcW : Nat := 4096
+/-- The deepest native stack `jit_compile` may use: its frame and, for `opt.dump_jit`,
+`disasm_insn`'s (at any join depth). -/
+def jcW : Nat := 30000
 /-- Enough native stack for any runtime function the interpreter calls. -/
 def vcR (nj : Nat) : Nat := natWx nj + boWx nj + uoWx nj + geWx nj + seWx nj + 512 + jcW
 /-- The native stack `vm_call` needs below its return address at `call_depth = d`. -/
@@ -45,7 +46,7 @@ def cdIs (d : Nat) : IP := ptsN cdA (.own 1) rwPerm 4 (BitVec.ofNat 32 d)
 /-- The interpreter's read-only globals: `vm_stack_end = E`, the options `opt`, whose
 bytes are `ob`, and `vm_stack = E - 8 MiB`. `opt.trace_jit` and `opt.dump_jit` are off. -/
 def vmRo (E : Addr) (ob : List Byte) : IP := iprop(
-  ⌜ob.length = 16 ∧ ob.getD 12 0 = 0 ∧ E.toNat % 8 = 0 ∧ E.toNat ≤ 2 ^ 47 ∧ ob.getD 13 0 = 0⌝ ∗
+  ⌜ob.length = 16 ∧ E.toNat % 8 = 0 ∧ E.toNat ≤ 2 ^ 47⌝ ∗
   ptsN &vm_stack_end#64 .discard rwPerm 8 E ∗ bytesQ &opt#64 .discard rwPerm ob ∗
   ptsN &vm_stack#64 .discard rwPerm 8 (E - 0x800000#64))
 

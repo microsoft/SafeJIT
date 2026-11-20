@@ -90,7 +90,7 @@ spec_holds parse_prec_spec := by
   iintro #IH #HC #HΦ #Hsrc Hs HW HGl HV HP HN Hra K
   ihave #HR := cCtx_rt $$ HC
   unfold rtCtx
-  icases HR with ⟨%hpm, #Ht, #Hro⟩
+  icases HR with ⟨%hpm, #Ht, #Hro, -⟩
   ihave #Hc := ppr_code $$ Ht
   obtain ⟨k, rfl⟩ : ∃ k, wd = k + (ppS (n + 1) + 2) := ⟨wd - (ppS (n + 1) + 2), by omega⟩
   have hp1 := ppS_le (n + 1)

@@ -33,7 +33,7 @@ spec_holds lex_spec := by
   iintro #HC #HΦ #Hsrc Hs HT HV HW HL Hra K
   ihave #HR := cCtx_rt $$ HC
   unfold rtCtx
-  icases HR with ⟨%hpm, #Ht, #Hro⟩
+  icases HR with ⟨%hpm, #Ht, #Hro, -⟩
   ihave #Hc := lex_code $$ Ht
   ihave ⟨Hs, Hs6⟩ := (slots_split (a := G0[4]! - 1888) (b := G0[4]! - 48) 230 6 (by bv_omega)).1 $$ Hs
   ihave ⟨Hs, Hs5⟩ := (slots_split (a := G0[4]! - 1888) (b := G0[4]! - 88) 225 5 (by bv_omega)).1 $$ Hs

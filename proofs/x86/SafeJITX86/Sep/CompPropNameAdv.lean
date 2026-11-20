@@ -92,7 +92,7 @@ theorem pn_err (hal : G0[4]!.toNat % 16 = 8) (hsl : 1976 ≤ G0[4]!.toNat) (hbs 
   iintro #Hc #HC #HΦ #Hsrc Hs HW HV T
   ihave #HR := cCtx_rt $$ HC
   unfold rtCtx
-  icases HR with ⟨%hpm, #Ht, #Hro⟩
+  icases HR with ⟨%hpm, #Ht, #Hro, -⟩
   ihave #Hfm := lx_ro pnFx_ro $$ HC
   generalize hG : f .GPR = Gr at *
   ihave ⟨%hb, X1, N1, -⟩ := tk_sl $$ T

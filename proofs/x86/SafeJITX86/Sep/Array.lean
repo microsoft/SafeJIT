@@ -348,7 +348,7 @@ spec_holds array_new_spec := by
   generalize hln : Gr[7]! = len at *
   iintro #HC #HΦ Hs HW Hra K
   unfold rtCtx
-  icases HC with ⟨%hpm, #Ht, #Hro⟩
+  icases HC with ⟨%hpm, #Ht, #Hro, -⟩
   ihave #HR := roImg_rt $$ Hro
   ihave #Hc := array_new_code $$ Ht
   unfold rtWorld
@@ -855,7 +855,7 @@ spec_holds rt_new_array_spec := by
   generalize hsp : Gr[4]! = sp at *
   iintro #HC #HΦ #Hv Hs HW Hb Hra K
   unfold rtCtx
-  icases HC with ⟨%hpm, #Ht, #Hro⟩
+  icases HC with ⟨%hpm, #Ht, #Hro, #Hdb⟩
   ihave #Hc := rt_new_array_code $$ Ht
   ihave ⟨Hs, Hs4⟩ := (slots_split (a := sp - 176) (b := sp - 32) 18 4 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w0, H0⟩, Hs4⟩ := slots_succ.1 $$ Hs4
@@ -929,7 +929,8 @@ spec_holds rt_new_array_spec := by
   iapply M $$ [] HΦ Hs HW H0
   · unfold rtCtx; isplitr; · ipureintro; exact hpm
     isplitr; · iexact Ht
-    iexact Hro
+    isplitr; · iexact Hro
+    iexact Hdb
   iintro %f2 %hret2 ⟨%hp, Hty, Ha, Hnb, Hs, HW⟩ H0
   obtain ⟨hcfg2, hrip2, h42, hk2⟩ := hret2
   rw [hra1] at hrip2

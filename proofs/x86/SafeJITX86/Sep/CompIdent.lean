@@ -232,7 +232,7 @@ spec_holds expect_ident_spec := by
   iintro #HC #HΦ #Hsrc Hs HW HV HT Hra K
   ihave #HR := cCtx_rt $$ HC
   unfold rtCtx
-  icases HR with ⟨%hpm, #Ht, #Hro⟩
+  icases HR with ⟨%hpm, #Ht, #Hro, -⟩
   ihave #Hc := ei_code $$ Ht
   ihave ⟨Hs, Hs5⟩ := (slots_split (b := G0[4]! - 40) 243 5 (by bv_omega)).1 $$ Hs
   ihave ⟨H3, Hs5⟩ := (slots_split (b := G0[4]! - 32) 1 4 (by bv_omega)).1 $$ Hs5

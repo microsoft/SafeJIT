@@ -2,6 +2,7 @@ import SafeJITX86.SpecParam
 import SafeJIT.Holds
 import SafeJITX86.Sep.Intf.Heap
 import SafeJITX86.Sep.Intf.Vfprintf
+import SafeJITX86.Sep.Intf.ToStr
 import SafeJIT.Sep.Model.CompErr
 
 /-! The interface of `SafeJITX86.Sep.CompErr`, as on RV64 (`SafeJIT.Sep.Intf.CompErr`): the
@@ -20,16 +21,18 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
 
-/-- `cur_filename = fa` and `cur_line`. -/
+/-- `cur_filename = fa` and `cur_line`, and `to_string`'s join state at depth `0` (which
+`finish_function` needs to print the bytecode). -/
 def cpVarsF (fa : Addr) : IP :=
-  iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗ ∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w)
+  iprop(ptsN &cur_filename#64 (.own 1) rwPerm 8 fa ∗
+    (∃ w : BitVec 32, ptsN &cur_line#64 (.own 1) rwPerm 4 w) ∗ joinSt 0)
 
 /-- The compiler's persistent context: the runtime's, and the NUL-terminated file name `fn` at
-`fa` (`cur_filename`), and `opt.dump_bytecode = 0`. -/
+`fa` (`cur_filename`), and `opt.dump_bytecode`. -/
 def cCtx (pm : Perm) (fa : Addr) (fn : List Byte) : IP :=
   iprop(rtCtx pm ∗ ⌜fa ≠ 0 ∧ 0 ∉ fn ∧ fn.length < 2 ^ 47⌝ ∗
     (∃ pq : Perm, ⌜pq.r = true⌝ ∗ bytesQ fa .discard pq (fn ++ [0])) ∗
-    ptsN &opt+0xe#64 .discard rwPerm 1 0#8)
+    ∃ b : Byte, ptsN &opt+0xe#64 .discard rwPerm 1 b)
 instance {pm fa fn} : Persistent (cCtx pm fa fn) := by unfold cCtx; infer_instance
 theorem cCtx_rt {pm : Perm} {fa : Addr} {fn : List Byte} : cCtx pm fa fn ⊢ rtCtx pm := by
   unfold cCtx; iintro ⟨H, -⟩; iexact H

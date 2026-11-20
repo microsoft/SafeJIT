@@ -291,7 +291,7 @@ spec_holds syntax_error_spec := by
   generalize hZ : f .ZMM = Z at *
   unfold cCtx rtCtx rtWorld
   iintro #HC HV Hs ⟨%os, Hos, HS, -, -, -, Hbn, Hd, -⟩ HB HSs HΦ
-  icases HC with ⟨⟨%hpm, #Ht, #Hro⟩, %hc, ⟨%pq, %hpq, #HN⟩, -⟩
+  icases HC with ⟨⟨%hpm, #Ht, #Hro, -⟩, %hc, ⟨%pq, %hpq, #HN⟩, -⟩
   obtain ⟨hfa, hfn0, hfn⟩ := hc
   ihave #Hc := se_code $$ Ht
   ihave #HF := xse_fmtRo $$ Hro
@@ -466,7 +466,7 @@ spec_holds syntax_error_lit := by
   iintro #HC HV Hs HW HΦ
   ihave #HR := cCtx_rt $$ HC
   unfold rtCtx
-  icases HR with ⟨%hpm, -, #HI⟩
+  icases HR with ⟨%hpm, -, #HI, -⟩
   ihave HM := roImg_bytes (pm := pm) hs $$ HI
   iapply syntax_error_spec (dqf := .discard) (pf := pm) (fs := s) (ss := []) (args := []) hcfg hrip hal hsl
     hpm h0 hfs hva hV $$ HC HV Hs HW HM [] HΦ

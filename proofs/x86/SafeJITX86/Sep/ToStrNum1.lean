@@ -164,8 +164,7 @@ theorem tn_887 {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   generalize hG : f .GPR = G0 at *
   iintro #HC #HΦ ⟨Hs, Hr, Hl, Hb, Hz, HW, HJ, K⟩
-  ihave ⟨%hpm, #Ht, #Hro⟩ := (show rtCtx pm ⊢ iprop(⌜pm.r = true⌝ ∗ textCode ∗ roImg pm) from
-    by unfold rtCtx; exact .rfl) $$ HC
+  ihave ⟨%hpm, #Ht, #Hro⟩ := rtCtx_tr $$ HC
   ihave #Hc := ts_code $$ Ht
   ihave #HF := roImg_fmt $$ Hro
   ihave #HSr := (show roImg pm ⊢ sprRo pm from by
@@ -247,8 +246,7 @@ theorem tn_870 [SafeJIT.Holds memcpy_spec.Stmt] {E : CoPset} {Φ : Byte → IP} 
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   generalize hG : f .GPR = G0 at *
   iintro #HC #HΦ ⟨Hs, Hr, Hl, Hb, Hz, HW, HJ, K⟩
-  ihave ⟨%hpm, #Ht, #Hro⟩ := (show rtCtx pm ⊢ iprop(⌜pm.r = true⌝ ∗ textCode ∗ roImg pm) from
-    by unfold rtCtx; exact .rfl) $$ HC
+  ihave ⟨%hpm, #Ht, #Hro⟩ := rtCtx_tr $$ HC
   ihave #Hc := ts_code $$ Ht
   xstep Hc with Hl (v := leBytes 1 fun j => L.getD (16 + j) 0)
   all_goals try tsbside 16 [h4, hL]

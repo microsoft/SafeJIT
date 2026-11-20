@@ -99,8 +99,8 @@ theorem len_err {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {sp : Add
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   generalize hG : f .GPR = Gr at *
   iintro #HC #Hv Hs HW HΦ
-  ihave #HC2 := (show rtCtx pm ⊢ iprop(⌜pm.r = true⌝ ∗ textCode ∗ roImg pm) from .rfl) $$ HC
-  icases HC2 with ⟨%hpm, #Ht, #Hro⟩
+  ihave #HC2 := rtCtx_tr $$ HC
+  icases HC2 with ⟨%hpm, #Ht, #Hro, -⟩
   ihave #Hc := rt_len_code $$ Ht
   ihave #HR := roImg_rt $$ Hro
   ihave #HF := roImg_fmt $$ Hro
@@ -244,7 +244,7 @@ theorem len_loop {E : CoPset} {Φ : Byte → IP} {pm : Perm} :
     intro f _ hcfg hrip
     generalize hG : f .GPR = Gr at *
     iintro #HC #Hs K
-    ihave #HC2 := (show rtCtx pm ⊢ iprop(⌜pm.r = true⌝ ∗ textCode ∗ roImg pm) from .rfl) $$ HC
+    ihave #HC2 := rtCtx_tr $$ HC
     icases HC2 with ⟨%hpm, #Ht, -⟩
     ihave #Hc := rt_len_code $$ Ht
     simp only [shapeAt]
@@ -266,7 +266,7 @@ theorem len_loop {E : CoPset} {Φ : Byte → IP} {pm : Perm} :
     intro f hl hcfg hrip
     generalize hG : f .GPR = Gr at *
     iintro #HC #Hs K
-    ihave #HC2 := (show rtCtx pm ⊢ iprop(⌜pm.r = true⌝ ∗ textCode ∗ roImg pm) from .rfl) $$ HC
+    ihave #HC2 := rtCtx_tr $$ HC
     icases HC2 with ⟨%hpm, #Ht, -⟩
     ihave #Hc := rt_len_code $$ Ht
     simp only [shapeAt]
@@ -403,7 +403,7 @@ spec_holds rt_get_length_spec := by
   generalize hG : f .GPR = Gr at *
   generalize hsp : Gr[4]! = sp at *
   iintro #HC #Hv Hs HW #HΦ Hra K
-  ihave #HC2 := (show rtCtx pm ⊢ iprop(⌜pm.r = true⌝ ∗ textCode ∗ roImg pm) from .rfl) $$ HC
+  ihave #HC2 := rtCtx_tr $$ HC
   icases HC2 with ⟨%hpm, #Ht, -⟩
   ihave #Hc := rt_len_code $$ Ht
   ihave Hv' := (show valOk Gr[7]! ⊢ iprop(⌜IsNum Gr[7]!⌝ ∨ ⌜IsSpecial Gr[7]!⌝ ∨

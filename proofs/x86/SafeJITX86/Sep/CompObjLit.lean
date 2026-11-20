@@ -175,7 +175,7 @@ spec_holds object_literal_spec := by
   iintro #HPI #HC #HΦ #Hsrc Hs HW HGl HV HP HN Hra K
   ihave #HR := cCtx_rt $$ HC
   unfold rtCtx
-  icases HR with ⟨%hpm, #Ht, #Hro⟩
+  icases HR with ⟨%hpm, #Ht, #Hro, -⟩
   ihave #Hc := ol_code $$ Ht
   have hp1 := ppS_le (n + 1)
   have hp0 := ppS_ge (n + 1)

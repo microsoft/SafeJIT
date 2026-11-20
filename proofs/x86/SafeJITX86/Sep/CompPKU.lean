@@ -261,7 +261,7 @@ theorem pku_step : (▷ PPIX : IP) ⊢ PPIX := by
   generalize hG : f .GPR = G0 at *
   ihave #HR := cCtx_rt $$ HC
   unfold rtCtx
-  icases HR with ⟨%hpm, #Ht, #Hro⟩
+  icases HR with ⟨%hpm, #Ht, #Hro, -⟩
   ihave #Hc := pk_code $$ Ht
   have hp1 := ppS_le n
   have hp0 := ppS_ge n

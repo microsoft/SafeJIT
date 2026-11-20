@@ -160,7 +160,7 @@ spec_holds str_new_specL := by
   generalize hsp : Gr[4]! = sp at *
   iintro #HC #HΦ Hs HW Hb Hra K
   unfold rtCtx rtWorldL
-  icases HC with ⟨%hpm, #Ht, #Hro⟩
+  icases HC with ⟨%hpm, #Ht, #Hro, -⟩
   ihave #Hc := str_new_code $$ Ht
   ihave #HR := roImg_rt $$ Hro
   icases HW with ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩
@@ -575,7 +575,7 @@ spec_holds str_value_spec := by
   iintro #HC #HΦ Hs HW Hb Hra K
   ihave HW := (show rtWorld ⊢ rtWorldL [] from .rfl) $$ HW
   unfold rtCtx rtWorldL
-  icases HC with ⟨%hpm, #Ht, #Hro⟩
+  icases HC with ⟨%hpm, #Ht, #Hro, -⟩
   ihave #Hc := str_val_code $$ Ht
   ihave #HR := roImg_rt $$ Hro
   icases HW with ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩

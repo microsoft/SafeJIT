@@ -68,7 +68,7 @@ theorem je_vf {E : CoPset} {Φ : Byte → IP} {sp fmt pso pse : Addr} {os : OS}
     (h4 : (f .GPR)[4]! = sp - 216) (h3 : (f .GPR)[3]! = fmt) :
     ⊢ textCode -∗ codeAt 0x405ff0#64 jeCode -∗ □ fmtRo pm -∗ slots (sp - 1568) 168 -∗ word8 (sp - 224) -∗
       vaAt (sp - 208) (sp - 184) (sp + 8) ⟨8, 48, 0⟩ (.own 1) rwPerm dqo po R O -∗ osIs os -∗
-      ptsN &stdout#64 (.own 1) rwPerm 8 pso -∗ ptsN &stderr#64 (.own 1) rwPerm 8 pse -∗
+      ptsN &stdout#64 (.own 1) rwPerm 8 pso -∗ ptsN &stderr#64 .discard rwPerm 8 pse -∗
       fileAt pso fo uo ao qo -∗ fileAt pse fe ue ae qe -∗
       bytesQ fmt dqf pf (fs ++ [0]) -∗ strsAt ss -∗ bnAt eBn -∗ anyBytes eDig 780 -∗ Φ 1 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -155,7 +155,8 @@ theorem je_vf {E : CoPset} {Φ : Byte → IP} {sp fmt pso pse : Addr} {os : OS}
   ihave ⟨-, Hs⟩ := (slots_split (a := sp - 352) (b := sp - 304) 6 10 (by bv_omega)).1 $$ Hs
   have X := libc_exit_spec (E := E) (Φ := Φ) (os := os4) hcfg hrip
   rw [k4, k7, show sp - 224 - 80 = sp - 304 by bv_omega] at X
-  ihave Hpe := ptsN_of_bytes $$ Hpe
+  ihave Hpe := (show bytesQ &stderr#64 .discard rwPerm (bytesOf 8 pse) ⊢ ptsN &stderr#64 .discard rwPerm 8 pse by
+    rw [ptsN_eq_bytes]) $$ Hpe
   iapply X $$ Ht Hs Hos [Hpo Hpe HFo HFe] HΦ
   iexists pso, pse, fo, uo, ao, fd3, u3, af3, qo, pos4
   iframe Hpo Hpe HFo HFe
@@ -292,7 +293,8 @@ theorem je_tail {E : CoPset} {Φ : Byte → IP} {sp fmt : Addr} {os : OS}
   ihave Hra := slot_of_qword' $$ Hra
   ihave ⟨Hra, -⟩ := slots_succ.1 $$ Hra
   ihave Hpo := ptsN_of_bytes $$ Hpo
-  ihave Hpe := ptsN_of_bytes $$ Hpe
+  ihave Hpe := (show bytesQ &stderr#64 .discard rwPerm (bytesOf 8 pse) ⊢ ptsN &stderr#64 .discard rwPerm 8 pse by
+    rw [ptsN_eq_bytes]) $$ Hpe
   have hs12 := hs1.trans hs2
   iapply (je_vf ‹pf.r = true› hpo h0 hfs hpm hvaR hV hsl hal
     ⟨hout.1.of_same hs12, hout.2.1.of_same hs12, hout.2.2.1, hout.2.2.2⟩ hcfg3 hrip3 e4 e3) $$

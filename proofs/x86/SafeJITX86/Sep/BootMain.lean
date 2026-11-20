@@ -151,14 +151,15 @@ theorem bt_main [HG : HeapGS] {L : List Byte} (hL : BtL L) {f : Regs} {args : Li
       WP (AExpr.run f) {{ _v, iprop(True) }} := by
   iintro #Ht #Hr H #HA Hh Hos HSh HLn
   imod bt_seg3_boot hL fs $$ H HSh HLn with
-    ⟨Ho, Hor, Hss, Hfo, Hgl, Hcp, Hcd, Hvv, Hg, Hj, Hal, He, Hbn, Hed, Hsd, Hgb, Hsl, H0⟩
+    ⟨#Hdb, Ho, Hor, Hss, Hfo, Hgl, Hcp, Hcd, Hvv, Hg, Hj, Hal, He, Hbn, Hed, Hsd, Hgb, Hsl, H0⟩
   ihave #HV := vm_call_spec (G := G) (J := J)
   ihave #HP := hCP
   ihave HC : rtCtx Image.seg2.perm $$ []
   · unfold rtCtx
     isplitl []; · ipureintro; rfl
     isplitl []; · iexact Ht
-    iexact Hr
+    isplitl []; · iexact Hr
+    iexact Hdb
   icases HC with #HC
   ihave HΦ : □ (∀ _b : Byte, iprop(True : IP)) $$ []
   · imodintro; iintro %_; ipureintro; trivial

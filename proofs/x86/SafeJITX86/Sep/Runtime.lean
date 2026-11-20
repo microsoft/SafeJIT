@@ -238,7 +238,8 @@ macro "oomtail " r1:term:max r2:term:max : tactic => `(tactic| (
   ihave ⟨-, Hs⟩ := (slots_split (a := sp - 128) (b := sp - 96) 4 10 (by bv_omega)).1 $$ Hs
   have X := libc_exit_spec (E := E) (Φ := Φ) (os := os') hcfg hrip
   rw [h4c, h7c, show sp - 16 - 80 = sp - 96 by bv_omega] at X
-  ihave Hpe := ptsN_of_bytes $$ Hpe
+  ihave Hpe := (show bytesQ &stderr#64 .discard rwPerm (bytesOf 8 pe) ⊢ ptsN &stderr#64 .discard rwPerm 8 pe by
+    rw [ptsN_eq_bytes]) $$ Hpe
   iapply X $$ Ht Hs Hos [Hpo Hpe HFo HFe] HΦ
   iexists po, pe, fo, uo, ao, fe, ue, ae, qo, pos'
   iframe Hpo Hpe HFo HFe
@@ -254,7 +255,7 @@ theorem oom_tail {E : CoPset} {Φ : Byte → IP} {f : Regs} {os : OS} {pm : Perm
     ⊢ textCode -∗ □ rtRo pm -∗ slots (sp - 128) 16 -∗ osIs os -∗ stdStreams os -∗ Φ 1 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   generalize hG : f .GPR = Gr at *
-  iintro #Ht #HR Hs Hos ⟨%po, %pe, %fo, %uo, %ao, %fe, %ue, %ae, %qo, %qe, Hpo, Hpe, HFo, HFe, %hout⟩ HΦ
+  iintro #Ht #HR Hs Hos ⟨%po, %pe, %fo, %uo, %ao, %fe, %ue, %ae, %qo, %qe, Hpo, #Hpe, HFo, HFe, %hout⟩ HΦ
   icases HR with ⟨#Hm, -⟩
   ihave ⟨Hs, Hs2⟩ := (slots_split (a := sp - 128) (b := sp - 16) 14 2 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w0, H0⟩, -⟩ := slots_succ.1 $$ Hs2

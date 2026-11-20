@@ -174,7 +174,7 @@ namespace SafeJIT.X86.Sep
 open SafeJIT.Sep
 
 set_option synthInstance.maxSize 1024 in
-theorem memory_safe_final : BinarySafeOn NoDbg := by
+theorem memory_safe_final : BinarySafe := by
   haveI : ∀ G : EngineGS, SafeJIT.Holds (jit_compile_spec.Stmt (G := G) (J := x86Jit)) :=
     fun _ => inferInstance
   exact memory_safe

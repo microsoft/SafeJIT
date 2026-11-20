@@ -160,7 +160,7 @@ theorem xj_pts_qword {a : Addr} {dq : DFrac} {p : Perm} {w : BitVec 64} :
 theorem xj_rtCtx_helper {pm : Perm} (h : Nat) (hh : h < 11) :
     rtCtx pm ⊢ ⌜pm.r = true⌝ ∗ bytesQ (helpersAddr + BitVec.ofNat 64 (8 * h)) .discard pm (qword (xjHelperFn h)) := by
   unfold rtCtx
-  iintro ⟨%hp, -, #HI⟩
+  iintro ⟨%hp, -, #HI, -⟩
   isplitl []
   · ipureintro; exact hp
   · iapply (roImg_bytes (xj_helper_ro h hh)) $$ HI

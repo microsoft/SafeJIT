@@ -39,7 +39,7 @@ spec_holds increment_spec := by
   iintro #HC #HΦ #HPN HV Hs HW Hfs HE Hcs Hra K
   ihave #HR := cCtx_rt $$ HC
   unfold rtCtx
-  icases HR with ⟨%hpm, #Ht, #Hro⟩
+  icases HR with ⟨%hpm, #Ht, #Hro, -⟩
   ihave #Hc := inc_code $$ Ht
   ihave ⟨Hs, Hs5⟩ := (slots_split (b := G0[4]! - 40) 242 5 (by bv_omega)).1 $$ Hs
   ihave ⟨H3, Hs5⟩ := (slots_split (b := G0[4]! - 32) 1 4 (by bv_omega)).1 $$ Hs5

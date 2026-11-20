@@ -74,8 +74,8 @@ theorem vb_tyerr {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {sp : Ad
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   generalize hG : f .GPR = Gr at *
   iintro #HC #Hv Hs HW HΦ
-  ihave #HC2 := (show rtCtx pm ⊢ iprop(⌜pm.r = true⌝ ∗ textCode ∗ roImg pm) from .rfl) $$ HC
-  icases HC2 with ⟨%hpm, #Ht, #Hro⟩
+  ihave #HC2 := rtCtx_tr $$ HC
+  icases HC2 with ⟨%hpm, #Ht, #Hro, -⟩
   ihave #Hc := vcb_code $$ Ht
   ihave #HR := roImg_rt $$ Hro
   ihave #HF := roImg_fmt $$ Hro
@@ -156,8 +156,8 @@ theorem vb_ovf {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {sp : Addr
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   generalize hG : f .GPR = Gr at *
   iintro #HC Hs HW HΦ
-  ihave #HC2 := (show rtCtx pm ⊢ iprop(⌜pm.r = true⌝ ∗ textCode ∗ roImg pm) from .rfl) $$ HC
-  icases HC2 with ⟨%hpm, #Ht, #Hro⟩
+  ihave #HC2 := rtCtx_tr $$ HC
+  icases HC2 with ⟨%hpm, #Ht, #Hro, -⟩
   ihave #Hc := vcb_code $$ Ht
   ihave #HB := vb_ovf_ro $$ Hro
   ihave ⟨Hs, H1⟩ := (slots_split (a := sp - 1576) (b := sp - 8) 196 1 (by bv_omega)).1 $$ Hs

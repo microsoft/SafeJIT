@@ -102,8 +102,7 @@ theorem ts_sne {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
       bytesAt (sp - 120) rwPerm B -∗ slots (sp - 56) 1 -∗ rtWorld -∗ joinSt nj -∗
       tsFr E Φ sp ra dq' pm' Gr nj -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #HC #HΦ Hf Hss Hs Hr Hl Hb Hz HW HJ K
-  ihave ⟨%hpm, #Ht, #Hro⟩ := (show rtCtx pm ⊢ iprop(⌜pm.r = true⌝ ∗ textCode ∗ roImg pm) from
-    by unfold rtCtx; exact .rfl) $$ HC
+  ihave ⟨%hpm, #Ht, #Hro⟩ := rtCtx_tr $$ HC
   ihave #HF := roImg_fmt $$ Hro
   unfold rtWorld
   icases HW with ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩
@@ -149,7 +148,7 @@ theorem ts_int {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
   ihave #Hc := (show rtCtx pm ⊢ codeAt 0x406350#64 tsCode from
     (by unfold rtCtx; iintro ⟨-, #Ht, -⟩; iapply ts_code $$ Ht)) $$ HC
   ihave #Hf := (show rtCtx pm ⊢ bytesQ 0x412361#64 .discard pm ([37, 100] ++ [0]) from
-    (by unfold rtCtx; iintro ⟨-, -, #Hro⟩; iapply roImg_bytes (by decide +kernel) $$ Hro)) $$ HC
+    (by unfold rtCtx; iintro ⟨-, -, #Hro, -⟩; iapply roImg_bytes (by decide +kernel) $$ Hro)) $$ HC
   ihave %hpm := rtCtx_pm $$ HC
   ihave ⟨%B, %hB, Hb⟩ := ts_buf _ $$ Hb
   ihave ⟨⟨%w0, Hr⟩, -⟩ := slots_succ.1 $$ Hr
@@ -192,7 +191,7 @@ theorem ts_fn {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm' 
   ihave #Hc := (show rtCtx pm ⊢ codeAt 0x406350#64 tsCode from
     (by unfold rtCtx; iintro ⟨-, #Ht, -⟩; iapply ts_code $$ Ht)) $$ HC
   ihave #Hf := (show rtCtx pm ⊢ bytesQ 0x41242c#64 .discard pm ((tsFnPre ++ 37 :: 115 :: 40 :: fnQ) ++ [0]) from
-    (by unfold rtCtx; iintro ⟨-, -, #Hro⟩; iapply roImg_bytes (by decide +kernel) $$ Hro)) $$ HC
+    (by unfold rtCtx; iintro ⟨-, -, #Hro, -⟩; iapply roImg_bytes (by decide +kernel) $$ Hro)) $$ HC
   ihave %hpm := rtCtx_pm $$ HC
   unfold nameAt cstrQ
   icases HN with ⟨%nm, %pn, %sn, %⟨hpn, hnm, hsn⟩, #Hnp, %h0s, #Hsn⟩
@@ -249,7 +248,7 @@ theorem ts_nat {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
   ihave #Hc := (show rtCtx pm ⊢ codeAt 0x406350#64 tsCode from
     (by unfold rtCtx; iintro ⟨-, #Ht, -⟩; iapply ts_code $$ Ht)) $$ HC
   ihave #Hf := (show rtCtx pm ⊢ bytesQ 0x412ad0#64 .discard pm ((tsFnPre ++ 37 :: 115 :: 40 :: natQ) ++ [0]) from
-    (by unfold rtCtx; iintro ⟨-, -, #Hro⟩; iapply roImg_bytes (by decide +kernel) $$ Hro)) $$ HC
+    (by unfold rtCtx; iintro ⟨-, -, #Hro, -⟩; iapply roImg_bytes (by decide +kernel) $$ Hro)) $$ HC
   ihave %hpm := rtCtx_pm $$ HC
   unfold nameAt cstrQ
   icases HN with ⟨%nm, %pn, %sn, %⟨hpn, hnm, hsn⟩, #Hnp, %h0s, #Hsn⟩
@@ -317,7 +316,7 @@ theorem ts_obj {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
   ihave #Hc := (show rtCtx pm ⊢ codeAt 0x406350#64 tsCode from
     (by unfold rtCtx; iintro ⟨-, #Ht, -⟩; iapply ts_code $$ Ht)) $$ HC
   ihave #Hf := (show rtCtx pm ⊢ bytesQ 0x412411#64 .discard pm (tsObjQ ++ [0]) from
-    (by unfold rtCtx; iintro ⟨-, -, #Hro⟩; iapply roImg_bytes (by decide +kernel) $$ Hro)) $$ HC
+    (by unfold rtCtx; iintro ⟨-, -, #Hro, -⟩; iapply roImg_bytes (by decide +kernel) $$ Hro)) $$ HC
   ihave %hpm := rtCtx_pm $$ HC
   unfold rtWorld
   icases HW with ⟨%os, Hos, HS, He, HA, HH, Hbn, Hd, Hsd⟩
@@ -393,8 +392,7 @@ theorem ts_cpy {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
   iintro #HC #HΦ #Hcs ⟨Hs, Hr, Hl, Hb, Hz, HW, HJ, K⟩
   ihave #Hc := (show rtCtx pm ⊢ codeAt 0x406350#64 tsCode from
     (by unfold rtCtx; iintro ⟨-, #Ht, -⟩; iapply ts_code $$ Ht)) $$ HC
-  ihave ⟨%hpm, #Ht, -⟩ := (show rtCtx pm ⊢ iprop(⌜pm.r = true⌝ ∗ textCode ∗ roImg pm) from
-    by unfold rtCtx; exact .rfl) $$ HC
+  ihave ⟨%hpm, #Ht, -⟩ := rtCtx_tr $$ HC
   ihave ⟨%B, %hB, Hb⟩ := ts_buf _ $$ Hb
   ihave ⟨⟨%w0, Hr⟩, -⟩ := slots_succ.1 $$ Hr
   rw [ptsN_eq_bytes 8 (sp - 224) w0]
@@ -456,13 +454,13 @@ theorem ts_inf {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm'
   ihave #Hc := (show rtCtx pm ⊢ codeAt 0x406350#64 tsCode from
     (by unfold rtCtx; iintro ⟨-, #Ht, -⟩; iapply ts_code $$ Ht)) $$ HC
   ihave #Hn := (show rtCtx pm ⊢ bytesQ 0x412403#64 .discard pm ([78, 97, 78] ++ [0]) from (by
-    unfold rtCtx; iintro ⟨-, -, #Hro⟩; iapply roImg_bytes (by decide +kernel) $$ Hro)) $$ HC
+    unfold rtCtx; iintro ⟨-, -, #Hro, -⟩; iapply roImg_bytes (by decide +kernel) $$ Hro)) $$ HC
   ihave #Hm := (show rtCtx pm ⊢ bytesQ 0x412407#64 .discard pm ([45, 73, 110, 102, 105, 110, 105, 116,
       121] ++ [0]) from (by
-    unfold rtCtx; iintro ⟨-, -, #Hro⟩; iapply roImg_bytes (by decide +kernel) $$ Hro)) $$ HC
+    unfold rtCtx; iintro ⟨-, -, #Hro, -⟩; iapply roImg_bytes (by decide +kernel) $$ Hro)) $$ HC
   ihave #Hi := (show rtCtx pm ⊢ bytesQ 0x412408#64 .discard pm ([73, 110, 102, 105, 110, 105, 116,
       121] ++ [0]) from (by
-    unfold rtCtx; iintro ⟨-, -, #Hro⟩; iapply roImg_bytes (by decide +kernel) $$ Hro)) $$ HC
+    unfold rtCtx; iintro ⟨-, -, #Hro, -⟩; iapply roImg_bytes (by decide +kernel) $$ Hro)) $$ HC
   xstep Hc
   xstep Hc
   xstep Hc

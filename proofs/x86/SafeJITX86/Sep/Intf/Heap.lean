@@ -75,8 +75,20 @@ theorem roImg_mk {pm : Perm} : roImg pm ⊢ mkRo pm := by
 
 /-! ## The runtime's context and world -/
 
+/-- `op_names`: pointers to the opcode names in `.rodata`. -/
+def opPtrs : List (BitVec 64) :=
+  [0x41222f, 0x412235, 0x412239, 0x41223d, 0x412242, 0x41224c, 0x412256, 0x412261, 0x41226c,
+   0x412270, 0x412274, 0x412278, 0x41227c, 0x412280, 0x412285, 0x412289, 0x41228e, 0x412293,
+   0x412292, 0x412297, 0x41229a, 0x41229d, 0x4122a0, 0x4122a4, 0x4122a8, 0x4122a3, 0x4122a7,
+   0x4122ab, 0x4122b0, 0x4122af, 0x4122b4, 0x4122ba, 0x4122be, 0x4122c2, 0x4122c6, 0x4122d3,
+   0x4122df, 0x4122e4, 0x4122eb, 0x4122f5, 0x4122fe, 0x412307, 0x412312, 0x41231d, 0x412326]
+
+/-- The debugging output's read-only data in `.data`: the opcode names `op_names`. -/
+def dbgRo : IP := bytesQ &op_names#64 .discard rwPerm (wordsBytes opPtrs)
+instance : Persistent dbgRo := by unfold dbgRo; infer_instance
+
 /-- The persistent context of the runtime: its code and read-only data. -/
-def rtCtx (pm : Perm) : IP := iprop(⌜pm.r = true⌝ ∗ textCode ∗ roImg pm)
+def rtCtx (pm : Perm) : IP := iprop(⌜pm.r = true⌝ ∗ textCode ∗ roImg pm ∗ dbgRo)
 
 instance {pm} : Persistent (rtCtx pm) := by unfold rtCtx; infer_instance
 
@@ -85,7 +97,11 @@ theorem rtCtx_pm {pm : Perm} : rtCtx pm ⊢ ⌜pm.r = true⌝ := by
 theorem rtCtx_text {pm : Perm} : rtCtx pm ⊢ textCode := by
   unfold rtCtx; iintro ⟨-, H, -⟩; iexact H
 theorem rtCtx_ro {pm : Perm} : rtCtx pm ⊢ roImg pm := by
-  unfold rtCtx; iintro ⟨-, -, H⟩; iexact H
+  unfold rtCtx; iintro ⟨-, -, H, -⟩; iexact H
+theorem rtCtx_dbg {pm : Perm} : rtCtx pm ⊢ dbgRo := by
+  unfold rtCtx; iintro ⟨-, -, -, H⟩; iexact H
+theorem rtCtx_tr {pm : Perm} : rtCtx pm ⊢ iprop(⌜pm.r = true⌝ ∗ textCode ∗ roImg pm) := by
+  unfold rtCtx; iintro ⟨%h, #Ht, #Hr, -⟩; iframe Ht Hr; ipureintro; exact h
 theorem rtCtx_rt {pm : Perm} : rtCtx pm ⊢ rtRo pm := rtCtx_ro.trans roImg_rt
 theorem rtCtx_mk {pm : Perm} : rtCtx pm ⊢ mkRo pm := rtCtx_ro.trans roImg_mk
 
