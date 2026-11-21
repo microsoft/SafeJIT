@@ -49,7 +49,7 @@ theorem xgi_fz {op : Nat} (hw : m.CodeWF) (hi : m.InstWF pc k) (hop : op = m.byt
   omega
 
 /-- The stack effect of the instruction `op` at `pc`. -/
-theorem xgi_eff (hop : op = m.byte pc) : m.effect pc =
+theorem xgi_eff {op : Nat} (hop : op = m.byte pc) : m.effect pc =
     (if op = 0 ∨ op = 4 ∨ op = 6 then (0, 1)
     else if op = 1 ∨ op = 5 ∨ op = 7 ∨ op = 34 ∨ op = 35 ∨ op = 37 then (1, 0)
     else if op = 2 then (1, 2) else if op = 3 then (2, 4)
@@ -85,7 +85,7 @@ theorem xgi_xgc {e : XGEnv} {f1 : Regs} {X sp : Addr} (hc1 : Cfg f1) (hr1 : f1 .
 
 /-! ## The dispatch through the jump table -/
 
-variable [G : EngineGS] [HG : HeapGS]
+variable [G : EngineGS]
 variable [SafeJIT.Holds gen_obj_op_spec.Stmt] [SafeJIT.Holds deopt_if_spec.Stmt]
   [SafeJIT.Holds gen_binop_spec.Stmt] [SafeJIT.Holds gen_cond_jump_spec.Stmt]
   [SafeJIT.Holds gen_unop_spec.Stmt] [SafeJIT.Holds gen_get_length_spec.Stmt]

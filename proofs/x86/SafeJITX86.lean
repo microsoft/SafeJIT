@@ -776,3 +776,5 @@ import SafeJITX86.Jit.XG.GenInsnCases
 import SafeJITX86.Jit.XG.GenInsnBin
 import SafeJITX86.Jit.XG.GenInsnArith
 import SafeJITX86.Jit.XG.GenInsnMain
+import SafeJITX86.BridgeJmpIndRex
+import SafeJITX86.Jit.XG.GenInsnTop

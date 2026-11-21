@@ -12,7 +12,7 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-variable [G : EngineGS] [HG : HeapGS]
+variable [G : EngineGS]
 
 /-- `mov %esi,%edx; mov %ebx,%esi; call` (code, call site, callee). -/
 def xgiDpc : List (Addr × Addr × Addr) :=

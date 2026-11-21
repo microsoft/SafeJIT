@@ -25,7 +25,7 @@ theorem xgi_ja (x k : BitVec 32) :
     rw [xgi_ob0, Bool.eq_false_iff, ne_eq, xgi_subz, BitVec.toNat_eq]
   rw [h1, h2]; omega
 
-variable [G : EngineGS] [HG : HeapGS]
+variable [G : EngineGS]
 
 /-- `pc_map` (and the pointer to it) out of `xgW`. -/
 theorem xgW_pcMap {e : XGEnv} {n : Nat} {sp : Addr} {s : Jit.JS} :

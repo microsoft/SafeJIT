@@ -61,7 +61,7 @@ def lemma(op, pre, mode):
              "mi8": f"cycle_{alu}_rm{w}_imm8_{mode}", "bi": f"cycle_{alu}_rm8_imm8_{mode}",
              "mr8": f"cycle_{alu}_rm8_r8_{mode}"}[form] + sfx if alu else
             f"cycle_{op}_{mode}{'_rex' if rex else ''}" if op in ("store8", "store8h", "store16") else
-            f"cycle_jmp_ind_{mode}" if jmpi else
+            f"cycle_jmp_ind_{mode}{'_rex' if rex else ''}" if jmpi else
             f"cycle_store_imm{op[3:]}_{'' if op == 'sti8' else 'q_' if w64 else 'l_'}{mode}{'_rex' if pre == 'rex' else ''}{'_p' + litb if lit else ''}" if sti else
             f"cycle_{op}_{mode}{'_p' + litb if lit else ''}" if nop else
             f"cycle_{op}_{'r64' if w64 else 'r32'}_{mode}{'_rex' if pre == 'rex' else ''}{'_p' + litb if lit else ''}")

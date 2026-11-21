@@ -57,7 +57,7 @@ theorem xgi_zx64 (b : BitVec (8 * 1)) :
 
 theorem xgi_ob1 (c : Bool) : (BitVec.ofBool c = 1#1) ↔ c = true := by cases c <;> decide
 
-variable [G : EngineGS] [HG : HeapGS]
+variable [G : EngineGS]
 
 theorem xgi_tgt_1 {p : Addr} {fi : FnInfo} {i : Nat} (h : i < fi.tgts.length) :
     fnRo p fi ⊢ bytesQ (fi.tgtP + BitVec.ofNat 64 i) .discard rwPerm (bytesOf 1 (fi.tgts.getD i 0)) := by

@@ -60,6 +60,7 @@ $G "\`mov\` loads and stores $D" load:none:sxd store:rexw:sxd > $O/BridgeMemSxd2
 $G "\`lea\` and \`movsxd\` $D" lea:rexw:sxd movsxd:rexw:sxd > $O/BridgeMemSxd3.lean
 $G "32-bit \`lea\` $D" lea:rex:sxd lea:none:sxd > $O/BridgeMemSxd4.lean
 $G "Indirect near \`jmp\` (\`FF /4\`): register and jump-table operands." jmpi:none:rr jmpi:none:sxd > $O/BridgeJmpInd.lean
+$G "Indirect near \`jmp\` (\`FF /4\`) through a jump table indexed by \`r8\`–\`r15\` (\`REX.X\`)." jmpi:rex:sxd > $O/BridgeJmpIndRex.lean
 L='32-bit `lea` (zero-extending the truncated address)'
 $G "$L, \`[base + disp]\`." lea:none:m0 lea:none:d8 lea:none:d32 lea:rex:d8 > $O/BridgeMemLea32.lean
 $G "$L, SIB without index." lea:none:sn8 > $O/BridgeMemLea32Sib.lean

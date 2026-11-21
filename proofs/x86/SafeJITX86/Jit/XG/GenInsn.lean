@@ -112,7 +112,7 @@ theorem xgi_u16_bytes (b1 b2 : Byte) :
   · apply BitVec.eq_of_toNat_eq; simp; omega
   · apply BitVec.eq_of_toNat_eq; simp; omega
 
-variable [HG : HeapGS]
+
 
 theorem xgi_fnro {p : Addr} {fi : FnInfo} : fnRo p fi ⊢ ⌜fi.fc.CodeWF ∧ fi.fc.WalkWF ∧
     fi.consts.length = fi.fc.nconsts ∧ fi.tgts.length = fi.fc.len ∧ 1 ≤ fi.fc.maxStack ∧
@@ -182,7 +182,7 @@ theorem xgi_const {p : Addr} {fi : FnInfo} {i : Nat} (h : i < fi.consts.length) 
     fnRo p fi ⊢ bytesQ (fi.constsP + BitVec.ofNat 64 (8 * i)) .discard rwPerm (bytesOf 8 fi.consts[i]) := by
   unfold fnRo
   iintro ⟨-, -, -, -, -, -, -, -, -, -, -, -, H, -⟩
-  have e := arr_elem (dq := .discard) (p := rwPerm) fi.consts [] i fi.constsP h
+  have e := arr_elem (HG := ⟨default⟩) (dq := .discard) (p := rwPerm) fi.consts [] i fi.constsP h
   rw [List.append_nil] at e
   ihave ⟨H, -⟩ := e $$ H
   rw [ptsN_eq_bytes]
