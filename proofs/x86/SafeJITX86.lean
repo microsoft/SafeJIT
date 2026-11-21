@@ -779,3 +779,5 @@ import SafeJITX86.Jit.XG.Stub
 import SafeJITX86.Jit.XG.PutW7
 import SafeJITX86.Jit.XG.DupA
 import SafeJITX86.Jit.XG.DupB
+import SafeJITX86.Jit.XG.DupC
+import SafeJITX86.Jit.XG.DupD
