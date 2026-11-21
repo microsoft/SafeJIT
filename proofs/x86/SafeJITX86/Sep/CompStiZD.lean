@@ -47,7 +47,7 @@ set_option maxHeartbeats 64000000 in
 fall-through). -/
 theorem xst_accb (hx : XsE pm' G0 src bs n tb) {f : Regs} (hcfg : Cfg f) {a r jt jf : Addr}
     {str : List Byte} (hro : RoHas a (str ++ [0])) (h0 : 0 ∉ str)
-    (hrip : (f .RIP = 0x404180#64 ∧ a = 0x4198a2#64 ∧ r = 0x40418d#64 ∧ jt = 0x404165#64 ∧
+    (hrip : (f .RIP = 0x404180#64 ∧ a = 0x41817c#64 ∧ r = 0x40418d#64 ∧ jt = 0x404165#64 ∧
           jf = 0x404191#64 ∨
         f .RIP = 0x404191#64 ∧ a = 0x418082#64 ∧ r = 0x40419e#64 ∧ jt = 0x4041d0#64 ∧
           jf = 0x4041a2#64 ∨

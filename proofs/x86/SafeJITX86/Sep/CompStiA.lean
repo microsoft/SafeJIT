@@ -244,7 +244,7 @@ theorem xst_c5t : textCode ⊢ codeAt 0x404719#64 xstC5 := textCode_code (by dec
 theorem xst_c6t : textCode ⊢ codeAt 0x4048fd#64 xstC6 := textCode_code (by decide +kernel)
 theorem xst_c7t : textCode ⊢ codeAt 0x404a7c#64 xstC7 := textCode_code (by decide +kernel)
 
-theorem xst_semi_ro : RoHas 0x4198a2#64 ([59] ++ [0]) := by decide +kernel
+theorem xst_semi_ro : RoHas 0x41817c#64 ([59] ++ [0]) := by decide +kernel
 theorem xst_var_ro : RoHas 0x418082#64 (cMsg "var" ++ [0]) := by decide +kernel
 theorem xst_let_ro : RoHas 0x41817e#64 (cMsg "let" ++ [0]) := by decide +kernel
 theorem xst_const_ro : RoHas 0x418182#64 (cMsg "const" ++ [0]) := by decide +kernel

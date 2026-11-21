@@ -2056,11 +2056,11 @@ theorem di_const {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {p
     (by omega) (by omega)) $$ HC R HW HG HJ T
 
 theorem ds_on_addr (b : BitVec 8) :
-    BitVec.setWidth 64 b <<< 3#2 + 4378624#64 = &op_names#64 + BitVec.ofNat 64 (8 * b.toNat) := by
-  have key : ∀ x : BitVec 8, BitVec.setWidth 64 x <<< 3#2 + 4378624#64 =
-      4378624#64 + BitVec.setWidth 64 x * 8#64 := by intro x; bv_decide
+    BitVec.setWidth 64 b <<< 3#2 + 4333568#64 = &op_names#64 + BitVec.ofNat 64 (8 * b.toNat) := by
+  have key : ∀ x : BitVec 8, BitVec.setWidth 64 x <<< 3#2 + 4333568#64 =
+      4333568#64 + BitVec.setWidth 64 x * 8#64 := by intro x; bv_decide
   rw [key]
-  show _ = 4378624#64 + _
+  show _ = 4333568#64 + _
   congr 1
   apply BitVec.eq_of_toNat_eq
   have := b.isLt
