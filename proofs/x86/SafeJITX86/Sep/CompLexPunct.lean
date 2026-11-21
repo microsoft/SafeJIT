@@ -181,7 +181,7 @@ theorem lx_pc_cmp' (hpr' : pm'.r = true) (hal : G0[4]!.toNat % 16 = 8) {o i : Na
   ihave ⟨Hs, Hr⟩ := (slots_split (b := G0[4]! - 96) 224 1 (by bv_omega)).1 $$ Hs
   ihave ⟨⟨%w3, Hr⟩, -⟩ := slots_succ.1 $$ Hr
   rw [ptsN_eq_bytes 8 (G0[4]! - 96) w3, ptsN_eq_bytes 8 (G0[4]! - 80) we]
-  have hpl : ps.length < 0x48a0 := by have := hro.2.1; simp at this; omega
+  have hpl : ps.length < 0x4c6c := by have := hro.2.1; simp at this; omega
   xstep Hc
   xstep Hc with He writes (bytesOf 8 Gr[2]!)
   all_goals try pside h4

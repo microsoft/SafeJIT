@@ -200,9 +200,9 @@ theorem boot_nodup {μ₀ : Mem} {lo hi : Addr} (h46 : 2 ^ 46 ≤ lo.toNat) (hhi
     have hn : Image.seg1.memsz = 0x418000 - 0x401000 := rfl
     have := seg_key hm (by omega); omega
   have k2 : ∀ {x c}, (x, c) ∈ cellsOf Image.seg2.vaddr Image.seg2.perm (segBytes Image.seg2) →
-      0x418000 ≤ x.toNat ∧ x.toNat < 0x41c8a0 := fun hm => by
+      0x418000 ≤ x.toNat ∧ x.toNat < 0x41cc6c := fun hm => by
     have hv : Image.seg2.vaddr.toNat = 0x418000 := rfl
-    have hn : Image.seg2.memsz = 0x41c8a0 - 0x418000 := rfl
+    have hn : Image.seg2.memsz = 0x41cc6c - 0x418000 := rfl
     have := seg_key hm (by omega); omega
   have k3 : ∀ {x c}, (x, c) ∈ cellsOf Image.seg3.vaddr Image.seg3.perm seg3Main →
       0x422000 ≤ x.toNat ∧ x.toNat < 0x4448290 := fun hm => by
