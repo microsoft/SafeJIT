@@ -782,3 +782,4 @@ import SafeJITX86.Jit.XG.BinopDblM
 import SafeJITX86.Jit.XG.BinopDblC
 import SafeJITX86.Jit.XG.BinopDblG
 import SafeJITX86.Jit.XG.BinopDblE
+import SafeJITX86.Jit.XG.BinopDblA
