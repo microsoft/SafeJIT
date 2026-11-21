@@ -617,6 +617,8 @@ import SafeJITX86.Jit.XG.CallHelper
 import SafeJITX86.Jit.XG.CallHelperTop
 -- group w1 (gen_prologue)
 import SafeJITX86.Jit.XG.GenPrologue
+-- group w1 (install_code)
+import SafeJITX86.Jit.XG.InstallCode
 import SafeJITX86.BridgeX87Rip
 import SafeJITX86.Sep.ToInt32P
 import SafeJITX86.Jit.Model
