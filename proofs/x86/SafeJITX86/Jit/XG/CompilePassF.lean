@@ -7,7 +7,7 @@ import SafeJITX86.BridgeStack
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
 
-namespace SafeJIT.X86.Sep
+namespace SafeJIT.X86.Sep.XCp
 open SafeJIT.Sep
 open Sail Sail.ConcurrencyInterfaceV1 LeanX86
 open SafeJIT.Proc (Addr Mem Byte Perm OS)
@@ -323,4 +323,4 @@ theorem xcp_exit {E : CoPset} {Φ : Byte → IP} {g : Regs} {Gr0 : Vector (BitVe
   · iexists _; iexact Q15
   iapply slots_zero
 
-end SafeJIT.X86.Sep
+end SafeJIT.X86.Sep.XCp

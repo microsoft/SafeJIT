@@ -1,0 +1,125 @@
+import SafeJITX86.Jit.XG.CompilePassF
+import SafeJITX86.Sep.CompProgA
+
+/-! # `compile_pass`: the entry (`0x4112c0` → `0x41138a`)
+
+The prologue (pushes, frame, `rep stosq` zeroing the `struct J` at `rsp + 0x30`), the stores of
+the arguments and the `xmalloc`s of `pc_map`, `head` (filled with `0xff`), `stype`, `ssrc` and
+`ltype`. -/
+
+set_option linter.unusedSectionVars false
+set_option linter.unusedSimpArgs false
+
+namespace SafeJIT.X86.Sep.XCp
+open SafeJIT.Sep
+open Sail Sail.ConcurrencyInterfaceV1 LeanX86
+open SafeJIT.Proc (Addr Mem Byte Perm OS)
+open SafeJIT.X86
+open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
+
+variable [G : EngineGS]
+
+macro "xms" : tactic => `(tactic| all_goals try (first
+  | (show Mem.readable _ _ _; mside) | (show Mem.writable _ _ _; mside)
+  | (show Writes _ _ _ _; mside) | (show Holds _ _ _ _; mside)))
+
+set_option maxHeartbeats 8000000 in
+/-- The prologue, `0x4112c0` → `0x4112e9`. -/
+theorem xcp_a0 {E : CoPset} {Φ : Byte → IP} {f : Regs} {S0 : Addr}
+    (hcfg : Cfg f) (hrip : f .RIP = 0x4112c0#64) (h4 : (f .GPR)[4]! = S0) (hS : 488 ≤ S0.toNat) :
+    ⊢ codeAt 0x4112c0#64 xcpCode -∗ slots (S0 - 48) 6 -∗ slots (S0 - 488 + 0x30#64) 48 -∗
+      (∀ g, ⌜Cfg g ∧ g .RIP = 0x4112e9#64 ∧ (g .GPR)[4]! = S0 - 488 ∧ (g .GPR)[5]! = (f .GPR)[7]! ∧
+          (g .GPR)[12]! = S0 - 488 + 0x30#64 ∧ (g .GPR)[13]!.setWidth 8 = (f .GPR)[1]!.setWidth 8 ∧
+          (g .GPR)[6]! = (f .GPR)[6]! ∧ (g .GPR)[2]! = (f .GPR)[2]!⌝ -∗
+        ptsN (S0 - 48) (.own 1) rwPerm 8 (f .GPR)[3]! -∗ ptsN (S0 - 40) (.own 1) rwPerm 8 (f .GPR)[5]! -∗
+        ptsN (S0 - 32) (.own 1) rwPerm 8 (f .GPR)[12]! -∗ ptsN (S0 - 24) (.own 1) rwPerm 8 (f .GPR)[13]! -∗
+        ptsN (S0 - 16) (.own 1) rwPerm 8 (f .GPR)[14]! -∗ ptsN (S0 - 8) (.own 1) rwPerm 8 (f .GPR)[15]! -∗
+        bytesAt (S0 - 488 + 0x30#64) rwPerm (List.replicate 384 0) -∗
+        WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #Hc Hf Hz K
+  generalize hG : f .GPR = Gr0 at *
+  ihave ⟨⟨%w1, P3⟩, Hf⟩ := slots_succ.1 $$ Hf
+  ihave ⟨⟨%w2, P5⟩, Hf⟩ := slots_succ.1 $$ Hf
+  ihave ⟨⟨%w3, P12⟩, Hf⟩ := slots_succ.1 $$ Hf
+  ihave ⟨⟨%w4, P13⟩, Hf⟩ := slots_succ.1 $$ Hf
+  ihave ⟨⟨%w5, P14⟩, Hf⟩ := slots_succ.1 $$ Hf
+  ihave ⟨⟨%w6, P15⟩, -⟩ := slots_succ.1 $$ Hf
+  rw [show S0 - 48 + 8 = S0 - 40 by bv_omega, show S0 - 40 + 8 = S0 - 32 by bv_omega,
+    show S0 - 32 + 8 = S0 - 24 by bv_omega, show S0 - 24 + 8 = S0 - 16 by bv_omega,
+    show S0 - 16 + 8 = S0 - 8 by bv_omega]
+  -- push %r15; xor %eax,%eax; push %r14; push %r13; mov %ecx,%r13d; mov $0x30,%ecx
+  rw [ptsN_eq_bytes 8 (S0 - 8) w6]
+  xstep Hc with P15 writes (bytesOf 8 Gr0[15]!)
+  all_goals try (rw [h4])
+  xms
+  rw [h4] at hgpr
+  xstep Hc
+  rw [ptsN_eq_bytes 8 (S0 - 16) w5, show S0 - 16 = S0 - 8 - 8 by bv_omega]
+  xstep Hc with P14 writes (bytesOf 8 Gr0[14]!)
+  all_goals try (xreg; done)
+  xms
+  rw [ptsN_eq_bytes 8 (S0 - 24) w4, show S0 - 24 = S0 - 8 - 8 - 8 by bv_omega]
+  xstep Hc with P13 writes (bytesOf 8 Gr0[13]!)
+  all_goals try (xreg; done)
+  xms
+  have h1 : (f .GPR)[1]! = Gr0[1]! := by xreg
+  xstep Hc
+  xstep Hc
+  -- push %r12; push %rbp; mov %rdi,%rbp; push %rbx
+  rw [ptsN_eq_bytes 8 (S0 - 32) w3, show S0 - 32 = S0 - 8 - 8 - 8 - 8 by bv_omega]
+  xstep Hc with P12 writes (bytesOf 8 Gr0[12]!)
+  all_goals try (xreg; done)
+  xms
+  rw [ptsN_eq_bytes 8 (S0 - 40) w2, show S0 - 40 = S0 - 8 - 8 - 8 - 8 - 8 by bv_omega]
+  xstep Hc with P5 writes (bytesOf 8 Gr0[5]!)
+  all_goals try (xreg; done)
+  xms
+  xstep Hc
+  rw [ptsN_eq_bytes 8 (S0 - 48) w1, show S0 - 48 = S0 - 8 - 8 - 8 - 8 - 8 - 8 by bv_omega]
+  xstep Hc with P3 writes (bytesOf 8 Gr0[3]!)
+  all_goals try (xreg; done)
+  xms
+  -- sub $0x1b8,%rsp; lea 0x30(%rsp),%r12; mov %r12,%rdi
+  xstep Hc
+  xstep Hc
+  xstep Hc
+  rw [show S0 - 8 - 8 = S0 - 16 by bv_omega, show S0 - 16 - 8 = S0 - 24 by bv_omega,
+    show S0 - 24 - 8 = S0 - 32 by bv_omega, show S0 - 32 - 8 = S0 - 40 by bv_omega,
+    show S0 - 40 - 8 = S0 - 48 by bv_omega] at *
+  ihave P3 := ptsN_of_bytes $$ P3
+  ihave P5 := ptsN_of_bytes $$ P5
+  ihave P12 := ptsN_of_bytes $$ P12
+  ihave P13 := ptsN_of_bytes $$ P13
+  ihave P14 := ptsN_of_bytes $$ P14
+  ihave P15 := ptsN_of_bytes $$ P15
+  have e1 := hgpr
+  generalize hG1 : f .GPR = G1 at *
+  have c4 : G1[4]! = S0 - 488 := by rw [e1]; xcps; bv_omega
+  have c5 : G1[5]! = Gr0[7]! := by rw [e1]; xcps
+  have c12 : G1[12]! = S0 - 488 + 0x30#64 := by rw [e1]; xcps; bv_omega
+  have c7 : G1[7]! = S0 - 488 + 0x30#64 := by rw [e1]; xcps; bv_omega
+  have c0 : G1[0]! = 0#64 := by rw [e1]; xcps
+  have c1 : G1[1]! = 0x30#64 := by rw [e1]; xcps
+  have c13 : G1[13]!.setWidth 8 = Gr0[1]!.setWidth 8 := by rw [e1]; xcps; simp only [gpr32, h1]; bv_decide
+  have c6 : G1[6]! = Gr0[6]! := by rw [e1]; xcps
+  have c2 : G1[2]! = Gr0[2]! := by rw [e1]; xcps
+  clear e1 hgpr
+  -- rep stos %rax,%es:(%rdi)
+  ihave B := slots_any 48 _ $$ Hz
+  unfold anyBytes
+  ihave ⟨%dst, %hdl, B⟩ := B
+  iapply (wp_stosq_any (a := 0x4112c0#64) (bs := xcpCode) (d := S0 - 488 + 0x30#64) (N := 48)
+    (pd := rwPerm) (by simp [hdl]) hcfg hrip (by decide +kernel) (by rw [hG1]; exact c7) (by rw [hG1]; exact c0)
+    (by rw [hG1]; exact (congrArg BitVec.toNat c1).trans rfl) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel) rfl rfl) $$ Hc B
+  inext
+  iintro B %f3 %hm3
+  obtain ⟨hcfg3, hrip3, hg3, -, -, -, -, -, -⟩ := hm3
+  simp only [vectorUpdate, Functions.RDI, Functions.RCX, hG1] at hg3
+  iapply K $$ %f3 %⟨hcfg3, by rw [hrip3]; rfl, by rw [hg3]; xcps; exact c4, by rw [hg3]; xcps; exact c5,
+    by rw [hg3]; xcps; exact c12, by rw [hg3]; xcps; exact c13, by rw [hg3]; xcps; exact c6,
+    by rw [hg3]; xcps; exact c2⟩ P3 P5 P12 P13 P14 P15 B
+
+end SafeJIT.X86.Sep.XCp

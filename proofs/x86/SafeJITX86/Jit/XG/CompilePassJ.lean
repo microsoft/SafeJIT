@@ -14,7 +14,7 @@ for the tail (`xcp_open`) and back to slots (`xcp_jslots`), and the world split
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
 
-namespace SafeJIT.X86.Sep
+namespace SafeJIT.X86.Sep.XCp
 open SafeJIT.Sep
 open Sail Sail.ConcurrencyInterfaceV1 LeanX86
 open SafeJIT.Proc (Addr Mem Byte Perm OS)
@@ -376,4 +376,4 @@ theorem xcp_ms {E : CoPset} {Φ : Byte → IP} {f : Regs} {T ra : Addr} {q : Add
 
 end
 
-end SafeJIT.X86.Sep
+end SafeJIT.X86.Sep.XCp

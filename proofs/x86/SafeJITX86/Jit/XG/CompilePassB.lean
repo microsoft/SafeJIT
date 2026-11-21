@@ -8,7 +8,7 @@ the trajectory `xjTraj`) and `apply_fixups`: from `initState` to `compile`. -/
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
 
-namespace SafeJIT.X86.Sep
+namespace SafeJIT.X86.Sep.XCp
 open SafeJIT.Sep
 open Sail Sail.ConcurrencyInterfaceV1 LeanX86
 open SafeJIT.Proc (Addr Mem Byte Perm OS)
@@ -155,9 +155,9 @@ theorem xcp_loop {E : CoPset} {Φ : Byte → IP} {e : XGEnv} {N : Nat} {S : Addr
     rw [hend]
     iapply K $$ %f %⟨hcfg, hrip, hk3⟩ HW
 
-end SafeJIT.X86.Sep
+end SafeJIT.X86.Sep.XCp
 
-namespace SafeJIT.X86.Sep
+namespace SafeJIT.X86.Sep.XCp
 open SafeJIT.Sep
 open Sail Sail.ConcurrencyInterfaceV1 LeanX86
 open SafeJIT.Proc (Addr Mem Byte Perm OS)
@@ -301,4 +301,4 @@ theorem xcp_mid {E : CoPset} {Φ : Byte → IP} {e : XGEnv} {N : Nat} {S : Addr}
     by rw [hk5 12 (by decide)]; xreg, by rw [hk5 13 (by decide)]; xreg,
     by rw [hk5 14 (by decide)]; xreg, by rw [hk5 15 (by decide)]; xreg⟩⟩ HW
 
-end SafeJIT.X86.Sep
+end SafeJIT.X86.Sep.XCp

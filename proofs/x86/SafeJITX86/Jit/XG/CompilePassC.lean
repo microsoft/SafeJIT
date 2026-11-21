@@ -6,7 +6,7 @@ import SafeJITX86.BridgeMemAluSib6
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
 
-namespace SafeJIT.X86.Sep
+namespace SafeJIT.X86.Sep.XCp
 open SafeJIT.Sep
 open Sail Sail.ConcurrencyInterfaceV1 LeanX86
 open SafeJIT.Proc (Addr Mem Byte Perm OS)
@@ -207,4 +207,4 @@ theorem xcp_tl {E : CoPset} {Φ : Byte → IP} {g : Regs} {e : XGEnv} {Gr0 : Vec
       · iapply xcp_c0 (inst := true) (m := m) hpm hcfg' hrip' h4' hS hG4 hj hm $$ Hct Ht Hob Hsl Hw HT Hgl Hjs
           Q3 Q5 Q12 Q13 Q14 Q15 Hr K
 
-end SafeJIT.X86.Sep
+end SafeJIT.X86.Sep.XCp

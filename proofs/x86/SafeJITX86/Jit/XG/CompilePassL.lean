@@ -13,7 +13,7 @@ and allocates `0x1b8` bytes: `rsp = S = S0 - 488`, the `struct J` at `J = S + 0x
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
 
-namespace SafeJIT.X86.Sep
+namespace SafeJIT.X86.Sep.XCp
 open SafeJIT.Sep
 open Sail Sail.ConcurrencyInterfaceV1 LeanX86
 open SafeJIT.Proc (Addr Mem Byte Perm OS)
@@ -81,4 +81,4 @@ variable [G : EngineGS]
 theorem xcp_code : textCode ⊢ codeAt 0x4112c0#64 xcpCode := textCode_code (by decide +kernel)
 theorem xcp_tail : textCode ⊢ codeAt 0x411537#64 xcpTail := textCode_code (by decide +kernel)
 
-end SafeJIT.X86.Sep
+end SafeJIT.X86.Sep.XCp
