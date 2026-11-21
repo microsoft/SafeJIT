@@ -63,7 +63,7 @@ theorem xb_seg_jmpG {i : JIn} {q : Nat} {s : JS} {g : Nat}
     · rw [c.2.2.2 nf (fun g hm h => by
         simp only [List.mem_append, List.mem_singleton] at hm
         rcases hm with hm | hm
-        · have := hs.2 _ hm; omega
+        · have := hs.2.1 _ hm; omega
         · omega)]
       rw [xb_getD_app_r (by omega), Nat.add_sub_cancel_left]
       rcases (by omega : k = 0) with rfl; rfl

@@ -140,7 +140,7 @@ theorem xtr_xbBinDblOp {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {op : Nat} :
 theorem jexec_genBinop_dbl {pc op : Nat} {d : Int} {i : JIn} {s : JS} (hst : strategy i pc = S_DOUBLE) :
     (jexec (genBinop pc op d none) i s).2 = (jexec ((xbBinDblLd (d - 2) (d - 1) >>= fun _ => xbBinDblOp op)
       >>= fun _ => storeStack RAX (d - 2) (if xbIsArith op then AT_DOUBLE else AT_BOOL)) i s).2 := by
-  simp only [genBinop, jexec_bind, jexec_read, hst, xbBinDblLd, xbBinDblOp, xbDblArith, xbDblCmpBool,
+  simp only [genBinop, genBinopDouble, jexec_bind, jexec_read, hst, xbBinDblLd, xbBinDblOp, xbDblArith, xbDblCmpBool,
     xbIsArith, bind_assoc]
   simp only [S_DOUBLE, S_INT]
   by_cases h : op = Sep.Op.ADD ∨ op = Op.SUB ∨ op = Op.MUL ∨ op = Op.DIV
@@ -169,7 +169,7 @@ theorem jexec_genBinop_dblF {pc op b t : Nat} {d : Int} {i : JIn} {s : JS} (hst 
   unfold xbIsArith at h'
   simp only [not_or] at h'
   obtain ⟨h1, h2, h3, h4⟩ := h'
-  simp only [genBinop, jexec_bind, jexec_read, hst, xbBinDblLd, bind_assoc, S_DOUBLE, S_INT]
+  simp only [genBinop, genBinopDouble, jexec_bind, jexec_read, hst, xbBinDblLd, bind_assoc, S_DOUBLE, S_INT]
   simp only [h1, h2, h3, h4, or_false, if_false]
   by_cases hb : (b = Sep.Op.JMP_IF_TRUE ↔ op = Op.NE ∨ op = Sep.Op.SNE)
   · exact ⟨CC_E, Or.inr rfl, by simp [jexec_bind]; rw [if_pos hb], ha⟩
@@ -224,7 +224,7 @@ theorem xwp_binDblF {ε : XJEnv} {Φ : Byte → IP} {f : Regs} {ls st : List (Bi
     (hls : ls.length = ε.i.fc.nlocals) (hs : XStW s)
     (hc : XCF ε.i q s (jexec (genBinop pc op d (some (b, t))) ε.i s).2) :
     ⊢ xjCtx ε Φ -∗ xjKF ε Φ (jexec (genBinop pc op d (some (b, t))) ε.i s).2 (d.toNat - 2) -∗
-      ▷ xjKJ ε Φ t -∗ xjKD ε Φ q (jexec (genBinop pc op d (some (b, t))) ε.i s).2 ls st -∗
+      ▷ xjKJ ε Φ t s.head -∗ xjKD ε Φ q (jexec (genBinop pc op d (some (b, t))) ε.i s).2 ls st -∗
       xtyOk s ls st -∗ xjRes ε Φ ls st -∗
       ▷ VC (G := G) (J := x86Jit) -∗ WP (AExpr.run f) @ Stuckness.NotStuck; ε.msk {{ Φ }} := by
   obtain ⟨cc, hcc, e, -⟩ := jexec_genBinop_dblF (b := b) (t := t) (d := d) (op := op) (i := ε.i) (s := s) hst hcmp

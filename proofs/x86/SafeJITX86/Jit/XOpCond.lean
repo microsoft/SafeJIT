@@ -147,21 +147,59 @@ section
 variable [G : EngineGS] [HG : HeapGS]
 set_option maxRecDepth 100000
 
-/-- `xwp_jumpToPcIf` with the continuations under a later. -/
-theorem xo_wp_jumpToPcIfL {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {c t : Nat} {E : CoPset}
+theorem xo_wp_jumpToPcIfL_head {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {c t : Nat} {E : CoPset}
     {Φ : Byte → IP} {f : Regs} (hc16 : c < 16)
     (hc : XCF ε.i q s (jexec (jumpToPcIf (some c) t) ε.i s).2) (hs : XStB s)
     (hfit : x86JitFits ε.B (compile ε.i).buf.length) (hlen : (compile ε.i).buf.length < 2 ^ 31)
-    (hlab : xjLab ε.i t < 2 ^ 31) (hr : XRegsOk ε f) (hrip : f .RIP = jpc ε.B s.buf.length) :
+    (hlab : xjLab ε.i t < 2 ^ 31) (hr : XRegsOk ε f) (hrip : f .RIP = jpc ε.B s.buf.length) (hjh : xjHead ε.i s t) :
     ⊢ codeAt ε.B (compile ε.i).buf -∗ R -∗
-      ▷ ((∀ g, ⌜XRegsOk ε g ∧ g .RIP = jpc ε.B (xjLab ε.i t) ∧ 0 ≤ (xjLoopEnd ε.i).pcMap.getD t (-1)⌝ -∗ R -∗
+      ▷ ((∀ g, ⌜XRegsOk ε g ∧ g .RIP = jpc ε.B (xjDest ε.i s t) ∧
+            (¬ xjHead ε.i s t → 0 ≤ (xjLoopEnd ε.i).pcMap.getD t (-1))⌝ -∗ R -∗
           WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }}) ∧
        (∀ g, ⌜XRegsOk ε g ∧ g .RIP = jpc ε.B (jexec (jumpToPcIf (some c) t) ε.i s).2.buf.length⌝ -∗ R -∗
           WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }})) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
-  rw [xb_jexec_jumpToPcIf] at hc ⊢
-  obtain ⟨hpm, hj⟩ := xb_seg_fix hc hs
   have hcfg := hr.1
+  rw [xb_jexec_jumpToPcIf_head _ _ _ _ hjh] at hc ⊢
+  have hj := XCF.seg (bs := [0x0f, 128#8 ||| BitVec.ofNat 8 c] ++ le32 (relTo (s.buf.length + 2)
+    (s.head.getD t (-1)).toNat)) hc rfl rfl rfl hs (by simp)
+  have hlt := (hc.2 (s.buf.length + 5) (by omega) (by simp [le32])).1
+  have hd : xjDest ε.i s t = (s.head.getD t (-1)).toNat := if_pos hjh
+  have hhb := hs.2.2 t
+  have hh0 := hjh.1
+  have hh : (s.head.getD t (-1)).toNat < 2 ^ 31 := by omega
+  iintro #Hc HR HK
+  have : c = 0 ∨ c = 1 ∨ c = 2 ∨ c = 3 ∨ c = 4 ∨ c = 5 ∨ c = 6 ∨ c = 7 ∨ c = 8 ∨ c = 9 ∨ c = 10 ∨
+    c = 11 ∨ c = 12 ∨ c = 13 ∨ c = 14 ∨ c = 15 := by omega
+  rcases this with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  all_goals
+    simp only [BitVec.reduceOr] at hj
+    xjstep Hc hj
+    have hr' := xb_regs_same hr hcfg hgpr
+    split at hrip
+    · icases HK with ⟨HJ, -⟩
+      iapply HJ $$ %f %⟨hr', by
+        rw [hrip, hd, show s.buf.length + 6 = s.buf.length + 2 + 4 by omega, xb_jpc_rel _ (by omega) hh],
+        fun h => absurd hjh h⟩ HR
+    · icases HK with ⟨-, HK⟩
+      iapply HK $$ %f %⟨hr', by simp [hrip, le32]⟩ HR
+
+theorem xo_wp_jumpToPcIfL_fix {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {c t : Nat} {E : CoPset}
+    {Φ : Byte → IP} {f : Regs} (hc16 : c < 16)
+    (hc : XCF ε.i q s (jexec (jumpToPcIf (some c) t) ε.i s).2) (hs : XStB s)
+    (hfit : x86JitFits ε.B (compile ε.i).buf.length) (hlen : (compile ε.i).buf.length < 2 ^ 31)
+    (hlab : xjLab ε.i t < 2 ^ 31) (hr : XRegsOk ε f) (hrip : f .RIP = jpc ε.B s.buf.length) (hjh : ¬ xjHead ε.i s t) :
+    ⊢ codeAt ε.B (compile ε.i).buf -∗ R -∗
+      ▷ ((∀ g, ⌜XRegsOk ε g ∧ g .RIP = jpc ε.B (xjDest ε.i s t) ∧
+            (¬ xjHead ε.i s t → 0 ≤ (xjLoopEnd ε.i).pcMap.getD t (-1))⌝ -∗ R -∗
+          WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }}) ∧
+       (∀ g, ⌜XRegsOk ε g ∧ g .RIP = jpc ε.B (jexec (jumpToPcIf (some c) t) ε.i s).2.buf.length⌝ -∗ R -∗
+          WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }})) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  have hcfg := hr.1
+  rw [xb_jexec_jumpToPcIf _ _ _ _ hjh] at hc ⊢
+  have hd : xjDest ε.i s t = xjLab ε.i t := if_neg hjh
+  obtain ⟨hpm, hj⟩ := xb_seg_fix hc hs
   have hlt := (hc.2 (s.buf.length + 5) (by omega) (by simp)).1
   iintro #Hc HR HK
   have : c = 0 ∨ c = 1 ∨ c = 2 ∨ c = 3 ∨ c = 4 ∨ c = 5 ∨ c = 6 ∨ c = 7 ∨ c = 8 ∨ c = 9 ∨ c = 10 ∨
@@ -174,9 +212,27 @@ theorem xo_wp_jumpToPcIfL {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {c t : Nat} {
     split at hrip
     · icases HK with ⟨HJ, -⟩
       iapply HJ $$ %f %⟨hr', by
-        rw [hrip, show s.buf.length + 6 = s.buf.length + 2 + 4 by omega, xb_jpc_rel _ (by omega) hlab], hpm⟩ HR
+        rw [hrip, hd, show s.buf.length + 6 = s.buf.length + 2 + 4 by omega, xb_jpc_rel _ (by omega) hlab],
+        fun _ => hpm⟩ HR
     · icases HK with ⟨-, HK⟩
-      iapply HK $$ %f %⟨hr', by simp [hrip]⟩ HR
+      iapply HK $$ %f %⟨hr', by simp [hrip, le32]⟩ HR
+
+/-- `xwp_jumpToPcIf` with the continuations under a later. -/
+theorem xo_wp_jumpToPcIfL {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {c t : Nat} {E : CoPset}
+    {Φ : Byte → IP} {f : Regs} (hc16 : c < 16)
+    (hc : XCF ε.i q s (jexec (jumpToPcIf (some c) t) ε.i s).2) (hs : XStB s)
+    (hfit : x86JitFits ε.B (compile ε.i).buf.length) (hlen : (compile ε.i).buf.length < 2 ^ 31)
+    (hlab : xjLab ε.i t < 2 ^ 31) (hr : XRegsOk ε f) (hrip : f .RIP = jpc ε.B s.buf.length) :
+    ⊢ codeAt ε.B (compile ε.i).buf -∗ R -∗
+      ▷ ((∀ g, ⌜XRegsOk ε g ∧ g .RIP = jpc ε.B (xjDest ε.i s t) ∧
+            (¬ xjHead ε.i s t → 0 ≤ (xjLoopEnd ε.i).pcMap.getD t (-1))⌝ -∗ R -∗
+          WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }}) ∧
+       (∀ g, ⌜XRegsOk ε g ∧ g .RIP = jpc ε.B (jexec (jumpToPcIf (some c) t) ε.i s).2.buf.length⌝ -∗ R -∗
+          WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }})) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  by_cases hjh : xjHead ε.i s t
+  · exact xo_wp_jumpToPcIfL_head hc16 hc hs hfit hlen hlab hr hrip hjh
+  · exact xo_wp_jumpToPcIfL_fix hc16 hc hs hfit hlen hlab hr hrip hjh
 
 /-- **The end of a conditional jump**: a prefix `pre` (loads, guards, comparison), then the jump to
 `t` with the condition entry popped either way. -/
@@ -191,7 +247,7 @@ theorem xo_wp_cjT {ε : XJEnv} {Φ : Byte → IP} {f : Regs} {ls st : List (BitV
     (hc : XCF ε.i q s (jexec (pre >>= fun _ => jumpToPcIf (some cc) t) ε.i s).2) :
     ⊢ xjCtx ε Φ -∗ xjKD ε Φ q (jexec (pre >>= fun _ => jumpToPcIf (some cc) t) ε.i s).2 ls (st ++ [v]) -∗
       xjKF ε Φ (jexec (pre >>= fun _ => jumpToPcIf (some cc) t) ε.i s).2 st.length -∗
-      ▷ xjKJ ε Φ t -∗ xtyOk s ls (st ++ [v]) -∗ xjRes ε Φ ls (st ++ [v]) -∗
+      ▷ xjKJ ε Φ t s.head -∗ xtyOk s ls (st ++ [v]) -∗ xjRes ε Φ ls (st ++ [v]) -∗
       ▷ VC (G := G) (J := x86Jit) -∗ WP (AExpr.run f) @ Stuckness.NotStuck; ε.msk {{ Φ }} := by
   obtain ⟨c1, c2⟩ := XCF.bind ha (fun _ => xap_jumpToPcIf _ _) hc
   rw [jexec_bind]
@@ -219,8 +275,10 @@ theorem xo_wp_cjT {ε : XJEnv} {Φ : Byte → IP} {f : Regs} {ls st : List (BitV
   · iintro %g' %⟨hrg', hripg', hpm⟩ HR
     ihave HR := xb_res_pop (k := st.length) (by simp) $$ HR
     rw [show (st ++ [v]).take st.length = st by simp]
+    ihave Hty := xb_ty_W (hty g hQ hal) $$ Hty
+    ihave L := xtyOk_ltV $$ Hty
     unfold xjKJ
-    iapply HKJ $$ %g' %ls %_ %⟨hrg', hripg', hls, hdep, hpm⟩ HR
+    iapply HKJ $$ %s1 %g' %ls %_ %⟨hs1 ▸ x1.head, hrg', hripg', hls, hdep, hpm⟩ L HR
     inext; iexact HVC
   · iintro %g' %⟨hrg', hripg'⟩ HR
     ihave HR := xb_res_pop (k := st.length) (by simp) $$ HR
@@ -353,7 +411,7 @@ spec_holds xwp_CJ := by
       (fun _ => xo_tr_zxtest (fun _ _ _ h => h)) (XAp.bind (xap_emit _ _ _ _ _ _ _) fun _ => xap_TEST _ _ _)
       (fun _ _ _ => XTyW.of_tys ((by xtk : XTk (MOVZX8 RAX RAX >>= fun _ => TEST 0 RAX RAX)) ε.i s2))
       (fun _ => trivial) hcc hd hlab hq hr2 (by rw [hrip2, hl2]) hls hs2B c3) $$ Hx HKD HKF [HKJ] Hty HR [HVC]
-    · inext; iexact HKJ
+    · rw [x2.head.trans x1.head]; inext; iexact HKJ
     · inext; iexact HVC
 
 end

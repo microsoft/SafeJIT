@@ -14,7 +14,7 @@ theorem xo_ex_NA {pc : Nat} {i : JIn} {s : JS} {st es : List (BitVec 64)}
         LI RSI (es.length : Int) >>= fun _ =>
         callHelper H_NEW_ARRAY >>= fun _ => storeStack RAX (st.length : Int) AT_UNKNOWN) i s).2 := by
   have hrd : ∀ s, jexec (read : JM JIn) i s = (i, s) := fun _ => rfl
-  simp only [genInsn, jexec_bind, hrd]
+  simp only [genInsn, genNewArray, jexec_bind, hrd]
   simp +decide [hu, stackOff, jexec_bind, hrd, jexec_map]
 
 section
