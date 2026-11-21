@@ -780,3 +780,4 @@ import SafeJITX86.BridgeJmpIndRex
 import SafeJITX86.Jit.XG.GenInsnTop
 import SafeJITX86.Jit.XG.StepKeep
 import SafeJITX86.Jit.XG.StepModel
+import SafeJITX86.Jit.XG.GenStepA
