@@ -42,6 +42,7 @@ theorem xjt_mb {p : Addr} {n : Nat} {bs : List Byte} :
   isplitr; · ipureintro; exact ⟨hm.1, hm.2.1, hm.2.2.1, hl⟩
   iframe
 
+section
 variable [SafeJIT.Holds memset_spec.Stmt]
 
 /-- `memset` on a `malloc`ed block of `8 * n` bytes. -/
@@ -67,6 +68,9 @@ theorem xjt_ms {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra : Addr} {q : Add
   rw [← bytesOf_qword, ← ptsN_eq_bytes]
   iapply K $$ %f2 %⟨hc2, hr2, r1, r2, r7, r8, by rw [hg2, show S - 48 + 8 = S - 40 by bv_omega]⟩ Hm H0
 
+end
+
+section
 variable [SafeJIT.Holds xmalloc_spec.Stmt]
 
 /-- `xmalloc` of `n` bytes, with the allocator's part of the world. -/
@@ -93,6 +97,8 @@ theorem xjt_xm {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra : Addr} {os : OS
   iintro %f2 %⟨hc2, hr2, h42, hk2⟩ ⟨HR, HA, Hm, Hos, Hst, Her⟩ HW
   rw [← bytesOf_qword, ← ptsN_eq_bytes]
   iapply K $$ %f2 %⟨hc2, hr2, by rw [h42]; bv_omega, hk2⟩ HR Hm Hos Hst Her HA HW
+
+end
 
 variable [SafeJIT.Holds compile_pass_spec.Stmt]
 
