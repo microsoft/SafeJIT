@@ -778,3 +778,4 @@ import SafeJITX86.Jit.XG.StubB
 import SafeJITX86.Jit.XG.Stub
 import SafeJITX86.Jit.XG.PutW7
 import SafeJITX86.Jit.XG.DupA
+import SafeJITX86.Jit.XG.DupB
