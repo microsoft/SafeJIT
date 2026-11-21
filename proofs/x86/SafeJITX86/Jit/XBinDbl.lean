@@ -50,11 +50,11 @@ variable [G : EngineGS]
 
 set_option maxHeartbeats 4000000 in
 /-- SSE instructions: no general register changes. -/
-theorem xtr_xmm {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {A : Regs → Prop} {m : JM Unit}
+theorem xtr_xmm {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {I A : Regs → Prop} {m : JM Unit}
     (hm : m = CVTSI2SD32 XMM0 T1 ∨ m = CVTSI2SD32 XMM1 T1 ∨ m = MOVQ_XR XMM0 T1 ∨ m = MOVQ_XR XMM1 T1 ∨
       m = CVTSI2SD32 XMM1 T0 ∨ m = ADDSD XMM0 XMM1 ∨ m = SUBSD XMM0 XMM1 ∨ m = MULSD XMM0 XMM1 ∨
       m = DIVSD XMM0 XMM1 ∨ m = UCOMISD XMM1 XMM0 ∨ m = UCOMISD XMM0 XMM1)
-    (hA : XFr [] A) : XTr ε q s m R A A := by
+    (hA : XFr [] A) : XTr ε I q s m R A A := by
   rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   all_goals
     xjplain
@@ -63,47 +63,50 @@ theorem xtr_xmm {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {A : Regs → Prop} {m 
 
 set_option maxHeartbeats 4000000 in
 /-- Instructions clobbering `rax`, `rcx` or `r11`. -/
-theorem xtr_dclob {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {A : Regs → Prop} {m : JM Unit}
+theorem xtr_dclob {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {I A : Regs → Prop} {m : JM Unit}
     (hm : m = MOVQ_RX RAX XMM0 ∨ m = BTC RAX 63 ∨ m = LI T0 1 ∨ m = SETCC CC_A RAX ∨
       m = SETCC CC_AE RAX ∨ m = SETCC CC_E RAX ∨ m = SETCC CC_NP RCX ∨ m = ALU ALU_AND 0 RAX RCX)
-    (hA : XFr [RAX, RCX, T0] A) : XTr ε q s m R A A := by
+    (hA : XFr [RAX, RCX, T0] A) : XTr ε I q s m R A A := by
   rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   all_goals
     xjplain
     obtain ⟨hr', F⟩ := xb_fin (rs := [RAX, RCX, T0]) hr hcfg hgpr (by xjfr <;> rfl) (by decide)
     iapply HK $$ %f %⟨hr', by rw [hrip]; exact xb_jpc_eq _ (by simp), hA _ _ F hAf⟩ HR
 
-theorem xtr_cmpBox {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {A : Regs → Prop} (hA : XFr [] A) :
-    XTr ε q s (ALU ALU_CMP 1 RAX R_INTBOX) R A
+theorem xtr_cmpBox {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {I A : Regs → Prop} (hA : XFr [] A) :
+    XTr ε I q s (ALU ALU_CMP 1 RAX T0) R (fun g => A g ∧ (g .GPR)[T0]! = INT_BOX)
       (fun g => A g ∧ (g .CF = 1#1 → (g .GPR)[RAX]! < INT_BOX)) := by
   xjplain
   obtain ⟨hr', F⟩ := xb_fin (rs := []) hr hcfg hgpr (by xjfr <;> rfl) (by decide)
-  iapply HK $$ %f %⟨hr', by rw [hrip]; exact xb_jpc_eq _ (by simp), hA _ _ F hAf, ?_⟩ HR
-  have h14 := hr.2.2.2.2.2.2.1
-  simp only [R_INTBOX, R14] at h14
+  iapply HK $$ %f %⟨hr', by rw [hrip]; exact xb_jpc_eq _ (by simp), hA _ _ F hAf.1, ?_⟩ HR
+  have h11 := hAf.2
+  simp only [T0, R11] at h11
   simp only [hcf, hgpr]; xjget
-  rw [h14]
+  rw [h11]
   rw [show ∀ b : Bool, (BitVec.ofBool b = 1#1 ↔ b = true) from by decide]
   simp [BitVec.usubOverflow, BitVec.lt_def]
 
-theorem xtr_liNan {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {A : Regs → Prop} (hA : XFr [RAX] A) :
-    XTr ε q s (LI RAX CANON_NAN.toInt) R A (fun g => A g ∧ IsNum (g .GPR)[RAX]!) := by
-  rw [show CANON_NAN.toInt = 0x7FF8000000000000 by decide]
-  xjplain
-  obtain ⟨hr', F⟩ := xb_fin (rs := [RAX]) hr hcfg hgpr (by xjfr) (by decide)
-  iapply HK $$ %f %⟨hr', by rw [hrip]; exact xb_jpc_eq _ (by simp), hA _ _ F hAf, ?_⟩ HR
-  simp only [hgpr]; xjget
-  unfold IsNum; left; decide
+theorem xtr_liNan {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {I A : Regs → Prop} (hA : XFr [RAX] A) :
+    XTr ε I q s (LI RAX CANON_NAN.toInt) R A (fun g => A g ∧ IsNum (g .GPR)[RAX]!) :=
+  (xtr_LIw CANON_NAN (by simp) hA).conseq (fun _ h => h) fun _ ⟨h1, h2⟩ => ⟨h1, by
+    rw [h2]; unfold IsNum; left; decide⟩
+
+theorem jexec_canonNan (r : Nat) (i : JIn) (s : JS) :
+    (jexec (canonNan r) i s).2 = (jexec ((LI T0 INT_BOX.toInt >>= fun _ => ALU ALU_CMP 1 r T0) >>= fun _ =>
+      xbFwd CC_B (LI r CANON_NAN.toInt)) i s).2 := by
+  simp [canonNan, xbFwd, jexec_bind]
 
 /-- **`canonNan rax`**: `rax` becomes a valid number. -/
-theorem xtr_canonNan {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {A : Regs → Prop} (hA : XFr [RAX] A) :
-    XTr ε q s (canonNan RAX) R A (fun g => A g ∧ IsNum (g .GPR)[RAX]!) := by
-  refine XTr.of_eq (m' := ALU ALU_CMP 1 RAX R_INTBOX >>= fun _ => xbFwd CC_B (LI RAX CANON_NAN.toInt))
-    (by simp [canonNan, xbFwd, jexec_bind]) ?_
-  refine XTr.bind (xap_ALU _ _ _ _) (fun _ => xap_xbFwd _ (xap_LI _ _)) (xtr_cmpBox (hA.mono (by simp))) ?_
-  refine xtr_fwd (P' := A) (by decide) (xap_LI _ _) ?_ (xtr_liNan hA) ?_ ?_
+theorem xtr_canonNan {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {I A : Regs → Prop} (hA : XFr [RAX, T0] A) :
+    XTr ε I q s (canonNan RAX) R A (fun g => A g ∧ IsNum (g .GPR)[RAX]!) := by
+  refine XTr.of_eq (jexec_canonNan RAX ε.i s) ?_
+  refine XTr.bind (XAp.bind (xap_LI _ _) fun _ => xap_ALU _ _ _ _) (fun _ => xap_xbFwd _ (xap_LI _ _))
+    (XTr.bind (xap_LI _ _) (fun _ => xap_ALU _ _ _ _) (xtr_LIw INT_BOX (by simp) (hA.mono (by simp)))
+      (xtr_cmpBox (hA.mono (by simp)))) ?_
+  have hA1 : XFr [RAX] A := hA.mono (by simp)
+  refine xtr_fwd (P' := A) (by decide) (xap_LI _ _) ?_ (xtr_liNan hA1) ?_ ?_
   · exact fun f g hg hz hs hp hc ho hm ⟨h1, h2⟩ =>
-      ⟨hA.stab f g hg hz hs hp hc ho hm h1, by rw [hc, hg]; exact h2⟩
+      ⟨hA1.stab f g hg hz hs hp hc ho hm h1, by rw [hc, hg]; exact h2⟩
   · rintro f ⟨h1, h2⟩ hc
     rw [show (128#8 ||| BitVec.ofNat 8 CC_B).extractLsb' 0 4 = 2#4 by decide, ccHolds_b] at hc
     exact ⟨h1, Or.inl (h2 hc)⟩
@@ -145,13 +148,15 @@ section
 variable [HG : HeapGS]
 /-- **`loadDouble x k`**: safe (it clobbers `r10`, `r11`, and deopts on a non-number). -/
 theorem xtr_loadDouble {ε : XJEnv} {Φ0 : Byte → IP} {ls st : List (BitVec 64)} {q : Nat} {s : JS}
-    {A : Regs → Prop} {x : Nat} {k : Int} (hx : x = XMM0 ∨ x = XMM1) (hA : XFr [T0, T1] A)
+    {I A : Regs → Prop} {x : Nat} {k : Int} (hx : x = XMM0 ∨ x = XMM1) (hA : XFr [T0, T1] A)
+    (hI : ∀ g, I g → XLocOk g ls ∧ XPendAt s.pkind s.parg s.pb g ls st)
+    (hvirt : s.virt = false → st.length ≤ s.pb)
     (hls : ls.length = ε.i.fc.nlocals) (hk0 : 0 ≤ k) (hk : k.toNat < st.length) (hN : 8 * ε.N ≤ 0x800000) :
-    XTr ε q s (loadDouble x k) (xjRes ε Φ0 ls st) A A := by
+    XTr ε I q s (loadDouble x k) (xjRes ε Φ0 ls (st.take s.pb)) A A := by
   have h0 : XFr [] A := hA.mono (by simp)
   refine XTr.of_eq (jexec_loadDouble x k ε.i s) ?_
   refine XTr.bind (xap_loadStack _ _) (fun _ => ?_) (XTr.conseq (xtr_loadStack (Φ0 := Φ0) (rd := T1)
-    (A := A) (by simp) (hA.mono (by simp)) hls hk0 hk hN) (fun _ h => h) (fun _ h => h.1)) ?_
+    (A := A) (by simp) (Or.inl (by decide)) (hA.mono (by simp)) hI hvirt hls hk0 hk hN) (fun _ h => h) (fun _ h => h.1)) ?_
   · exact xap_xbLdTail _ _
   have e1 := xtk_loadStack T1 k ε.i s
   simp only [xbTys, Prod.mk.injEq] at e1
@@ -171,29 +176,36 @@ theorem xtr_loadDouble {ε : XJEnv} {Φ0 : Byte → IP} {ls st : List (BitVec 64
 /-- **A typed operator's code without a store** (e.g. a guard leaving the stack unchanged). -/
 theorem xwp_tyNone {α} {ε : XJEnv} {Φ : Byte → IP} {f : Regs} {ls st : List (BitVec 64)} {q : Nat} {s : JS}
     {m : JM α} {P Q : Regs → Prop} {n : Nat}
-    (hm : 8 * ε.N ≤ 0x800000 → XTr ε q s m (xjRes ε Φ ls st) P Q)
+    (hm : 8 * ε.N ≤ 0x800000 → XTr ε (xbI s ls st) q s m (xjRes ε Φ ls (st.take s.pb)) P Q)
+    (hpe : xbPend (jexec m ε.i s).2 = xbPend s)
     (hty : ∀ g, Q g → xbAl ls st s → XTyW ls st s (jexec m ε.i s).2) {kb : Nat}
     (hP : (∀ v, st[kb]? = some v → s.stype.getD kb 0 = AT_BOOL → xbBool v) → P f)
-    (hd : st.length = n) (hq : q < 2 ^ 31) (hr : XRegsOk ε f) (hrip : f .RIP = jpc ε.B s.buf.length)
+    (hd : st.length = n) (hq : q < 2 ^ 31) (hr : XRegsOk ε f ls) (hrip : f .RIP = jpc ε.B s.buf.length)
     (hls : ls.length = ε.i.fc.nlocals) (hs : XStW s) (hc : XCF ε.i q s (jexec m ε.i s).2) :
-    ⊢ xjCtx ε Φ -∗ xjKF ε Φ (jexec m ε.i s).2 n -∗ xjKD ε Φ q (jexec m ε.i s).2 ls st -∗ xtyOk s ls st -∗
-      xjRes ε Φ ls st -∗ ▷ VC (G := G) (J := x86Jit) -∗
+    ⊢ xjCtx ε Φ -∗ xjKFP ε Φ (jexec m ε.i s).2 n -∗ xjKDP ε Φ q (jexec m ε.i s).2 s ls st -∗
+      xtyOk s ls st -∗ xjResP ε Φ s.pkind s.parg s.pb f ls st -∗ ▷ VC (G := G) (J := x86Jit) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; ε.msk {{ Φ }} := by
+  simp only [xbPend, Prod.mk.injEq] at hpe
+  obtain ⟨e1, e2, e3, -⟩ := hpe
   iintro #Hx HKF HKD Hty HR HVC
   ihave ⟨%hx, #Hc⟩ := xb_ctx $$ Hx
   obtain ⟨hin, hfit, hEe, hnj⟩ := hx
   have hlen := hin.2.2.2.2.2.2.2
+  ihave ⟨%hpend, HR, #HPV⟩ := xb_resP $$ HR
   ihave ⟨%hN, HR⟩ := xb_res_hN hEe $$ HR
   ihave %hal := xb_ty_al $$ Hty
   ihave %hB := xb_ty_boolAt (kb := kb) $$ Hty
-  have T := hm hN ε.msk Φ f hc hs.stB hfit hlen hq hr hrip (hP hB)
+  have T := hm hN ε.msk Φ f hc hs.stB hfit hlen hq (XRk.of_pend hr hpend) hrip (hP hB)
   iapply T $$ Hc HR
   isplit
-  · iapply (xb_kd rfl (XExt.refl _)) $$ HKD
+  · iapply (xb_kdp rfl (XExt.refl _)) $$ HKD HPV
   iintro %g %⟨hrg, hripg, hQ⟩ HR
   ihave Hty := xb_ty_W (hty g hQ hal) $$ Hty
-  unfold xjKF
-  iapply HKF $$ %g %ls %st %⟨hrg, hripg, hls, hd⟩ Hty HR
+  unfold xjKFP
+  iapply HKF $$ %g %ls %st %⟨hrg.pend_regs, hripg, hls, hd⟩ Hty [HR HPV]
+  · unfold xjResP; rw [e1, e2, e3]
+    isplitl []; · ipureintro; exact hrg.2.1.2
+    iframe; iexact HPV
   iexact HVC
 
 end
@@ -242,9 +254,8 @@ variable [G : EngineGS]
 theorem xap_xbUnDblOp (op : Nat) : XAp (xbUnDblOp op) := by unfold xbUnDblOp; xap
 theorem xtk_xbUnDblOp (op : Nat) : XTk (xbUnDblOp op) := by unfold xbUnDblOp; xtk
 theorem xap_canonNan (r : Nat) : XAp (canonNan r) := fun i s => by
-  have : (jexec (canonNan r) i s).2 = (jexec (ALU ALU_CMP 1 r R_INTBOX >>= fun _ => xbFwd CC_B (LI r CANON_NAN.toInt)) i s).2 := by
-    simp [canonNan, xbFwd, jexec_bind]
-  rw [this]; exact XAp.bind (xap_ALU _ _ _ _) (fun _ => xap_xbFwd _ (xap_LI _ _)) i s
+  rw [jexec_canonNan]
+  exact XAp.bind (XAp.bind (xap_LI _ _) fun _ => xap_ALU _ _ _ _) (fun _ => xap_xbFwd _ (xap_LI _ _)) i s
 theorem xtk_canonNan (r : Nat) : XTk (canonNan r) := by unfold canonNan; xtk
 theorem xap_xbUnDblPre (op : Nat) (k : Int) : XAp (xbUnDblPre op k) :=
   XAp.bind (xap_loadDouble _ _) fun _ => XAp.bind (xap_xbUnDblOp _) fun _ => xap_canonNan _
@@ -254,8 +265,8 @@ theorem xap_xbUnTonum (t : Nat) (k : Int) : XAp (xbUnTonum t k) := by unfold xbU
 theorem xtk_xbUnTonum (t : Nat) (k : Int) : XTk (xbUnTonum t k) := by unfold xbUnTonum; xtk
 
 
-theorem xtr_xbUnDblOp {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {op : Nat} :
-    XTr ε q s (xbUnDblOp op) R (fun _ => True) (fun _ => True) := by
+theorem xtr_xbUnDblOp {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {I : Regs → Prop} {op : Nat} :
+    XTr ε I q s (xbUnDblOp op) R (fun _ => True) (fun _ => True) := by
   have F : XFr [RAX, RCX, T0] (fun _ => True) := fun _ _ _ h => h
   have F0 : XFr [] (fun _ => True) := fun _ _ _ h => h
   unfold xbUnDblOp
@@ -272,22 +283,25 @@ variable [HG : HeapGS]
 /-- **`NEG`/`INC`/`DEC`/`TONUM` with double feedback.** -/
 theorem xwp_unDbl {ε : XJEnv} {Φ : Byte → IP} {f : Regs} {ls st : List (BitVec 64)} {q pc op : Nat}
     {d : Int} {s : JS} (hst : strategy ε.i pc = S_DOUBLE) (hd1 : 1 ≤ d) (hd : st.length = d.toNat)
-    (hq : q < 2 ^ 31) (hr : XRegsOk ε f) (hrip : f .RIP = jpc ε.B s.buf.length)
-    (hls : ls.length = ε.i.fc.nlocals) (hs : XStW s) (hc : XCF ε.i q s (jexec (genUnop pc op d) ε.i s).2) :
-    ⊢ xjCtx ε Φ -∗ xjKF ε Φ (jexec (genUnop pc op d) ε.i s).2 d.toNat -∗
-      xjKD ε Φ q (jexec (genUnop pc op d) ε.i s).2 ls st -∗ xtyOk s ls st -∗ xjRes ε Φ ls st -∗
+    (hq : q < 2 ^ 31) (hr : XRegsOk ε f ls) (hrip : f .RIP = jpc ε.B s.buf.length)
+    (hls : ls.length = ε.i.fc.nlocals) (hs : XStW s) (hpk : (d - 1).toNat < s.pkind.length)
+    (hnv : s.virt = false → st.length ≤ s.pb) (hc : XCF ε.i q s (jexec (genUnop pc op d) ε.i s).2) :
+    ⊢ xjCtx ε Φ -∗ xjKFP ε Φ (jexec (genUnop pc op d) ε.i s).2 d.toNat -∗
+      xjKDP ε Φ q (jexec (genUnop pc op d) ε.i s).2 s ls st -∗ xtyOk s ls st -∗
+      xjResP ε Φ s.pkind s.parg s.pb f ls st -∗
       ▷ VC (G := G) (J := x86Jit) -∗ WP (AExpr.run f) @ Stuckness.NotStuck; ε.msk {{ Φ }} := by
   have hk : (d - 1).toNat < st.length := by omega
   have F : XFr [RAX, RCX, T0] (fun _ => True) := fun _ _ _ h => h
   by_cases hop : op = Op.TONUM
   · rw [jexec_genUnop_tonum hst hop] at hc ⊢
     refine xwp_tyNone (kb := 0) (P := fun _ => True) (Q := fun _ => True) (fun hN => ?_)
-      (fun g _ _ => XTyW.of_tys (xtk_xbUnTonum _ _ ε.i s)) (fun _ => trivial) hd hq hr hrip hls hs hc
+      ((xtk_xbUnTonum _ _).pend ε.i s) (fun g _ _ => XTyW.of_tys (xtk_xbUnTonum _ _ ε.i s)) (fun _ => trivial) hd hq hr hrip hls hs hc
     unfold xbUnTonum
     split
     · exact XTr.nocode (by simp)
     refine XTr.bind (xap_loadStack _ _) (fun _ => by xap) (XTr.conseq (xtr_loadStack (Φ0 := Φ) (ls := ls)
-      (st := st) (rd := RAX) (k := d - 1) (A := fun _ => True) (by simp) (fun _ _ _ h => h) hls (by omega)
+      (st := st) (rd := RAX) (k := d - 1) (A := fun _ => True) (by simp) (Or.inl (by decide)) (fun _ _ _ h => h)
+      (fun _ h => h) hnv hls (by omega)
       hk hN) (fun _ h => h) (fun _ _ => trivial)) ?_
     refine XTr.bind (xap_tagcmp _) (fun _ => by xap) (xtr_tagcmp (by simp) (fun _ _ _ h => h)) ?_
     exact xtr_deoptT (by decide)
@@ -295,13 +309,14 @@ theorem xwp_unDbl {ε : XJEnv} {Φ : Byte → IP} {f : Regs} {ls st : List (BitV
   have e : d.toNat = (d - 1).toNat + 1 := by omega
   rw [e]
   refine xwp_tyStore (kb := 0) (P := fun _ => True) (Q := fun g => True ∧ IsNum (g .GPR)[RAX]!)
-    (fun hN => ?_) (xap_xbUnDblPre _ _) (fun g _ _ => XTyW.of_tys (xtk_xbUnDblPre _ _ ε.i s))
+    (fun hN => ?_) (xap_xbUnDblPre _ _) ((xtk_xbUnDblPre _ _).pend ε.i s)
+    (fun g _ _ => XTyW.of_tys (xtk_xbUnDblPre _ _ ε.i s))
     (fun g h => xb_valOk_num h.2) (fun g h ht => absurd ht (by decide)) (by decide) (fun _ => trivial)
-    (by decide) (by omega) hk hq hr hrip hls hs hc
+    (by simp) (by omega) hk hpk hnv hq hr hrip hls hs hc
   unfold xbUnDblPre
   refine XTr.bind (xap_loadDouble _ _) (fun _ => XAp.bind (xap_xbUnDblOp _) fun _ => xap_canonNan _)
     (xtr_loadDouble (Φ0 := Φ) (ls := ls) (st := st) (A := fun _ => True) (Or.inl rfl) (fun _ _ _ h => h)
-      hls (by omega) hk hN) ?_
+      (fun _ h => h) hnv hls (by omega) hk hN) ?_
   exact XTr.bind (xap_xbUnDblOp _) (fun _ => xap_canonNan _) xtr_xbUnDblOp (xtr_canonNan (fun _ _ _ h => h))
 
 end
