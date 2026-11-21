@@ -41,7 +41,7 @@ theorem xslCode_code : textCode ⊢ codeAt 0x40d620#64 xslCode := textCode_code 
 
 /-- `ssrc` after clearing the aliases of local `l` among the first `m` stack slots. -/
 def xslUpd (ss : List Int) (l : Int) (m : Nat) : List Int :=
-  (List.range ss.length).map fun k => if (k : Int) < m ∧ ss.getD k (-1) = l then -1 else ss.getD k (-1)
+  (List.range ss.length).map fun (k : Nat) => if (k : Int) < m ∧ ss.getD k (-1) = l then -1 else ss.getD k (-1)
 
 omit G in
 theorem xslUpd_length (ss : List Int) (l : Int) (m : Nat) : (xslUpd ss l m).length = ss.length := by
@@ -248,5 +248,137 @@ theorem xsl_loop {E : CoPset} {Φ : Byte → IP} {q : Addr} {ss : List Int} {l D
     iintro %g' %hp Hm
     iapply K $$ %g' %⟨hp.1, hp.2.1, fun i i0 i2 => by
       rw [hp.2.2 i i0 i2, hgpr, vector_set!_getElem!_ne _ _ _ _ (Ne.symm i0), hfr i i2]⟩ Hm
+
+omit G in
+theorem xsl_sext {x : Nat} (h : x < 2 ^ 31) : BitVec.signExtend 64 (BitVec.ofInt 32 (x : Int)) = BitVec.ofNat 64 x := by
+  rw [BitVec.ofInt_natCast, BitVec.signExtend_eq_setWidth_of_msb_false]
+  · apply BitVec.eq_of_toNat_eq; simp; omega
+  · rw [BitVec.msb_eq_decide]; simp; omega
+
+omit G in
+theorem xsl_r13 {D : Nat} (h : D < 2 ^ 30) :
+    BitVec.setWidth 64 (BitVec.setWidth 32 (BitVec.ofNat 64 (D + 1) + 18446744073709551615#64)) = BitVec.ofNat 64 D := by
+  have e : BitVec.ofNat 64 (D + 1) + 18446744073709551615#64 = BitVec.ofNat 64 D := by
+    rw [show (18446744073709551615#64) = -1#64 from rfl, ← BitVec.sub_eq_add_neg]
+    apply BitVec.eq_of_toNat_eq; rw [BitVec.toNat_sub_of_le] <;> simp <;> omega
+  rw [e]; apply BitVec.eq_of_toNat_eq; simp; omega
+
+variable [SafeJIT.Holds emit_os_spec.Stmt] [SafeJIT.Holds load_stack_spec.Stmt]
+
+set_option maxHeartbeats 16000000 in
+spec_holds gen_set_local_spec := by
+  obtain ⟨D, rfl⟩ : ∃ D : Nat, d = D + 1 := ⟨(d - 1).toNat, by omega⟩
+  have hm : Jit.jexec (Jit.genSetLocal l (D + 1)) e.i s =
+      ((), let s2 := (Jit.jexec (Jit.emit 0 1 0x89 11 true 3 ((l : Int) * 8)) e.i
+          (Jit.jexec (Jit.loadStack 11 D) e.i s).2).2
+        { s2 with ssrc := xslUpd s2.ssrc l D, ltype := s2.ltype.set l (s2.stype.getD D 0) }) := by
+    have h0 : Jit.jexec (Jit.genSetLocal l (D + 1)) e.i s =
+        ((), let s2 := (Jit.jexec (Jit.emit 0 1 0x89 11 true 3 ((l : Int) * 8)) e.i
+            (Jit.jexec (Jit.loadStack 11 ((D : Int) + 1 - 1)) e.i s).2).2
+          { s2 with
+            ssrc := (List.range s2.ssrc.length).map (fun (k : Nat) =>
+              if (k : Int) < (D : Int) + 1 - 1 ∧ s2.ssrc.getD k (-1) = (l : Int) then -1 else s2.ssrc.getD k (-1))
+            ltype := s2.ltype.set l (s2.stype.getD ((D : Int) + 1 - 1).toNat 0) }) := rfl
+    rw [show ((D : Int) + 1 - 1) = D by omega, Int.toNat_natCast] at h0
+    exact h0
+  unfold XGSpec XGSpecR
+  rw [hm]
+  have hcfg := hc.cfg
+  have hrip : f .RIP = 0x40d620#64 := hc.rip
+  have hal := hc.al
+  have h7 := hc.r7
+  have hms := e.hms
+  have hnl := e.hnl
+  generalize hG : f .GPR = Gr at *
+  obtain ⟨sp, hsp⟩ : ∃ sp, Gr[4]! = sp := ⟨_, rfl⟩
+  rw [hsp] at hal ⊢
+  iintro %ra %dq %pm %hpm #HP HW - Hr Hk
+  ihave #Hc := (gP_text.trans xslCode_code) $$ HP
+  ihave ⟨%hn8, HW⟩ := xgW_sp $$ HW
+  ihave ⟨Hf, HW⟩ := xgW_push 5 (by omega) $$ HW
+  rw [show n - 5 = n - 6 + 1 by omega]
+  ihave ⟨⟨%w0, P0⟩, HW⟩ := xgW_call $$ HW
+  ihave ⟨⟨%w1, P1⟩, Hf⟩ := slots_succ.1 $$ Hf
+  ihave ⟨⟨%w2, P2⟩, Hf⟩ := slots_succ.1 $$ Hf
+  ihave ⟨⟨%w3, P3⟩, Hf⟩ := slots_succ.1 $$ Hf
+  ihave ⟨⟨%w4, P4⟩, Hf⟩ := slots_succ.1 $$ Hf
+  ihave ⟨⟨%w5, P5⟩, -⟩ := slots_succ.1 $$ Hf
+  rw [show sp - BitVec.ofNat 64 (8 * 5) = sp - 40 by rfl, show sp - 40 - 8 = sp - 48 by bv_omega,
+    show sp - 40 + 8 = sp - 32 by bv_omega, show sp - 32 + 8 = sp - 24 by bv_omega,
+    show sp - 24 + 8 = sp - 16 by bv_omega, show sp - 16 + 8 = sp - 8 by bv_omega]
+  -- push r13
+  rw [ptsN_eq_bytes 8 (sp - 8) w5]
+  xstep Hc with P5 writes (bytesOf 8 Gr[13]!)
+  all_goals try (rw [hsp])
+  all_goals try mside
+  rw [hsp] at hgpr
+  -- push r12
+  rw [ptsN_eq_bytes 8 (sp - 16) w4, show sp - 16 = sp - 8 - 8 by bv_omega]
+  xstep Hc with P4 writes (bytesOf 8 Gr[12]!)
+  all_goals try (xreg; done)
+  all_goals try mside
+  -- movslq %edx,%r12
+  have e2 : gpr32 f 2 = BitVec.ofInt 32 ((D : Int) + 1) := by unfold gpr32; xreg; exact h2
+  xstep Hc
+  rw [e2] at hgpr
+  -- push rbp
+  rw [ptsN_eq_bytes 8 (sp - 24) w3, show sp - 24 = sp - 8 - 8 - 8 by bv_omega]
+  xstep Hc with P3 writes (bytesOf 8 Gr[5]!)
+  all_goals try (xreg; done)
+  all_goals try mside
+  -- lea -1(%r12),%r13d
+  xstep Hc
+  -- mov %rdi,%rbp
+  xstep Hc
+  -- push rbx
+  rw [ptsN_eq_bytes 8 (sp - 32) w2, show sp - 32 = sp - 8 - 8 - 8 - 8 by bv_omega]
+  xstep Hc with P2 writes (bytesOf 8 Gr[3]!)
+  all_goals try (xreg; done)
+  all_goals try mside
+  -- mov %r13d,%edx
+  have e13 : gpr32 f 13 = BitVec.ofNat 32 D := by
+    unfold gpr32; xreg; rw [show ((D : Int) + 1) = ((D + 1 : Nat) : Int) by omega, xsl_sext (by omega), xsl_r13 (by omega)]
+    apply BitVec.eq_of_toNat_eq; simp; try omega
+  xstep Hc
+  rw [e13] at hgpr
+  -- movslq %esi,%rbx
+  have e6 : gpr32 f 6 = BitVec.ofNat 32 l := by unfold gpr32; xreg; exact h6
+  xstep Hc
+  rw [e6] at hgpr
+  xstep Hc
+  xstep Hc
+  have hD : D < 30001 := by omega
+  have hf12 : (f .GPR)[12]! = BitVec.ofNat 64 (D + 1) := by
+    xreg; rw [show ((D : Int) + 1) = ((D + 1 : Nat) : Int) by omega, xsl_sext (by omega)]
+  have hf13 : (f .GPR)[13]! = BitVec.ofNat 64 D := by
+    xreg; rw [show ((D : Int) + 1) = ((D + 1 : Nat) : Int) by omega, xsl_sext (by omega)]
+    exact xsl_r13 (by omega)
+  have hf3 : (f .GPR)[3]! = BitVec.ofNat 64 l := by
+    xreg; rw [← BitVec.ofInt_natCast, xsl_sext (by omega)]
+  have hf5 : (f .GPR)[5]! = e.j := by xreg; exact h7
+  have hfk : ∀ i ∈ calleeSaved, i ≠ 3 → i ≠ 5 → i ≠ 12 → i ≠ 13 → (f .GPR)[i]! = Gr[i]! := by
+    intro i hi h3 h5 h12 h13
+    have hx : i ≠ 2 ∧ i ≠ 4 ∧ i ≠ 6 := by simp [calleeSaved] at hi; omega
+    rw [hgpr]; simp (disch := omega) only [vector_set!_getElem!_ne]
+  have hf2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofInt 32 (D : Int) := by
+    xreg; apply BitVec.eq_of_toNat_eq; simp; try omega
+  have hf4 : (f .GPR)[4]! = sp - 40 := by xreg; bv_omega
+  have hf7 : (f .GPR)[7]! = e.j := by xreg; exact h7
+  have hf6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 11 := by xreg; rfl
+  generalize hG1 : f .GPR = G1 at *
+  rw [ptsN_eq_bytes 8 (sp - 48) w0, show sp - 48 = sp - 40 - 8 by bv_omega]
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40d645#64 := ⟨_, rfl⟩
+  xstep Hc with P0 writes (bytesOf 8 ra1)
+  all_goals try (rw [hf4])
+  all_goals try (subst hra1; mside)
+  rw [bytesOf_qword ra1]
+  have h4d : (f .GPR)[4]! = sp - 40 - 8 := by xreg; bv_omega
+  have hcl : XGC e f &load_stack#64 := ⟨hcfg, hrip, by rw [h4d]; bv_omega, by xreg; exact hf7⟩
+  ihave HS := load_stack_spec (e := e) (Φ := Φ) (E := E) (n := n - 6) (f := f) (s := s) (rd := 11) (k := D)
+    hcl (by omega) (by xreg; exact hf6) (by xreg; exact hf2) (by decide) (by omega) (by omega) (by omega)
+  iapply (xgspec_call (ra := ra1) h4d (by bv_omega)) $$ HS HP HW P0
+  iintro %f2 %⟨⟨hcfg2, hrip2, h42, hk2⟩, -⟩ HW
+  trace_state
+  all_goals sorry
 
 end SafeJIT.X86.Sep
