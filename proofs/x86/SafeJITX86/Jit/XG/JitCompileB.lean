@@ -1,7 +1,7 @@
 import SafeJITX86.Jit.XG.JitCompileA
 import SafeJITX86.BridgeStack
 
-/-! # `jit_compile` (`0x411780`): the exit (`0x411835`: free `lf` and `nf`, restore, return). -/
+/-! # `jit_compile` (`0x411bc0`): the exit (`0x411c75`: free `lf` and `nf`, restore, return). -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -20,10 +20,10 @@ variable [G : EngineGS] [SafeJIT.Holds free_spec.Stmt]
 set_option maxHeartbeats 16000000 in
 theorem xjt_exit {E : CoPset} {Φ : Byte → IP} {g : Regs} {Gr0 : Vector (BitVec 64) 16} {S0 ra : Addr}
     {dq : DFrac} {pm : Perm} {R lfp nfp : Addr} {n1 n2 : Nat} {b1 b2 : List Byte} (hpm : pm.r = true)
-    (hcfg : Cfg g) (hrip : g .RIP = 0x411835#64) (h4 : (g .GPR)[4]! = S0 - 40) (h5 : (g .GPR)[5]! = lfp)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x411c75#64) (h4 : (g .GPR)[4]! = S0 - 40) (h5 : (g .GPR)[5]! = lfp)
     (h12 : (g .GPR)[12]! = nfp) (h14 : (g .GPR)[14]! = R) (h15 : (g .GPR)[15]! = Gr0[15]!)
     (hS : Gr0[4]! = S0) (hs : 48 ≤ S0.toNat) :
-    ⊢ codeAt 0x411780#64 xjtCode -∗ textCode -∗ allocInv -∗ mblock lfp n1 b1 -∗ mblock nfp n2 b2 -∗
+    ⊢ codeAt 0x411bc0#64 xjtCode -∗ textCode -∗ allocInv -∗ mblock lfp n1 b1 -∗ mblock nfp n2 b2 -∗
       slots (S0 - 48) 1 -∗
       ptsN (S0 - 40) (.own 1) rwPerm 8 Gr0[3]! -∗ ptsN (S0 - 32) (.own 1) rwPerm 8 Gr0[5]! -∗
       ptsN (S0 - 24) (.own 1) rwPerm 8 Gr0[12]! -∗ ptsN (S0 - 16) (.own 1) rwPerm 8 Gr0[13]! -∗
@@ -38,7 +38,7 @@ theorem xjt_exit {E : CoPset} {Φ : Byte → IP} {g : Regs} {Gr0 : Vector (BitVe
   xstep Hc
   have e1 := hgpr
   generalize hG1 : f .GPR = G1 at *
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x41183d#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x411c7d#64 := ⟨_, rfl⟩
   have hs1 : G1[4]! - 8 = S0 - 48 := by rw [e1]; xjts; rw [h4]; bv_omega
   rw [ptsN_eq_bytes 8 _ w0]
   xstep Hc with H0 writes (bytesOf 8 ra1)
@@ -66,7 +66,7 @@ theorem xjt_exit {E : CoPset} {Φ : Byte → IP} {g : Regs} {Gr0 : Vector (BitVe
   xstep Hc
   have e1 := hgpr
   generalize hG3 : f .GPR = G3 at *
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x411845#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x411c85#64 := ⟨_, rfl⟩
   have hs1 : G3[4]! - 8 = S0 - 48 := by rw [e1]; xjts; rw [q4]; bv_omega
   rw [← bytesOf_qword ra1]
   xstep Hc with H0 writes (bytesOf 8 ra2)

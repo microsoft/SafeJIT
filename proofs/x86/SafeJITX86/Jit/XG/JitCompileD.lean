@@ -3,7 +3,7 @@ import SafeJITX86.Bridges
 
 /-! # `jit_compile`: passes 2 and 3
 
-From `0x41181a` (after the loop facts were derived from pass 1): pass 2 with installation; if
+From `0x411c5a` (after the loop facts were derived from pass 1): pass 2 with installation; if
 it failed, clear the loop facts and run pass 3; then free the arrays and return. -/
 
 set_option linter.unusedSectionVars false
@@ -21,10 +21,10 @@ variable [G : EngineGS] [HG : HeapGS] [SafeJIT.Holds free_spec.Stmt] [SafeJIT.Ho
 /-- The exit with the whole world. -/
 theorem xjt_exitW {E : CoPset} {Φ : Byte → IP} {g : Regs} {Gr0 : Vector (BitVec 64) 16} {S0 ra : Addr}
     {dq : DFrac} {pm : Perm} {R lfp nfp : Addr} {n1 n2 : Nat} {b1 b2 : List Byte} (hpm : pm.r = true)
-    (hcfg : Cfg g) (hrip : g .RIP = 0x411835#64) (h4 : (g .GPR)[4]! = S0 - 40) (h5 : (g .GPR)[5]! = lfp)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x411c75#64) (h4 : (g .GPR)[4]! = S0 - 40) (h5 : (g .GPR)[5]! = lfp)
     (h12 : (g .GPR)[12]! = nfp) (h14 : (g .GPR)[14]! = R) (h15 : (g .GPR)[15]! = Gr0[15]!)
     (hS : Gr0[4]! = S0) (hs : 48 ≤ S0.toNat) :
-    ⊢ codeAt 0x411780#64 xjtCode -∗ textCode -∗ rtWorld -∗ mblock lfp n1 b1 -∗ mblock nfp n2 b2 -∗
+    ⊢ codeAt 0x411bc0#64 xjtCode -∗ textCode -∗ rtWorld -∗ mblock lfp n1 b1 -∗ mblock nfp n2 b2 -∗
       slots (S0 - 48) 1 -∗
       ptsN (S0 - 40) (.own 1) rwPerm 8 Gr0[3]! -∗ ptsN (S0 - 32) (.own 1) rwPerm 8 Gr0[5]! -∗
       ptsN (S0 - 24) (.own 1) rwPerm 8 Gr0[12]! -∗ ptsN (S0 - 16) (.own 1) rwPerm 8 Gr0[13]! -∗
@@ -44,11 +44,11 @@ set_option maxHeartbeats 16000000 in
 theorem xjt_p23 {E : CoPset} {Φ : Byte → IP} {g : Regs} {Gr0 : Vector (BitVec 64) 16} {S0 ra : Addr}
     {dq : DFrac} {pm : Perm} {nj : Nat} {pmr : Perm} {Ee : Addr} {ob : List Byte} {p : Addr} {fi : FnInfo}
     {lfp nfp : Addr} {n : Nat} {L nf : List (BitVec 64)} (hpm : pm.r = true)
-    (hcfg : Cfg g) (hrip : g .RIP = 0x41181a#64) (h3 : (g .GPR)[3]! = p) (h4 : (g .GPR)[4]! = S0 - 40)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x411c5a#64) (h3 : (g .GPR)[3]! = p) (h4 : (g .GPR)[4]! = S0 - 40)
     (h5 : (g .GPR)[5]! = lfp) (h12 : (g .GPR)[12]! = nfp) (h13 : (g .GPR)[13]! = BitVec.ofNat 64 (8 * n))
     (h15 : (g .GPR)[15]! = Gr0[15]!) (hS : Gr0[4]! = S0) (hal : S0.toNat % 16 = 8) (hsl : 8 * jcW ≤ S0.toNat)
     (hL : L.length = n) (hnf : nf.length = n) (hn : fi.fc.len = n) (hn16 : n < 2 ^ 16) (hnj : nj ≤ 1000) :
-    ⊢ □ rtCtx pmr -∗ □ Φ 1 -∗ □ vmRo Ee ob -∗ □ objAt p (.fn fi) -∗ codeAt 0x411780#64 xjtCode -∗
+    ⊢ □ rtCtx pmr -∗ □ Φ 1 -∗ □ vmRo Ee ob -∗ □ objAt p (.fn fi) -∗ codeAt 0x411bc0#64 xjtCode -∗
       slots (S0 - 48 - BitVec.ofNat 64 (8 * (jcW - 16))) (jcW - 16) -∗ slots (S0 - 48) 1 -∗
       ptsN (S0 - 40) (.own 1) rwPerm 8 Gr0[3]! -∗ ptsN (S0 - 32) (.own 1) rwPerm 8 Gr0[5]! -∗
       ptsN (S0 - 24) (.own 1) rwPerm 8 Gr0[12]! -∗ ptsN (S0 - 16) (.own 1) rwPerm 8 Gr0[13]! -∗
@@ -72,7 +72,7 @@ theorem xjt_p23 {E : CoPset} {Φ : Byte → IP} {g : Regs} {Gr0 : Vector (BitVec
   xstep Hc
   have e1 := hgpr
   generalize hG1 : f .GPR = G1 at *
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x41182d#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x411c6d#64 := ⟨_, rfl⟩
   have hs1 : G1[4]! - 8 = S0 - 48 := by rw [e1]; xjts; rw [h4]; bv_omega
   rw [ptsN_eq_bytes 8 _ w0]
   xstep Hc with H0 writes (bytesOf 8 ra1)
@@ -110,7 +110,7 @@ theorem xjt_p23 {E : CoPset} {Φ : Byte → IP} {g : Regs} {Gr0 : Vector (BitVec
     xstep Hc
     have e2 := hgpr
     generalize hG4 : f .GPR = G4 at *
-    obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x41185e#64 := ⟨_, rfl⟩
+    obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x411c9e#64 := ⟨_, rfl⟩
     have hs1 : G4[4]! - 8 = S0 - 48 := by rw [e2, e1]; xjts; rw [h42]; bv_omega
     rw [ptsN_eq_bytes 8 _ ra1]
     xstep Hc with H0 writes (bytesOf 8 ra2)
@@ -138,7 +138,7 @@ theorem xjt_p23 {E : CoPset} {Φ : Byte → IP} {g : Regs} {Gr0 : Vector (BitVec
     xstep Hc
     have e1 := hgpr
     generalize hG6 : f .GPR = G6 at *
-    obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x411871#64 := ⟨_, rfl⟩
+    obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x411cb1#64 := ⟨_, rfl⟩
     have hs1 : G6[4]! - 8 = S0 - 48 := by rw [e1]; xjts; rw [k4]; bv_omega
     rw [ptsN_eq_bytes 8 _ ra2]
     xstep Hc with H0 writes (bytesOf 8 ra3)

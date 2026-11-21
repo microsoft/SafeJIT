@@ -2,7 +2,7 @@ import SafeJITX86.Jit.XG.CompilePassL
 import SafeJITX86.Jit.XPcMap
 import SafeJITX86.Jit.XSize
 
-/-! # `compile_pass`: the code generation (`0x41138a` → `0x4113b9`)
+/-! # `compile_pass`: the code generation (`0x4117a0` → `0x4117d1`)
 
 `forget_all`, `gen_prologue`, the main loop over the linear decoding (`gen_step`, following
 the trajectory `xjTraj`) and `apply_fixups`: from `initState` to `compile`. -/
@@ -67,14 +67,14 @@ theorem xcp_pcv (i : Jit.JIn) (hL : i.fc.len ≤ 65535) :
 variable [SafeJIT.Holds gen_step_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
-/-- The main loop at `0x4113a0`, from step `m` of the trajectory (`rbx` its pc). -/
+/-- The main loop at `0x4117b8`, from step `m` of the trajectory (`rbx` its pc). -/
 theorem xcp_loop {E : CoPset} {Φ : Byte → IP} {e : XGEnv} {N : Nat} {S : Addr} (hN : 80 ≤ N)
     (hal : S.toNat % 16 = 0) (hw : e.fi.fc.WalkWF) :
     ∀ fuel m (f : Regs), e.fi.fc.len - (xjTraj e.i m).1 ≤ fuel → (xjTraj e.i m).1 < e.fi.fc.len →
-      Cfg f → f .RIP = 0x4113a0#64 → (f .GPR)[4]! = S → (f .GPR)[12]! = e.j → (f .GPR)[5]! = e.fp →
+      Cfg f → f .RIP = 0x4117b8#64 → (f .GPR)[4]! = S → (f .GPR)[12]! = e.j → (f .GPR)[5]! = e.fp →
       (f .GPR)[3]! = BitVec.ofNat 64 (xjTraj e.i m).1 →
-    ⊢ codeAt 0x4112c0#64 xcpCode -∗ gP e Φ -∗ xgW e N S (xjTraj e.i m).2 -∗
-      (∀ g, ⌜Cfg g ∧ g .RIP = 0x4113b1#64 ∧ XcpK (f .GPR) (g .GPR)⌝ -∗ xgW e N S (xjLoopEnd e.i) -∗
+    ⊢ codeAt 0x411660#64 xcpCode -∗ gP e Φ -∗ xgW e N S (xjTraj e.i m).2 -∗
+      (∀ g, ⌜Cfg g ∧ g .RIP = 0x4117c9#64 ∧ XcpK (f .GPR) (g .GPR)⌝ -∗ xgW e N S (xjLoopEnd e.i) -∗
         WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   intro fuel
@@ -102,7 +102,7 @@ theorem xcp_loop {E : CoPset} {Φ : Byte → IP} {e : XGEnv} {N : Nat} {S : Addr
   rw [show N = N - 1 + 1 by omega]
   ihave ⟨⟨%w0, P0⟩, HW⟩ := xgW_call $$ HW
   rw [ptsN_eq_bytes 8 (S - 8) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x4113aa#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x4117c2#64 := ⟨_, rfl⟩
   xstep Hc with P0 writes (bytesOf 8 ra1)
   all_goals try (rw [h4])
   all_goals try (subst hra1; mside)
@@ -208,13 +208,13 @@ variable [SafeJIT.Holds gen_step_spec.Stmt] [SafeJIT.Holds forget_all_spec.Stmt]
   [SafeJIT.Holds gen_prologue_spec.Stmt] [SafeJIT.Holds apply_fixups_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
-/-- The code generation of `compile_pass`, `0x41138a` → `0x4113b9`: `initState` to `compile`. -/
+/-- The code generation of `compile_pass`, `0x4117a0` → `0x4117d1`: `initState` to `compile`. -/
 theorem xcp_mid {E : CoPset} {Φ : Byte → IP} {e : XGEnv} {N : Nat} {S : Addr} (hN : 80 ≤ N)
     (hal : S.toNat % 16 = 0) (hw : e.fi.fc.WalkWF) (f : Regs) (hcfg : Cfg f)
-    (hrip : f .RIP = 0x41138a#64) (h4 : (f .GPR)[4]! = S) (h12 : (f .GPR)[12]! = e.j)
+    (hrip : f .RIP = 0x4117a0#64) (h4 : (f .GPR)[4]! = S) (h12 : (f .GPR)[12]! = e.j)
     (h5 : (f .GPR)[5]! = e.fp) (h7 : (f .GPR)[7]! = e.j) (h3 : (f .GPR)[3]! = 0#64) :
-    ⊢ codeAt 0x4112c0#64 xcpCode -∗ gP e Φ -∗ xgW e N S (Jit.initState e.i) -∗
-      (∀ g, ⌜Cfg g ∧ g .RIP = 0x4113b9#64 ∧ XcpK (f .GPR) (g .GPR)⌝ -∗ xgW e N S (Jit.compile e.i) -∗
+    ⊢ codeAt 0x411660#64 xcpCode -∗ gP e Φ -∗ xgW e N S (Jit.initState e.i) -∗
+      (∀ g, ⌜Cfg g ∧ g .RIP = 0x4117d1#64 ∧ XcpK (f .GPR) (g .GPR)⌝ -∗ xgW e N S (Jit.compile e.i) -∗
         WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K
@@ -226,7 +226,7 @@ theorem xcp_mid {E : CoPset} {Φ : Byte → IP} {e : XGEnv} {N : Nat} {S : Addr}
   rw [show N = N - 1 + 1 by omega]
   ihave ⟨⟨%w0, P0⟩, HW⟩ := xgW_call $$ HW
   rw [ptsN_eq_bytes 8 (S - 8) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x41138f#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x4117a5#64 := ⟨_, rfl⟩
   xstep Hc with P0 writes (bytesOf 8 ra1)
   all_goals try (rw [h4])
   all_goals try (subst hra1; mside)
@@ -250,7 +250,7 @@ theorem xcp_mid {E : CoPset} {Φ : Byte → IP} {e : XGEnv} {N : Nat} {S : Addr}
   rw [show N = N - 1 + 1 by omega]
   ihave ⟨⟨%w0, P0⟩, HW⟩ := xgW_call $$ HW
   rw [ptsN_eq_bytes 8 (S - 8) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x411397#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x4117ad#64 := ⟨_, rfl⟩
   have hk4 : G2[4]! = S := by rw [hk.1, h4]
   xstep Hc with P0 writes (bytesOf 8 ra1)
   all_goals try (rw [hk4])
@@ -300,7 +300,7 @@ theorem xcp_mid {E : CoPset} {Φ : Byte → IP} {e : XGEnv} {N : Nat} {S : Addr}
   rw [show N = N - 1 + 1 by omega]
   ihave ⟨⟨%w0, P0⟩, HW⟩ := xgW_call $$ HW
   rw [ptsN_eq_bytes 8 (S - 8) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x4113b9#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x4117d1#64 := ⟨_, rfl⟩
   have hk4 : G4[4]! = S := by rw [hk2.1, h4]
   xstep Hc with P0 writes (bytesOf 8 ra1)
   all_goals try (rw [hk4])

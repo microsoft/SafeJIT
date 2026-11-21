@@ -1,6 +1,6 @@
 import SafeJITX86.Jit.XG.GenInsnBin
 
-/-! `gen_insn`: the arithmetic operations (`0x410ef0`). -/
+/-! `gen_insn`: the arithmetic operations (`0x4111a0`). -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -70,7 +70,7 @@ set_option maxHeartbeats 32000000 in
 theorem xgins_binN' {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {R : Nat × Jit.JS}
     {pc op : Nat} {d : Int}
-    (hn : 8 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x410f30#64) (h4 : (f .GPR)[4]! = sp - 56)
+    (hn : 8 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x4111e0#64) (h4 : (f .GPR)[4]! = sp - 56)
     (hsp : Gr[4]! = sp) (hs8 : 8 * n ≤ sp.toNat) (h15 : (f .GPR)[15]! = Gr[15]!) (hpm : pm.r = true)
     (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofNat 32 op)
     (h3 : (f .GPR)[3]!.setWidth 32 = BitVec.ofNat 32 pc) (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofInt 32 d)
@@ -89,7 +89,7 @@ theorem xgins_binN' {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : R
         e.fi.tgts.getD (pc + opSize op) 0 = 0 ∧
         br = some (e.fi.fc.byte (pc + opSize op), e.fi.fc.u16 (pc + opSize op + 1)))) →
       ⊢ XGSpec e Φ E (n - 8) f1 s (Jit.genBinop pc op d br) noRes) :
-    ⊢ codeAt 0x410e50#64 xginsCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
+    ⊢ codeAt 0x411100#64 xginsCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
       xginsFr E Φ sp ra dq pm Gr (fun f' => iprop(⌜eaxRes R.1 f'⌝ ∗ xgW e n sp R.2)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} :=
   xgins_binN (m := Jit.genBinop pc op d none) (r := noRes) hn hcfg hrip h4 hsp hs8 h15 hpm h2 h3 h6 h7
@@ -98,11 +98,11 @@ theorem xgins_binN' {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : R
       hB none f1 hc1 hr1 h41 h71 h61 h21 h11 ⟨h81, fun _ hb => nomatch hb⟩ (Or.inl rfl))
 
 set_option maxHeartbeats 32000000 in
-/-- The binary operations (`0x410eff`): fused with a following conditional jump or not. -/
+/-- The binary operations (`0x4111af`): fused with a following conditional jump or not. -/
 theorem xgins_binB {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {R : Nat × Jit.JS}
     {pc op : Nat} {d : Int}
-    (hn : 8 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x410eff#64) (h4 : (f .GPR)[4]! = sp - 56)
+    (hn : 8 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x4111af#64) (h4 : (f .GPR)[4]! = sp - 56)
     (hsp : Gr[4]! = sp) (hs8 : 8 * n ≤ sp.toNat) (h15 : (f .GPR)[15]! = Gr[15]!) (hpm : pm.r = true)
     (h0 : (f .GPR)[0]! = e.fp) (h9 : (f .GPR)[9]! = e.fi.codeP)
     (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofNat 32 op)
@@ -126,7 +126,7 @@ theorem xgins_binB {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Re
       (e.fi.fc.byte (pc + opSize op) = 34 ∨ e.fi.fc.byte (pc + opSize op) = 35) →
       pc + opSize op + 2 < e.fi.fc.len)
     (hlen : e.fi.fc.len ≤ 65535) :
-    ⊢ codeAt 0x410e50#64 xginsCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
+    ⊢ codeAt 0x411100#64 xginsCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
       xginsFr E Φ sp ra dq pm Gr (fun f' => iprop(⌜eaxRes R.1 f'⌝ ∗ xgW e n sp R.2)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW Hf
@@ -229,12 +229,12 @@ theorem xgins_binB {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Re
     (by xreg; exact h3) (by xreg; exact h6) (by xreg; exact h7) hop hfb (fun h => hje h.2.2.2) ht hB) $$ Hc HP HW Hf
 
 set_option maxHeartbeats 32000000 in
-/-- The arithmetic operations (`0x410ef0`): unary (`gen_unop`), binary (`gen_binop`), or a
+/-- The arithmetic operations (`0x4111a0`): unary (`gen_unop`), binary (`gen_binop`), or a
 comparison fused with the following conditional jump. -/
 theorem xgins_arith {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {R : Nat × Jit.JS}
     {pc op : Nat} {d : Int}
-    (hn : 8 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x410ef0#64) (h4 : (f .GPR)[4]! = sp - 56)
+    (hn : 8 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x4111a0#64) (h4 : (f .GPR)[4]! = sp - 56)
     (hsp : Gr[4]! = sp) (hs8 : 8 * n ≤ sp.toNat) (h15 : (f .GPR)[15]! = Gr[15]!) (hpm : pm.r = true)
     (h0 : (f .GPR)[0]! = e.fp) (h9 : (f .GPR)[9]! = e.fi.codeP)
     (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofNat 32 op)
@@ -261,7 +261,7 @@ theorem xgins_arith {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : R
       (e.fi.fc.byte (pc + opSize op) = 34 ∨ e.fi.fc.byte (pc + opSize op) = 35) →
       pc + opSize op + 2 < e.fi.fc.len)
     (hlen : e.fi.fc.len ≤ 65535) :
-    ⊢ codeAt 0x410e50#64 xginsCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
+    ⊢ codeAt 0x411100#64 xginsCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
       xginsFr E Φ sp ra dq pm Gr (fun f' => iprop(⌜eaxRes R.1 f'⌝ ∗ xgW e n sp R.2)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW Hf
@@ -276,7 +276,7 @@ theorem xgins_arith {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : R
   · rename_i hja
     rw [xgins_ja] at hja
     have hu : 27 ≤ op := by simp at hja; omega
-    iapply (xgins_ecx (T := 0x410f68#64) (c := 0x410f6c#64) (X := &gen_unop#64) (m := Jit.genUnop pc op d) (r := noRes) (by simp [xginsEcx]) hn hcfg hrip
+    iapply (xgins_ecx (T := 0x411218#64) (c := 0x41121c#64) (X := &gen_unop#64) (m := Jit.genUnop pc op d) (r := noRes) (by simp [xginsEcx]) hn hcfg hrip
       (by xreg; exact h4) hsp hs8 (by xreg; exact h15) hpm (by xreg; exact h3) (by xreg; exact h6)
       (by rw [ht, Jit.xgins_m_unop pc d e.i s op ⟨hu, hop.2⟩ hfb]) ?_) $$ Hc HP HW Hf
     intro f1 hc1 hr1 h41 hk1 h61 h11

@@ -3,7 +3,7 @@ import SafeJITX86.Jit.XCpDbgLine
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
 
-/-! # `dump_jit`: the loop over the instructions (`0x411478` … `0x411766`) -/
+/-! # `dump_jit`: the loop over the instructions (`0x411890` … `0x411ba6`) -/
 
 namespace SafeJIT.X86.Sep
 open SafeJIT.Sep
@@ -72,11 +72,11 @@ theorem xcd_msbN (n : Nat) (h : n < 2 ^ 31) : (BitVec.ofNat 32 n).msb = false :=
   rw [BitVec.msb_eq_decide]; simp; omega
 
 set_option maxRecDepth 200000 in
-/-- `0x411750` → `0x41153f`: restore `r15 = R` (saved at `S + 0x28`). -/
+/-- `0x411b90` → `0x411963`: restore `r15 = R` (saved at `S + 0x28`). -/
 theorem xcd_exit {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {S R : Addr}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x411750#64) (h4 : (f .GPR)[4]! = S) :
+    (hcfg : Cfg f) (hrip : f .RIP = 0x411b90#64) (h4 : (f .GPR)[4]! = S) :
     ⊢ □ rtCtx pm -∗ bytesAt (S + 0x28#64) rwPerm (bytesOf 8 R) -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x41153f#64 ∧ (f' .GPR)[4]! = S ∧ (f' .GPR)[15]! = R⌝ -∗
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x411963#64 ∧ (f' .GPR)[4]! = S ∧ (f' .GPR)[15]! = R⌝ -∗
         bytesAt (S + 0x28#64) rwPerm (bytesOf 8 R) -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #HC H28 K
@@ -96,11 +96,11 @@ variable [SafeJIT.Holds fprintf_spec.Stmt] [SafeJIT.Holds fputc_spec.Stmt] [Safe
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 16000000 in
-/-- `0x411478`: the loop over `pc ≤ len` (`r8 = pc`, `edx = start`, `eax = len`), exiting at
-`0x41153f` with `r15 = R`. -/
+/-- `0x411890`: the loop over `pc ≤ len` (`r8 = pc`, `edx = start`, `eax = len`), exiting at
+`0x411963` with `r15 = R`. -/
 theorem xcd_loop {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm pq : Perm} {S pe p v pmp R : Addr}
     {fi : FnInfo} {C : List Byte} {P : List Int} {K nj pc st : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x411478#64) (h4 : (f .GPR)[4]! = S)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x411890#64) (h4 : (f .GPR)[4]! = S)
     (h0 : (f .GPR)[0]! = BitVec.ofNat 64 fi.fc.len) (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofNat 32 st)
     (h8 : (f .GPR)[8]! = BitVec.ofNat 64 pc) (h12 : (f .GPR)[12]! = pe) (h13 : (f .GPR)[13]! = v)
     (h15 : (f .GPR)[15]! = p) (hpcl : pc ≤ fi.fc.len) (hst : st ≤ C.length)
@@ -115,7 +115,7 @@ theorem xcd_loop {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm pq : Perm} {S pe
       bytesAt (S + 0x40#64) rwPerm (bytesOf 4 (BitVec.ofNat 32 C.length)) -∗
       bytesAt (S + 0x48#64) rwPerm (bytesOf 8 pmp) -∗
       slots (S - BitVec.ofNat 64 (8 * K)) K -∗ rtWorld -∗ globalsInv -∗ joinSt nj -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x41153f#64 ∧ (f' .GPR)[4]! = S ∧ (f' .GPR)[15]! = R⌝ -∗
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x411963#64 ∧ (f' .GPR)[4]! = S ∧ (f' .GPR)[15]! = R⌝ -∗
         bytesAt pmp rwPerm (xjI32 (P.map (BitVec.ofInt 32))) -∗
         slots S 1 -∗ slots (S + 8#64) 1 -∗ slots (S + 0x10#64) 1 -∗ slots (S + 0x18#64) 1 -∗
         slots (S + 0x20#64) 1 -∗ bytesAt (S + 0x28#64) rwPerm (bytesOf 8 R) -∗
@@ -127,7 +127,7 @@ theorem xcd_loop {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm pq : Perm} {S pe
   obtain ⟨n, hn⟩ : ∃ n, fi.fc.len + 1 - pc = n := ⟨_, rfl⟩
   induction n using Nat.strongRecOn generalizing f pc st with
   | ind n IH =>
-  have tail : ∀ (g : Regs) (st' : Nat), Cfg g → g .RIP = 0x411743#64 → (g .GPR)[4]! = S →
+  have tail : ∀ (g : Regs) (st' : Nat), Cfg g → g .RIP = 0x411b83#64 → (g .GPR)[4]! = S →
       (g .GPR)[0]! = BitVec.ofNat 64 fi.fc.len → (g .GPR)[2]!.setWidth 32 = BitVec.ofNat 32 st' →
       st' ≤ C.length → (g .GPR)[8]! = BitVec.ofNat 64 pc → (g .GPR)[12]! = pe → (g .GPR)[13]! = v →
       (g .GPR)[15]! = p → pc < fi.fc.len →
@@ -138,7 +138,7 @@ theorem xcd_loop {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm pq : Perm} {S pe
       bytesAt (S + 0x40#64) rwPerm (bytesOf 4 (BitVec.ofNat 32 C.length)) -∗
       bytesAt (S + 0x48#64) rwPerm (bytesOf 8 pmp) -∗
       slots (S - BitVec.ofNat 64 (8 * K)) K -∗ rtWorld -∗ globalsInv -∗ joinSt nj -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x41153f#64 ∧ (f' .GPR)[4]! = S ∧ (f' .GPR)[15]! = R⌝ -∗
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x411963#64 ∧ (f' .GPR)[4]! = S ∧ (f' .GPR)[15]! = R⌝ -∗
         bytesAt pmp rwPerm (xjI32 (P.map (BitVec.ofInt 32))) -∗
         slots S 1 -∗ slots (S + 8#64) 1 -∗ slots (S + 0x10#64) 1 -∗ slots (S + 0x18#64) 1 -∗
         slots (S + 0x20#64) 1 -∗ bytesAt (S + 0x28#64) rwPerm (bytesOf 8 R) -∗

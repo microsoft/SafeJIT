@@ -32,7 +32,7 @@ theorem xic_open {e : XGEnv} {k : Nat} {sp : Addr} {s : Jit.JS} (hne : s.buf ≠
         mblock e.pmp (4 * s.pcMap.length) (xjI32 (s.pcMap.map (BitVec.ofInt 32))) -∗ xgW e k sp s) := by
   unfold xgW xgR xjOs xjSt xjBuf xjPcMap
   iintro ⟨%hw, Hs, ⟨Hos, Hss, Her, HA⟩, ⟨%hfx, ⟨%b, %cap, %hcap, H8, H16, H20, Hgb⟩, ⟨H24, Hpm⟩, Hfix, Hde,
-    Hgd, Hty, Hfl⟩, Hj, HL, Hfb, %ht⟩
+    Hgd, Hty, Hfl⟩, Hj, HL, Hfb, HV, %ht⟩
   ihave ⟨Hbs, Kb⟩ := xic_gbuf_open hne $$ Hgb
   isplitr; · ipureintro; exact ⟨ht, hcap.2⟩
   iframe Hos Hss Her HA Hj

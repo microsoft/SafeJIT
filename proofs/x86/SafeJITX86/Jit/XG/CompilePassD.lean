@@ -1,6 +1,6 @@
 import SafeJITX86.Jit.XG.CompilePassF
 
-/-! # `compile_pass`: from the final state to the return (`0x41153f`)
+/-! # `compile_pass`: from the final state to the return (`0x411963`)
 
 `xcp_done`: the tail's view of the final state (`xcp_open`) is freed (`xcp_exit`) and the
 frame rebuilt into `compile_pass_spec`'s postcondition `xcpQ`. -/
@@ -25,19 +25,19 @@ def xcpQ (p : Addr) (fi : FnInfo) (inst : Bool) (S0 lfp nfp : Addr) (lf : List (
   rtWorld ∗ globalsInv ∗ joinSt nj ∗ mblock lfp (8 * lf.length) (wordsBytes lf) ∗
   ∃ nf' : List (BitVec 64), ⌜nf'.length = m⌝ ∗ mblock nfp (8 * nf'.length) (wordsBytes nf'))
 
-/-- `compile_pass`'s frame: `N = 29923` free slots below `S`, the spills, the `struct J`, one
-slot, the pushes. -/
+/-- `compile_pass`'s frame: `N = 29915` free slots below `S`, the spills, the `struct J`, two
+slots, the pushes. -/
 theorem xcp_frame {S : Addr} :
-    slots (S - BitVec.ofNat 64 (8 * 29923)) 29923 ∗ slots S 6 ∗ slots (S + 0x30#64) 48 ∗
-      slots (S + 0x1b0#64) 1 ∗ slots (S + 488#64 - 48) 6 ⊣⊢
-    slots (S + 488#64 - BitVec.ofNat 64 (8 * (jcW - 16))) (jcW - 16) := by
-  have e0 : S + 488#64 - BitVec.ofNat 64 (8 * (jcW - 16)) = S - BitVec.ofNat 64 (8 * 29923) := by
+    slots (S - BitVec.ofNat 64 (8 * 29915)) 29915 ∗ slots S 6 ∗ slots (S + 0x30#64) 55 ∗
+      slots (S + 0x1e8#64) 2 ∗ slots (S + 552#64 - 48) 6 ⊣⊢
+    slots (S + 552#64 - BitVec.ofNat 64 (8 * (jcW - 16))) (jcW - 16) := by
+  have e0 : S + 552#64 - BitVec.ofNat 64 (8 * (jcW - 16)) = S - BitVec.ofNat 64 (8 * 29915) := by
     simp only [jcW]; bv_omega
-  rw [e0, show jcW - 16 = 29923 + (6 + (48 + (1 + 6))) from rfl]
-  have s1 := slots_split (a := S - BitVec.ofNat 64 (8 * 29923)) (b := S) 29923 (6 + (48 + (1 + 6))) (by bv_omega)
-  have s2 := slots_split (a := S) (b := S + 0x30#64) 6 (48 + (1 + 6)) (by bv_omega)
-  have s3 := slots_split (a := S + 0x30#64) (b := S + 0x1b0#64) 48 (1 + 6) (by bv_omega)
-  have s4 := slots_split (a := S + 0x1b0#64) (b := S + 488#64 - 48) 1 6 (by bv_omega)
+  rw [e0, show jcW - 16 = 29915 + (6 + (55 + (2 + 6))) from rfl]
+  have s1 := slots_split (a := S - BitVec.ofNat 64 (8 * 29915)) (b := S) 29915 (6 + (55 + (2 + 6))) (by bv_omega)
+  have s2 := slots_split (a := S) (b := S + 0x30#64) 6 (55 + (2 + 6)) (by bv_omega)
+  have s3 := slots_split (a := S + 0x30#64) (b := S + 0x1e8#64) 55 (2 + 6) (by bv_omega)
+  have s4 := slots_split (a := S + 0x1e8#64) (b := S + 552#64 - 48) 2 6 (by bv_omega)
   refine ⟨?_, ?_⟩
   · iintro ⟨H1, H2, H3, H4, H5⟩
     iapply s1.2; iframe H1; iapply s2.2; iframe H2; iapply s3.2; iframe H3; iapply s4.2; iframe
@@ -65,16 +65,18 @@ def xcpT (e : XGEnv) (S : Addr) : IP := iprop(
   (∃ fl : BitVec 8, ptsN (e.j + 344#64) (.own 1) rwPerm 1 fl) ∗ ptsN (e.j + 352#64) (.own 1) rwPerm 8 e.lfp ∗
   ptsN (e.j + 360#64) (.own 1) rwPerm 8 e.nfp ∗ ptsN (e.j + 368#64) (.own 1) rwPerm 8 e.hdp ∗
   freeable e.hdp ∗
-  slots S 6 ∗ slots (S + 0x1b0#64) 1 ∗ anyBytes (e.j + 345#64) 7 ∗ anyBytes (e.j + 377#64) 7)
+  (∃ x : Addr, ptsN (e.j + 384#64) (.own 1) rwPerm 8 x ∗ freeable x) ∗
+  (∃ x : Addr, ptsN (e.j + 392#64) (.own 1) rwPerm 8 x ∗ freeable x) ∗
+  slots S 6 ∗ slots (S + 0x1e8#64) 2 ∗ anyBytes (e.j + 345#64) 7 ∗ anyBytes (e.j + 378#64) 2)
 
 theorem xcp_openT {e : XGEnv} {s : Jit.JS} {S : Addr} :
-    xgR e s ∗ slots S 6 ∗ slots (S + 0x1b0#64) 1 ∗ anyBytes (e.j + 345#64) 7 ∗ anyBytes (e.j + 377#64) 7 ⊢
+    xgR e s ∗ slots S 6 ∗ slots (S + 0x1e8#64) 2 ∗ anyBytes (e.j + 345#64) 7 ∗ anyBytes (e.j + 378#64) 2 ⊢
       xjOs e.os ∗ bytesQ e.fi.fbP (.own 1) rwPerm e.i.fb ∗ xcpT e S := by
   iintro ⟨HR, H6, H1, A1, A2⟩
   ihave ⟨-, Hos, Hfb, Hlf, Hnf, HJ, Hfn, B8, B16, B24, Bpm, B32, B316, B320, B328, B336, Bf, B352, B360,
-    B368, Fhd⟩ := xcp_open $$ HR
+    B368, Fhd, V384, V392⟩ := xcp_open $$ HR
   unfold xcpT xjFailed
-  iframe Hos Hfb Hlf Hnf HJ Hfn B8 B24 B32 B320 B328 B336 B352 B360 B368 Fhd H6 H1 A1 A2
+  iframe Hos Hfb Hlf Hnf HJ Hfn B8 B24 B32 B320 B328 B336 B352 B360 B368 Fhd V384 V392 H6 H1 A1 A2
   isplitl [B16]; · iexists _; iexact B16
   isplitl [Bpm]; · iexists _, _; iexact Bpm
   isplitl [B316]; · iexists _; iexact B316
@@ -83,14 +85,14 @@ theorem xcp_openT {e : XGEnv} {s : Jit.JS} {S : Addr} :
 variable [SafeJIT.Holds free_spec.Stmt]
 
 set_option maxHeartbeats 4000000 in
-/-- `0x41153f` (`r15 = R`) with the final state `xcp_open`ed → return with `xcpQ`. -/
+/-- `0x411963` (`r15 = R`) with the final state `xcp_open`ed → return with `xcpQ`. -/
 theorem xcp_done {E : CoPset} {Φ : Byte → IP} {g : Regs} {e : XGEnv} {Gr0 : Vector (BitVec 64) 16}
     {S S0 ra : Addr} {dq : DFrac} {pm : Perm} {R : Addr} {inst : Bool} {nj m : Nat}
-    (hpm : pm.r = true) (hcfg : Cfg g) (hrip : g .RIP = 0x41153f#64) (h4 : (g .GPR)[4]! = S)
-    (h15 : (g .GPR)[15]! = R) (hS : S0 = S + 488#64) (hG4 : Gr0[4]! = S0) (hj : e.j = S + 0x30#64)
+    (hpm : pm.r = true) (hcfg : Cfg g) (hrip : g .RIP = 0x411963#64) (h4 : (g .GPR)[4]! = S)
+    (h15 : (g .GPR)[15]! = R) (hS : S0 = S + 552#64) (hG4 : Gr0[4]! = S0) (hj : e.j = S + 0x30#64)
     (hR : inst = false → R = 0) (hm : m = e.fi.fc.len) :
-    ⊢ codeAt 0x411537#64 xcpTail -∗ textCode -∗ □ objAt e.fp (.fn e.fi) -∗ jitOk (J := x86Jit) e.fp e.fi R -∗
-      slots (S - BitVec.ofNat 64 (8 * 29923)) 29923 -∗ rtWorld -∗ xcpT e S -∗
+    ⊢ codeAt 0x411957#64 xcpTail -∗ textCode -∗ □ objAt e.fp (.fn e.fi) -∗ jitOk (J := x86Jit) e.fp e.fi R -∗
+      slots (S - BitVec.ofNat 64 (8 * 29915)) 29915 -∗ rtWorld -∗ xcpT e S -∗
       globalsInv -∗ joinSt nj -∗
       ptsN (S0 - 48) (.own 1) rwPerm 8 Gr0[3]! -∗ ptsN (S0 - 40) (.own 1) rwPerm 8 Gr0[5]! -∗
       ptsN (S0 - 32) (.own 1) rwPerm 8 Gr0[12]! -∗ ptsN (S0 - 24) (.own 1) rwPerm 8 Gr0[13]! -∗
@@ -103,12 +105,12 @@ theorem xcp_done {E : CoPset} {Φ : Byte → IP} {g : Regs} {e : XGEnv} {Gr0 : V
   unfold xcpT
   icases HT with ⟨Hlf, Hnf, HJ, Hfn, ⟨%b, B8, Fb⟩, ⟨%w16, B16⟩, B24, ⟨%npm, %bpm, Bpm⟩, ⟨%x32, B32, F32⟩,
     ⟨%w316, B316⟩, ⟨%x320, B320, F320⟩, ⟨%x328, B328, F328⟩, ⟨%x336, B336, F336⟩, ⟨%fl, B344⟩, B352, B360,
-    B368, Fhd, H6, H1b0, A345, A377⟩
+    B368, Fhd, ⟨%x384, B384, F384⟩, ⟨%x392, B392, F392⟩, H6, H1b0, A345, A377⟩
   ihave ⟨%os, %fb, -, Hos, Hfb, Hrw⟩ := xcp_rtW $$ Hob Hw
   unfold xjOs
   icases Hos with ⟨Ho1, Ho2, Ho3, HA⟩
   ihave Fpm := mblock_freeable $$ Bpm
-  have hsl := slots_split_top (a := S - BitVec.ofNat 64 (8 * 29923)) (b := S - 8#64) (k := 29923) 1 (by omega)
+  have hsl := slots_split_top (a := S - BitVec.ofNat 64 (8 * 29915)) (b := S - 8#64) (k := 29915) 1 (by omega)
     (by bv_omega)
   ihave ⟨Hsl, Hs8⟩ := hsl.1 $$ Hsl
   rw [show S - 8#64 = S - 8#64 from rfl]
@@ -119,20 +121,22 @@ theorem xcp_done {E : CoPset} {Φ : Byte → IP} {g : Regs} {e : XGEnv} {Gr0 : V
   ihave B320 := xcp_mv (b := S + 0x170#64) (by rw [hj]; bv_omega) $$ B320
   ihave B328 := xcp_mv (b := S + 0x178#64) (by rw [hj]; bv_omega) $$ B328
   ihave B336 := xcp_mv (b := S + 0x180#64) (by rw [hj]; bv_omega) $$ B336
+  ihave B384 := xcp_mv (b := S + 0x1b0#64) (by rw [hj]; bv_omega) $$ B384
+  ihave B392 := xcp_mv (b := S + 0x1b8#64) (by rw [hj]; bv_omega) $$ B392
   iapply xcp_exit (S := S) (S0 := S0) (R := R) hpm hcfg hrip h4 h15 hS hG4 $$ Hc Ht HA Hs8 B24 Fpm B368 Fhd
-    B8 Fb B32 F32 B320 F320 B328 F328 B336 F336 Q3 Q5 Q12 Q13 Q14 Q15 Hr
-  iintro %f' %⟨hret, h0⟩ HA Hs8 B24 B368 B8 B32 B320 B328 B336 Hpu Hr
+    B8 Fb B32 F32 B320 F320 B328 F328 B336 F336 B384 F384 B392 F392 Q3 Q5 Q12 Q13 Q14 Q15 Hr
+  iintro %f' %⟨hret, h0⟩ HA Hs8 B24 B368 B8 B32 B320 B328 B336 B384 B392 Hpu Hr
   iapply K $$ %f' %hret [-Hr] Hr
   unfold xcpQ
   rw [h0]
   iframe Hok Hgl Hjs Hlf
   isplitr; · ipureintro; exact hR
-  isplitl [Hsl Hs8 H6 H1b0 HJ A345 A377 Hfn B8 B16 B24 B32 B316 B320 B328 B336 B344 B352 B360 B368 Hpu]
+  isplitl [Hsl Hs8 H6 H1b0 HJ A345 A377 Hfn B8 B16 B24 B32 B316 B320 B328 B336 B344 B352 B360 B368 B384 B392 Hpu]
   · rw [hS]
     iapply xcp_frame.1
     iframe H6 H1b0 Hpu
     isplitl [Hsl Hs8]
-    · iapply (slots_split_top (a := S - BitVec.ofNat 64 (8 * 29923)) (b := S - 8#64) (k := 29923) 1
+    · iapply (slots_split_top (a := S - BitVec.ofNat 64 (8 * 29915)) (b := S - 8#64) (k := 29915) 1
         (by omega) (by bv_omega)).2
       iframe
     rw [← hj]
@@ -143,6 +147,8 @@ theorem xcp_done {E : CoPset} {Φ : Byte → IP} {g : Regs} {e : XGEnv} {Gr0 : V
     ihave B320 := xcp_mv (b := e.j + 320#64) (by rw [hj]; bv_omega) $$ B320
     ihave B328 := xcp_mv (b := e.j + 328#64) (by rw [hj]; bv_omega) $$ B328
     ihave B336 := xcp_mv (b := e.j + 336#64) (by rw [hj]; bv_omega) $$ B336
+    ihave B384 := xcp_mv (b := e.j + 384#64) (by rw [hj]; bv_omega) $$ B384
+    ihave B392 := xcp_mv (b := e.j + 392#64) (by rw [hj]; bv_omega) $$ B392
     iapply xcp_jslots
     iframe HJ A345 A377
     ihave Hfn := xcp_pts_any $$ Hfn
@@ -158,6 +164,8 @@ theorem xcp_done {E : CoPset} {Φ : Byte → IP} {g : Regs} {e : XGEnv} {Gr0 : V
     ihave B352 := xcp_pts_any $$ B352
     ihave B360 := xcp_pts_any $$ B360
     ihave B368 := xcp_pts_any $$ B368
+    ihave B384 := xcp_pts_any $$ B384
+    ihave B392 := xcp_pts_any $$ B392
     iframe
   isplitl [Hrw Ho1 Ho2 Ho3 HA Hfb]
   · iapply Hrw $$ [Ho1 Ho2 Ho3 HA] Hfb
@@ -167,13 +175,13 @@ theorem xcp_done {E : CoPset} {Φ : Byte → IP} {g : Regs} {e : XGEnv} {Gr0 : V
 
 
 set_option maxHeartbeats 4000000 in
-/-- `0x41153c` (`xor %r15d,%r15d`, the `NULL` result) → `xcp_done`. -/
+/-- `0x411960` (`xor %r15d,%r15d`, the `NULL` result) → `xcp_done`. -/
 theorem xcp_c0 {E : CoPset} {Φ : Byte → IP} {g : Regs} {e : XGEnv} {Gr0 : Vector (BitVec 64) 16}
     {S S0 ra : Addr} {dq : DFrac} {pm : Perm} {inst : Bool} {nj m : Nat}
-    (hpm : pm.r = true) (hcfg : Cfg g) (hrip : g .RIP = 0x41153c#64) (h4 : (g .GPR)[4]! = S)
-    (hS : S0 = S + 488#64) (hG4 : Gr0[4]! = S0) (hj : e.j = S + 0x30#64) (hm : m = e.fi.fc.len) :
-    ⊢ codeAt 0x411537#64 xcpTail -∗ textCode -∗ □ objAt e.fp (.fn e.fi) -∗
-      slots (S - BitVec.ofNat 64 (8 * 29923)) 29923 -∗ rtWorld -∗ xcpT e S -∗
+    (hpm : pm.r = true) (hcfg : Cfg g) (hrip : g .RIP = 0x411960#64) (h4 : (g .GPR)[4]! = S)
+    (hS : S0 = S + 552#64) (hG4 : Gr0[4]! = S0) (hj : e.j = S + 0x30#64) (hm : m = e.fi.fc.len) :
+    ⊢ codeAt 0x411957#64 xcpTail -∗ textCode -∗ □ objAt e.fp (.fn e.fi) -∗
+      slots (S - BitVec.ofNat 64 (8 * 29915)) 29915 -∗ rtWorld -∗ xcpT e S -∗
       globalsInv -∗ joinSt nj -∗
       ptsN (S0 - 48) (.own 1) rwPerm 8 Gr0[3]! -∗ ptsN (S0 - 40) (.own 1) rwPerm 8 Gr0[5]! -∗
       ptsN (S0 - 32) (.own 1) rwPerm 8 Gr0[12]! -∗ ptsN (S0 - 24) (.own 1) rwPerm 8 Gr0[13]! -∗

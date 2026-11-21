@@ -105,7 +105,7 @@ variable [SafeJIT.Holds compile_pass_spec.Stmt]
 /-- `compile_pass` as `jit_compile` calls it (stack top `S - 40`). -/
 theorem xjt_cp {E : CoPset} {Φ : Byte → IP} {f : Regs} {S ra : Addr} {nj : Nat} {pm : Perm} {Ee : Addr}
     {ob : List Byte} {p : Addr} {fi : FnInfo} {lfp nfp : Addr} {lf nf : List (BitVec 64)} {inst : Bool}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x4112c0#64) (h4 : (f .GPR)[4]! = S - 48)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x411660#64) (h4 : (f .GPR)[4]! = S - 48)
     (hal : S.toNat % 16 = 8) (hsl : 8 * jcW ≤ S.toNat)
     (h7 : (f .GPR)[7]! = p) (h6 : (f .GPR)[6]! = lfp) (h2 : (f .GPR)[2]! = nfp)
     (h1 : (f .GPR)[1]!.setWidth 8 = if inst then 1#8 else 0#8)

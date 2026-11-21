@@ -2,7 +2,7 @@ import SafeJITX86.Jit.XG.CompilePassJ
 import SafeJITX86.Jit.XG.CompilePassL
 import SafeJITX86.BridgeStack
 
-/-! # `compile_pass`: the exit (`0x41153f`: free the seven blocks, restore, return `r15`) -/
+/-! # `compile_pass`: the exit (`0x411963`: free the nine blocks, restore, return `r15`) -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -36,13 +36,13 @@ theorem xcp_fr {E : CoPset} {Φ : Byte → IP} {f : Regs} {ra S x : Addr}
   iapply K $$ %f' %⟨hc', hr', by rw [h4', h4]; bv_omega, hk⟩ HA Hr
 
 set_option maxHeartbeats 16000000 in
-/-- `0x41153f` → return: free `pc_map`, `head`, `buf`, `fix`, `stype`, `ssrc`, `ltype` (the
+/-- `0x411963` → return: free `pc_map`, `head`, `buf`, `fix`, `stype`, `ssrc`, `ltype`, `pkind`, `parg` (the
 `struct J` at `S + 0x30`), pop the frame and return `R` (`r15`). -/
 theorem xcp_exit {E : CoPset} {Φ : Byte → IP} {g : Regs} {Gr0 : Vector (BitVec 64) 16} {S S0 ra : Addr}
-    {dq : DFrac} {pm : Perm} {R : Addr} {x1 x2 x3 x4 x5 x6 x7 : Addr} (hpm : pm.r = true)
-    (hcfg : Cfg g) (hrip : g .RIP = 0x41153f#64) (h4 : (g .GPR)[4]! = S) (h15 : (g .GPR)[15]! = R)
-    (hS : S0 = S + 488#64) (hG4 : Gr0[4]! = S0) :
-    ⊢ codeAt 0x411537#64 xcpTail -∗ textCode -∗ allocInv -∗ slots (S - 8#64) 1 -∗
+    {dq : DFrac} {pm : Perm} {R : Addr} {x1 x2 x3 x4 x5 x6 x7 x8 x9 : Addr} (hpm : pm.r = true)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x411963#64) (h4 : (g .GPR)[4]! = S) (h15 : (g .GPR)[15]! = R)
+    (hS : S0 = S + 552#64) (hG4 : Gr0[4]! = S0) :
+    ⊢ codeAt 0x411957#64 xcpTail -∗ textCode -∗ allocInv -∗ slots (S - 8#64) 1 -∗
       ptsN (S + 0x48#64) (.own 1) rwPerm 8 x1 -∗ freeable x1 -∗
       ptsN (S + 0x1a0#64) (.own 1) rwPerm 8 x2 -∗ freeable x2 -∗
       ptsN (S + 0x38#64) (.own 1) rwPerm 8 x3 -∗ freeable x3 -∗
@@ -50,6 +50,8 @@ theorem xcp_exit {E : CoPset} {Φ : Byte → IP} {g : Regs} {Gr0 : Vector (BitVe
       ptsN (S + 0x170#64) (.own 1) rwPerm 8 x5 -∗ freeable x5 -∗
       ptsN (S + 0x178#64) (.own 1) rwPerm 8 x6 -∗ freeable x6 -∗
       ptsN (S + 0x180#64) (.own 1) rwPerm 8 x7 -∗ freeable x7 -∗
+      ptsN (S + 0x1b0#64) (.own 1) rwPerm 8 x8 -∗ freeable x8 -∗
+      ptsN (S + 0x1b8#64) (.own 1) rwPerm 8 x9 -∗ freeable x9 -∗
       ptsN (S0 - 48) (.own 1) rwPerm 8 Gr0[3]! -∗ ptsN (S0 - 40) (.own 1) rwPerm 8 Gr0[5]! -∗
       ptsN (S0 - 32) (.own 1) rwPerm 8 Gr0[12]! -∗ ptsN (S0 - 24) (.own 1) rwPerm 8 Gr0[13]! -∗
       ptsN (S0 - 16) (.own 1) rwPerm 8 Gr0[14]! -∗ ptsN (S0 - 8) (.own 1) rwPerm 8 Gr0[15]! -∗
@@ -58,10 +60,11 @@ theorem xcp_exit {E : CoPset} {Φ : Byte → IP} {g : Regs} {Gr0 : Vector (BitVe
         ptsN (S + 0x48#64) (.own 1) rwPerm 8 x1 -∗ ptsN (S + 0x1a0#64) (.own 1) rwPerm 8 x2 -∗
         ptsN (S + 0x38#64) (.own 1) rwPerm 8 x3 -∗ ptsN (S + 0x50#64) (.own 1) rwPerm 8 x4 -∗
         ptsN (S + 0x170#64) (.own 1) rwPerm 8 x5 -∗ ptsN (S + 0x178#64) (.own 1) rwPerm 8 x6 -∗
-        ptsN (S + 0x180#64) (.own 1) rwPerm 8 x7 -∗ slots (S0 - 48) 6 -∗
+        ptsN (S + 0x180#64) (.own 1) rwPerm 8 x7 -∗ ptsN (S + 0x1b0#64) (.own 1) rwPerm 8 x8 -∗
+        ptsN (S + 0x1b8#64) (.own 1) rwPerm 8 x9 -∗ slots (S0 - 48) 6 -∗
         bytesQ S0 dq pm (qword ra) -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }} := by
-  iintro #Hc #Ht HA Hs P1 F1 P2 F2 P3 F3 P4 F4 P5 F5 P6 F6 P7 F7 Q3 Q5 Q12 Q13 Q14 Q15 Hr K
+  iintro #Hc #Ht HA Hs P1 F1 P2 F2 P3 F3 P4 F4 P5 F5 P6 F6 P7 F7 P8 F8 P9 F9 Q3 Q5 Q12 Q13 Q14 Q15 Hr K
   generalize hG : g .GPR = G0 at *
   ihave ⟨⟨%w0, H0⟩, -⟩ := slots_succ.1 $$ Hs
   rw [ptsN_eq_bytes 8 _ w0]
@@ -75,7 +78,7 @@ theorem xcp_exit {E : CoPset} {Φ : Byte → IP} {g : Regs} {Gr0 : Vector (BitVe
   all_goals try pside
   have e1 := hgpr
   generalize hX0 : f .GPR = X0 at *
-  obtain ⟨ra0, hra0⟩ : ∃ v : BitVec 64, v = 0x411549#64 := ⟨_, rfl⟩
+  obtain ⟨ra0, hra0⟩ : ∃ v : BitVec 64, v = 0x41196d#64 := ⟨_, rfl⟩
   have hs1 : X0[4]! - 8 = S - 8#64 := by rw [e1]; xcps; rw [h40]; rfl
   xstep Hc with H0 writes (bytesOf 8 ra0)
   all_goals try (rw [hs1])
@@ -99,7 +102,7 @@ theorem xcp_exit {E : CoPset} {Φ : Byte → IP} {g : Regs} {Gr0 : Vector (BitVe
   all_goals try pside
   have e1 := hgpr
   generalize hX1 : f .GPR = X1 at *
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x411556#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x41197a#64 := ⟨_, rfl⟩
   have hs1 : X1[4]! - 8 = S - 8#64 := by rw [e1]; xcps; rw [h41]; rfl
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (rw [hs1])
@@ -123,7 +126,7 @@ theorem xcp_exit {E : CoPset} {Φ : Byte → IP} {g : Regs} {Gr0 : Vector (BitVe
   all_goals try pside
   have e1 := hgpr
   generalize hX2 : f .GPR = X2 at *
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x411560#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x411984#64 := ⟨_, rfl⟩
   have hs1 : X2[4]! - 8 = S - 8#64 := by rw [e1]; xcps; rw [h42]; rfl
   xstep Hc with H0 writes (bytesOf 8 ra2)
   all_goals try (rw [hs1])
@@ -147,7 +150,7 @@ theorem xcp_exit {E : CoPset} {Φ : Byte → IP} {g : Regs} {Gr0 : Vector (BitVe
   all_goals try pside
   have e1 := hgpr
   generalize hX3 : f .GPR = X3 at *
-  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x41156a#64 := ⟨_, rfl⟩
+  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x41198e#64 := ⟨_, rfl⟩
   have hs1 : X3[4]! - 8 = S - 8#64 := by rw [e1]; xcps; rw [h43]; rfl
   xstep Hc with H0 writes (bytesOf 8 ra3)
   all_goals try (rw [hs1])
@@ -171,7 +174,7 @@ theorem xcp_exit {E : CoPset} {Φ : Byte → IP} {g : Regs} {Gr0 : Vector (BitVe
   all_goals try pside
   have e1 := hgpr
   generalize hX4 : f .GPR = X4 at *
-  obtain ⟨ra4, hra4⟩ : ∃ v : BitVec 64, v = 0x411577#64 := ⟨_, rfl⟩
+  obtain ⟨ra4, hra4⟩ : ∃ v : BitVec 64, v = 0x41199b#64 := ⟨_, rfl⟩
   have hs1 : X4[4]! - 8 = S - 8#64 := by rw [e1]; xcps; rw [h44]; rfl
   xstep Hc with H0 writes (bytesOf 8 ra4)
   all_goals try (rw [hs1])
@@ -195,7 +198,7 @@ theorem xcp_exit {E : CoPset} {Φ : Byte → IP} {g : Regs} {Gr0 : Vector (BitVe
   all_goals try pside
   have e1 := hgpr
   generalize hX5 : f .GPR = X5 at *
-  obtain ⟨ra5, hra5⟩ : ∃ v : BitVec 64, v = 0x411584#64 := ⟨_, rfl⟩
+  obtain ⟨ra5, hra5⟩ : ∃ v : BitVec 64, v = 0x4119a8#64 := ⟨_, rfl⟩
   have hs1 : X5[4]! - 8 = S - 8#64 := by rw [e1]; xcps; rw [h45]; rfl
   xstep Hc with H0 writes (bytesOf 8 ra5)
   all_goals try (rw [hs1])
@@ -219,7 +222,7 @@ theorem xcp_exit {E : CoPset} {Φ : Byte → IP} {g : Regs} {Gr0 : Vector (BitVe
   all_goals try pside
   have e1 := hgpr
   generalize hX6 : f .GPR = X6 at *
-  obtain ⟨ra6, hra6⟩ : ∃ v : BitVec 64, v = 0x411591#64 := ⟨_, rfl⟩
+  obtain ⟨ra6, hra6⟩ : ∃ v : BitVec 64, v = 0x4119b5#64 := ⟨_, rfl⟩
   have hs1 : X6[4]! - 8 = S - 8#64 := by rw [e1]; xcps; rw [h46]; rfl
   xstep Hc with H0 writes (bytesOf 8 ra6)
   all_goals try (rw [hs1])
@@ -235,19 +238,67 @@ theorem xcp_exit {E : CoPset} {Φ : Byte → IP} {g : Regs} {Gr0 : Vector (BitVe
   have h47 := h4n
   clear hkn hgpr e1 hs1 hb k6 h46 h4n
   generalize hG7 : f7 .GPR = G7 at *
-  -- add $0x1b8,%rsp; mov %r15,%rax; pop ×6; ret
+  -- round 8: mov 0x1b0(%rsp),%rdi; call free
+  rw [ptsN_eq_bytes 8 (S + 0x1b0#64) x8]
+  have hb : G7[4]! + 0x1b0#64 = S + 0x1b0#64 := by rw [h47]
+  xstep Hc with P8 (v := x8)
+  all_goals try (rw [hb])
+  all_goals try pside
+  have e1 := hgpr
+  generalize hX7 : f .GPR = X7 at *
+  obtain ⟨ra7, hra7⟩ : ∃ v : BitVec 64, v = 0x4119c2#64 := ⟨_, rfl⟩
+  have hs1 : X7[4]! - 8 = S - 8#64 := by rw [e1]; xcps; rw [h47]; rfl
+  xstep Hc with H0 writes (bytesOf 8 ra7)
+  all_goals try (rw [hs1])
+  all_goals try (subst hra7; mside)
+  iapply xcp_fr (S := S) hcfg hrip (by rw [hgpr]; xcps; exact hs1) (by rw [hgpr, e1]; xcps) $$ Ht HA F8 H0
+  clear hcfg hrip
+  iintro %f8 %⟨hcfg, hrip, h4n, hkn⟩ HA H0
+  rw [hra7] at hrip
+  have k8 : ∀ i, i ≠ 0 → i ≠ 1 → i ≠ 2 → i ≠ 4 → i ≠ 7 → (f8 .GPR)[i]! = G0[i]! := by
+    intro i a b c d h7; rw [hkn i a b c d, hgpr, e1]; xcps
+    rw [vector_set!_getElem!_ne _ _ _ _ (Ne.symm d), vector_set!_getElem!_ne _ _ _ _ (Ne.symm h7)]
+    all_goals exact k7 i a b c d h7
+  have h48 := h4n
+  clear hkn hgpr e1 hs1 hb k7 h47 h4n
+  generalize hG8 : f8 .GPR = G8 at *
+  -- round 9: mov 0x1b8(%rsp),%rdi; call free
+  rw [ptsN_eq_bytes 8 (S + 0x1b8#64) x9]
+  have hb : G8[4]! + 0x1b8#64 = S + 0x1b8#64 := by rw [h48]
+  xstep Hc with P9 (v := x9)
+  all_goals try (rw [hb])
+  all_goals try pside
+  have e1 := hgpr
+  generalize hX8 : f .GPR = X8 at *
+  obtain ⟨ra8, hra8⟩ : ∃ v : BitVec 64, v = 0x4119cf#64 := ⟨_, rfl⟩
+  have hs1 : X8[4]! - 8 = S - 8#64 := by rw [e1]; xcps; rw [h48]; rfl
+  xstep Hc with H0 writes (bytesOf 8 ra8)
+  all_goals try (rw [hs1])
+  all_goals try (subst hra8; mside)
+  iapply xcp_fr (S := S) hcfg hrip (by rw [hgpr]; xcps; exact hs1) (by rw [hgpr, e1]; xcps) $$ Ht HA F9 H0
+  clear hcfg hrip
+  iintro %f9 %⟨hcfg, hrip, h4n, hkn⟩ HA H0
+  rw [hra8] at hrip
+  have k9 : ∀ i, i ≠ 0 → i ≠ 1 → i ≠ 2 → i ≠ 4 → i ≠ 7 → (f9 .GPR)[i]! = G0[i]! := by
+    intro i a b c d h7; rw [hkn i a b c d, hgpr, e1]; xcps
+    rw [vector_set!_getElem!_ne _ _ _ _ (Ne.symm d), vector_set!_getElem!_ne _ _ _ _ (Ne.symm h7)]
+    all_goals exact k8 i a b c d h7
+  have h49 := h4n
+  clear hkn hgpr e1 hs1 hb k8 h48 h4n
+  generalize hG9 : f9 .GPR = G9 at *
+  -- add $0x1f8,%rsp; mov %r15,%rax; pop ×6; ret
   rw [ptsN_eq_bytes 8 (S0 - 48) Gr0[3]!, ptsN_eq_bytes 8 (S0 - 40) Gr0[5]!, ptsN_eq_bytes 8 (S0 - 32) Gr0[12]!,
     ptsN_eq_bytes 8 (S0 - 24) Gr0[13]!, ptsN_eq_bytes 8 (S0 - 16) Gr0[14]!, ptsN_eq_bytes 8 (S0 - 8) Gr0[15]!]
   xstep Hc
   xstep Hc
-  have r4 : (f .GPR)[4]! = S0 - 48 := by rw [hgpr]; xcps; rw [h47]; subst hS; bv_omega
+  have r4 : (f .GPR)[4]! = S0 - 48 := by rw [hgpr]; xcps; rw [h49]; subst hS; bv_omega
   have r0 : (f .GPR)[0]! = R := by
-    rw [hgpr]; xcps; rw [k7 15 (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h15
+    rw [hgpr]; xcps; rw [k9 15 (by decide) (by decide) (by decide) (by decide) (by decide)]; exact h15
   have rk : ∀ i, i ≠ 0 → i ≠ 1 → i ≠ 2 → i ≠ 4 → i ≠ 7 → (f .GPR)[i]! = G0[i]! := by
     intro i a b c d h7; rw [hgpr]
     rw [vector_set!_getElem!_ne _ _ _ _ (Ne.symm a), vector_set!_getElem!_ne _ _ _ _ (Ne.symm d)]
-    exact k7 i a b c d h7
-  clear hgpr k7
+    exact k9 i a b c d h7
+  clear hgpr k9
   generalize hG8 : f .GPR = G8 at *
   have hp1 : S0 - 48 + 8 = S0 - 40 := by bv_omega
   have hp2 : S0 - 40 + 8 = S0 - 32 := by bv_omega
@@ -292,7 +343,7 @@ theorem xcp_exit {E : CoPset} {Φ : Byte → IP} {g : Regs} {Gr0 : Vector (BitVe
   ihave Q14 := ptsN_of_bytes $$ Q14
   ihave Q15 := ptsN_of_bytes $$ Q15
   ihave H0 := ptsN_of_bytes $$ H0
-  iapply K $$ %f %hret HA [H0] P1 P2 P3 P4 P5 P6 P7 [Q3 Q5 Q12 Q13 Q14 Q15] Hr
+  iapply K $$ %f %hret HA [H0] P1 P2 P3 P4 P5 P6 P7 P8 P9 [Q3 Q5 Q12 Q13 Q14 Q15] Hr
   · rw [show S - 8#64 = S - 8 from rfl]
     iapply slots_succ.2
     isplitl [H0]

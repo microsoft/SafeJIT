@@ -88,4 +88,36 @@ theorem xgs_insn_res (pc op : Nat) (d : Int) (i : JIn) (s : JS) (hop : op < 45) 
   · left; rw [xgins_m_getLength pc d i s hfb]
   · left; rw [xgins_m_obj pc d i s op ho hfb]
 
+
+/-! `genBody` returns what `genInsn` returns. -/
+
+def XgsRC (m : JM Nat) (e : Nat) : Prop := ∀ i s, (jexec m i s).1 = e
+def XgsRI (pc op : Nat) (d : Int) (m : JM Nat) : Prop :=
+  ∀ i s, ∃ t, (jexec m i s).1 = (jexec (genInsn pc op d) i t).1
+
+theorem xgs_rc_pure (e : Nat) : XgsRC (pure e) e := fun _ _ => rfl
+theorem xgs_rc_bind {α} {e : Nat} {x : JM α} {k : α → JM Nat} (h : ∀ a, XgsRC (k a) e) :
+    XgsRC (x >>= k) e := fun i _ => h _ i _
+theorem xgs_ri_bind {α} {pc op d} {x : JM α} {k : α → JM Nat} (h : ∀ a, XgsRI pc op d (k a)) :
+    XgsRI pc op d (x >>= k) := fun i _ => h _ i _
+theorem xgs_ri_insn {pc op d} {k : Nat → JM Nat} (h : ∀ e, XgsRC (k e) e) :
+    XgsRI pc op d (genInsn pc op d >>= k) := fun i s => ⟨s, by rw [jexec_bind]; exact h _ i _⟩
+
+theorem xgs_rc_ite {e : Nat} {c : Prop} [Decidable c] {a b : JM Nat} (ha : XgsRC a e) (hb : XgsRC b e) :
+    XgsRC (if c then a else b) e := by split <;> assumption
+
+theorem xgs_body_res (pc op : Nat) (d : Int) (i : JIn) (s : JS) :
+    ∃ t, (jexec (genBody pc op d) i s).1 = (jexec (genInsn pc op d) i t).1 := by
+  revert i s
+  show XgsRI pc op d _
+  unfold genBody
+  repeat' (first
+    | refine xgs_ri_insn (fun _ => ?_)
+    | refine xgs_ri_bind (fun _ => ?_)
+    | refine xgs_rc_bind (fun _ => ?_)
+    | exact xgs_rc_pure _
+    | refine xgs_rc_ite ?_ ?_
+    | (intro _)
+    | dsimp only)
+
 end SafeJIT.X86.Jit

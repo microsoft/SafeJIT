@@ -1,6 +1,6 @@
 import SafeJITX86.Jit.XG.GenInsnCases
 
-/-! `gen_insn`: the binary operations fused with a following conditional jump (`0x41106e`). -/
+/-! `gen_insn`: the binary operations fused with a following conditional jump (`0x41131e`). -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -35,12 +35,12 @@ theorem xgW_pcMap {e : XGEnv} {n : Nat} {sp : Addr} {s : Jit.JS} :
         mblock e.pmp (4 * s.pcMap.length) (xjI32 (P.map (BitVec.ofInt 32))) -∗
         xgW e n sp { s with pcMap := P }) := by
   unfold xgW xgR xjSt xjPcMap
-  iintro ⟨%hk, Hs, Hos, ⟨%hfx, Hb, ⟨Hp, Hm⟩, Hfx, Hde, Hg, HT, Hf⟩, Hfn, HL, Hfb, %ht⟩
+  iintro ⟨%hk, Hs, Hos, ⟨%hfx, Hb, ⟨Hp, Hm⟩, Hfx, Hde, Hg, HT, Hf⟩, Hfn, HL, Hfb, HV, %ht⟩
   isplitr; · ipureintro; exact ht
   iframe Hp Hm
   iintro %P %hP Hp Hm
   rw [hP]
-  iframe Hs Hos Hb Hp Hm Hfx Hde Hg HT Hf Hfn HL Hfb
+  iframe Hs Hos Hb Hp Hm Hfx Hde Hg HT Hf Hfn HL Hfb HV
   obtain ⟨t1, t2, t3, t4, t5, t6⟩ := ht
   isplitr; · ipureintro; exact hk
   isplitr; · ipureintro; exact hfx
@@ -56,12 +56,12 @@ theorem xgins_ob_addr {k : Nat} (hk : k < 45) :
   rw [this]; omega
 
 set_option maxHeartbeats 32000000 in
-/-- The fused case (`0x41106e`): `gen_binop(j, pc, op, d, nop, t)`, `pc_map[next] = -1`, and
+/-- The fused case (`0x41131e`): `gen_binop(j, pc, op, d, nop, t)`, `pc_map[next] = -1`, and
 the size of the conditional jump in `eax`. -/
 theorem xgins_fused {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {R : Nat × Jit.JS}
     {pc op next nop : Nat} {d : Int}
-    (hn : 8 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x41106e#64) (h4 : (f .GPR)[4]! = sp - 56)
+    (hn : 8 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x41131e#64) (h4 : (f .GPR)[4]! = sp - 56)
     (hsp : Gr[4]! = sp) (hs8 : 8 * n ≤ sp.toNat) (h15 : (f .GPR)[15]! = Gr[15]!) (hpm : pm.r = true)
     (h9 : (f .GPR)[9]! = e.fi.codeP) (h13 : (f .GPR)[13]! = BitVec.ofNat 64 next)
     (h12 : (f .GPR)[12]! = BitVec.ofNat 64 next) (h14 : (f .GPR)[14]! = BitVec.ofNat 64 nop)
@@ -79,7 +79,7 @@ theorem xgins_fused {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : R
       (f1 .GPR)[1]!.setWidth 32 = BitVec.ofInt 32 d → (f1 .GPR)[8]!.setWidth 32 = BitVec.ofNat 32 nop →
       (f1 .GPR)[9]!.setWidth 32 = BitVec.ofNat 32 (e.fi.fc.u16 (next + 1)) →
       ⊢ XGSpec e Φ E (n - 8) f1 s (Jit.genBinop pc op d (some (nop, e.fi.fc.u16 (next + 1)))) noRes) :
-    ⊢ codeAt 0x410e50#64 xginsCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
+    ⊢ codeAt 0x411100#64 xginsCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
       xginsFr E Φ sp ra dq pm Gr (fun f' => iprop(⌜eaxRes R.1 f'⌝ ∗ xgW e n sp R.2)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   subst ht
@@ -158,7 +158,7 @@ theorem xgins_fused {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : R
   obtain ⟨u, s2⟩ := M
   simp only
   generalize hG2 : f2 .GPR = G2 at *
-  have hrip3 : f2 .RIP = 0x411085#64 := by rw [hrip2, hra1]; rfl
+  have hrip3 : f2 .RIP = 0x411335#64 := by rw [hrip2, hra1]; rfl
   clear hrip2 hrip hra1
   have hmx : G2[4]! + 8#64 = sp - 48 := by rw [b4]; bv_omega
   -- mov 0x8(%rsp),%rdi
