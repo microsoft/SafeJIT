@@ -1,5 +1,6 @@
 import SafeJITX86.SpecParam
 import SafeJITX86.Jit.Intf.XGenLeaf
+import SafeJITX86.Jit.XG.LeafBase
 import SafeJITX86.Bridges
 import SafeJITX86.Sep.CompState
 import SafeJITX86.Sep.Lemmas
@@ -384,18 +385,6 @@ theorem xgfa_raw {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' 
     rw [hl]; simp⟩
   ipureintro; exact ⟨c1, c2, by omega, trivial⟩
 
-theorem xgfa_open {e : XGEnv} {n : Nat} {sp : Addr} {s : Jit.JS} :
-    xgW e n sp s ⊢ ⌜8 * n ≤ sp.toNat⌝ ∗ slots (sp - BitVec.ofNat 64 (8 * n)) n ∗ xjOs e.os ∗
-      xjSt e.j e.pmp s ∗ ptsN e.j (.own 1) rwPerm 8 e.fp ∗ xjLoop e s.head ∗
-      bytesQ e.fi.fbP (.own 1) rwPerm e.i.fb ∗ ⌜XTL e.i s⌝ := by
-  unfold xgW xgR; exact .rfl
-
-theorem xgfa_close {e : XGEnv} {n : Nat} {sp : Addr} {s : Jit.JS} :
-    ⌜8 * n ≤ sp.toNat⌝ ∗ slots (sp - BitVec.ofNat 64 (8 * n)) n ∗ xjOs e.os ∗
-      xjSt e.j e.pmp s ∗ ptsN e.j (.own 1) rwPerm 8 e.fp ∗ xjLoop e s.head ∗
-      bytesQ e.fi.fbP (.own 1) rwPerm e.i.fb ∗ ⌜XTL e.i s⌝ ⊢ xgW e n sp s := by
-  unfold xgW xgR; exact .rfl
-
 set_option maxHeartbeats 1000000 in
 spec_holds forget_all_spec := by
   obtain ⟨hcfg, hrip, hal, h7⟩ := hc
@@ -403,7 +392,7 @@ spec_holds forget_all_spec := by
   iintro %ra %dq %pm %hpm #HP HW - Hr Hk
   ihave ⟨%hsp, HW⟩ := xgW_sp $$ HW
   ihave ⟨HW, Hx⟩ := xgW_mono (k := 6) hn $$ HW
-  icases xgfa_open $$ HW with ⟨%h6, Hs, Hos, HS, Hfn, HL, Hfb, %ht⟩
+  icases xgl_open $$ HW with ⟨%h6, Hs, Hos, HS, Hfn, HL, Hfb, %ht⟩
   ihave #HR := gP_ctx $$ HP
   ihave #HΦ := gP_phi $$ HP
   ihave #Hf := gP_fn $$ HP
@@ -419,7 +408,7 @@ spec_holds forget_all_spec := by
   isplitr; · ipureintro; trivial
   iapply xgW_unmono (k := 6) hn hsp
   iframe Hx
-  iapply xgfa_close
+  iapply xgl_close
   simp only [Jit.jexec_forgetAll, Jit.xjFaState]
   iframe Hs Hos HS Hfn HL Hfb
   isplitr; · ipureintro; exact h6
