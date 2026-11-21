@@ -615,6 +615,10 @@ import SafeJITX86.Jit.XG.UnopBool
 import SafeJITX86.Jit.XG.UnopIntPut
 import SafeJITX86.Jit.XG.UnopIntBr
 import SafeJITX86.Jit.XG.UnopInt
+import SafeJITX86.Jit.XG.RetPut
+import SafeJITX86.Jit.XG.RetZero
+import SafeJITX86.Jit.XG.RetPatch
+import SafeJITX86.Jit.XG.GenReturn
 import SafeJITX86.BridgeX87Rip
 import SafeJITX86.Sep.ToInt32P
 import SafeJITX86.Jit.Model
