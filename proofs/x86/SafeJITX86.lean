@@ -776,3 +776,4 @@ import SafeJITX86.Jit.XG.SetLocal
 import SafeJITX86.Jit.XG.StubA
 import SafeJITX86.Jit.XG.StubB
 import SafeJITX86.Jit.XG.Stub
+import SafeJITX86.Jit.XG.PutW7
