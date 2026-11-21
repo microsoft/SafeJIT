@@ -53,4 +53,56 @@ theorem vsl_ge {d pb : Nat} (hd : d < 2 ^ 31) (hpb : pb < 2 ^ 31) :
     BitVec.le_def]
   simp; omega
 
+theorem vsl_pool_has : ∀ k, k < 4 →
+    RoHas (BitVec.ofNat 64 (0x419dd0 + 4 * k)) (bytesOf 4 (BitVec.ofNat 32 (Jit.pool.getD k 0))) := by
+  intro k hk
+  rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl <;> decide +kernel
+
+theorem vsl_loc_has : ∀ l, l < 4 →
+    RoHas (BitVec.ofNat 64 (0x419de0 + 4 * l)) (bytesOf 4 (BitVec.ofNat 32 (Jit.locReg l))) := by
+  intro l hl
+  rcases (by omega : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3) with rfl | rfl | rfl | rfl <;> decide +kernel
+
+theorem vsl_preg (k : Nat) : Jit.preg k = Jit.pool.getD (k % 4) 0 := rfl
+
+theorem vsl_preg_lt (k : Nat) : Jit.preg k < 16 := by
+  unfold Jit.preg Jit.pool
+  have : k % Jit.NPOOL < 4 := Nat.mod_lt _ (by decide)
+  rcases h : k % Jit.NPOOL with _ | _ | _ | _ | m <;> simp [Jit.RSI, Jit.RDI, Jit.R8, Jit.R9] <;> omega
+
+theorem vsl_sib4 {k : Nat} (b : Nat) (hk : 4 * k + b < 2 ^ 63) :
+    BitVec.ofNat 64 k <<< 2#2 + BitVec.ofNat 64 b = BitVec.ofNat 64 (b + 4 * k) := by
+  apply BitVec.eq_of_toNat_eq
+  simp [BitVec.shiftLeft_eq', BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, BitVec.toNat_add]; omega
+
+theorem vsl_sar31 {d : Nat} (hd : d < 2 ^ 31) : (BitVec.ofNat 32 d).sshiftRight' 31#8 = 0 := by
+  have key : ∀ x : BitVec 32, x < 0x80000000#32 → x.sshiftRight' 31#8 = 0 := by intro x; bv_decide
+  exact key _ (by rw [BitVec.lt_def]; simp; omega)
+
+theorem vsl_and3 {d : Nat} : BitVec.ofNat 32 d &&& 3#32 = BitVec.ofNat 32 (d % 4) := by
+  apply BitVec.eq_of_toNat_eq
+  simp only [BitVec.toNat_and, BitVec.toNat_ofNat]
+  rw [show (3 % 2 ^ 32 : Nat) = 2 ^ 2 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]
+  omega
+
+theorem vsl_dec {x : BitVec 64} {d : Nat} (h : x.setWidth 32 = BitVec.ofInt 32 (d : Int)) :
+    BitVec.setWidth 32 (BitVec.setWidth 64 (BitVec.setWidth 32 (x + 18446744073709551615#64))) =
+      BitVec.ofInt 32 ((d : Int) - 1) := by
+  have k : ∀ y : BitVec 64, BitVec.setWidth 32 (BitVec.setWidth 64 (BitVec.setWidth 32 (y + 18446744073709551615#64))) = y.setWidth 32 - 1#32 := by
+    intro y; bv_decide
+  rw [k, h, show (d : Int) - 1 = d + (-1) by omega, BitVec.ofInt_add]
+  rw [show BitVec.ofInt 32 (-1) = -1#32 from rfl, BitVec.sub_eq_add_neg]
+
+variable [G : EngineGS]
+
+theorem vsl_pool_ro {pm : Perm} {k : Nat} (hk : k < 4) :
+    rtCtx pm ⊢ bytesQ (BitVec.ofNat 64 (0x419dd0 + 4 * k)) .discard pm
+      (bytesOf 4 (BitVec.ofNat 32 (Jit.pool.getD k 0))) :=
+  rtCtx_ro.trans (roImg_bytes (vsl_pool_has k hk))
+
+theorem vsl_loc_ro {pm : Perm} {l : Nat} (hl : l < 4) :
+    rtCtx pm ⊢ bytesQ (BitVec.ofNat 64 (0x419de0 + 4 * l)) .discard pm
+      (bytesOf 4 (BitVec.ofNat 32 (Jit.locReg l))) :=
+  rtCtx_ro.trans (roImg_bytes (vsl_loc_has l hl))
+
 end SafeJIT.X86.Sep

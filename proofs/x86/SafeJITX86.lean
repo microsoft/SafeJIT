@@ -728,6 +728,11 @@ import SafeJITX86.Jit.EmitOs
 import SafeJITX86.Jit.XBranchFwdSpec
 import SafeJITX86.Jit.XLiSpec
 
+-- group VSLOC
+import SafeJITX86.Jit.XG.VslBase
+import SafeJITX86.Jit.XG.GetLocal
+import SafeJITX86.Jit.XG.Dup
+
 /- TEMPORARILY REMOVED (regalloc + virtual-operand-stack binary, branch v3).
 The following default targets are stale for the new image (hard-coded JIT addresses/bytes, or
 model-level modules being updated concurrently) and must come back once re-proved:
@@ -927,16 +932,6 @@ import SafeJITX86.Jit.XG.StubA
 import SafeJITX86.Jit.XG.StubB
 import SafeJITX86.Jit.XG.Stub
 import SafeJITX86.Jit.XG.PutW7
-import SafeJITX86.Jit.XG.DupA
-import SafeJITX86.Jit.XG.DupB
-import SafeJITX86.Jit.XG.DupC
-import SafeJITX86.Jit.XG.DupD
-import SafeJITX86.Jit.XG.Dup
-import SafeJITX86.Jit.XG.GetLocalA
-import SafeJITX86.Jit.XG.GetLocalB
-import SafeJITX86.Jit.XG.GetLocalC
-import SafeJITX86.Jit.XG.GetLocalD
-import SafeJITX86.Jit.XG.GetLocal
 import SafeJITX86.Jit.XG.Dup2A
 import SafeJITX86.Jit.XG.Dup2B
 import SafeJITX86.Jit.XG.Dup2C
