@@ -15,10 +15,11 @@ open Sail Sail.ConcurrencyInterfaceV1 LeanX86
 open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-/-- The compiler's type information. -/
-def xbTys (s : JS) : List Nat × List Int × List Nat := (s.stype, s.ssrc, s.ltype)
+/-- The compiler's type information and pending state. -/
+def xbTys (s : JS) : List Nat × List Int × List Nat × List Nat × List (BitVec 64) × Nat × Bool :=
+  (s.stype, s.ssrc, s.ltype, s.pkind, s.parg, s.pb, s.virt)
 
-/-- `m` keeps the type information. -/
+/-- `m` keeps the type information and the pending state. -/
 def XTk {α} (m : JM α) : Prop := ∀ i s, xbTys (jexec m i s).2 = xbTys s
 
 theorem XTk.bind {α β} {m : JM α} {k : α → JM β} (h1 : XTk m) (h2 : ∀ a, XTk (k a)) : XTk (m >>= k) :=
@@ -112,7 +113,7 @@ theorem XTyW.refl (ls st : List (BitVec 64)) (s : JS) : XTyW ls st s s :=
 
 theorem XTyW.of_tys {ls st : List (BitVec 64)} {s s1 : JS} (h : xbTys s1 = xbTys s) : XTyW ls st s s1 := by
   simp only [xbTys, Prod.mk.injEq] at h
-  obtain ⟨h1, h2, h3⟩ := h
+  obtain ⟨h1, h2, h3, -⟩ := h
   rw [XTyW, h1, h2, h3]; exact XTyW.refl ls st s
 
 theorem XTyW.trans {ls st : List (BitVec 64)} {s s1 s2 : JS} (h1 : XTyW ls st s s1) (h2 : XTyW ls st s1 s2) :
