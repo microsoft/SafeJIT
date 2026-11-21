@@ -192,7 +192,7 @@ theorem xbi_mulB {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs
     {c : Addr} {d : Int}
     (hN : 33 ≤ N) (hcfg : Cfg f) (hrip : f .RIP = 0x4108ca#64) (h4 : (f .GPR)[4]! = c)
     (hal : c.toNat % 16 = 0) (hs8 : 8 * N ≤ c.toNat) (hR : XbiR e d (f .GPR))
-    (hl : s.buf.length + 256 < 2 ^ 29) :
+    (hl : s.buf.length + 200 < 2 ^ 29) :
     ⊢ codeAt 0x410650#64 xbiCode -∗ gP e Φ -∗ xgW e N c s -∗
       xbiK E Φ e N c d 0x41096c#64 (Jit.jexec xbiMulB e.i s).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -397,5 +397,106 @@ theorem xbi_mulB {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs
   · rw [show N - 3 + 1 = N - 2 by omega]; iexact HW
   · rw [show c - 8 = c - 16 + 8#64 by bv_omega]; iexact Q1
   iexact K
+
+
+set_option maxHeartbeats 16000000 in
+/-- From `0x41096c` (`MUL`, `MOD`): `MOV RAX, RDX`, then to `0x410758`. -/
+theorem xbi_mrd {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs} {s : Jit.JS}
+    {c : Addr} {d : Int}
+    (hN : 33 ≤ N) (hcfg : Cfg f) (hrip : f .RIP = 0x41096c#64) (h4 : (f .GPR)[4]! = c)
+    (hal : c.toNat % 16 = 0) (hs8 : 8 * N ≤ c.toNat) (hR : XbiR e d (f .GPR))
+    (hl : s.buf.length + 16 < 2 ^ 29) :
+    ⊢ codeAt 0x410650#64 xbiCode -∗ gP e Φ -∗ xgW e N c s -∗
+      xbiK E Φ e N c d 0x410758#64 (Jit.jexec (Jit.emit 0 1 0x89 2 false 0 0) e.i s).2 -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #Hc #HP HW K
+  have g3 := hR.r3
+  have g13 := hR.r13
+  generalize hG : f .GPR = G0 at *
+  ihave ⟨%v0, %v1, Q0, Q1, HW⟩ := xbi_op2 (by omega) $$ HW
+  rw [ptsN_eq_bytes 8 (c - 8) v1, ptsN_eq_bytes 8 (c - 16) v0, show c - 16 = c - 8 - 8 by bv_omega]
+  -- push $0; xor %r9d; mov $2,%r8d; mov $0x89,%ecx; push $0; mov $1,%edx; xor %esi; mov %rbx,%rdi
+  xstep Hc with Q1 writes (bytesOf 8 (0 : BitVec 64))
+  all_goals try (rw [h4])
+  all_goals try mside
+  xstep Hc
+  xstep Hc
+  xstep Hc
+  xstep Hc with Q0 writes (bytesOf 8 (0 : BitVec 64))
+  all_goals try (rw [h4])
+  all_goals try mside
+  xstep Hc
+  xstep Hc
+  xstep Hc
+  clear hzf hsf hpf hcf hof
+  ihave Q0 := ptsN_of_bytes $$ Q0
+  ihave Q1 := ptsN_of_bytes $$ Q1
+  rw [show N - 2 = N - 3 + 1 by omega, show c - 8 - 8 = c - 16 by bv_omega,
+    show c - 8 = c - 16 + 8#64 by bv_omega]
+  iapply (xbi_em (e := e) (Φ := Φ) (E := E) (k := N - 3) (s := s) (d := d) (va := 0) (vd := 0)
+    (pfx := 0) (w := 1) (opc := 0x89) (reg := 2) (rm := 0) (mem := false) (disp := 0)
+    (c := c - 16) (by decide) hcfg hrip (by xreg; rw [h4]; bv_omega) (by bv_omega) (by bv_omega)
+    ⟨by xreg; exact g3, by xreg; exact g13⟩
+    (by omega) (by xreg; rfl) (by xreg; rfl) (by xreg; rfl) (by xreg; rfl) (by xreg; rfl) (by xreg; exact g3)
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by omega)) $$ Hc HP HW Q0 Q1
+  iintro %f2 %⟨hcfg2, hrip2, h42, hR2⟩ HW Q0 Q1
+  clear hgpr hcfg hrip g3 g13 hR
+  have hrip : f2 .RIP = 0x41098d#64 := by rw [hrip2]; decide
+  have hcfg := hcfg2
+  clear hrip2 hcfg2
+  generalize (Jit.jexec (Jit.emit 0 1 0x89 2 false 0 0) e.i s).2 = s1 at *
+  generalize hG2 : f2 .GPR = G2 at *
+  have g3 := hR2.r3
+  have g13 := hR2.r13
+  -- pop %r10; pop %r11; jmp 0x410758
+  rw [ptsN_eq_bytes 8 (c - 16) 0]
+  xstep Hc with Q0 (v := (0 : BitVec 64))
+  all_goals try (rw [h42])
+  all_goals try mside
+  rw [ptsN_eq_bytes 8 (c - 16 + 8#64) 0]
+  xstep Hc with Q1 (v := (0 : BitVec 64))
+  all_goals try (first | rw [h42] | (xreg; rw [h42]))
+  all_goals try mside
+  xstep Hc
+  clear hzf hsf hpf hcf hof
+  ihave Q0 := ptsN_of_bytes $$ Q0
+  ihave Q1 := ptsN_of_bytes $$ Q1
+  ihave HW := xbi_cl2 (e := e) (N := N) (c := c) (s := s1) (by omega) (by bv_omega) $$
+    [HW] [Q0] [Q1]
+  · rw [show N - 2 = N - 3 + 1 by omega]; iexact HW
+  · iexact Q0
+  · rw [show c - 8 = c - 16 + 8#64 by bv_omega]; iexact Q1
+  iapply K $$ %f2 %⟨hcfg, by rw [hrip], by xreg; rw [h42]; bv_omega,
+    ⟨by xreg; exact g3, by xreg; exact g13⟩⟩ HW
+
+theorem xbi_gia_mul : Jit.genIntArith Jit.Op.MUL =
+    (xbiMulA >>= fun _ => xbiMulB >>= fun _ => Jit.emit 0 1 0x89 2 false 0 0) := rfl
+
+set_option maxHeartbeats 16000000 in
+/-- `MUL` from `0x410880`. -/
+theorem xbi_mul {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs} {s : Jit.JS}
+    {c : Addr} {d : Int}
+    (hN : 33 ≤ N) (hcfg : Cfg f) (hrip : f .RIP = 0x410880#64) (h4 : (f .GPR)[4]! = c)
+    (hal : c.toNat % 16 = 0) (hs8 : 8 * N ≤ c.toNat) (hR : XbiR e d (f .GPR))
+    (hl : s.buf.length + 256 < 2 ^ 29) :
+    ⊢ codeAt 0x410650#64 xbiCode -∗ gP e Φ -∗ xgW e N c s -∗
+      xbiK E Φ e N c d 0x410758#64 (Jit.jexec (Jit.genIntArith Jit.Op.MUL) e.i s).2 -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #Hc #HP HW K
+  rw [xbi_gia_mul, show Jit.jexec (xbiMulA >>= fun _ => xbiMulB >>= fun _ => Jit.emit 0 1 0x89 2 false 0 0) e.i s =
+    Jit.jexec (Jit.emit 0 1 0x89 2 false 0 0) e.i (Jit.jexec xbiMulB e.i (Jit.jexec xbiMulA e.i s).2).2 from rfl]
+  have hA := (show Jit.JGr 26 xbiMulA by unfold xbiMulA; jgr).h e.i s
+  iapply (xbi_mulA hN hcfg hrip h4 hal hs8 hR hl) $$ Hc HP HW
+  dsimp only [xbiK]
+  iintro %f2 %⟨hc2, hr2, h42, hR2⟩ HW
+  have hB2 : ∀ nz, Jit.JGr 26 (xbiMulB2 nz) := fun nz => by unfold xbiMulB2; jgr
+  have hB := (show Jit.JGr 42 xbiMulB from Jit.jgr_bind_le (Jit.jgr_emit ..)
+    (fun _ => Jit.jgr_bind_le (Jit.jgr_branchFwd _) hB2 (Nat.le_refl _)) (by omega)).h e.i
+    (Jit.jexec xbiMulA e.i s).2
+  iapply (xbi_mulB hN hc2 hr2 h42 hal hs8 hR2 (by omega)) $$ Hc HP HW
+  dsimp only [xbiK]
+  iintro %f3 %⟨hc3, hr3, h43, hR3⟩ HW
+  iapply (xbi_mrd hN hc3 hr3 h43 hal hs8 hR3 (by omega)) $$ Hc HP HW K
 
 end SafeJIT.X86.Sep
