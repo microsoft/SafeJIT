@@ -33,7 +33,7 @@ theorem xea_site {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
       ptsN (sp - 8) (.own 1) rwPerm 8 Gr[3]! -∗
       bytesQ sp dq pm (qword ra) -∗
       retK E Φ sp ra dq pm Gr (fun f' => iprop(⌜noRes () f'⌝ ∗ xgW e n sp
-        (Jit.jexec (Jit.emit 0 1 1 6 false 11 0) e.i { s with buf := s.buf ++ [3#8] }).2)) -∗
+        (Jit.jexec (Jit.emit 0 1 1 1 false 11 0) e.i { s with buf := s.buf ++ [3#8] }).2)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW A1 A2 P1 Hr Hk
   generalize hG : f .GPR = G0 at *
@@ -171,7 +171,7 @@ theorem xea_deopt_len (c : Nat) (i : Jit.JIn) (s : Jit.JS) :
 
 /-- The state after `deopt_if` and the fourth and fifth `emit`. -/
 abbrev xeaT (i : Jit.JIn) (s : Jit.JS) : Jit.JS :=
-  (Jit.jexec (Jit.emit 0 1 0xc1 4 false 6 0) i (Jit.jexec (Jit.emit 0 1 0x8b 11 true 7 16) i
+  (Jit.jexec (Jit.emit 0 1 0xc1 4 false 1 0) i (Jit.jexec (Jit.emit 0 1 0x8b 11 true 0 16) i
     (Jit.jexec (Jit.deoptIf (some 3)) i s).2).2).2
 
 set_option maxHeartbeats 32000000 in
@@ -188,7 +188,7 @@ theorem xea_body2 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Reg
       ptsN (sp - 8) (.own 1) rwPerm 8 Gr[3]! -∗
       bytesQ sp dq pm (qword ra) -∗
       retK E Φ sp ra dq pm Gr (fun f' => iprop(⌜noRes () f'⌝ ∗ xgW e n sp
-        (Jit.jexec (Jit.emit 0 1 1 6 false 11 0) e.i { xeaT e.i s with buf := (xeaT e.i s).buf ++ [3#8] }).2)) -∗
+        (Jit.jexec (Jit.emit 0 1 1 1 false 11 0) e.i { xeaT e.i s with buf := (xeaT e.i s).buf ++ [3#8] }).2)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW U1 U2 P1 Hr Hk
   generalize hG : f .GPR = G0 at *
@@ -237,7 +237,7 @@ theorem xea_body2 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Reg
   xstep Hc
   xstep Hc
   rw [ptsN_eq_bytes 8 (sp - 24 - 8 - 8) b1]
-  xstep Hc with T1 writes (bytesOf 8 (7 : BitVec 64))
+  xstep Hc with T1 writes (bytesOf 8 (0 : BitVec 64))
   all_goals try (first | rw [h42] | (xreg; rw [h42]))
   all_goals try mside
   xstep Hc
@@ -258,8 +258,8 @@ theorem xea_body2 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Reg
       simp [calleeSaved] at hi; omega
     rw [hgpr]; simp (disch := omega) only [vector_set!_getElem!_ne]; exact gk i hi h3'
   have q3 : (f2 .GPR)[3]! = e.j := by xreg; exact g3
-  have M := (emit_g (e := e) (Φ := Φ) (E := E) (n := n - 6) (s := s1) (va := 7#64) (vd := 16#64)
-    (pfx := 0) (w := 1) (opc := 0x8b) (reg := 11) (rm := 7) (mem := true) (disp := 16) hce (by omega)
+  have M := (emit_g (e := e) (Φ := Φ) (E := E) (n := n - 6) (s := s1) (va := 0#64) (vd := 16#64)
+    (pfx := 0) (w := 1) (opc := 0x8b) (reg := 11) (rm := 0) (mem := true) (disp := 16) hce (by omega)
     (by xreg <;> rfl) (by xreg <;> rfl) (by xreg <;> rfl)
     (by xreg <;> rfl) (by xreg <;> rfl)
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
@@ -284,9 +284,9 @@ theorem xea_body2 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Reg
     rw [h43]; (try rw [h4d]); bv_omega
   clear hgpr hk3 hcfg hrip hce h4d hfk q3 M g3 gk h42
   subst hra2
-  generalize hs2 : (Jit.jexec (Jit.emit 0 1 0x8b 11 true 7 16) e.i s1).2 = s2 at *
+  generalize hs2 : (Jit.jexec (Jit.emit 0 1 0x8b 11 true 0 16) e.i s1).2 = s2 at *
   have hl2 : s2.buf.length + 140 < 2 ^ 29 := by
-    have := xg_emit_len 0 1 0x8b 11 true 7 16 e.i s1; rw [hs2] at this; omega
+    have := xg_emit_len 0 1 0x8b 11 true 0 16 e.i s1; rw [hs2] at this; omega
   generalize hG3 : f3 .GPR = G3 at *
   rw [show n - 6 + 1 = n - 5 by omega]
   -- add $0x20,%rsp
@@ -332,7 +332,7 @@ theorem xea_body2 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Reg
   xstep Hc
   xstep Hc
   rw [ptsN_eq_bytes 8 (sp - 8 - 8 - 8) c1]
-  xstep Hc with V1 writes (bytesOf 8 (6 : BitVec 64))
+  xstep Hc with V1 writes (bytesOf 8 (1 : BitVec 64))
   all_goals try (first | rw [h44g] | rw [h44] | (xreg; rw [h44]))
   all_goals try mside
   xstep Hc
@@ -350,8 +350,8 @@ theorem xea_body2 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Reg
       simp [calleeSaved] at hi; omega
     rw [hgpr]; simp (disch := omega) only [vector_set!_getElem!_ne]; exact gk' i hi h3'
   have q3 : (f3 .GPR)[3]! = e.j := by xreg; exact g3'
-  have M := (emit_g (e := e) (Φ := Φ) (E := E) (n := n - 4) (s := s2) (va := 6#64) (vd := 0#64)
-    (pfx := 0) (w := 1) (opc := 0xc1) (reg := 4) (rm := 6) (mem := false) (disp := 0) hce (by omega)
+  have M := (emit_g (e := e) (Φ := Φ) (E := E) (n := n - 4) (s := s2) (va := 1#64) (vd := 0#64)
+    (pfx := 0) (w := 1) (opc := 0xc1) (reg := 4) (rm := 1) (mem := false) (disp := 0) hce (by omega)
     (by xreg <;> rfl) (by xreg <;> rfl) (by xreg <;> rfl)
     (by xreg <;> rfl) (by xreg <;> rfl)
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
@@ -371,8 +371,8 @@ theorem xea_body2 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Reg
     show sp - 8 - 8 - 8 - 8 + 16#64 = sp - 16 by bv_omega,
     show sp - 8 - 8 - 8 = sp - 24 by bv_omega, show n - 4 + 1 = n - 3 by omega]
   subst hra3
-  have hl3 : (Jit.jexec (Jit.emit 0 1 0xc1 4 false 6 0) e.i s2).2.buf.length + 32 < 2 ^ 29 := by
-    have := xg_emit_len 0 1 0xc1 4 false 6 0 e.i s2; omega
+  have hl3 : (Jit.jexec (Jit.emit 0 1 0xc1 4 false 1 0) e.i s2).2.buf.length + 32 < 2 ^ 29 := by
+    have := xg_emit_len 0 1 0xc1 4 false 1 0 e.i s2; omega
   subst hs2 hs1
   iapply (xea_site hn hcfg4 hrip4 (by rw [h45]; (try rw [h4d]); bv_omega) hsp hal hs8
     (by rw [hk4 3 (by decide)]; exact q3) hl3
@@ -380,8 +380,8 @@ theorem xea_body2 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Reg
 
 /-- The state after the first three `emit`s. -/
 abbrev xeaS3 (i : Jit.JIn) (s : Jit.JS) : Jit.JS :=
-  (Jit.jexec (Jit.emit 0 1 0x39 11 false 6 0) i (Jit.jexec (Jit.emit 0 0 0x89 6 false 6 0) i
-    (Jit.jexec (Jit.emit 0 0 0x8b 11 true 7 4) i s).2).2).2
+  (Jit.jexec (Jit.emit 0 1 0x39 11 false 1 0) i (Jit.jexec (Jit.emit 0 0 0x89 1 false 1 0) i
+    (Jit.jexec (Jit.emit 0 0 0x8b 11 true 0 4) i s).2).2).2
 
 set_option maxHeartbeats 32000000 in
 /-- From the entry: save `rbx`, the first three `emit`s, then `xea_body2`. -/
@@ -393,7 +393,7 @@ theorem xea_body1 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Reg
     (hks : ∀ i ∈ calleeSaved, (f .GPR)[i]! = Gr[i]!) (hpm : pm.r = true) :
     ⊢ codeAt 0x40d400#64 xeaCode -∗ gP e Φ -∗ xgW e n sp s -∗ bytesQ sp dq pm (qword ra) -∗
       retK E Φ sp ra dq pm Gr (fun f' => iprop(⌜noRes () f'⌝ ∗ xgW e n sp
-        (Jit.jexec (Jit.emit 0 1 1 6 false 11 0) e.i
+        (Jit.jexec (Jit.emit 0 1 1 1 false 11 0) e.i
           { xeaT e.i (xeaS3 e.i s) with buf := (xeaT e.i (xeaS3 e.i s)).buf ++ [3#8] }).2)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW Hr Hk
@@ -428,7 +428,7 @@ theorem xea_body1 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Reg
   xstep Hc
   -- push $7
   rw [ptsN_eq_bytes 8 (sp - 24) a1, show sp - 24 = sp - 8 - 8 - 8 by bv_omega]
-  xstep Hc with S1 writes (bytesOf 8 (7 : BitVec 64))
+  xstep Hc with S1 writes (bytesOf 8 (0 : BitVec 64))
   all_goals try (simp only [h4])
   all_goals try mside
   -- call emit
@@ -448,8 +448,8 @@ theorem xea_body1 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Reg
       simp [calleeSaved] at hi; omega
     rw [hgpr]; simp (disch := omega) only [vector_set!_getElem!_ne]; exact hks i hi
   have f3 : (f .GPR)[3]! = e.j := by xreg; exact h7
-  have M := (emit_g (e := e) (Φ := Φ) (E := E) (n := n - 4) (s := s) (va := 7#64) (vd := 4#64)
-    (pfx := 0) (w := 0) (opc := 0x8b) (reg := 11) (rm := 7) (mem := true) (disp := 4) hce (by omega)
+  have M := (emit_g (e := e) (Φ := Φ) (E := E) (n := n - 4) (s := s) (va := 0#64) (vd := 4#64)
+    (pfx := 0) (w := 0) (opc := 0x8b) (reg := 11) (rm := 0) (mem := true) (disp := 4) hce (by omega)
     (by xreg <;> rfl) (by xreg <;> rfl) (by xreg <;> rfl)
     (by xreg <;> rfl) (by xreg <;> rfl)
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
@@ -472,9 +472,9 @@ theorem xea_body1 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Reg
     rw [h42]; (try rw [h4d]); bv_omega
   clear hgpr hk2 hcfg hrip hce h4d hfk f3 M
   subst hra1
-  generalize hs1 : (Jit.jexec (Jit.emit 0 0 0x8b 11 true 7 4) e.i s).2 = s1 at *
+  generalize hs1 : (Jit.jexec (Jit.emit 0 0 0x8b 11 true 0 4) e.i s).2 = s1 at *
   have hl1 : s1.buf.length + 502 < 2 ^ 29 := by
-    have := xg_emit_len 0 0 0x8b 11 true 7 4 e.i s; rw [hs1] at this; omega
+    have := xg_emit_len 0 0 0x8b 11 true 0 4 e.i s; rw [hs1] at this; omega
   generalize hG2 : f2 .GPR = G2 at *
   rw [show n - 4 + 1 = n - 3 by omega]
   -- second emit: push $0; r9d; r8d; push $6; ecx; edx; esi; rdi; call
@@ -492,7 +492,7 @@ theorem xea_body1 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Reg
   xstep Hc
   xstep Hc
   rw [ptsN_eq_bytes 8 (sp - 24 - 8 - 8) b1]
-  xstep Hc with T1 writes (bytesOf 8 (6 : BitVec 64))
+  xstep Hc with T1 writes (bytesOf 8 (1 : BitVec 64))
   all_goals try (simp only [h42])
   all_goals try mside
   xstep Hc
@@ -513,8 +513,8 @@ theorem xea_body1 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Reg
       simp [calleeSaved] at hi; omega
     rw [hgpr]; simp (disch := omega) only [vector_set!_getElem!_ne]; exact gk i hi h3'
   have q3 : (f2 .GPR)[3]! = e.j := by xreg; exact g3
-  have M := (emit_g (e := e) (Φ := Φ) (E := E) (n := n - 6) (s := s1) (va := 6#64) (vd := 0#64)
-    (pfx := 0) (w := 0) (opc := 0x89) (reg := 6) (rm := 6) (mem := false) (disp := 0) hce (by omega)
+  have M := (emit_g (e := e) (Φ := Φ) (E := E) (n := n - 6) (s := s1) (va := 1#64) (vd := 0#64)
+    (pfx := 0) (w := 0) (opc := 0x89) (reg := 1) (rm := 1) (mem := false) (disp := 0) hce (by omega)
     (by xreg <;> rfl) (by xreg <;> rfl) (by xreg <;> rfl)
     (by xreg <;> rfl) (by xreg <;> rfl)
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
@@ -539,9 +539,9 @@ theorem xea_body1 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Reg
     rw [h43]; (try rw [h4d]); bv_omega
   clear hgpr hk3 hcfg hrip hce h4d hfk q3 M g3 gk h42
   subst hra2
-  generalize hs2 : (Jit.jexec (Jit.emit 0 0 0x89 6 false 6 0) e.i s1).2 = s2 at *
+  generalize hs2 : (Jit.jexec (Jit.emit 0 0 0x89 1 false 1 0) e.i s1).2 = s2 at *
   have hl2 : s2.buf.length + 492 < 2 ^ 29 := by
-    have := xg_emit_len 0 0 0x89 6 false 6 0 e.i s1; rw [hs2] at this; omega
+    have := xg_emit_len 0 0 0x89 1 false 1 0 e.i s1; rw [hs2] at this; omega
   generalize hG3 : f3 .GPR = G3 at *
   rw [show n - 6 + 1 = n - 5 by omega]
   -- add $0x20,%rsp
@@ -587,7 +587,7 @@ theorem xea_body1 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Reg
   xstep Hc
   xstep Hc
   rw [ptsN_eq_bytes 8 (sp - 8 - 8 - 8) c1]
-  xstep Hc with U1 writes (bytesOf 8 (6 : BitVec 64))
+  xstep Hc with U1 writes (bytesOf 8 (1 : BitVec 64))
   all_goals try (first | rw [h44g] | rw [h44] | (xreg; rw [h44]))
   all_goals try mside
   xstep Hc
@@ -605,8 +605,8 @@ theorem xea_body1 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Reg
       simp [calleeSaved] at hi; omega
     rw [hgpr]; simp (disch := omega) only [vector_set!_getElem!_ne]; exact gk' i hi h3'
   have q3 : (f3 .GPR)[3]! = e.j := by xreg; exact g3'
-  have M := (emit_g (e := e) (Φ := Φ) (E := E) (n := n - 4) (s := s2) (va := 6#64) (vd := 0#64)
-    (pfx := 0) (w := 1) (opc := 0x39) (reg := 11) (rm := 6) (mem := false) (disp := 0) hce (by omega)
+  have M := (emit_g (e := e) (Φ := Φ) (E := E) (n := n - 4) (s := s2) (va := 1#64) (vd := 0#64)
+    (pfx := 0) (w := 1) (opc := 0x39) (reg := 11) (rm := 1) (mem := false) (disp := 0) hce (by omega)
     (by xreg <;> rfl) (by xreg <;> rfl) (by xreg <;> rfl)
     (by xreg <;> rfl) (by xreg <;> rfl)
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
@@ -627,15 +627,15 @@ theorem xea_body1 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Reg
     show sp - 8 - 8 - 8 = sp - 24 by bv_omega, show n - 4 + 1 = n - 3 by omega]
   subst hra3
   ihave S3 := ptsN_of_bytes $$ S3
-  have hl3 : (Jit.jexec (Jit.emit 0 1 0x39 11 false 6 0) e.i s2).2.buf.length + 160 < 2 ^ 29 := by
-    have := xg_emit_len 0 1 0x39 11 false 6 0 e.i s2; omega
+  have hl3 : (Jit.jexec (Jit.emit 0 1 0x39 11 false 1 0) e.i s2).2.buf.length + 160 < 2 ^ 29 := by
+    have := xg_emit_len 0 1 0x39 11 false 1 0 e.i s2; omega
   subst hs2 hs1
   iapply (xea_body2 hn hcfg4 hrip4 (by rw [h45]; (try rw [h4d]); bv_omega) hsp hal hs8
     (by rw [hk4 3 (by decide)]; exact q3) hl3
     (fun i hi h3' => by rw [hk4 i hi]; exact hfk i hi h3') hpm) $$ Hc HP HW U1 U2 S3 Hr Hk
 
 theorem xea_jexec (i : Jit.JIn) (s : Jit.JS) :
-    Jit.jexec Jit.elemAddr i s = Jit.jexec (Jit.emit 0 1 1 6 false 11 0) i
+    Jit.jexec Jit.elemAddr i s = Jit.jexec (Jit.emit 0 1 1 1 false 11 0) i
       { xeaT i (xeaS3 i s) with buf := (xeaT i (xeaS3 i s)).buf ++ [3#8] } := rfl
 
 set_option maxHeartbeats 16000000 in

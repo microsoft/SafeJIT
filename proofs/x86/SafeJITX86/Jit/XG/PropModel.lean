@@ -43,6 +43,15 @@ theorem xmono_LOAD32 (d b : Nat) (o : Int) : XMono (LOAD32 d b o) := xmono_emit 
 theorem xmono_STORE (b : Nat) (o : Int) (r : Nat) : XMono (STORE b o r) := xmono_emit _ _ _ _ _ _ _
 theorem xmono_ALU (op w d r : Nat) : XMono (ALU op w d r) := xmono_emit _ _ _ _ _ _ _
 theorem xmono_TEST (w a b : Nat) : XMono (TEST w a b) := xmono_emit _ _ _ _ _ _ _
+theorem xmono_CALL_ABS (a : BitVec 64) : XMono (CALL_ABS a) := fun i s => by
+  rw [jexec_CALL_ABS]; simp only [emitAbsB, List.length_append]; split <;> simp
+theorem xmono_spillN : ∀ l n, XMono (spillN l n)
+  | _, 0 => XMono.pure ()
+  | l, n + 1 => XMono.bind (xmono_emit _ _ _ _ _ _ _) fun _ => xmono_spillN (l + 1) n
+theorem xmono_callHelper (h : Nat) : XMono (callHelper h) := fun i s => by
+  unfold callHelper spillLocals nlreg
+  simp only [jexec_bind, jexec_read, jexec_pure]
+  exact Nat.le_trans (xmono_spillN _ _ i s) (xmono_CALL_ABS _ i _)
 theorem xmono_tagOf (r : Nat) : XMono (tagOf r) := XMono.bind (xmono_emit _ _ _ _ _ _ _) fun _ => xmono_SHIFTI _ _ _ _
 
 /-- The field of `branchFwd` is its last four bytes. -/

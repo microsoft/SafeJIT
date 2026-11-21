@@ -69,7 +69,7 @@ theorem xea_tail {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
       xeaCl e n sp s -∗ ptsN (sp - 8) (.own 1) rwPerm 8 Gr[3]! -∗
       bytesQ sp dq pm (qword ra) -∗
       retK E Φ sp ra dq pm Gr (fun f' => iprop(⌜noRes () f'⌝ ∗ xgW e n sp
-        (Jit.jexec (Jit.emit 0 1 1 6 false 11 0) e.i { s with buf := s.buf ++ [3#8] }).2)) -∗
+        (Jit.jexec (Jit.emit 0 1 1 1 false 11 0) e.i { s with buf := s.buf ++ [3#8] }).2)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP Hs Hos Hpb Hlen Hcap Bc Cl P1 Hr Hk
   generalize hG : f .GPR = G0 at *
@@ -139,7 +139,7 @@ theorem xea_tail {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
     rw [hgpr]; simp (disch := omega) only [vector_set!_getElem!_ne]; exact hks i hi h3'
   have M := (emit_g (e := e) (Φ := Φ) (E := E) (n := n - 4) (s := { s with buf := s.buf ++ [3#8] })
     (va := 11#64) (vd := 0#64)
-    (pfx := 0) (w := 1) (opc := 1) (reg := 6) (rm := 11) (mem := false) (disp := 0) hce (by omega)
+    (pfx := 0) (w := 1) (opc := 1) (reg := 1) (rm := 11) (mem := false) (disp := 0) hce (by omega)
     (by xreg <;> rfl) (by xreg <;> rfl) (by xreg <;> rfl)
     (by xreg <;> rfl) (by xreg <;> rfl)
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
@@ -243,7 +243,7 @@ theorem xea_grow {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
       xeaCl e n sp s -∗ ptsN (sp - 8) (.own 1) rwPerm 8 Gr[3]! -∗
       bytesQ sp dq pm (qword ra) -∗
       retK E Φ sp ra dq pm Gr (fun f' => iprop(⌜noRes () f'⌝ ∗ xgW e n sp
-        (Jit.jexec (Jit.emit 0 1 1 6 false 11 0) e.i { s with buf := s.buf ++ [3#8] }).2)) -∗
+        (Jit.jexec (Jit.emit 0 1 1 1 false 11 0) e.i { s with buf := s.buf ++ [3#8] }).2)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP Hs Hos Hpb Hlen Hcap Bc Cl P1 Hr Hk
   ihave #HR := gP_ctx $$ HP

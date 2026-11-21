@@ -23,7 +23,7 @@ open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 theorem xgpMid_len (ms : List Nat) (i : Jit.JIn) (s : Jit.JS) :
-    (xgpMid ms i s).buf.length ≤ s.buf.length + 128 := by
+    (xgpMid ms i s).buf.length ≤ s.buf.length + 256 := by
   dsimp only [xgpMid]
   rw [xpatchHere_len]
   have l1 := xg_emit_len 0 1 0x8b 1 true 6 8 i s

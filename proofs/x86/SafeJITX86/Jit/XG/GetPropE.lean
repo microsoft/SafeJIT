@@ -66,7 +66,7 @@ variable [SafeJIT.Holds emit_os_spec.Stmt] [SafeJIT.Holds branch_fwd_spec.Stmt]
 set_option maxHeartbeats 32000000 in
 /-- `0x40f9fc`–`0x40fba8`: from the return of `gen_ic_check` to the `store_stack` call. -/
 theorem xgp_mid {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
-    {c : Addr} {G0 : Vector (BitVec 64) 16} {a b d : Nat} {w : BitVec 32} (hm : 33 ≤ m)
+    {c : Addr} {G0 : Vector (BitVec 64) 16} {a b d : Nat} {w : BitVec 32} (hm : 45 ≤ m)
     (hcfg : Cfg f) (hrip : f .RIP = 0x40f9fc#64) (h4 : (f .GPR)[4]! = c) (hal : c.toNat % 16 = 0)
     (hk : ∀ i ∈ calleeSaved, i ≠ 13 → i ≠ 14 → (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j)
     (h13 : G0[13]! = 3#64) (h14 : G0[14]! = 3#64) (h0 : (f .GPR)[0]!.setWidth 32 = 3#32)

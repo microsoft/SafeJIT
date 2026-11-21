@@ -1,6 +1,7 @@
 import SafeJITX86.Jit.XGenBuf
 import SafeJITX86.Jit.XG.Strat
-import SafeJITX86.Jit.XG.GetLength
+import SafeJITX86.Jit.XG.Strat
+import SafeJITX86.Jit.XG.Call
 import SafeJITX86.Jit.Intf.XGenLeaf
 import SafeJITX86.Jit.Intf.XGenOps
 import SafeJITX86.Sep.StepTac

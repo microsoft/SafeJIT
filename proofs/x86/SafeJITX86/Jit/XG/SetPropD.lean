@@ -304,7 +304,7 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.call_helper_spec.Stmt]
 set_option maxHeartbeats 32000000 in
 /-- `0x40fe69`–`0x40fe9c`: `callHelper H_SET_PROP; patchHere done`. -/
 theorem xsp_t {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
-    {c : Addr} {G0 : Vector (BitVec 64) 16} {dn : Nat} (hm : 30 ≤ m)
+    {c : Addr} {G0 : Vector (BitVec 64) 16} {dn : Nat} (hm : 45 ≤ m)
     (hcfg : Cfg f) (hrip : f .RIP = 0x40fe69#64) (h4 : (f .GPR)[4]! = c) (hal : c.toNat % 16 = 0)
     (hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j) (h13 : G0[13]! = BitVec.ofNat 64 dn)
     (hdn : dn + 4 ≤ s.buf.length) (hl : s.buf.length + 128 < 2 ^ 29) :
@@ -345,7 +345,7 @@ theorem xsp_t {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {
   clear hgpr hcfg hrip hce hfk hk5 h4d hk
   subst hra1
   have hl3 := xq6_callHelper_len 10 e.i s
-  have hl3' : s.buf.length ≤ (Jit.jexec (Jit.callHelper 10) e.i s).2.buf.length := Jit.xmono_emit 0 0 0xff 2 true 13 (10 * 8) e.i s
+  have hl3' : s.buf.length ≤ (Jit.jexec (Jit.callHelper 10) e.i s).2.buf.length := Jit.xmono_callHelper 10 e.i s
   generalize hs3 : (Jit.jexec (Jit.callHelper 10) e.i s).2 = s3 at *
   replace h45 : (f5 .GPR)[4]! = c := by rw [h45]; bv_omega
   rw [show m - 1 + 1 = m by omega]

@@ -1,9 +1,15 @@
-import SafeJITX86.Jit.XG.UnopBoolPut
+import SafeJITX86.Jit.XGenBuf
+import SafeJITX86.Jit.XG.Arr
+import SafeJITX86.Jit.XG.Q5Put
+import SafeJITX86.Jit.Intf.XGenLeaf
+import SafeJITX86.Sep.StepTac
+import SafeJITX86.Sep.LeafPtsN
+import SafeJITX86.Sep.CompState
 
 /-! `gen_return` (`src/x86_64/jit.c`), the inlined `jump_back`: the `put8(0xe9)` (entry `xgr_es`
 at `0x40f1e1`, fast path `xgr_et`, grow path `xgr_em`) and the loop of four `put8(0)`
 (head `xgr_zs` at `0x40f205`, fast path `xgr_zt`, grow path `xgr_zm`). Between the sites,
-`r12` holds the epilogue, so the registers are `xubI` for `Gr.set! 12 ep`. -/
+`r12` holds the epilogue, so the registers are `vsobj_ubI` for `Gr.set! 12 ep`. -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -39,6 +45,26 @@ def xgrCode : List Byte :=
 
 variable [G : EngineGS]
 
+/-- The state after a `put8 v`. -/
+abbrev vsobj_ubP (s : Jit.JS) (v : Byte) : Jit.JS := { s with buf := s.buf ++ [v] }
+
+/-- The registers between the `put8` sites: `rsp = sp - 24`, `rbx = j`, `ebp = k`, the other
+callee-saved registers as in `Gr`. -/
+def vsobj_ubI (e : XGEnv) (Gr : Vector (BitVec 64) 16) (sp : Addr) (k : Int) (rip : BitVec 64) (f : Regs) : Prop :=
+  Cfg f ∧ f .RIP = rip ∧ (f .GPR)[4]! = sp - 24 ∧ (f .GPR)[3]! = e.j ∧
+    (f .GPR)[5]!.setWidth 32 = BitVec.ofInt 32 k ∧ ∀ i ∈ calleeSaved, i ≠ 3 → i ≠ 5 → (f .GPR)[i]! = Gr[i]!
+
+/-- The continuation after a site. -/
+abbrev vsobj_ubK (E : CoPset) (Φ : Byte → IP) (e : XGEnv) (n : Nat) (Gr : Vector (BitVec 64) 16) (sp : Addr)
+    (k : Int) (rip : BitVec 64) (X : Regs → Prop) (s : Jit.JS) : IP :=
+  iprop(∀ f', ⌜vsobj_ubI e Gr sp k rip f' ∧ X f'⌝ -∗ xgW e (n - 3) (sp - 24) s -∗
+    WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }})
+
+/-- The closure of `q5p_open` at `sp - 24`. -/
+abbrev vsobj_ubCl (e : XGEnv) (n : Nat) (sp : Addr) (s : Jit.JS) : IP :=
+  iprop(∀ bs, ⌜s.buf.length ≤ bs.length⌝ -∗ slots (sp - 176) 19 -∗ xjOs e.os -∗ xjBuf e.j bs -∗
+    xgW e (n - 3) (sp - 24) { s with buf := bs })
+
 theorem xgrCode_code : textCode ⊢ codeAt 0x40f190#64 xgrCode := textCode_code (by decide +kernel)
 
 set_option maxHeartbeats 16000000 in
@@ -55,7 +81,7 @@ theorem xgr_et {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
       ptsN (e.j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
       ptsN (e.j + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf b cap s.buf -∗
-      xubCl e n sp s -∗ xubK E Φ e n Gr sp 4 0x40f205#64 (fun f => (f .GPR)[5]! = 4#64) (xubP s 0xe9#8) -∗
+      vsobj_ubCl e n sp s -∗ vsobj_ubK E Φ e n Gr sp 4 0x40f205#64 (fun f => (f .GPR)[5]! = 4#64) (vsobj_ubP s 0xe9#8) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc Hs Hos Hpb Hlen Hcap Bc Cl K
   generalize hG : f .GPR = G0 at *
@@ -112,7 +138,7 @@ theorem xgr_em {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
       ptsN (e.j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
       ptsN (e.j + 20#64) (.own 1) rwPerm 4 wc -∗ gbuf b s.buf.length s.buf -∗
-      xubCl e n sp s -∗ xubK E Φ e n Gr sp 4 0x40f205#64 (fun f => (f .GPR)[5]! = 4#64) (xubP s 0xe9#8) -∗
+      vsobj_ubCl e n sp s -∗ vsobj_ubK E Φ e n Gr sp 4 0x40f205#64 (fun f => (f .GPR)[5]! = 4#64) (vsobj_ubP s 0xe9#8) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP Hs Hos Hpb Hlen Hcap Bc Cl K
   ihave #HR := gP_ctx $$ HP
@@ -202,7 +228,7 @@ theorem xgr_es {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
     (hks : ∀ i ∈ calleeSaved, i ≠ 3 → i ≠ 5 → (f .GPR)[i]! = Gr[i]!)
     (hn : 22 ≤ n) (hl : s.buf.length + 160 < 2 ^ 29) :
     ⊢ codeAt 0x40f190#64 xgrCode -∗ gP e Φ -∗ xgW e (n - 3) (sp - 24) s -∗
-      xubK E Φ e n Gr sp 4 0x40f205#64 (fun f => (f .GPR)[5]! = 4#64) (xubP s 0xe9#8) -∗
+      vsobj_ubK E Φ e n Gr sp 4 0x40f205#64 (fun f => (f .GPR)[5]! = 4#64) (vsobj_ubP s 0xe9#8) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K
   ihave ⟨%hn8, HW⟩ := xgW_sp $$ HW

@@ -1,5 +1,5 @@
 import SafeJITX86.Jit.XG.GetPropF
-import SafeJITX86.Jit.XG.GetLength
+import SafeJITX86.Jit.XG.Strat
 
 /-! `gen_get_prop` (`src/x86_64/jit.c`): proof of `gen_get_prop_spec`. The prologue loads the
 receiver (`load_stack`), computes the inline cache's address from the `u16` operand and emits it
@@ -112,7 +112,7 @@ spec_holds gen_get_prop_spec := by
   have hce : XGC e f &load_stack#64 := ⟨hcfg, hrip, by rw [h4d]; bv_omega, by xreg; exact h7⟩
   ihave HS := load_stack_spec (e := e) (Φ := Φ) (E := E) (n := n - 8) (f := f) (s := s) (rd := 7)
     (k := d - 1) hce (by omega) (by xreg; rfl)
-    (by xreg; generalize BitVec.ofInt 32 (d - 1) = x; bv_omega) (by decide) (by omega) (by omega) (by omega)
+    (by xreg; generalize BitVec.ofInt 32 (d - 1) = x; bv_omega) (by decide) (by omega) (by omega) (fun _ _ => by omega) (by omega)
   iapply (xgspec_call (ra := ra1) h4d (by bv_omega)) $$ HS HP HW Q0
   iintro %f1 %⟨⟨hcfg1, hrip1, h41, hk1⟩, -⟩ HW
   have hfk : ∀ i ∈ calleeSaved, i ≠ 3 → i ≠ 5 → i ≠ 12 → (f .GPR)[i]! = Gr[i]! := by

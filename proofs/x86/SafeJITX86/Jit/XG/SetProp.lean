@@ -196,7 +196,7 @@ spec_holds gen_set_prop_spec := by
   have hce : XGC e f &load_stack#64 := ⟨hcfg, hrip, by rw [h4d]; bv_omega, by xreg; exact a7⟩
   ihave HS := load_stack_spec (e := e) (Φ := Φ) (E := E) (n := n - 8) (f := f) (s := s) (rd := 7)
     (k := d - 2) hce (by omega) (by xreg; exact a6)
-    (by xreg; exact a2) (by decide) (by omega) (by omega) (by omega)
+    (by xreg; exact a2) (by decide) (by omega) (by omega) (fun _ _ => by omega) (by omega)
   iapply (xgspec_call (ra := ra1) h4d (by bv_omega)) $$ HS HP HW Q0
   iintro %f1 %⟨⟨hcfg1, hrip1, h41, hk1⟩, -⟩ HW
   have g3 : (f1 .GPR)[3]! = e.j := by rw [hk1 3 (by decide)]; xreg; exact a3
@@ -320,7 +320,7 @@ spec_holds gen_set_prop_spec := by
   have hl3 := Sep.xg_loadStack_len 2 (d - 1) e.i s2
   ihave HS := load_stack_spec (e := e) (Φ := Φ) (E := E) (n := n - 8) (f := f2) (s := s2) (rd := 2)
     (k := d - 1) hce (by omega) (by xreg; rfl)
-    (by xreg; generalize BitVec.ofInt 32 (d - 1) = x; bv_omega) (by decide) (by omega) (by omega) (by omega)
+    (by xreg; generalize BitVec.ofInt 32 (d - 1) = x; bv_omega) (by decide) (by omega) (by omega) (fun _ _ => by omega) (by omega)
   iapply (xgspec_call (ra := ra3) h4d (by bv_omega)) $$ HS HP HW Q2
   iintro %f3 %⟨⟨hcfg3, hrip3, h43, hk3⟩, -⟩ HW
   have hfk : ∀ i ∈ calleeSaved, (f2 .GPR)[i]! = G2[i]! := by

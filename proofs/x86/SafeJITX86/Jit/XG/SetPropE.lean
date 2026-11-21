@@ -45,7 +45,7 @@ theorem xsp_hm (pc : Nat) (d : Int) (i : Jit.JIn) (s : Jit.JS) :
   rfl
 
 theorem xspMid_len (ms : List Nat) (i : Jit.JIn) (s : Jit.JS) :
-    (xspMid ms i s).buf.length ≤ s.buf.length + 128 := by
+    (xspMid ms i s).buf.length ≤ s.buf.length + 256 := by
   dsimp only [xspMid]
   rw [xpatchHere_len]
   have l1 := xg_emit_len 0 0 0x8b 1 true 6 0x14 i s
@@ -92,7 +92,7 @@ variable [SafeJIT.Holds emit_os_spec.Stmt] [SafeJIT.Holds branch_fwd_spec.Stmt]
 set_option maxHeartbeats 32000000 in
 /-- `0x40fc81`–`0x40fe9c`: from the return of `gen_ic_check` to the `store_stack` call. -/
 theorem xsp_mid {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
-    {c : Addr} {G0 : Vector (BitVec 64) 16} {a b d : Nat} (hm : 33 ≤ m)
+    {c : Addr} {G0 : Vector (BitVec 64) 16} {a b d : Nat} (hm : 45 ≤ m)
     (hcfg : Cfg f) (hrip : f .RIP = 0x40fc81#64) (h4 : (f .GPR)[4]! = c) (hal : c.toNat % 16 = 0)
     (hk : ∀ i ∈ calleeSaved, i ≠ 14 → (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j)
     (h14 : G0[14]! = 3#64) (h0 : (f .GPR)[0]!.setWidth 32 = 3#32)
