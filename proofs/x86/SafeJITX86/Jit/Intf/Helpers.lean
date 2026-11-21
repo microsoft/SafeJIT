@@ -54,34 +54,47 @@ theorem jexec_tagOf (r : Nat) (i : JIn) (s : JS) :
     jexec (tagOf r) i s = ((), { s with buf := s.buf ++ tagOfB r }) := by
   simp [tagOf, tagOfB, MOV, SHIFTI, jexec_bind, jexec_emit]
 
-/-- The bytes of `setBool cc`: `setcc al; movzx eax, al; or rax, r15`. -/
+/-- The bytes of `boxBool r`: `movabs r11, V_FALSE; or r, r11`. -/
+def boxBoolB (r : Nat) : List (BitVec 8) :=
+  liB T0 V_FALSE.toInt ++ emitB 0 1 (ALU_OR <<< 3 ||| 1) T0 false r 0
+
+theorem jexec_boxBool (r : Nat) (i : JIn) (s : JS) :
+    jexec (boxBool r) i s = ((), { s with buf := s.buf ++ boxBoolB r }) := by
+  simp [boxBool, boxBoolB, ALU, jexec_bind, jexec_emit, jexec_LI]
+
+/-- The bytes of `setBool cc`: `setcc al; movzx eax, al; movabs r11, V_FALSE; or rax, r11`. -/
 def setBoolB (cc : Nat) : List (BitVec 8) :=
-  emitB 0 0 (0x0f90 ||| cc) 0 false RAX 0 ++ emitB 0 0 0x0fb6 RAX false RAX 0 ++
-    emitB 0 1 (ALU_OR <<< 3 ||| 1) R_FALSE false RAX 0
+  emitB 0 0 (0x0f90 ||| cc) 0 false RAX 0 ++ emitB 0 0 0x0fb6 RAX false RAX 0 ++ boxBoolB RAX
 
 theorem jexec_setBool (cc : Nat) (i : JIn) (s : JS) :
     jexec (setBool cc) i s = ((), { s with buf := s.buf ++ setBoolB cc }) := by
-  simp [setBool, setBoolB, SETCC, MOVZX8, boxBool, ALU, jexec_bind, jexec_emit]
+  simp [setBool, setBoolB, SETCC, MOVZX8, jexec_boxBool, jexec_bind, jexec_emit]
 
-/-- The bytes of `boxInt r`: `mov r32, r32; or r, r14`. -/
+/-- The bytes of `boxInt r`: `mov r32, r32; movabs r11, INT_BOX; or r, r11`. -/
 def boxIntB (r : Nat) : List (BitVec 8) :=
-  emitB 0 0 0x89 r false r 0 ++ emitB 0 1 (ALU_OR <<< 3 ||| 1) R_INTBOX false r 0
+  emitB 0 0 0x89 r false r 0 ++ liB T0 INT_BOX.toInt ++ emitB 0 1 (ALU_OR <<< 3 ||| 1) T0 false r 0
 
 theorem jexec_boxInt (r : Nat) (i : JIn) (s : JS) :
     jexec (boxInt r) i s = ((), { s with buf := s.buf ++ boxIntB r }) := by
-  simp [boxInt, boxIntB, MOV32, ALU, jexec_bind, jexec_emit]
+  simp [boxInt, boxIntB, MOV32, ALU, jexec_bind, jexec_emit, jexec_LI]
 
-/-- The bytes of `callHelper`'s `CALL_M base off`: `call [base + off]`. -/
-abbrev callMB (base : Nat) (off : Int) : List (BitVec 8) := emitB 0 0 0xff 2 true base off
+/-- The bytes of `emitAbs w opc reg addr` (`emit_abs`, inlined into its callers):
+`[REX] opc ModRM(00, reg, 100) SIB(0x25) disp32`. -/
+def emitAbsB (w opc reg : Nat) (addr : BitVec 64) : List (BitVec 8) :=
+  (if rexOf w reg 0 ≠ 0x40 then [BitVec.ofNat 8 (rexOf w reg 0)] else []) ++
+    [BitVec.ofNat 8 opc, BitVec.ofNat 8 ((reg % 8) <<< 3 ||| RSP), 0x25] ++ le32 (addr.setWidth 32)
 
-theorem jexec_CALL_M (base : Nat) (off : Int) (i : JIn) (s : JS) :
-    jexec (CALL_M base off) i s = ((), { s with buf := s.buf ++ callMB base off }) :=
-  jexec_emit ..
+theorem jexec_emitAbs (w opc reg : Nat) (addr : BitVec 64) (i : JIn) (s : JS) :
+    jexec (emitAbs w opc reg addr) i s = ((), { s with buf := s.buf ++ emitAbsB w opc reg addr }) := by
+  unfold emitAbs emitAbsB
+  by_cases h : rexOf w reg 0 ≠ 0x40 <;> simp [h, jexec_bind, le32, put32]
 
-/-- The bytes of `canonNan r`: `cmp r, r14; jb +n; LI r CANON_NAN` (the `jb` skips the `LI`). -/
-def canonNanB (r : Nat) : List (BitVec 8) :=
-  emitB 0 1 (ALU_CMP <<< 3 ||| 1) R_INTBOX false r 0 ++ [0x0f, BitVec.ofNat 8 (0x80 ||| CC_B)] ++
-    le32 (BitVec.ofNat 32 (liB r CANON_NAN.toInt).length) ++ liB r CANON_NAN.toInt
+/-- The bytes of `callHelper`'s `CALL_ABS addr`: `call [addr]`. -/
+abbrev callAbsB (addr : BitVec 64) : List (BitVec 8) := emitAbsB 0 0xff 2 addr
+
+theorem jexec_CALL_ABS (addr : BitVec 64) (i : JIn) (s : JS) :
+    jexec (CALL_ABS addr) i s = ((), { s with buf := s.buf ++ callAbsB addr }) :=
+  jexec_emitAbs ..
 
 end SafeJIT.X86.Jit
 
@@ -94,7 +107,7 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
 
-/-- `branch_fwd(j, cc)` (`0x40bc70`): append `jmp rel32` (`cc = -1`, `CC_ALWAYS`) or
+/-- `branch_fwd(j, cc)` (`0x40c020`): append `jmp rel32` (`cc = -1`, `CC_ALWAYS`) or
 `jcc rel32` with a zero `rel32` (`Jit.branchFwd`); returns the offset of the `rel32` field. -/
 spec_theorem branch_fwd_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
     {os : OS} {pm : Perm} {j : Addr} {bs : List Byte} {cc : Option Nat}
@@ -110,7 +123,7 @@ spec_theorem branch_fwd_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : 
         slots ((f .GPR)[4]! - 192) 24 ∗ xjOs os ∗ xjBuf j (bs ++ Jit.branchFwdB cc))) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
-/-- `LI(j, d, v)` (`0x40c680`): append a load of the 64-bit constant `v` into `d`. -/
+/-- `LI(j, d, v)` (`0x40c7b0`): append a load of the 64-bit constant `v` into `d`. -/
 spec_theorem li_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
     {os : OS} {pm : Perm} {j : Addr} {bs : List Byte} {d : Nat} {v : Int}
     (hcfg : Cfg f) (hrip : f .RIP = &LI#64) (hpr' : pm'.r = true)
@@ -124,7 +137,7 @@ spec_theorem li_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {
         slots ((f .GPR)[4]! - 304) 38 ∗ xjOs os ∗ xjBuf j (bs ++ Jit.liB d v))) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
-/-- `tag_of(j, r)` (`0x40dcd0`): append `mov r11, r; shr r11, 48`. -/
+/-- `tag_of(j, r)` (`0x40d170`): append `mov r11, r; shr r11, 48`. -/
 spec_theorem tag_of_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}
     {os : OS} {pm : Perm} {j : Addr} {bs : List Byte} {r : Nat}
     (hcfg : Cfg f) (hrip : f .RIP = &tag_of#64) (hpr' : pm'.r = true)
@@ -137,7 +150,7 @@ spec_theorem tag_of_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFra
         slots ((f .GPR)[4]! - 272) 34 ∗ xjOs os ∗ xjBuf j (bs ++ Jit.tagOfB r))) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
-/-- `strategy.isra.0(code, feedback, pc)` (`0x40bb60`), `strategy(fn, pc)` with `fn->code` and
+/-- `strategy.isra.0(code, feedback, pc)` (`0x40bc30`), `strategy(fn, pc)` with `fn->code` and
 `fn->feedback` passed directly: the code-generation strategy of the instruction at `pc`
 (`Jit.strategy`). A leaf; it writes only `rax`, `rcx`, `rdx` and `rdi`. -/
 spec_theorem strategy_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {f : Regs}

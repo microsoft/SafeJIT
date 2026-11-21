@@ -15,8 +15,10 @@ import SafeJITX86.Sep.Intf.Runtime
 | `guards[64]`, `nguards`, `nguards_total` | 56, 312, 316 | `xjGuards` |
 | `stype`, `ssrc`, `ltype` | 320, 328, 336 | `xjTypes` |
 | `failed` | 344 | `xjFailed` |
+| `lf`, `nf`, `head`, `falls` | 352, 360, 368, 376 | (`xjLoop`, in `Intf/XGenW`) |
+| `virt`, `pb`, `pkind`, `parg`, `spb`, `spk[4]`, `spa[4]` | 377, 380, 384, 392, 400, 404, 408 | (`xjVirt`, in `Intf/XGenW`) |
 
-The padding bytes `345 … 351` are not part of `xjSt`. `xjBuf j s.buf` is a separate conjunct,
+The padding bytes `345 … 351` and `378`, `379` are not part of `xjSt` (nor of `xjLoop`/`xjVirt`). `xjBuf j s.buf` is a separate conjunct,
 so the buffer-only emitter specs (`Jit/Intf/Emitter`, `Jit/Intf/Helpers`) compose by framing.
 
 `xjOs os` is the part of the runtime world the emitters need (for `xrealloc`): `jit_compile`

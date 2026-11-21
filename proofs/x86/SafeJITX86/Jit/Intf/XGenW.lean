@@ -29,7 +29,9 @@ The pieces:
   to `fi` that `jit_compile` establishes once.
 * `xgR e s`: everything a generator owns besides the stack: the allocator's world (`xjOs`, what
   `xrealloc` needs), the compiler state `s` in `struct J` (`xjSt`, see `Intf/XJState`), the
-  `fn` field, the loop-fact fields (`xjLoop`), the type feedback bytes, and the length facts
+  `fn` field, the loop-fact fields (`xjLoop`), the type feedback bytes, the virtual operand
+  stack fields (`xjVirt`: the pending slots `pb`/`pkind`/`parg`, `virt`, and the snapshot
+  `spb`/`spk`/`spa` of the deopt stub, exactly the model's), and the length facts
   `XTL` of the per-slot / per-local / per-pc arrays and the positions in the code buffer
   (`XPos`: the branches still to patch lie in it).
 * `xgW e n sp s`: `n` free stack slots below `sp` and `xgR e s`.
@@ -142,10 +144,34 @@ def xjLoop (e : XGEnv) (hd : List Int) : IP := iprop(∃ (nf : List (BitVec 64))
   mblock e.hdp (4 * hd.length) (xjI32 (hd.map (BitVec.ofInt 32))) ∗
   ptsN (e.j + 376#64) (.own 1) rwPerm 1 fl)
 
+/-- The invariant of the virtual operand stack fields: `pb` and `spb` fit an `int`, the arrays
+have their lengths (`pkind`/`parg`: one entry per stack slot, at least one; `spk`/`spa`: `NPOOL`)
+and the kinds are `P_MEM` … `P_CONST`, the locals of the `P_LOCAL` entries are locals of the
+function. -/
+def XVInv (i : Jit.JIn) (s : Jit.JS) : Prop :=
+  s.pb < 2 ^ 31 ∧ s.spb < 2 ^ 31 ∧ s.pkind.length = max i.fc.maxStack 1 ∧
+    s.parg.length = max i.fc.maxStack 1 ∧ s.spk.length = Jit.NPOOL ∧ s.spa.length = Jit.NPOOL ∧
+    (∀ x ∈ s.pkind, x < 4) ∧ (∀ x ∈ s.spk, x < 4) ∧
+    (∀ k, s.pkind.getD k 0 = Jit.P_LOCAL → (s.parg.getD k 0).toNat < i.fc.nlocals) ∧
+    (∀ k, s.spk.getD k 0 = Jit.P_LOCAL → (s.spa.getD k 0).toNat < i.fc.nlocals)
+
+/-- The virtual operand stack fields of the `struct J` at `e.j` (offsets 377 … 440): `virt`,
+`pb`, `pkind`, `parg` (their blocks), `spb`, `spk[4]`, `spa[4]`, holding exactly the model's
+`virt`, `pb`, `pkind`, `parg`, `spb`, `spk`, `spa` (the padding bytes `378`, `379` are not
+owned). -/
+def xjVirt (e : XGEnv) (s : Jit.JS) : IP := iprop(∃ (pk pa : Addr), ⌜XVInv e.i s⌝ ∗
+  ptsN (e.j + 377#64) (.own 1) rwPerm 1 (if s.virt then (1 : BitVec (8 * 1)) else 0) ∗
+  ptsN (e.j + 380#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.pb) ∗
+  ptsN (e.j + 384#64) (.own 1) rwPerm 8 pk ∗ mblock pk s.pkind.length (s.pkind.map (BitVec.ofNat 8)) ∗
+  ptsN (e.j + 392#64) (.own 1) rwPerm 8 pa ∗ mblock pa (8 * s.parg.length) (wordsBytes s.parg) ∗
+  ptsN (e.j + 400#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.spb) ∗
+  bytesAt (e.j + 404#64) rwPerm (s.spk.map (BitVec.ofNat 8)) ∗
+  bytesAt (e.j + 408#64) rwPerm (wordsBytes s.spa))
+
 /-- Everything the generators own besides the stack (see the module doc). -/
 def xgR (e : XGEnv) (s : Jit.JS) : IP :=
   iprop(xjOs e.os ∗ xjSt e.j e.pmp s ∗ ptsN e.j (.own 1) rwPerm 8 e.fp ∗ xjLoop e s.head ∗
-    bytesQ e.fi.fbP (.own 1) rwPerm e.i.fb ∗ ⌜XTL e.i s⌝)
+    bytesQ e.fi.fbP (.own 1) rwPerm e.i.fb ∗ xjVirt e s ∗ ⌜XTL e.i s⌝)
 
 /-- The state of a generator: `n` free stack slots below `sp`, and `xgR`. -/
 def xgW (e : XGEnv) (n : Nat) (sp : Addr) (s : Jit.JS) : IP :=
@@ -218,9 +244,9 @@ theorem xgW_sp {e : XGEnv} {n : Nat} {sp : Addr} {s : Jit.JS} :
 theorem xgW_tl {e : XGEnv} {n : Nat} {sp : Addr} {s : Jit.JS} :
     xgW e n sp s ⊢ ⌜XTL e.i s⌝ ∗ xgW e n sp s := by
   unfold xgW xgR
-  iintro ⟨%h, Hs, Hos, HS, Hfn, HL, Hfb, %ht⟩
+  iintro ⟨%h, Hs, Hos, HS, Hfn, HL, Hfb, HV, %ht⟩
   isplitr; · ipureintro; exact ht
-  iframe Hs Hos HS Hfn HL Hfb; isplitr <;> ipureintro <;> assumption
+  iframe Hs Hos HS Hfn HL Hfb HV; isplitr <;> ipureintro <;> assumption
 
 theorem xgW_congr {e : XGEnv} {n : Nat} {sp sp' : Addr} {s s' : Jit.JS} (h1 : sp = sp') (h2 : s = s') :
     xgW e n sp s ⊢ xgW e n sp' s' := h1 ▸ h2 ▸ .rfl
@@ -305,11 +331,17 @@ theorem xgW_ret {e : XGEnv} {n : Nat} {c ra : Addr} {s : Jit.JS} (h8 : 8 ≤ c.t
 theorem xgW_fn {e : XGEnv} {n : Nat} {sp : Addr} {s : Jit.JS} :
     xgW e n sp s ⊢ ptsN e.j (.own 1) rwPerm 8 e.fp ∗ (ptsN e.j (.own 1) rwPerm 8 e.fp -∗ xgW e n sp s) := by
   unfold xgW xgR
-  iintro ⟨%hk, Hs, Hos, HS, Hfn, HL, Hfb, %ht⟩
+  iintro ⟨%hk, Hs, Hos, HS, Hfn, HL, Hfb, HV, %ht⟩
   iframe Hfn
   iintro Hfn
-  iframe Hs Hos HS Hfn HL Hfb
+  iframe Hs Hos HS Hfn HL Hfb HV
   isplitr <;> ipureintro <;> assumption
+
+/-- `xjVirt` only depends on the virtual operand stack fields. -/
+theorem xjVirt_congr {e : XGEnv} {s s' : Jit.JS} (h1 : s'.virt = s.virt) (h2 : s'.pb = s.pb)
+    (h3 : s'.pkind = s.pkind) (h4 : s'.parg = s.parg) (h5 : s'.spb = s.spb) (h6 : s'.spk = s.spk)
+    (h7 : s'.spa = s.spa) : xjVirt e s ⊢ xjVirt e s' := by
+  unfold xjVirt XVInv; rw [h1, h2, h3, h4, h5, h6, h7]
 
 /-- The abstract types (`stype`, `ssrc`, `ltype`): any new ones of the same lengths close it. -/
 theorem xgW_types {e : XGEnv} {n : Nat} {sp : Addr} {s : Jit.JS} :
@@ -317,15 +349,37 @@ theorem xgW_types {e : XGEnv} {n : Nat} {sp : Addr} {s : Jit.JS} :
       (∀ st ss lt, ⌜st.length = s.stype.length ∧ ss.length = s.ssrc.length ∧ lt.length = s.ltype.length⌝ -∗
         xjTypes e.j st ss lt -∗ xgW e n sp { s with stype := st, ssrc := ss, ltype := lt }) := by
   unfold xgW xgR xjSt
-  iintro ⟨%hk, Hs, Hos, ⟨%hfx, Hb, Hpm, Hfx, Hde, Hg, HT, Hf⟩, Hfn, HL, Hfb, %ht⟩
+  iintro ⟨%hk, Hs, Hos, ⟨%hfx, Hb, Hpm, Hfx, Hde, Hg, HT, Hf⟩, Hfn, HL, Hfb, HV, %ht⟩
   isplitr; · ipureintro; exact ht
   iframe HT
   iintro %st %ss %lt %⟨h1, h2, h3⟩ HT
-  iframe Hs Hos Hb Hpm Hfx Hde Hg HT Hf Hfn HL Hfb
+  ihave HV := xjVirt_congr (e := e) (s := s) (s' := { s with stype := st, ssrc := ss, ltype := lt })
+    rfl rfl rfl rfl rfl rfl rfl $$ HV
+  iframe Hs Hos Hb Hpm Hfx Hde Hg HT Hf Hfn HL Hfb HV
   obtain ⟨t1, t2, t3, t4, t5, t6⟩ := ht
   isplitr; · ipureintro; exact hk
   isplitr; · ipureintro; exact hfx
   ipureintro; exact ⟨h1 ▸ t1, h2 ▸ t2, h3 ▸ t3, t4, t5, t6⟩
+
+/-- The virtual operand stack fields: any new ones close it. -/
+theorem xgW_virt {e : XGEnv} {n : Nat} {sp : Addr} {s : Jit.JS} :
+    xgW e n sp s ⊢ ⌜XTL e.i s⌝ ∗ xjVirt e s ∗
+      (∀ (v1 : Bool) (v2 : Nat) (v3 : List Nat) (v4 : List (BitVec 64)) (v5 : Nat) (v6 : List Nat)
+          (v7 : List (BitVec 64)),
+        xjVirt e { s with virt := v1, pb := v2, pkind := v3, parg := v4, spb := v5, spk := v6,
+                          spa := v7 } -∗
+        xgW e n sp { s with virt := v1, pb := v2, pkind := v3, parg := v4, spb := v5, spk := v6,
+                            spa := v7 }) := by
+  unfold xgW xgR xjSt
+  iintro ⟨%hk, Hs, Hos, ⟨%hfx, Hb, Hpm, Hfx, Hde, Hg, HT, Hf⟩, Hfn, HL, Hfb, HV, %ht⟩
+  isplitr; · ipureintro; exact ht
+  iframe HV
+  iintro %v1 %v2 %v3 %v4 %v5 %v6 %v7 HV
+  dsimp only
+  iframe Hs Hos Hb Hpm Hfx Hde Hg HT Hf Hfn HL Hfb HV
+  isplitr; · ipureintro; exact hk
+  isplitr; · ipureintro; exact hfx
+  ipureintro; exact ht
 
 /-! ## Calls between generators -/
 
@@ -433,11 +487,12 @@ theorem xgW_buf0 {e : XGEnv} {n : Nat} {sp : Addr} {s : Jit.JS} :
       (∀ bs, ⌜s.buf.length ≤ bs.length⌝ -∗ slots (sp - BitVec.ofNat 64 (8 * n)) n -∗ xjOs e.os -∗
         xjBuf e.j bs -∗ xgW e n sp { s with buf := bs }) := by
   unfold xgW xgR xjSt
-  iintro ⟨%hk, Hs, Hos, ⟨%hfx, Hb, HS⟩, Hfn, HL, Hfb, %ht⟩
+  iintro ⟨%hk, Hs, Hos, ⟨%hfx, Hb, HS⟩, Hfn, HL, Hfb, HV, %ht⟩
   iframe Hs Hos Hb
   iintro %bs %hb Hs Hos Hb
+  ihave HV := xjVirt_congr (e := e) (s := s) (s' := { s with buf := bs }) rfl rfl rfl rfl rfl rfl rfl $$ HV
   dsimp only
-  iframe Hs Hos Hb HS Hfn HL Hfb
+  iframe Hs Hos Hb HS Hfn HL Hfb HV
   isplitr; · ipureintro; exact hk
   isplitr; · ipureintro; exact hfx
   ipureintro; exact ht.mono hb

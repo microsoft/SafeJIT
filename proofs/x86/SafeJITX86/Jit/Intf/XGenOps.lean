@@ -32,7 +32,7 @@ variable [G : EngineGS]
 /-- **`gen_binop_int(j, op, d, branch_op, branch_target)`**: `Jit.genBinopInt`. -/
 spec_theorem gen_binop_int_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {op : Nat} {d : Int} {br : Option (Nat × Nat)}
-    (hc : XGC e f &gen_binop_int#64) (hn : 52 ≤ n)
+    (hc : XGC e f &gen_binop_int#64) (hn : 54 ≤ n)
     (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 op) (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofInt 32 d)
     (hbr : XBr f 1 8 br) (hop : op < 256) (hd0 : 2 ≤ d) (hd : d ≤ e.fi.fc.maxStack)
     (hbr' : XBrOk e.fi.fc.len br)
@@ -52,7 +52,7 @@ spec_theorem gen_binop_double_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {
 /-- **`gen_binop_generic(j, op, d, branch_op, branch_target)`**: `Jit.genBinopGeneric`. -/
 spec_theorem gen_binop_generic_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {op : Nat} {d : Int} {br : Option (Nat × Nat)}
-    (hc : XGC e f &gen_binop_generic#64) (hn : 48 ≤ n)
+    (hc : XGC e f &gen_binop_generic#64) (hn : 52 ≤ n)
     (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 op) (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofInt 32 d)
     (hbr : XBr f 1 8 br) (hop : op < 256) (hd0 : 2 ≤ d) (hd : d ≤ e.fi.fc.maxStack)
     (hbr' : XBrOk e.fi.fc.len br)
@@ -73,7 +73,7 @@ spec_theorem gen_binop_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat
 /-- **`gen_unop_int(j, op, d)`**: `Jit.genUnopInt`. -/
 spec_theorem gen_unop_int_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {op : Nat} {d : Int}
-    (hc : XGC e f &gen_unop_int#64) (hn : 48 ≤ n)
+    (hc : XGC e f &gen_unop_int#64) (hn : 50 ≤ n)
     (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 op) (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofInt 32 d)
     (hop : op < 256) (hd0 : 1 ≤ d) (hd : d ≤ e.fi.fc.maxStack)
     (hl : s.buf.length + 4096 < 2 ^ 29) :
@@ -82,7 +82,7 @@ spec_theorem gen_unop_int_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : 
 /-- **`gen_unop_bool(j, d)`**: `Jit.genUnopBool`. -/
 spec_theorem gen_unop_bool_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {d : Int}
-    (hc : XGC e f &gen_unop_bool#64) (hn : 44 ≤ n)
+    (hc : XGC e f &gen_unop_bool#64) (hn : 48 ≤ n)
     (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofInt 32 d) (hd0 : 1 ≤ d) (hd : d ≤ e.fi.fc.maxStack)
     (hl : s.buf.length + 4096 < 2 ^ 29) :
     ⊢ XGSpec e Φ E n f s (Jit.genUnopBool d) noRes
@@ -99,7 +99,7 @@ spec_theorem gen_unop_double_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n
 /-- **`gen_unop_generic(j, op, d)`**: `Jit.genUnopGeneric`. -/
 spec_theorem gen_unop_generic_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {op : Nat} {d : Int}
-    (hc : XGC e f &gen_unop_generic#64) (hn : 44 ≤ n)
+    (hc : XGC e f &gen_unop_generic#64) (hn : 48 ≤ n)
     (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 op) (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofInt 32 d)
     (hop : op < 256) (hd0 : 1 ≤ d) (hd : d ≤ e.fi.fc.maxStack)
     (hl : s.buf.length + 4096 < 2 ^ 29) :
@@ -131,7 +131,7 @@ spec_theorem gen_cond_jump_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n :
 /-- **`gen_return(j, d)`**: `Jit.genReturn`. -/
 spec_theorem gen_return_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {d : Int}
-    (hc : XGC e f &gen_return#64) (hn : 40 ≤ n)
+    (hc : XGC e f &gen_return#64) (hn : 44 ≤ n)
     (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofInt 32 d) (hd0 : 1 ≤ d) (hd : d ≤ e.fi.fc.maxStack)
     (hl : s.buf.length + 256 < 2 ^ 29) :
     ⊢ XGSpec e Φ E n f s (Jit.genReturn d) noRes
@@ -141,7 +141,7 @@ spec_theorem gen_return_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Na
 /-- **`gen_get_elem(j, pc, d)`**: `Jit.genGetElem`. -/
 spec_theorem gen_get_elem_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {pc : Nat} {d : Int}
-    (hc : XGC e f &gen_get_elem#64) (hn : 52 ≤ n)
+    (hc : XGC e f &gen_get_elem#64) (hn : 50 ≤ n)
     (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 pc) (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofInt 32 d)
     (hpc : pc < e.fi.fc.len) (hd0 : 2 ≤ d) (hd : d ≤ e.fi.fc.maxStack)
     (hl : s.buf.length + 2048 < 2 ^ 29) :
@@ -159,7 +159,7 @@ spec_theorem gen_set_elem_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : 
 /-- **`gen_get_length(j, pc, d)`**: `Jit.genGetLength`. -/
 spec_theorem gen_get_length_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {pc : Nat} {d : Int}
-    (hc : XGC e f &gen_get_length#64) (hn : 50 ≤ n)
+    (hc : XGC e f &gen_get_length#64) (hn : 52 ≤ n)
     (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 pc) (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofInt 32 d)
     (hpc : pc < e.fi.fc.len) (hd0 : 1 ≤ d) (hd : d ≤ e.fi.fc.maxStack)
     (hl : s.buf.length + 2048 < 2 ^ 29) :
@@ -212,7 +212,7 @@ spec_theorem gen_obj_op_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Na
 /-- **`gen_new_array(j, n, d)`**: `Jit.genNewArray` (the `na` elements are popped). -/
 spec_theorem gen_new_array_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {na : Nat} {d : Int}
-    (hc : XGC e f &gen_new_array#64) (hn : 48 ≤ n)
+    (hc : XGC e f &gen_new_array#64) (hn : 52 ≤ n)
     (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 na) (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofInt 32 d)
     (hna : na < 2 ^ 16) (hd0 : (na : Int) ≤ d) (hd : d - na < e.fi.fc.maxStack) (hd' : d ≤ e.fi.fc.maxStack)
     (hl : s.buf.length + 256 < 2 ^ 29) :
@@ -221,7 +221,7 @@ spec_theorem gen_new_array_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n :
 /-- **`gen_call(j, argc, d)`**: `Jit.genCall`. -/
 spec_theorem gen_call_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {argc : Nat} {d : Int}
-    (hc : XGC e f &gen_call#64) (hn : 46 ≤ n)
+    (hc : XGC e f &gen_call#64) (hn : 50 ≤ n)
     (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 argc) (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofInt 32 d)
     (hargc : argc < 256) (hd0 : argc + 1 ≤ d) (hd : d ≤ e.fi.fc.maxStack)
     (hl : s.buf.length + 256 < 2 ^ 29) :
@@ -229,19 +229,19 @@ spec_theorem gen_call_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat}
 
 /-! ## Constants, locals, globals, stack -/
 
-/-- **`gen_const(j, v, d)`**: `Jit.genConst` (the value `v` in `rsi`). -/
+/-- **`gen_const(j, v, d)`**: `Jit.genConst` (the value `v` in `rsi`; no code: slot `d` becomes
+pending `P_CONST`). -/
 spec_theorem gen_const_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {v : BitVec 64} {d : Int}
-    (hc : XGC e f &gen_const#64) (hn : 44 ≤ n)
+    (hc : XGC e f &gen_const#64) (hn : 4 ≤ n)
     (h6 : (f .GPR)[6]! = v) (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofInt 32 d)
-    (hd0 : 0 ≤ d) (hd : d < e.fi.fc.maxStack)
-    (hl : s.buf.length + 256 < 2 ^ 29) :
+    (hd0 : 0 ≤ d) (hd : d < e.fi.fc.maxStack) :
     ⊢ XGSpec e Φ E n f s (Jit.genConst v d) noRes
 
 /-- **`gen_dup(j, d)`**: `Jit.genDup`. -/
 spec_theorem gen_dup_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {d : Int}
-    (hc : XGC e f &gen_dup#64) (hn : 42 ≤ n)
+    (hc : XGC e f &gen_dup#64) (hn : 44 ≤ n)
     (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofInt 32 d) (hd0 : 1 ≤ d) (hd : d < e.fi.fc.maxStack)
     (hl : s.buf.length + 128 < 2 ^ 29) :
     ⊢ XGSpec e Φ E n f s (Jit.genDup d) noRes
@@ -254,19 +254,18 @@ spec_theorem gen_dup2_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat}
     (hl : s.buf.length + 256 < 2 ^ 29) :
     ⊢ XGSpec e Φ E n f s (Jit.genDup2 d) noRes
 
-/-- **`gen_get_local(j, l, d)`**: `Jit.genGetLocal`. -/
+/-- **`gen_get_local(j, l, d)`**: `Jit.genGetLocal` (no code: slot `d` becomes pending `P_LOCAL`). -/
 spec_theorem gen_get_local_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {l : Nat} {d : Int}
-    (hc : XGC e f &gen_get_local#64) (hn : 42 ≤ n)
+    (hc : XGC e f &gen_get_local#64) (hn : 4 ≤ n)
     (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 l) (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofInt 32 d)
-    (hlo : l < e.fi.fc.nlocals) (hd0 : 0 ≤ d) (hd : d < e.fi.fc.maxStack)
-    (hl : s.buf.length + 128 < 2 ^ 29) :
+    (hlo : l < e.fi.fc.nlocals) (hd0 : 0 ≤ d) (hd : d < e.fi.fc.maxStack) :
     ⊢ XGSpec e Φ E n f s (Jit.genGetLocal l d) noRes
 
 /-- **`gen_set_local(j, l, d)`**: `Jit.genSetLocal`. -/
 spec_theorem gen_set_local_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {l : Nat} {d : Int}
-    (hc : XGC e f &gen_set_local#64) (hn : 42 ≤ n)
+    (hc : XGC e f &gen_set_local#64) (hn : 50 ≤ n)
     (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 l) (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofInt 32 d)
     (hlo : l < e.fi.fc.nlocals) (hd0 : 1 ≤ d) (hd : d ≤ e.fi.fc.maxStack)
     (hl : s.buf.length + 128 < 2 ^ 29) :
@@ -275,7 +274,7 @@ spec_theorem gen_set_local_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n :
 /-- **`gen_get_global(j, g, d)`**: `Jit.genGetGlobal`. -/
 spec_theorem gen_get_global_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {g : Nat} {d : Int}
-    (hc : XGC e f &gen_get_global#64) (hn : 38 ≤ n)
+    (hc : XGC e f &gen_get_global#64) (hn : 40 ≤ n)
     (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 g) (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofInt 32 d)
     (hg : g < 2 ^ 16) (hd0 : 0 ≤ d) (hd : d < e.fi.fc.maxStack)
     (hl : s.buf.length + 256 < 2 ^ 29) :
@@ -284,7 +283,7 @@ spec_theorem gen_get_global_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n 
 /-- **`gen_set_global(j, g, d)`**: `Jit.genSetGlobal`. -/
 spec_theorem gen_set_global_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {g : Nat} {d : Int}
-    (hc : XGC e f &gen_set_global#64) (hn : 40 ≤ n)
+    (hc : XGC e f &gen_set_global#64) (hn : 46 ≤ n)
     (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 g) (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofInt 32 d)
     (hg : g < 2 ^ 16) (hd0 : 1 ≤ d) (hd : d ≤ e.fi.fc.maxStack)
     (hl : s.buf.length + 256 < 2 ^ 29) :

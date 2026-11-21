@@ -21,7 +21,12 @@ Conventions of all generator specifications (also `Intf/XGenOps`, `Intf/XGenTop`
 * `hF : s.fix.length < 2 ^ 26` for the generators that may add a fixup (one per instruction);
 * the stack slots a generator writes satisfy `0 ≤ k < maxStack` (`stype`/`ssrc` index), the
   ones it reads `0 ≤ k` too (`stypeAt` of a negative index is the model's `0`, but the C would
-  read out of bounds).
+  read out of bounds);
+* the virtual operand stack: the slots `[pb, d)` of the current depth `d` may be pending
+  (`pkind`/`parg`, `xjVirt` in `Intf/XGenW`, whose invariant `XVInv` bounds the locals of the
+  `P_LOCAL` entries); a generator that reads slot `k` with `virt` set and `pb ≤ k` needs
+  `k < maxStack` (`pkind[k]`), see `load_stack_spec`; the snapshot `spb` of `gen_stub` needs
+  `spb ≤ maxStack`.
 
 The out-of-line helpers that only touch the code buffer (`emit`, `LI`, `branch_fwd`,
 `tag_of`) are in `Jit/XGenBuf` (`emit_g`, …), from their raw specifications
@@ -65,37 +70,89 @@ spec_theorem deopt_if_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat}
     (hl : s.buf.length + 128 < 2 ^ 29) :
     ⊢ XGSpec e Φ E n f s (Jit.deoptIf cc) noRes
 
-/-- **`call_helper(j, h)`**: `Jit.callHelper` (`call [r13 + 8h]`). -/
+/-- **`spill_locals(j)`**: `Jit.spillLocals` (`mov [rbx + 8l], R(l)` for the register locals). -/
+spec_theorem spill_locals_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
+    (hc : XGC e f &spill_locals#64) (hn : 38 ≤ n)
+    (hl : s.buf.length + 128 < 2 ^ 29) :
+    ⊢ XGSpec e Φ E n f s Jit.spillLocals noRes
+
+/-- **`fill_locals(j)`**: `Jit.fillLocals` (`mov R(l), [rbx + 8l]` for the register locals). -/
+spec_theorem fill_locals_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
+    (hc : XGC e f &fill_locals#64) (hn : 38 ≤ n)
+    (hl : s.buf.length + 128 < 2 ^ 29) :
+    ⊢ XGSpec e Φ E n f s Jit.fillLocals noRes
+
+/-- **`call_helper(j, h)`**: `Jit.callHelper` (`spill_locals`, then `call [&helpers[h]]`). -/
 spec_theorem call_helper_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {h : Nat}
-    (hc : XGC e f &call_helper#64) (hn : 29 ≤ n)
+    (hc : XGC e f &call_helper#64) (hn : 44 ≤ n)
     (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 h) (hh : h < 2 ^ 16)
     (hl : s.buf.length + 128 < 2 ^ 29) :
     ⊢ XGSpec e Φ E n f s (Jit.callHelper h) noRes
 
-/-- **`load_stack(j, rd, k)`**: `Jit.loadStack`. -/
+/-- **`load_local(j, rd, l)`**: `Jit.loadLocal` (`mov rd, R(l)` or a load from the frame). -/
+spec_theorem load_local_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
+    {rd l : Nat}
+    (hc : XGC e f &load_local#64) (hn : 36 ≤ n)
+    (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 rd) (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofNat 32 l)
+    (hrd : rd < 16) (hlo : l < 2 ^ 16)
+    (hl : s.buf.length + 128 < 2 ^ 29) :
+    ⊢ XGSpec e Φ E n f s (Jit.loadLocal rd l) noRes
+
+/-- **`load_const(j, rd, v)`**: `Jit.loadConst` (`LI` of `constVal v`; `v` in `rdx`). -/
+spec_theorem load_const_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
+    {rd : Nat} {v : BitVec 64}
+    (hc : XGC e f &load_const#64) (hn : 40 ≤ n)
+    (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 rd) (h2 : (f .GPR)[2]! = v) (hrd : rd < 16)
+    (hl : s.buf.length + 128 < 2 ^ 29) :
+    ⊢ XGSpec e Φ E n f s (Jit.loadConst rd v) noRes
+
+/-- **`load_stack(j, rd, k)`**: `Jit.loadStack` (from the frame, or from the pending slot `k`:
+its register, its local or its constant). -/
 spec_theorem load_stack_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {rd : Nat} {k : Int}
-    (hc : XGC e f &load_stack#64) (hn : 36 ≤ n)
+    (hc : XGC e f &load_stack#64) (hn : 40 ≤ n)
     (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 rd) (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofInt 32 k)
     (hrd : rd < 16) (hk0 : -2 ^ 27 ≤ k) (hk : k < 2 ^ 27)
+    (hkv : s.virt = true → (s.pb : Int) ≤ k → k < e.fi.fc.maxStack)
     (hl : s.buf.length + 128 < 2 ^ 29) :
     ⊢ XGSpec e Φ E n f s (Jit.loadStack rd k) noRes
 
-/-- **`store_stack(j, rs, k, type)`**: `Jit.storeStack`. -/
+/-- **`store_stack(j, rs, k, type)`**: `Jit.storeStack` (with `virt`: `mov preg(k), rs`, and
+slot `k` pending in it; else a store to the frame). -/
 spec_theorem store_stack_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {rs : Nat} {k : Int} {t : Nat}
-    (hc : XGC e f &store_stack#64) (hn : 38 ≤ n)
+    (hc : XGC e f &store_stack#64) (hn : 40 ≤ n)
     (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 rs) (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofInt 32 k)
     (h1 : (f .GPR)[1]!.setWidth 32 = BitVec.ofNat 32 t)
     (hrs : rs < 16) (hk0 : 0 ≤ k) (hk : k < e.fi.fc.maxStack) (ht : t < 256)
     (hl : s.buf.length + 128 < 2 ^ 29) :
     ⊢ XGSpec e Φ E n f s (Jit.storeStack rs k t) noRes
 
+/-- **`materialize(j, k, kind, arg)`**: `Jit.materialize` (write the pending slot `k` of kind
+`kind`, argument `arg` in `rcx`, to the frame). -/
+spec_theorem materialize_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
+    {k : Int} {kind : Nat} {a : BitVec 64}
+    (hc : XGC e f &materialize#64) (hn : 44 ≤ n)
+    (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofInt 32 k) (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofNat 32 kind)
+    (h1 : (f .GPR)[1]! = a)
+    (hk0 : 0 ≤ k) (hk : k < 2 ^ 27) (hkind : kind < 4)
+    (ha : kind = Jit.P_LOCAL → a.toNat < e.fi.fc.nlocals)
+    (hl : s.buf.length + 128 < 2 ^ 29) :
+    ⊢ XGSpec e Φ E n f s (Jit.materialize k kind a) noRes
+
+/-- **`flush_below(j, n)`**: `Jit.flushBelow` (materialize the pending slots below `d`). -/
+spec_theorem flush_below_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
+    {d : Int}
+    (hc : XGC e f &flush_below#64) (hn : 50 ≤ n)
+    (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofInt 32 d) (hd0 : 0 ≤ d) (hd : d ≤ e.fi.fc.maxStack)
+    (hl : s.buf.length + 256 < 2 ^ 29) :
+    ⊢ XGSpec e Φ E n f s (Jit.flushBelow d) noRes
+
 /-- **`box_int(j, r)`**: `Jit.boxInt`. -/
 spec_theorem box_int_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {r : Nat}
-    (hc : XGC e f &box_int#64) (hn : 40 ≤ n)
+    (hc : XGC e f &box_int#64) (hn : 46 ≤ n)
     (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 r) (hr : r < 16)
     (hl : s.buf.length + 128 < 2 ^ 29) :
     ⊢ XGSpec e Φ E n f s (Jit.boxInt r) noRes
@@ -103,7 +160,7 @@ spec_theorem box_int_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} 
 /-- **`box_bool(j, r)`**: `Jit.boxBool`. -/
 spec_theorem box_bool_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {r : Nat}
-    (hc : XGC e f &box_bool#64) (hn : 36 ≤ n)
+    (hc : XGC e f &box_bool#64) (hn : 44 ≤ n)
     (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 r) (hr : r < 16)
     (hl : s.buf.length + 128 < 2 ^ 29) :
     ⊢ XGSpec e Φ E n f s (Jit.boxBool r) noRes
@@ -130,7 +187,7 @@ spec_theorem guard_int_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat
 /-- **`guard_bool(j, r, k)`**: `Jit.guardBool`. -/
 spec_theorem guard_bool_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {r : Nat} {k : Int}
-    (hc : XGC e f &guard_bool#64) (hn : 40 ≤ n)
+    (hc : XGC e f &guard_bool#64) (hn : 44 ≤ n)
     (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 r) (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofInt 32 k)
     (hr : r < 16) (hk0 : 0 ≤ k) (hk : k < e.fi.fc.maxStack)
     (hl : s.buf.length + 256 < 2 ^ 29) :
@@ -148,14 +205,14 @@ spec_theorem guard_array_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : N
 /-- **`check_facts(j, f)`**: `Jit.checkFacts` (the fact `fv` in `rsi`). -/
 spec_theorem check_facts_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {fv : BitVec 64}
-    (hc : XGC e f &check_facts#64) (hn : 46 ≤ n) (h6 : (f .GPR)[6]! = fv)
+    (hc : XGC e f &check_facts#64) (hn : 50 ≤ n) (h6 : (f .GPR)[6]! = fv)
     (hl : s.buf.length + 8192 < 2 ^ 29) :
     ⊢ XGSpec e Φ E n f s (Jit.checkFacts fv) noRes
 
 /-- **`load_double(j, x, k)`**: `Jit.loadDouble`. -/
 spec_theorem load_double_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {x : Nat} {k : Int}
-    (hc : XGC e f &load_double#64) (hn : 42 ≤ n)
+    (hc : XGC e f &load_double#64) (hn : 46 ≤ n)
     (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 x) (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofInt 32 k)
     (hx : x < 16) (hk0 : 0 ≤ k) (hk : k < e.fi.fc.maxStack)
     (hl : s.buf.length + 512 < 2 ^ 29) :

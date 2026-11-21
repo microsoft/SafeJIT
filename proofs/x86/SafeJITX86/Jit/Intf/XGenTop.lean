@@ -4,7 +4,7 @@ import SafeJITX86.Sep.Intf.VmCall
 
 /-! # The generators of the x86 JIT: the main loop and the passes (interfaces)
 
-* `gen_insn`, `gen_stub`, `gen_step`, `apply_fixups` in the calling convention `XGSpec`
+* `gen_insn`, `virt_keep`, `gen_stub`, `gen_step`, `apply_fixups` in the calling convention `XGSpec`
   (`Intf/XGenW`, conventions in `Intf/XGenLeaf`);
 * `install_code(j)`: `mmap` the code of a successful compilation and build its `JitCode`. It
   changes the world (`mmap`), so it is stated directly with `retK`: the world `os` of the
@@ -54,10 +54,22 @@ spec_theorem gen_insn_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat}
     (hl : s.buf.length + 8192 < 2 ^ 29) (hF : s.fix.length < 2 ^ 26) :
     ⊢ XGSpec e Φ E n f s (Jit.genInsn pc op d) eaxRes
 
-/-- **`gen_stub(j, guard_pc)`**: `Jit.genStub`. -/
+/-- **`virt_keep(j, pc, op, d)`**: `Jit.virtKeep` (how many of the top slots the op at `pc` can
+take pending, or `-1`), returned as an `int` in `eax`. -/
+spec_theorem virt_keep_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
+    {pc op : Nat} {d : Int}
+    (hc : XGC e f &virt_keep#64) (hn : 4 ≤ n)
+    (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 pc) (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofNat 32 op)
+    (h1 : (f .GPR)[1]!.setWidth 32 = BitVec.ofInt 32 d)
+    (hpc : pc < e.fi.fc.len) (hop : op = e.fi.fc.byte pc) (hd : d = e.fi.fc.depthAt pc) (hd0 : 0 ≤ d) :
+    ⊢ XGSpec e Φ E n f s (Jit.virtKeep pc op d)
+        (fun x f' => (f' .GPR)[0]!.setWidth 32 = BitVec.ofInt 32 x)
+
+/-- **`gen_stub(j, guard_pc)`**: `Jit.genStub` (with the materialization of the slots pending in
+the snapshot `spb`/`spk`/`spa`). -/
 spec_theorem gen_stub_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {pc : Nat}
-    (hc : XGC e f &gen_stub#64) (hn : 44 ≤ n)
+    (hc : XGC e f &gen_stub#64) (hn : 50 ≤ n)
     (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 pc) (hpc : pc < e.fi.fc.len)
     (hl : s.buf.length + 256 < 2 ^ 29) :
     ⊢ XGSpec e Φ E n f s (Jit.genStub pc) noRes
@@ -66,7 +78,7 @@ spec_theorem gen_stub_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat}
 linear decoding), returning the number of bytecode bytes consumed in `eax`. -/
 spec_theorem gen_step_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {pc : Nat}
-    (hc : XGC e f &gen_step#64) (hn : 74 ≤ n)
+    (hc : XGC e f &gen_step#64) (hn : 76 ≤ n)
     (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 pc)
     (hw : e.fi.fc.Walk pc) (hpc : pc < e.fi.fc.len)
     (hl : s.buf.length + 32768 < 2 ^ 29) (hF : s.fix.length < 2 ^ 26) :

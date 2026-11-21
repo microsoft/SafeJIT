@@ -8,10 +8,10 @@ import SafeJITX86.Sep.Intf.Disasm
 The interface of `compile_pass`'s (inlined) debugging output, as on RV64
 (`SafeJIT.Jit.Intf.JcDbg`), for the current binary:
 
-* `xcp_ftr` (`0x4115b8` → `0x41153c`): a failed compilation's `trace_jit` line
+* `xcp_ftr` (`0x4119f8` → `0x411960`): a failed compilation's `trace_jit` line
   `[jit] failed to compile %s`;
-* `xcp_dbg` (`0x4113d8`, after `install_code` returned `R` → `0x41153f` with `r15 = R`, or
-  `0x41153c`): the `trace_jit` line and the `dump_jit` listing (`dump_jit` in
+* `xcp_dbg` (`0x4117f0`, after `install_code` returned `R` → `0x411963` with `r15 = R`, or
+  `0x411960`): the `trace_jit` line and the `dump_jit` listing (`dump_jit` in
   `src/x86_64/jit.c`): the header, then for every instruction start the bytes of its machine
   code (16 per line), the instruction (`disasm_insn`), its type feedback and code-generation
   strategy, and the code of the shared exits.
@@ -40,23 +40,23 @@ def xcpDbgFr (S p pmp : Addr) (n : Nat) (gt : BitVec 32) : IP := iprop(
 
 variable [HG : HeapGS]
 
-/-- `0x4115b8` → `0x41153c`: if `opt.trace_jit`, print `[jit] failed to compile <name>` to
+/-- `0x4119f8` → `0x411960`: if `opt.trace_jit`, print `[jit] failed to compile <name>` to
 `stderr`; `rsp = S` (16-aligned), `rbp = fn`. -/
 spec_theorem xcp_ftr {E : CoPset} {Φ : Byte → IP} {g : Regs} {pm : Perm} {Ee : Addr} {ob : List Byte}
     {S p : Addr} {fi : FnInfo}
-    (hcfg : Cfg g) (hrip : g .RIP = 0x4115b8#64) (hS : (g .GPR)[4]! = S) (h5 : (g .GPR)[5]! = p)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x4119f8#64) (hS : (g .GPR)[4]! = S) (h5 : (g .GPR)[5]! = p)
     (hal : S.toNat % 16 = 0) (hsl : 2056 ≤ S.toNat) :
     ⊢ □ rtCtx pm -∗ □ vmRo Ee ob -∗ □ objAt p (.fn fi) -∗ slots (S - 2056#64) 257 -∗ rtWorld -∗
-      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x41153c#64 ∧ (g' .GPR)[4]! = S⌝ -∗
+      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x411960#64 ∧ (g' .GPR)[4]! = S⌝ -∗
         slots (S - 2056#64) 257 -∗ rtWorld -∗ WP (AExpr.run g') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }}
 
-/-- `0x4113d8` → `0x41153f` (with `r15 = R`) or `0x41153c`: `opt.trace_jit`'s line and
+/-- `0x4117f0` → `0x411963` (with `r15 = R`) or `0x411960`: `opt.trace_jit`'s line and
 `opt.dump_jit`'s listing of the compiled function `p`, `install_code`'s result `R` in `rax`;
 `rsp = S`, `rbp = fn`. The `K` words of native stack below `S` cover `disasm_insn`'s. -/
 spec_theorem xcp_dbg {E : CoPset} {Φ : Byte → IP} {g : Regs} {pm : Perm} {Ee : Addr} {ob : List Byte}
     {S p pmp R : Addr} {fi : FnInfo} {i : Jit.JIn} {gt : BitVec 32} {nj K : Nat}
-    (hcfg : Cfg g) (hrip : g .RIP = 0x4113d8#64) (hS : (g .GPR)[4]! = S) (h5 : (g .GPR)[5]! = p)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x4117f0#64) (hS : (g .GPR)[4]! = S) (h5 : (g .GPR)[5]! = p)
     (h0 : (g .GPR)[0]! = R)
     (hal : S.toNat % 16 = 0) (hK : 8 * K ≤ S.toNat) (hKd : diWx nj + 1 ≤ K) (hK1 : 197 ≤ K)
     (hi : i.fc = fi.fc) (hfl : (Jit.compile i).failed = false)
@@ -65,7 +65,7 @@ spec_theorem xcp_dbg {E : CoPset} {Φ : Byte → IP} {g : Regs} {pm : Perm} {Ee 
       mblock pmp (4 * (Jit.compile i).pcMap.length) (xjI32 ((Jit.compile i).pcMap.map (BitVec.ofInt 32))) -∗
       xcpDbgFr S p pmp (Jit.compile i).buf.length gt -∗ slots (S - BitVec.ofNat 64 (8 * K)) K -∗
       rtWorld -∗ globalsInv -∗ joinSt nj -∗
-      (∀ g', ⌜Cfg g' ∧ (g' .RIP = 0x41153f#64 ∧ (g' .GPR)[15]! = R ∨ g' .RIP = 0x41153c#64) ∧
+      (∀ g', ⌜Cfg g' ∧ (g' .RIP = 0x411963#64 ∧ (g' .GPR)[15]! = R ∨ g' .RIP = 0x411960#64) ∧
           (g' .GPR)[4]! = S⌝ -∗
         mblock pmp (4 * (Jit.compile i).pcMap.length) (xjI32 ((Jit.compile i).pcMap.map (BitVec.ofInt 32))) -∗
         xcpDbgFr S p pmp (Jit.compile i).buf.length gt -∗ slots (S - BitVec.ofNat 64 (8 * K)) K -∗
