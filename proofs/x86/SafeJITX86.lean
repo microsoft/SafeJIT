@@ -788,3 +788,4 @@ import SafeJITX86.Jit.XG.GetLocalC
 import SafeJITX86.Jit.XG.GetLocalD
 import SafeJITX86.Jit.XG.GetLocal
 import SafeJITX86.Jit.XG.Dup2A
+import SafeJITX86.Jit.XG.Dup2B
