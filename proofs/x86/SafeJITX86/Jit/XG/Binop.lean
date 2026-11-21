@@ -19,12 +19,12 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-/-- The bytes of `gen_binop`, `0x410dc0`–`0x410e4c`. -/
+/-- The bytes of `gen_binop`, `0x411070`–`0x4110fc`. -/
 def xbCode : List Byte :=
   [0x4c, 0x8b, 0x17, 0x89, 0xd0, 0x89, 0xca, 0x44, 0x89, 0xc1, 0x45, 0x89, 0xc8, 0x48, 0x63, 0xf6,
    0x4d, 0x8b, 0x4a, 0x20, 0x4d, 0x8b, 0x52, 0x50, 0x45, 0x0f, 0xb6, 0x0c, 0x31, 0x41, 0x0f, 0xb6,
    0x34, 0x32, 0x85, 0xf6, 0x74, 0x10, 0x41, 0x80, 0xf9, 0x23, 0x76, 0x14, 0x41, 0x83, 0xe9, 0x27,
-   0x41, 0x80, 0xf9, 0x02, 0x77, 0x4a, 0x89, 0xc6, 0xe9, 0xb3, 0xca, 0xff, 0xff, 0x0f, 0x1f, 0x00,
+   0x41, 0x80, 0xf9, 0x02, 0x77, 0x4a, 0x89, 0xc6, 0xe9, 0x73, 0xf3, 0xff, 0xff, 0x0f, 0x1f, 0x00,
    0x41, 0x80, 0xf9, 0x21, 0x77, 0x3a, 0x41, 0x80, 0xf9, 0x1c, 0x74, 0x34, 0x83, 0xfe, 0x01, 0x74,
    0x34, 0x83, 0xee, 0x01, 0x83, 0xfe, 0x02, 0x77, 0xdd, 0x41, 0x80, 0xf9, 0x20, 0x77, 0xd7, 0x48,
    0xbe, 0x00, 0x0f, 0xf8, 0xcf, 0x01, 0x00, 0x00, 0x00, 0x4c, 0x0f, 0xa3, 0xce, 0x73, 0xc7, 0x89,
@@ -90,7 +90,7 @@ variable [G : EngineGS]
 variable [SafeJIT.Holds gen_binop_int_spec.Stmt] [SafeJIT.Holds gen_binop_double_spec.Stmt]
   [SafeJIT.Holds gen_binop_generic_spec.Stmt]
 
-theorem xbCode_code : textCode ⊢ codeAt 0x410dc0#64 xbCode := textCode_code (by decide +kernel)
+theorem xbCode_code : textCode ⊢ codeAt 0x411070#64 xbCode := textCode_code (by decide +kernel)
 
 /-- The fields of `fn` that `gen_binop` reads. -/
 theorem xb_fn {fp : Addr} {fi : FnInfo} :
@@ -106,10 +106,10 @@ theorem xgW_fb {e : XGEnv} {n : Nat} {sp : Addr} {s : Jit.JS} :
     xgW e n sp s ⊢ ptsN e.j (.own 1) rwPerm 8 e.fp ∗ bytesQ e.fi.fbP (.own 1) rwPerm e.i.fb ∗
       (ptsN e.j (.own 1) rwPerm 8 e.fp -∗ bytesQ e.fi.fbP (.own 1) rwPerm e.i.fb -∗ xgW e n sp s) := by
   unfold xgW xgR
-  iintro ⟨%h, Hs, Hos, HS, Hfn, HL, Hfb, %ht⟩
+  iintro ⟨%h, Hs, Hos, HS, Hfn, HL, Hfb, HV, %ht⟩
   iframe Hfn Hfb
   iintro Hfn Hfb
-  iframe Hs Hos HS Hfn HL Hfb
+  iframe Hs Hos HS Hfn HL Hfb HV
   isplitr <;> ipureintro <;> assumption
 
 /-- The tail jump to a generator of specification `hS`. -/
@@ -159,21 +159,21 @@ macro "xbfin" : tactic => `(tactic| (
   rw [hS] at hSl
   have hS' := xb_S hst hSl
   first
-  | (guard_hyp hrip : f .RIP = 0x410650#64
+  | (guard_hyp hrip : f .RIP = 0x410900#64
      have hs : xbStratBV c b = 1 := by unfold xbStratBV; bv_decide
      rw [hs] at hS'
      subst hS'
      rw [if_pos (by decide)]
      iapply (xb_fin (gen_binop_int_spec (hxc _ hrip) (by omega) k6 k2 kbr hop hd0 hd hbr' hl hF) hsp k4 hcs hpm)
        $$ HP HW Hr Hk)
-  | (guard_hyp hrip : f .RIP = 0x410260#64
+  | (guard_hyp hrip : f .RIP = 0x410510#64
      have hs : xbStratBV c b = 2 := by unfold xbStratBV; bv_decide
      rw [hs] at hS'
      subst hS'
      rw [if_neg (by decide), if_pos (by decide)]
      iapply (xb_fin (gen_binop_double_spec (hxc _ hrip) (by omega) k6 k2 kbr hop hd0 hd hbr' hl hF) hsp k4 hcs hpm)
        $$ HP HW Hr Hk)
-  | (guard_hyp hrip : f .RIP = 0x40d8b0#64
+  | (guard_hyp hrip : f .RIP = 0x410420#64
      have hs : xbStratBV c b ≠ 1 ∧ xbStratBV c b ≠ 2 := by unfold xbStratBV; bv_decide
      have h1 : S ≠ Jit.S_INT := by
        intro h; rw [hS', show Jit.S_INT = 1 from rfl] at h; exact hs.1 (BitVec.eq_of_toNat_eq h)
@@ -189,8 +189,8 @@ registers in terms of the entry registers), up to the tail jumps. -/
 macro "xbstep" : tactic => `(tactic| first
   | split at hrip
   | ((fail_if_success first
-        | guard_hyp hrip : f .RIP = 0x40d8b0#64 | guard_hyp hrip : f .RIP = 0x410260#64
-        | guard_hyp hrip : f .RIP = 0x410650#64)
+        | guard_hyp hrip : f .RIP = 0x410420#64 | guard_hyp hrip : f .RIP = 0x410510#64
+        | guard_hyp hrip : f .RIP = 0x410900#64)
      have hq := hgpr
      xstep Hc
      try simp (disch := decide) only [gpr32, hq, vector_set!_getElem!_self, vector_set!_getElem!_ne]
@@ -206,7 +206,7 @@ spec_holds gen_binop_spec := by
   unfold XGSpec XGSpecR
   rw [hm]
   have hcfg := hc.cfg
-  have hrip : f .RIP = 0x410dc0#64 := hc.rip
+  have hrip : f .RIP = 0x411070#64 := hc.rip
   have hal := hc.al
   have h7 := hc.r7
   have hlen := e.hlen

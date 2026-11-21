@@ -6,7 +6,7 @@ import SafeJITX86.Sep.StepTac
 import SafeJITX86.Sep.LeafPtsN
 import SafeJITX86.Sep.CompState
 
-/-! `guard_int` (`src/x86_64/jit.c`): the inlined `put32(j, 0xfff9)` loop (`0x40dee1`), one
+/-! `guard_int` (`src/x86_64/jit.c`): the inlined `put32(j, 0xfff9)` loop (`0x40d381`), one
 iteration per byte with an inlined `put8` (fast path `xgi_st`, grow path `xgi_grow`). -/
 
 set_option linter.unusedSectionVars false
@@ -19,35 +19,35 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-/-- The bytes of `guard_int`, `0x40de60`–`0x40df5b`. -/
+/-- The bytes of `guard_int`, `0x40d300`–`0x40d3fb`. -/
 def xgiCode : List Byte :=
   [0x41, 0x57, 0x48, 0x63, 0xc2, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x55, 0x89, 0xf5, 0x53, 0x48,
    0x89, 0xfb, 0x48, 0x83, 0xec, 0x08, 0x48, 0x8b, 0x97, 0x40, 0x01, 0x00, 0x00, 0x80, 0x3c, 0x02,
    0x01, 0x75, 0x2d, 0x6a, 0x00, 0x41, 0x89, 0xe8, 0x48, 0x89, 0xdf, 0x45, 0x31, 0xc9, 0x55, 0xb9,
-   0x63, 0x00, 0x00, 0x00, 0xba, 0x01, 0x00, 0x00, 0x00, 0x31, 0xf6, 0xe8, 0x20, 0xe3, 0xff, 0xff,
+   0x63, 0x00, 0x00, 0x00, 0xba, 0x01, 0x00, 0x00, 0x00, 0x31, 0xf6, 0xe8, 0xe0, 0xef, 0xff, 0xff,
    0x48, 0x83, 0xc4, 0x18, 0x5b, 0x5d, 0x41, 0x5c, 0x41, 0x5d, 0x41, 0x5e, 0x41, 0x5f, 0xc3, 0x90,
    0x49, 0x89, 0xc4, 0x45, 0x31, 0xed, 0x41, 0xbf, 0xf9, 0xff, 0x00, 0x00, 0xe8, 0x0f, 0xfe, 0xff,
    0xff, 0x6a, 0x00, 0x31, 0xd2, 0x45, 0x31, 0xc9, 0x6a, 0x0b, 0x41, 0xb8, 0x07, 0x00, 0x00, 0x00,
-   0xb9, 0x81, 0x00, 0x00, 0x00, 0x31, 0xf6, 0x48, 0x89, 0xdf, 0xe8, 0xe1, 0xe2, 0xff, 0xff, 0x58,
+   0xb9, 0x81, 0x00, 0x00, 0x00, 0x31, 0xf6, 0x48, 0x89, 0xdf, 0xe8, 0xa1, 0xef, 0xff, 0xff, 0x58,
    0x5a, 0x45, 0x89, 0xfe, 0x44, 0x89, 0xe9, 0x48, 0x63, 0x53, 0x10, 0x48, 0x8b, 0x7b, 0x08, 0x41,
    0xd3, 0xee, 0x3b, 0x53, 0x14, 0x74, 0x39, 0x8d, 0x42, 0x01, 0x41, 0x83, 0xc5, 0x08, 0x89, 0x43,
    0x10, 0x44, 0x88, 0x34, 0x17, 0x41, 0x83, 0xfd, 0x20, 0x75, 0xd6, 0x48, 0x89, 0xdf, 0xbe, 0x05,
-   0x00, 0x00, 0x00, 0xe8, 0xd8, 0xde, 0xff, 0xff, 0xba, 0x01, 0x00, 0x00, 0x00, 0x44, 0x89, 0xe6,
-   0x48, 0x89, 0xdf, 0xe8, 0xa8, 0xda, 0xff, 0xff, 0xe9, 0x56, 0xff, 0xff, 0xff, 0x0f, 0x1f, 0x00,
-   0x85, 0xd2, 0x74, 0x1c, 0x01, 0xd2, 0x48, 0x63, 0xf2, 0x89, 0x53, 0x14, 0xe8, 0x6f, 0x82, 0xff,
+   0x00, 0x00, 0x00, 0xe8, 0xe8, 0xed, 0xff, 0xff, 0xba, 0x01, 0x00, 0x00, 0x00, 0x44, 0x89, 0xe6,
+   0x48, 0x89, 0xdf, 0xe8, 0x08, 0xe6, 0xff, 0xff, 0xe9, 0x56, 0xff, 0xff, 0xff, 0x0f, 0x1f, 0x00,
+   0x85, 0xd2, 0x74, 0x1c, 0x01, 0xd2, 0x48, 0x63, 0xf2, 0x89, 0x53, 0x14, 0xe8, 0xcf, 0x8d, 0xff,
    0xff, 0x48, 0x63, 0x53, 0x10, 0x48, 0x89, 0x43, 0x08, 0x48, 0x89, 0xc7, 0xeb, 0xa9, 0x66, 0x90,
    0xbe, 0x00, 0x10, 0x00, 0x00, 0xba, 0x00, 0x10, 0x00, 0x00, 0xeb, 0xdd]
 
 variable [G : EngineGS]
 
-theorem xgiCode_code : textCode ⊢ codeAt 0x40de60#64 xgiCode := textCode_code (by decide +kernel)
+theorem xgiCode_code : textCode ⊢ codeAt 0x40d300#64 xgiCode := textCode_code (by decide +kernel)
 
 /-- Byte `i` of `le32 0xfff9`. -/
 def xgiB (i : Nat) : Byte := (BitVec.ofNat 32 (0xfff9 >>> (8 * i))).setWidth 8
 
-/-- The registers at the head of iteration `i` of the loop (after the loop: `0x40df0b`). -/
+/-- The registers at the head of iteration `i` of the loop (after the loop: `0x40d3ab`). -/
 def xgiL (c j a5 a12 : Addr) (i : Nat) (f : Regs) : Prop :=
-  Cfg f ∧ f .RIP = (if i < 4 then 0x40dee1#64 else 0x40df0b#64) ∧ (f .GPR)[4]! = c ∧
+  Cfg f ∧ f .RIP = (if i < 4 then 0x40d381#64 else 0x40d3ab#64) ∧ (f .GPR)[4]! = c ∧
     (f .GPR)[3]! = j ∧ (f .GPR)[5]! = a5 ∧ (f .GPR)[12]! = a12 ∧
     (f .GPR)[13]! = BitVec.ofNat 64 (8 * i) ∧ (f .GPR)[15]! = 0xfff9#64
 
@@ -57,15 +57,15 @@ abbrev xgiK (e : XGEnv) (Φ : Byte → IP) (E : CoPset) (m : Nat) (c a5 a12 : Ad
     WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }})
 
 set_option maxHeartbeats 16000000 in
-/-- The fast path of the `put8` from `0x40def7` (`rdi` the buffer, `rdx` its length). -/
+/-- The fast path of the `put8` from `0x40d397` (`rdi` the buffer, `rdx` its length). -/
 theorem xgi_st {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
     {c a5 a12 b : Addr} {cap i : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40def7#64) (h4 : (f .GPR)[4]! = c) (h3 : (f .GPR)[3]! = e.j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40d397#64) (h4 : (f .GPR)[4]! = c) (h3 : (f .GPR)[3]! = e.j)
     (h7 : (f .GPR)[7]! = b) (h2 : (f .GPR)[2]! = BitVec.ofNat 64 s.buf.length)
     (h5 : (f .GPR)[5]! = a5) (h12 : (f .GPR)[12]! = a12) (h13 : (f .GPR)[13]! = BitVec.ofNat 64 (8 * i))
     (h14 : (f .GPR)[14]!.setWidth 8 = xgiB i) (h15 : (f .GPR)[15]! = 0xfff9#64) (hi : i < 4)
     (hlt : s.buf.length < cap) (hcap : cap ≤ max 4096 (2 * s.buf.length)) (hl : s.buf.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x40de60#64 xgiCode -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
+    ⊢ codeAt 0x40d300#64 xgiCode -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
       ptsN (e.j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
       ptsN (e.j + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf b cap s.buf -∗
@@ -116,7 +116,7 @@ theorem xgi_st {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} 
   xstep Hc
   xstep Hc
   rw [hr13b] at hrip
-  have hr : f .RIP = if i + 1 < 4 then 0x40dee1#64 else 0x40df0b#64 := by
+  have hr : f .RIP = if i + 1 < 4 then 0x40d381#64 else 0x40d3ab#64 := by
     rw [hrip]; obtain _ | _ | _ | _ | i := i <;> first | decide | omega
   iapply K $$ %f %⟨hcfg, hr, ?_, ?_, ?_, ?_, ?_, ?_⟩ HW
   all_goals rw [hgpr]
@@ -127,17 +127,17 @@ theorem xgi_st {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} 
 variable [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
-/-- The grow path of the `put8` from `0x40df39` (`edx = esi = nc` the new capacity, `rdi` the
+/-- The grow path of the `put8` from `0x40d3d9` (`edx = esi = nc` the new capacity, `rdi` the
 old buffer): store the capacity, `xrealloc`, reload, and back to `xgi_st`. -/
 theorem xgi_grow {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
     {c a5 a12 b : Addr} {nc i : Nat} {wc : BitVec 32}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40df39#64) (h4 : (f .GPR)[4]! = c) (h3 : (f .GPR)[3]! = e.j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40d3d9#64) (h4 : (f .GPR)[4]! = c) (h3 : (f .GPR)[3]! = e.j)
     (h7 : (f .GPR)[7]! = b)
     (hx2 : gpr32 f 2 = BitVec.ofNat 32 nc) (h6 : (f .GPR)[6]! = BitVec.ofNat 64 nc)
     (h5 : (f .GPR)[5]! = a5) (h12 : (f .GPR)[12]! = a12) (h13 : (f .GPR)[13]! = BitVec.ofNat 64 (8 * i))
     (h14 : (f .GPR)[14]!.setWidth 8 = xgiB i) (h15 : (f .GPR)[15]! = 0xfff9#64) (hi : i < 4)
     (hlt : s.buf.length < nc) (hcap : nc ≤ max 4096 (2 * s.buf.length)) (hl : s.buf.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x40de60#64 xgiCode -∗ gP e Φ -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
+    ⊢ codeAt 0x40d300#64 xgiCode -∗ gP e Φ -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
       ptsN (e.j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
       ptsN (e.j + 20#64) (.own 1) rwPerm 4 wc -∗ gbuf b s.buf.length s.buf -∗
@@ -158,7 +158,7 @@ theorem xgi_grow {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs
   all_goals try (rw [hx2])
   all_goals try pside
   -- call xrealloc
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40df41#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40d3e1#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (first | (rw [hgpr]; rw [h4]) | rw [h4])
   all_goals try (subst hra1; mside)
@@ -197,7 +197,7 @@ theorem xgi_grow {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs
   all_goals try (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self])
   all_goals try (rw [h32])
   all_goals try (subst hb2; mside)
-  -- mov %rax,%rdi; jmp 0x40def7
+  -- mov %rax,%rdi; jmp 0x40d397
   xstep Hc
   xstep Hc
   ihave Hpb := ptsN_of_bytes $$ Hpb
@@ -219,11 +219,11 @@ theorem xgi_grow {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs
     hi hlt hcap hl $$ Hc Hs Hos Hpb Hlen Hcap Bc Cl K
 
 set_option maxHeartbeats 16000000 in
-/-- One iteration of the loop from `0x40dee1`: `put8(j, 0xfff9 >> 8i)`. -/
+/-- One iteration of the loop from `0x40d381`: `put8(j, 0xfff9 >> 8i)`. -/
 theorem xgi_it {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
     {c a5 a12 : Addr} {i : Nat} (hm : 19 ≤ m) (hi : i < 4) (hL : xgiL c e.j a5 a12 i f)
     (hl : s.buf.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x40de60#64 xgiCode -∗ gP e Φ -∗ xgW e m c s -∗ xgiK e Φ E m c a5 a12 i s -∗
+    ⊢ codeAt 0x40d300#64 xgiCode -∗ gP e Φ -∗ xgW e m c s -∗ xgiK e Φ E m c a5 a12 i s -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K
   obtain ⟨hcfg, hrip, h4, h3, h5, h12, h13, h15⟩ := hL
@@ -342,11 +342,11 @@ def xgiBs (i : Nat) : List Byte := (List.range' i (4 - i)).map xgiB
 theorem xgiBs_succ {i : Nat} (hi : i < 4) : xgiBs i = xgiB i :: xgiBs (i + 1) := by
   obtain _ | _ | _ | _ | i := i <;> first | rfl | omega
 
-/-- The loop, from iteration `i` (`k = 4 - i` iterations left) to `0x40df0b`. -/
+/-- The loop, from iteration `i` (`k = 4 - i` iterations left) to `0x40d3ab`. -/
 theorem xgi_loop {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {c a5 a12 : Addr} (hm : 19 ≤ m) :
     ∀ (k i : Nat) (s : Jit.JS) (f : Regs), i + k = 4 → xgiL c e.j a5 a12 i f →
       s.buf.length + k < 2 ^ 29 →
-      ⊢ codeAt 0x40de60#64 xgiCode -∗ gP e Φ -∗ xgW e m c s -∗
+      ⊢ codeAt 0x40d300#64 xgiCode -∗ gP e Φ -∗ xgW e m c s -∗
         (∀ f', ⌜xgiL c e.j a5 a12 4 f'⌝ -∗ xgW e m c { s with buf := s.buf ++ xgiBs i } -∗
           WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
         WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by

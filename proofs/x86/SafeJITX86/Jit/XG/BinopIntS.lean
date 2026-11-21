@@ -47,7 +47,7 @@ spec_holds gen_binop_int_spec := by
   unfold XGSpec XGSpecR
   rw [xbi_body]
   have hcfg := hc.cfg
-  have hrip : f .RIP = 0x410650#64 := hc.rip
+  have hrip : f .RIP = 0x410900#64 := hc.rip
   have hal := hc.al
   have h7 := hc.r7
   have hms := e.hms
@@ -145,7 +145,7 @@ spec_holds gen_binop_int_spec := by
   -- call load_stack(j, RAX, d - 2)
   rw [show n - 7 = n - 8 + 1 by omega]
   iapply (xbi_cs (e := e) (Φ := Φ) (E := E) (k := n - 8) (s := s) (m := Jit.loadStack Jit.RAX (d - 2))
-    (r := noRes) (a := 0x410676#64) (t := 0x40d030#64) (c := sp - 56) (by decide) hcfg hrip (by rw [hG1, x4])
+    (r := noRes) (a := 0x410926#64) (t := 0x40ea70#64) (c := sp - 56) (by decide) hcfg hrip (by rw [hG1, x4])
     (by bv_omega)
     (fun f' hc' hr' hg' => load_stack_spec (by
       refine ⟨hc', hr', ?_, ?_⟩ <;> rw [hg', hG1] <;> simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
@@ -153,7 +153,7 @@ spec_holds gen_binop_int_spec := by
       · exact x7) (by omega)
       (by rw [hg', hG1]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact x6)
       (by rw [hg', hG1]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact x2)
-      (by decide) (by omega) (by omega) (by omega))) $$ Hc HP HW
+      (by decide) (by omega) (by omega) (fun _ _ => by omega) (by omega))) $$ Hc HP HW
   iintro %f %⟨hc2, hr2, h42, hk2⟩ HW
   have xI2 := xbiI_ret hk2 (hG1 ▸ xI)
   clear hk2 xI x2 x6 x7 hcfg hrip
@@ -162,7 +162,7 @@ spec_holds gen_binop_int_spec := by
   generalize hG2 : f .GPR = G2 at *
   -- mov %ebp,%edx; mov $1,%esi; mov %rbx,%rdi; call load_stack(j, RCX, d - 1)
   have hcfg := hc2
-  have hrip : f .RIP = 0x41067b#64 := by rw [hr2]; decide
+  have hrip : f .RIP = 0x41092b#64 := by rw [hr2]; decide
   clear hc2 hr2
   have e5 : gpr32 f 5 = BitVec.ofInt 32 (d - 1) := by unfold gpr32; rw [hG2]; exact xI2.r5
   xstep Hc
@@ -180,7 +180,7 @@ spec_holds gen_binop_int_spec := by
   clear hgpr hzf hsf hpf hcf hof xI2 h42 e5
   generalize hG3 : f .GPR = G3 at *
   iapply (xbi_cs (e := e) (Φ := Φ) (E := E) (k := n - 8) (s := s1) (m := Jit.loadStack Jit.RCX (d - 1))
-    (r := noRes) (a := 0x410685#64) (t := 0x40d030#64) (c := sp - 56) (by decide) hcfg hrip (by rw [hG3, y4])
+    (r := noRes) (a := 0x410935#64) (t := 0x40ea70#64) (c := sp - 56) (by decide) hcfg hrip (by rw [hG3, y4])
     (by bv_omega)
     (fun f' hc' hr' hg' => load_stack_spec (by
       refine ⟨hc', hr', ?_, ?_⟩ <;> rw [hg', hG3] <;> simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
@@ -188,7 +188,7 @@ spec_holds gen_binop_int_spec := by
       · exact y7) (by omega)
       (by rw [hg', hG3]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact y6)
       (by rw [hg', hG3]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact y2)
-      (by decide) (by omega) (by omega) (by omega))) $$ Hc HP HW
+      (by decide) (by omega) (by omega) (fun _ _ => by omega) (by omega))) $$ Hc HP HW
   iintro %f %⟨hc3, hr3, h43, hk3⟩ HW
   have xI3 := xbiI_ret hk3 (hG3 ▸ yI)
   clear hk3 yI y2 y6 y7 hcfg hrip y4
@@ -197,7 +197,7 @@ spec_holds gen_binop_int_spec := by
   generalize hG4 : f .GPR = G4 at *
   -- mov %r13d,%edx; xor %esi,%esi; mov %rbx,%rdi; call guard_int(j, RAX, d - 2)
   have hcfg := hc3
-  have hrip : f .RIP = 0x41068a#64 := by rw [hr3]; decide
+  have hrip : f .RIP = 0x41093a#64 := by rw [hr3]; decide
   clear hc3 hr3
   have e13 : gpr32 f 13 = BitVec.ofInt 32 (d - 2) := by unfold gpr32; rw [hG4]; exact xI3.R.r13
   xstep Hc
@@ -215,7 +215,7 @@ spec_holds gen_binop_int_spec := by
   clear hgpr hzf hsf hpf hcf hof xI3 h43 e13
   generalize hG5 : f .GPR = G5 at *
   iapply (xbi_cs (e := e) (Φ := Φ) (E := E) (k := n - 8) (s := s2) (m := Jit.guardInt Jit.RAX (d - 2))
-    (r := noRes) (a := 0x410692#64) (t := 0x40de60#64) (c := sp - 56) (by decide) hcfg hrip (by rw [hG5, z4])
+    (r := noRes) (a := 0x410942#64) (t := 0x40d300#64) (c := sp - 56) (by decide) hcfg hrip (by rw [hG5, z4])
     (by bv_omega)
     (fun f' hc' hr' hg' => guard_int_spec (by
       refine ⟨hc', hr', ?_, ?_⟩ <;> rw [hg', hG5] <;> simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
@@ -223,7 +223,7 @@ spec_holds gen_binop_int_spec := by
       · exact z7) (by omega)
       (by rw [hg', hG5]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact z6)
       (by rw [hg', hG5]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact z2)
-      (by decide) (by omega) (by omega) (by omega))) $$ Hc HP HW
+      (by decide) (by omega) (by omega) (fun _ _ => by omega) (by omega))) $$ Hc HP HW
   iintro %f %⟨hc4, hr4, h44, hk4⟩ HW
   have xI4 := xbiI_ret hk4 (hG5 ▸ zI)
   clear hk4 zI z2 z6 z7 hcfg hrip z4
@@ -232,7 +232,7 @@ spec_holds gen_binop_int_spec := by
   generalize hG6 : f .GPR = G6 at *
   -- mov %ebp,%edx; mov $1,%esi; mov %rbx,%rdi; call guard_int(j, RCX, d - 1)
   have hcfg := hc4
-  have hrip : f .RIP = 0x410697#64 := by rw [hr4]; decide
+  have hrip : f .RIP = 0x410947#64 := by rw [hr4]; decide
   clear hc4 hr4
   have e5 : gpr32 f 5 = BitVec.ofInt 32 (d - 1) := by unfold gpr32; rw [hG6]; exact xI4.r5
   xstep Hc
@@ -250,7 +250,7 @@ spec_holds gen_binop_int_spec := by
   clear hgpr hzf hsf hpf hcf hof xI4 h44 e5
   generalize hG7 : f .GPR = G7 at *
   iapply (xbi_cs (e := e) (Φ := Φ) (E := E) (k := n - 8) (s := s3) (m := Jit.guardInt Jit.RCX (d - 1))
-    (r := noRes) (a := 0x4106a1#64) (t := 0x40de60#64) (c := sp - 56) (by decide) hcfg hrip (by rw [hG7, u4])
+    (r := noRes) (a := 0x410951#64) (t := 0x40d300#64) (c := sp - 56) (by decide) hcfg hrip (by rw [hG7, u4])
     (by bv_omega)
     (fun f' hc' hr' hg' => guard_int_spec (by
       refine ⟨hc', hr', ?_, ?_⟩ <;> rw [hg', hG7] <;> simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
@@ -258,7 +258,7 @@ spec_holds gen_binop_int_spec := by
       · exact u7) (by omega)
       (by rw [hg', hG7]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact u6)
       (by rw [hg', hG7]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact u2)
-      (by decide) (by omega) (by omega) (by omega))) $$ Hc HP HW
+      (by decide) (by omega) (by omega) (fun _ _ => by omega) (by omega))) $$ Hc HP HW
   iintro %f %⟨hc5, hr5, h45, hk5⟩ HW
   have xI5 := xbiI_ret hk5 (hG7 ▸ uI)
   have hs4l := (Jit.jgr_guardInt Jit.RCX (d - 1)).h e.i s3

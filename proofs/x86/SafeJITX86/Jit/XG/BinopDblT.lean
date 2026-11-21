@@ -18,17 +18,17 @@ variable [SafeJIT.Holds emit_os_spec.Stmt] [SafeJIT.Holds store_stack_spec.Stmt]
   [SafeJIT.Holds jump_to_pc_if_spec.Stmt] [SafeJIT.Holds box_bool_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
-/-- From `0x41032b` (`t = AT_DOUBLE`) or `0x410406` (`t = AT_BOOL`), the frame popped but the
+/-- From `0x4105db` (`t = AT_DOUBLE`) or `0x4106b6` (`t = AT_BOOL`), the frame popped but the
 pad: restore and tail-call `store_stack(j, 0, d - 2, t)`. -/
 theorem xbd_st {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {w7 : BitVec 64}
     {d : Int} {bop tgt : BitVec 32} {a : Addr} {t : Nat}
-    (ha : (a, t) ∈ [(0x41032b#64, 2), (0x410406#64, 3)])
+    (ha : (a, t) ∈ [(0x4105db#64, 2), (0x4106b6#64, 3)])
     (hn : 56 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = a) (h4 : (f .GPR)[4]! = sp - 48)
     (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat)
     (hR : XbdR e d bop tgt (f .GPR)) (hd0 : 2 ≤ d) (hd : d ≤ e.fi.fc.maxStack)
     (hl : s.buf.length + 128 < 2 ^ 29) (hpm : pm.r = true) :
-    ⊢ codeAt 0x410260#64 xbdCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
+    ⊢ codeAt 0x410510#64 xbdCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
       ptsN (sp - 56) (.own 1) rwPerm 8 w7 -∗ ptsN (sp - 48) (.own 1) rwPerm 8 Gr[3]! -∗
       ptsN (sp - 40) (.own 1) rwPerm 8 Gr[5]! -∗ ptsN (sp - 32) (.own 1) rwPerm 8 Gr[12]! -∗
       ptsN (sp - 24) (.own 1) rwPerm 8 Gr[13]! -∗ ptsN (sp - 16) (.own 1) rwPerm 8 Gr[14]! -∗
@@ -104,15 +104,15 @@ theorem xbd_st {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
   iexact HW)
 
 set_option maxHeartbeats 16000000 in
-/-- From `0x4103f8` (all of the frame pushed): `box_bool(j, 0)`, then the store tail. -/
+/-- From `0x4106a8` (all of the frame pushed): `box_bool(j, 0)`, then the store tail. -/
 theorem xbd_bb {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {w7 : BitVec 64}
     {d : Int} {bop tgt : BitVec 32}
-    (hn : 56 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x4103f8#64) (h4 : (f .GPR)[4]! = sp - 56)
+    (hn : 56 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x4106a8#64) (h4 : (f .GPR)[4]! = sp - 56)
     (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat)
     (hR : XbdR e d bop tgt (f .GPR)) (hd0 : 2 ≤ d) (hd : d ≤ e.fi.fc.maxStack)
     (hl : s.buf.length + 256 < 2 ^ 29) (hpm : pm.r = true) :
-    ⊢ codeAt 0x410260#64 xbdCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
+    ⊢ codeAt 0x410510#64 xbdCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
       ptsN (sp - 56) (.own 1) rwPerm 8 w7 -∗ ptsN (sp - 48) (.own 1) rwPerm 8 Gr[3]! -∗
       ptsN (sp - 40) (.own 1) rwPerm 8 Gr[5]! -∗ ptsN (sp - 32) (.own 1) rwPerm 8 Gr[12]! -∗
       ptsN (sp - 24) (.own 1) rwPerm 8 Gr[13]! -∗ ptsN (sp - 16) (.own 1) rwPerm 8 Gr[14]! -∗
@@ -126,7 +126,7 @@ theorem xbd_bb {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
   xstep Hc
   xstep Hc
   rw [show n - 7 = (n - 8) + 1 by omega]
-  have hS : ∀ f', Cfg f' → f' .RIP = 0x40c650#64 → f' .GPR = (f .GPR).set! 4 (sp - 56 - 8) →
+  have hS : ∀ f', Cfg f' → f' .RIP = 0x40cb00#64 → f' .GPR = (f .GPR).set! 4 (sp - 56 - 8) →
       ⊢ XGSpec e Φ E (n - 8) f' s (Jit.boxBool 0) noRes := fun f' hc' hr' hg' =>
     box_bool_spec ⟨hc', hr', by
         rw [hg']; simp (disch := decide) only [vector_set!_getElem!_self]; bv_omega,
@@ -147,14 +147,14 @@ theorem xbd_bb {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
   have hlen := (Jit.jgr_boxBool 0).h e.i s
   generalize (Jit.jexec (Jit.boxBool 0) e.i s).2 = s1 at *
   clear hgpr hrip hcfg hR hm hk1
-  have hrip : f1 .RIP = 0x410402#64 := by rw [hr1]; decide
+  have hrip : f1 .RIP = 0x4106b2#64 := by rw [hr1]; decide
   have hcfg := hc1
   clear hr1 hc1
   generalize hG1 : f1 .GPR = G1 at *
   xstep Hc
   clear hzf hsf hpf hcf hof
   rw [show n - 8 + 1 = n - 7 by omega]
-  iapply (xbd_st (e := e) (a := 0x410406#64) (t := 3) (by decide) hn hcfg hrip
+  iapply (xbd_st (e := e) (a := 0x4106b6#64) (t := 3) (by decide) hn hcfg hrip
     (by xreg; rw [h41]; bv_omega) hsp hal hs8 (by rw [hgpr]; exact xbdR_set (by decide) hR1) hd0 hd
     (by omega) hpm) $$ Hc HP HW P7 P6 P5 P4 P3 P2 P1 Hr Hk
 

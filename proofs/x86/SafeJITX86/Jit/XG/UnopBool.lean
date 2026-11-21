@@ -29,7 +29,7 @@ spec_holds gen_unop_bool_spec := by
   unfold XGSpec XGSpecR
   rw [hm]
   have hcfg := hc.cfg
-  have hrip : f .RIP = 0x40e690#64 := hc.rip
+  have hrip : f .RIP = 0x40ede0#64 := hc.rip
   have hal := hc.al
   have h7 := hc.r7
   have hms := e.hms
@@ -82,7 +82,7 @@ spec_holds gen_unop_bool_spec := by
   rw [show n - 3 = n - 4 + 1 by omega]
   ihave ⟨⟨%w0, P0⟩, HW⟩ := xgW_call $$ HW
   rw [ptsN_eq_bytes 8 (sp - 24 - 8) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40e6a5#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40edf5#64 := ⟨_, rfl⟩
   xstep Hc with P0 writes (bytesOf 8 ra1)
   all_goals try (xreg; done)
   all_goals try (subst hra1; mside)
@@ -91,7 +91,7 @@ spec_holds gen_unop_bool_spec := by
   have hce : XGC e f &load_stack#64 := ⟨hcfg, hrip, by rw [h4d]; bv_omega, by xreg; exact h7⟩
   ihave HS := load_stack_spec (e := e) (Φ := Φ) (E := E) (n := n - 4) (f := f) (s := s) (rd := Jit.RAX)
     (k := d - 1) hce (by omega) (by xreg; rfl) (by xreg; generalize BitVec.ofInt 32 (d - 1) = x; bv_omega)
-    (by decide) (by omega) (by omega) (by omega)
+    (by decide) (by omega) (by omega) (fun _ _ => by omega) (by omega)
   iapply (xgspec_call (ra := ra1) h4d (by bv_omega)) $$ HS HP HW P0
   iintro %f2 %⟨⟨hcfg2, hrip2, h42, hk2⟩, -⟩ HW
   have g3 : (f2 .GPR)[3]! = e.j := by rw [hk2 3 (by decide)]; xreg; exact h7
@@ -118,7 +118,7 @@ spec_holds gen_unop_bool_spec := by
   -- call guard_bool
   ihave ⟨⟨%w0, P0⟩, HW⟩ := xgW_call $$ HW
   rw [ptsN_eq_bytes 8 (sp - 24 - 8) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40e6b1#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40ee01#64 := ⟨_, rfl⟩
   xstep Hc with P0 writes (bytesOf 8 ra1)
   all_goals try (first | (xreg; rw [h42]; done) | rw [h42])
   all_goals try (subst hra1; mside)
@@ -141,7 +141,7 @@ spec_holds gen_unop_bool_spec := by
   clear hgpr hk3 hcfg hrip hce h4d g3 g5 gk e5
   subst hra1
   generalize hs2 : (Jit.jexec (Jit.guardBool Jit.RAX (d - 1)) e.i s1).2 = s2 at *
-  have hl2 : s2.buf.length ≤ s1.buf.length + 40 := by
+  have hl2 : s2.buf.length ≤ s1.buf.length + 44 := by
     have := ((Jit.qgr_guardBool Jit.RAX (d - 1)).h e.i s1).1; rw [hs2] at this; omega
   clear hs2
   rw [show n - 4 + 1 = n - 3 by omega]

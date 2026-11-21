@@ -51,7 +51,7 @@ variable [SafeJIT.Holds emit_os_spec.Stmt]
 /-- `xbi_ecs` with the body registers. -/
 theorem xbi_em {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {f : Regs} {k : Nat} {s : Jit.JS}
     {a c : Addr} {d : Int} {va vd : BitVec 64} {pfx w opc reg rm : Nat} {mem : Bool} {disp : Int}
-    (ha : (a, 0x40c1c0#64) ∈ xbiCS) (hcfg : Cfg f) (hrip : f .RIP = a) (h4 : (f .GPR)[4]! = c)
+    (ha : (a, 0x40c320#64) ∈ xbiCS) (hcfg : Cfg f) (hrip : f .RIP = a) (h4 : (f .GPR)[4]! = c)
     (h8c : 8 ≤ c.toNat) (hal : c.toNat % 16 = 0) (hR : XbiR e d (f .GPR)) (hk : 28 ≤ k)
     (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 pfx)
     (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofNat 32 w) (h1 : (f .GPR)[1]!.setWidth 32 = BitVec.ofNat 32 opc)
@@ -60,7 +60,7 @@ theorem xbi_em {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {f : Regs} {k : Nat} 
     (hva : va.setWidth 32 = BitVec.ofNat 32 rm) (hvd : vd.setWidth 32 = BitVec.ofInt 32 disp)
     (hpfx : pfx < 256) (hw : w < 2) (hopc : opc < 65536) (hreg : reg < 16) (hrm : rm < 16)
     (hd1 : -2 ^ 31 ≤ disp) (hd2 : disp < 2 ^ 31) (hl : s.buf.length + 16 < 2 ^ 29) :
-    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ xgW e (k + 1) c s -∗
+    ⊢ codeAt 0x410900#64 xbinCode -∗ gP e Φ -∗ xgW e (k + 1) c s -∗
       ptsN c (.own 1) rwPerm 8 va -∗ ptsN (c + 8#64) (.own 1) rwPerm 8 vd -∗
       (∀ f', ⌜Cfg f' ∧ f' .RIP = a + 5#64 ∧ (f' .GPR)[4]! = c ∧ XbiR e d (f' .GPR)⌝ -∗
         xgW e (k + 1) c (Jit.jexec (Jit.emit pfx w opc reg mem rm disp) e.i s).2 -∗
@@ -76,7 +76,7 @@ theorem xbi_em {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {f : Regs} {k : Nat} 
 /-- `xbi_em`, also keeping `rbp`. -/
 theorem xbi_em5 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {f : Regs} {k : Nat} {s : Jit.JS}
     {a c : Addr} {d : Int} {va vd : BitVec 64} {pfx w opc reg rm : Nat} {mem : Bool} {disp : Int}
-    (ha : (a, 0x40c1c0#64) ∈ xbiCS) (hcfg : Cfg f) (hrip : f .RIP = a) (h4 : (f .GPR)[4]! = c)
+    (ha : (a, 0x40c320#64) ∈ xbiCS) (hcfg : Cfg f) (hrip : f .RIP = a) (h4 : (f .GPR)[4]! = c)
     (h8c : 8 ≤ c.toNat) (hal : c.toNat % 16 = 0) (hR : XbiR e d (f .GPR)) (hk : 28 ≤ k)
     (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 pfx)
     (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofNat 32 w) (h1 : (f .GPR)[1]!.setWidth 32 = BitVec.ofNat 32 opc)
@@ -85,7 +85,7 @@ theorem xbi_em5 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {f : Regs} {k : Nat}
     (hva : va.setWidth 32 = BitVec.ofNat 32 rm) (hvd : vd.setWidth 32 = BitVec.ofInt 32 disp)
     (hpfx : pfx < 256) (hw : w < 2) (hopc : opc < 65536) (hreg : reg < 16) (hrm : rm < 16)
     (hd1 : -2 ^ 31 ≤ disp) (hd2 : disp < 2 ^ 31) (hl : s.buf.length + 16 < 2 ^ 29) :
-    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ xgW e (k + 1) c s -∗
+    ⊢ codeAt 0x410900#64 xbinCode -∗ gP e Φ -∗ xgW e (k + 1) c s -∗
       ptsN c (.own 1) rwPerm 8 va -∗ ptsN (c + 8#64) (.own 1) rwPerm 8 vd -∗
       (∀ f', ⌜Cfg f' ∧ f' .RIP = a + 5#64 ∧ (f' .GPR)[4]! = c ∧ XbiR e d (f' .GPR) ∧ (f' .GPR)[5]! = (f .GPR)[5]!⌝ -∗
         xgW e (k + 1) c (Jit.jexec (Jit.emit pfx w opc reg mem rm disp) e.i s).2 -∗
@@ -103,17 +103,17 @@ variable [SafeJIT.Holds deopt_if_spec.Stmt]
 /-- A call of `deopt_if(j, cc)` keeping the body registers. -/
 theorem xbi_dp {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {f : Regs} {k : Nat} {s : Jit.JS}
     {a c : Addr} {d : Int} {cc : Nat}
-    (ha : (a, 0x40bdf0#64) ∈ xbiCS) (hcfg : Cfg f) (hrip : f .RIP = a) (h4 : (f .GPR)[4]! = c)
+    (ha : (a, 0x40c1a0#64) ∈ xbiCS) (hcfg : Cfg f) (hrip : f .RIP = a) (h4 : (f .GPR)[4]! = c)
     (h8c : 8 ≤ c.toNat) (hal : c.toNat % 16 = 0) (hR : XbiR e d (f .GPR)) (hk : 30 ≤ k)
     (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 cc) (h7 : (f .GPR)[7]! = e.j) (hcc : cc < 16)
     (hl : s.buf.length + 128 < 2 ^ 29) :
-    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ xgW e (k + 1) c s -∗
+    ⊢ codeAt 0x410900#64 xbinCode -∗ gP e Φ -∗ xgW e (k + 1) c s -∗
       (∀ f', ⌜Cfg f' ∧ f' .RIP = a + 5#64 ∧ (f' .GPR)[4]! = c ∧ XbiR e d (f' .GPR)⌝ -∗
         xgW e (k + 1) c (Jit.jexec (Jit.deoptIf (some cc)) e.i s).2 -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K
-  have hS : ∀ f', Cfg f' → f' .RIP = 0x40bdf0#64 → f' .GPR = (f .GPR).set! 4 (c - 8) →
+  have hS : ∀ f', Cfg f' → f' .RIP = 0x40c1a0#64 → f' .GPR = (f .GPR).set! 4 (c - 8) →
       ⊢ XGSpec e Φ E k f' s (Jit.deoptIf (some cc)) noRes := fun f' hc' hr' hg' =>
     deopt_if_spec ⟨hc', hr', by
         rw [hg']; simp (disch := decide) only [vector_set!_getElem!_self]; bv_omega,
@@ -127,17 +127,17 @@ theorem xbi_dp {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {f : Regs} {k : Nat} 
 /-- `xbi_dp`, also keeping `rbp`. -/
 theorem xbi_dp5 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {f : Regs} {k : Nat} {s : Jit.JS}
     {a c : Addr} {d : Int} {cc : Nat}
-    (ha : (a, 0x40bdf0#64) ∈ xbiCS) (hcfg : Cfg f) (hrip : f .RIP = a) (h4 : (f .GPR)[4]! = c)
+    (ha : (a, 0x40c1a0#64) ∈ xbiCS) (hcfg : Cfg f) (hrip : f .RIP = a) (h4 : (f .GPR)[4]! = c)
     (h8c : 8 ≤ c.toNat) (hal : c.toNat % 16 = 0) (hR : XbiR e d (f .GPR)) (hk : 30 ≤ k)
     (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 cc) (h7 : (f .GPR)[7]! = e.j) (hcc : cc < 16)
     (hl : s.buf.length + 128 < 2 ^ 29) :
-    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ xgW e (k + 1) c s -∗
+    ⊢ codeAt 0x410900#64 xbinCode -∗ gP e Φ -∗ xgW e (k + 1) c s -∗
       (∀ f', ⌜Cfg f' ∧ f' .RIP = a + 5#64 ∧ (f' .GPR)[4]! = c ∧ XbiR e d (f' .GPR) ∧ (f' .GPR)[5]! = (f .GPR)[5]!⌝ -∗
         xgW e (k + 1) c (Jit.jexec (Jit.deoptIf (some cc)) e.i s).2 -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K
-  have hS : ∀ f', Cfg f' → f' .RIP = 0x40bdf0#64 → f' .GPR = (f .GPR).set! 4 (c - 8) →
+  have hS : ∀ f', Cfg f' → f' .RIP = 0x40c1a0#64 → f' .GPR = (f .GPR).set! 4 (c - 8) →
       ⊢ XGSpec e Φ E k f' s (Jit.deoptIf (some cc)) noRes := fun f' hc' hr' hg' =>
     deopt_if_spec ⟨hc', hr', by
         rw [hg']; simp (disch := decide) only [vector_set!_getElem!_self]; bv_omega,
@@ -153,18 +153,18 @@ variable [SafeJIT.Holds branch_fwd_spec.Stmt]
 /-- A call of `branch_fwd(j, cc)` keeping the body registers; `eax` the offset of the `rel32`. -/
 theorem xbi_bf {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {f : Regs} {k : Nat} {s : Jit.JS}
     {a c : Addr} {d : Int} {cc : Nat}
-    (ha : (a, 0x40bc70#64) ∈ xbiCS) (hcfg : Cfg f) (hrip : f .RIP = a) (h4 : (f .GPR)[4]! = c)
+    (ha : (a, 0x40c020#64) ∈ xbiCS) (hcfg : Cfg f) (hrip : f .RIP = a) (h4 : (f .GPR)[4]! = c)
     (h8c : 8 ≤ c.toNat) (hal : c.toNat % 16 = 0) (hR : XbiR e d (f .GPR)) (hk : 24 ≤ k)
     (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 cc) (h7 : (f .GPR)[7]! = e.j) (hcc : cc < 16)
     (hl : s.buf.length + 16 < 2 ^ 29) :
-    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ xgW e (k + 1) c s -∗
+    ⊢ codeAt 0x410900#64 xbinCode -∗ gP e Φ -∗ xgW e (k + 1) c s -∗
       (∀ f', ⌜Cfg f' ∧ f' .RIP = a + 5#64 ∧ (f' .GPR)[4]! = c ∧ XbiR e d (f' .GPR) ∧
           (f' .GPR)[0]!.setWidth 32 = BitVec.ofNat 32 (Jit.jexec (Jit.branchFwd (some cc)) e.i s).1⌝ -∗
         xgW e (k + 1) c (Jit.jexec (Jit.branchFwd (some cc)) e.i s).2 -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K
-  have hS : ∀ f', Cfg f' → f' .RIP = 0x40bc70#64 → f' .GPR = (f .GPR).set! 4 (c - 8) →
+  have hS : ∀ f', Cfg f' → f' .RIP = 0x40c020#64 → f' .GPR = (f .GPR).set! 4 (c - 8) →
       ⊢ XGSpec e Φ E k f' s (Jit.branchFwd (some cc)) eaxRes := fun f' hc' hr' hg' =>
     branch_fwd_g ⟨hc', hr', by
         rw [hg']; simp (disch := decide) only [vector_set!_getElem!_self]; bv_omega,

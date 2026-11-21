@@ -28,14 +28,14 @@ abbrev xudRK (e : XGEnv) (Φ : Byte → IP) (E : CoPset) (n : Nat) (sp ra : Addr
   retK E Φ sp ra dq pm Gr (fun f' => iprop(⌜noRes () f'⌝ ∗ xgW e n sp sF))
 
 set_option maxHeartbeats 32000000 in
-/-- From `0x40e19f`: `add $8,%rsp`, restore and return. -/
+/-- From `0x40ffef`: `add $8,%rsp`, restore and return. -/
 theorem xud_ret {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {sF : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {w : BitVec 64}
-    (hn : 5 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40e19f#64) (h4 : (f .GPR)[4]! = sp - 40)
+    (hn : 5 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40ffef#64) (h4 : (f .GPR)[4]! = sp - 40)
     (hsp : Gr[4]! = sp) (hs8 : 8 * n ≤ sp.toNat)
     (h14 : (f .GPR)[14]! = Gr[14]!) (h15 : (f .GPR)[15]! = Gr[15]!)
     (hpm : pm.r = true) :
-    ⊢ codeAt 0x40e170#64 xudCode -∗ xgW e (n - 5) (sp - 40) sF -∗ ptsN (sp - 40) (.own 1) rwPerm 8 w -∗
+    ⊢ codeAt 0x40ffc0#64 xudCode -∗ xgW e (n - 5) (sp - 40) sF -∗ ptsN (sp - 40) (.own 1) rwPerm 8 w -∗
       xudFr Gr sp -∗ bytesQ sp dq pm (qword ra) -∗ xudRK e Φ E n sp ra dq pm Gr sF -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc HW Pd ⟨P3, P5, P12, P13⟩ Hr Hk
@@ -126,16 +126,16 @@ theorem xud_ret {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs}
 variable [SafeJIT.Holds canon_nan_spec.Stmt] [SafeJIT.Holds store_stack_spec.Stmt]
 
 set_option maxHeartbeats 32000000 in
-/-- From `0x40e2c7`: `canon_nan(j, RAX)`, restore, and the tail call
+/-- From `0x410117`: `canon_nan(j, RAX)`, restore, and the tail call
 `store_stack(j, RAX, k, AT_DOUBLE)`. -/
 theorem xud_tail {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {k : Int} {w : BitVec 64}
-    (hn : 52 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40e2c7#64) (h4 : (f .GPR)[4]! = sp - 40)
+    (hn : 52 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x410117#64) (h4 : (f .GPR)[4]! = sp - 40)
     (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat) (h3 : (f .GPR)[3]! = e.j)
     (h12 : (f .GPR)[12]!.setWidth 32 = BitVec.ofInt 32 k)
     (h14 : (f .GPR)[14]! = Gr[14]!) (h15 : (f .GPR)[15]! = Gr[15]!)
     (hk0 : 0 ≤ k) (hk : k < e.fi.fc.maxStack) (hl : s.buf.length + 256 < 2 ^ 29) (hpm : pm.r = true) :
-    ⊢ codeAt 0x40e170#64 xudCode -∗ gP e Φ -∗ xgW e (n - 5) (sp - 40) s -∗
+    ⊢ codeAt 0x40ffc0#64 xudCode -∗ gP e Φ -∗ xgW e (n - 5) (sp - 40) s -∗
       ptsN (sp - 40) (.own 1) rwPerm 8 w -∗ xudFr Gr sp -∗ bytesQ sp dq pm (qword ra) -∗
       xudRK e Φ E n sp ra dq pm Gr
         (Jit.jexec (Jit.storeStack Jit.RAX k Jit.AT_DOUBLE) e.i (Jit.jexec (Jit.canonNan Jit.RAX) e.i s).2).2 -∗
@@ -149,7 +149,7 @@ theorem xud_tail {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
   rw [show n - 5 = n - 6 + 1 by omega]
   ihave ⟨⟨%w0, Q0⟩, HW⟩ := xgW_call $$ HW
   rw [ptsN_eq_bytes 8 (sp - 40 - 8) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40e2d1#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x410121#64 := ⟨_, rfl⟩
   xstep Hc with Q0 writes (bytesOf 8 ra1)
   all_goals try (first | rw [h4] | (xreg; rw [h4]))
   all_goals try (subst hra1; mside)

@@ -1,5 +1,5 @@
 import SafeJITX86.Jit.XG.GuardIntLoop
-import SafeJITX86.Jit.XG.ElemAddr
+import SafeJITX86.Jit.XG.VsArithCommon
 
 /-! `guard_int` (`src/x86_64/jit.c`): proof of `guard_int_spec`. Unless the slot is known to be
 an integer: `tag_of`, an `emit` and the inlined `put32` loop (`GuardIntLoop`), `deopt_if` and
@@ -31,14 +31,14 @@ abbrev xgiRK (e : XGEnv) (Φ : Byte → IP) (E : CoPset) (n : Nat) (sp ra : Addr
     (Jit.jexec (Jit.emit 0 1 0x63 r false r 0) e.i s).2))
 
 set_option maxHeartbeats 32000000 in
-/-- From `0x40de83`: the final `emit` (`movsxd r, r`), restore and return. -/
+/-- From `0x40d323`: the final `emit` (`movsxd r, r`), restore and return. -/
 theorem xgi_fin {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {r : Nat} {w : BitVec 64}
-    (hn : 44 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40de83#64) (h4 : (f .GPR)[4]! = sp - 56)
+    (hn : 44 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40d323#64) (h4 : (f .GPR)[4]! = sp - 56)
     (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat) (h3 : (f .GPR)[3]! = e.j)
     (h5 : (f .GPR)[5]! = BitVec.ofNat 64 r) (hr : r < 16) (hl : s.buf.length + 16 < 2 ^ 29)
     (hpm : pm.r = true) :
-    ⊢ codeAt 0x40de60#64 xgiCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
+    ⊢ codeAt 0x40d300#64 xgiCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
       ptsN (sp - 56) (.own 1) rwPerm 8 w -∗ xgiFr Gr sp -∗
       bytesQ sp dq pm (qword ra) -∗ xgiRK e Φ E n sp ra dq pm Gr r s -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -74,7 +74,7 @@ theorem xgi_fin {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs}
   xstep Hc
   xstep Hc
   rw [ptsN_eq_bytes 8 (sp - 56 - 8 - 8 - 8) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40dea0#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40d340#64 := ⟨_, rfl⟩
   xstep Hc with Q0 writes (bytesOf 8 ra1)
   all_goals try (simp only [h4])
   all_goals try (subst hra1; mside)
@@ -221,18 +221,18 @@ variable [SafeJIT.Holds xrealloc_spec.Stmt]
 
 theorem xgi_refine_buf (k : Int) (t : Nat) (i : Jit.JIn) (s : Jit.JS) :
     (Jit.jexec (Jit.refine k t) i s).2.buf = s.buf := by
-  simp only [Jit.refine, Jit.jexec_bind, xea_jexec_modify, Jit.jexec_get]; split <;> rfl
+  simp only [Jit.refine, Jit.jexec_bind, vsarith_jexec_modify, Jit.jexec_get]; split <;> rfl
 
 set_option maxHeartbeats 32000000 in
-/-- After the loop (`0x40df0b`): `deopt_if(j, CC_NE)`, `refine(j, k, AT_INT)`, then `xgi_fin`. -/
+/-- After the loop (`0x40d3ab`): `deopt_if(j, CC_NE)`, `refine(j, k, AT_INT)`, then `xgi_fin`. -/
 theorem xgi_after {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {r : Nat} {k : Int} {w : BitVec 64}
-    (hn : 44 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40df0b#64) (h4 : (f .GPR)[4]! = sp - 56)
+    (hn : 44 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40d3ab#64) (h4 : (f .GPR)[4]! = sp - 56)
     (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat) (h3 : (f .GPR)[3]! = e.j)
     (h5 : (f .GPR)[5]! = BitVec.ofNat 64 r) (h12 : (f .GPR)[12]!.setWidth 32 = BitVec.ofInt 32 k)
     (hr : r < 16) (hk0 : 0 ≤ k) (hk : k < e.fi.fc.maxStack) (hl : s.buf.length + 160 < 2 ^ 29)
     (hpm : pm.r = true) :
-    ⊢ codeAt 0x40de60#64 xgiCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
+    ⊢ codeAt 0x40d300#64 xgiCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
       ptsN (sp - 56) (.own 1) rwPerm 8 w -∗ xgiFr Gr sp -∗
       bytesQ sp dq pm (qword ra) -∗
       xgiRK e Φ E n sp ra dq pm Gr r
@@ -246,7 +246,7 @@ theorem xgi_after {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Reg
   rw [show n - 7 = n - 8 + 1 by omega]
   ihave ⟨⟨%w0, Q0⟩, HW⟩ := xgW_call $$ HW
   rw [ptsN_eq_bytes 8 (sp - 56 - 8) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40df18#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40d3b8#64 := ⟨_, rfl⟩
   xstep Hc with Q0 writes (bytesOf 8 ra1)
   all_goals try (first | rw [h4] | (xreg; rw [h4]))
   all_goals try (subst hra1; mside)
@@ -264,7 +264,7 @@ theorem xgi_after {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Reg
   clear hgpr hk2 hcfg hrip hce h4d
   subst hra1
   have hl1 : (Jit.jexec (Jit.deoptIf (some 5)) e.i s).2.buf.length + 32 < 2 ^ 29 := by
-    have := xea_deopt_len 5 e.i s; omega
+    have := vsarith_deopt_len 5 e.i s; omega
   generalize hs1 : (Jit.jexec (Jit.deoptIf (some 5)) e.i s).2 = s1 at *
   generalize hG2 : f2 .GPR = G2 at *
   rw [show n - 8 + 1 = n - 7 by omega]
@@ -277,7 +277,7 @@ theorem xgi_after {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Reg
   rw [show n - 7 = n - 8 + 1 by omega]
   ihave ⟨⟨%w1, Q1⟩, HW⟩ := xgW_call $$ HW
   rw [ptsN_eq_bytes 8 (sp - 56 - 8) w1]
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40df28#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40d3c8#64 := ⟨_, rfl⟩
   xstep Hc with Q1 writes (bytesOf 8 ra2)
   all_goals try (first | rw [h42] | (xreg; rw [h42]))
   all_goals try (subst hra2; mside)
@@ -294,7 +294,7 @@ theorem xgi_after {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Reg
   clear hgpr hk3 hcfg hrip hce h4d
   subst hra2
   rw [show n - 8 + 1 = n - 7 by omega]
-  -- jmp 0x40de83
+  -- jmp 0x40d323
   generalize hG3 : f3 .GPR = G3 at *
   xstep Hc
   iapply (xgi_fin (s := (Jit.jexec (Jit.refine k 1) e.i s1).2) hn hcfg hrip (by rw [hgpr]; exact h43) hsp hal hs8
@@ -315,16 +315,16 @@ def xgiS (i : Jit.JIn) (r : Nat) (s : Jit.JS) : Jit.JS :=
   { s2 with buf := s2.buf ++ xgiBs 0 }
 
 set_option maxHeartbeats 32000000 in
-/-- The slow path from `0x40deb0`: `tag_of`, `emit` (`cmp`), the `put32` loop, then `xgi_after`. -/
+/-- The slow path from `0x40d350`: `tag_of`, `emit` (`cmp`), the `put32` loop, then `xgi_after`. -/
 theorem xgi_slow {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {r : Nat} {k : Int} {w : BitVec 64}
-    (hn : 44 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40deb0#64) (h4 : (f .GPR)[4]! = sp - 56)
+    (hn : 44 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40d350#64) (h4 : (f .GPR)[4]! = sp - 56)
     (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat) (h3 : (f .GPR)[3]! = e.j)
     (h7 : (f .GPR)[7]! = e.j) (h5 : (f .GPR)[5]! = BitVec.ofNat 64 r)
     (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 r) (h0 : (f .GPR)[0]!.setWidth 32 = BitVec.ofInt 32 k)
     (hr : r < 16) (hk0 : 0 ≤ k) (hk : k < e.fi.fc.maxStack) (hl : s.buf.length + 256 < 2 ^ 29)
     (hpm : pm.r = true) :
-    ⊢ codeAt 0x40de60#64 xgiCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
+    ⊢ codeAt 0x40d300#64 xgiCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
       ptsN (sp - 56) (.own 1) rwPerm 8 w -∗ xgiFr Gr sp -∗
       bytesQ sp dq pm (qword ra) -∗
       xgiRK e Φ E n sp ra dq pm Gr r
@@ -339,7 +339,7 @@ theorem xgi_slow {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
   rw [show n - 7 = n - 8 + 1 by omega]
   ihave ⟨⟨%w0, Q0⟩, HW⟩ := xgW_call $$ HW
   rw [ptsN_eq_bytes 8 (sp - 56 - 8) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40dec1#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40d361#64 := ⟨_, rfl⟩
   xstep Hc with Q0 writes (bytesOf 8 ra1)
   all_goals try (first | rw [h4] | (xreg; rw [h4]))
   all_goals try (subst hra1; mside)
@@ -392,7 +392,7 @@ theorem xgi_slow {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
   xstep Hc
   xstep Hc
   rw [ptsN_eq_bytes 8 (sp - 56 - 8 - 8 - 8) w1]
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40dedf#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40d37f#64 := ⟨_, rfl⟩
   xstep Hc with Q1 writes (bytesOf 8 ra2)
   all_goals try (simp only [h42])
   all_goals try (subst hra2; mside)
@@ -502,7 +502,7 @@ spec_holds guard_int_spec := by
   unfold XGSpec XGSpecR
   rw [xgi_jexec]
   have hcfg := hc.cfg
-  have hrip : f .RIP = 0x40de60#64 := hc.rip
+  have hrip : f .RIP = 0x40d300#64 := hc.rip
   have hal := hc.al
   have h7 := hc.r7
   generalize hG : f .GPR = Gr at *

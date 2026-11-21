@@ -139,7 +139,7 @@ set_option maxHeartbeats 64000000 in
 spec_holds gen_unop_double_spec := by
   unfold XGSpec XGSpecR
   have hcfg := hc.cfg
-  have hrip : f .RIP = 0x40e170#64 := hc.rip
+  have hrip : f .RIP = 0x40ffc0#64 := hc.rip
   have hal := hc.al
   have h7 := hc.r7
   have hms := e.hms
@@ -232,7 +232,7 @@ spec_holds gen_unop_double_spec := by
     rw [show n - 5 = n - 6 + 1 by omega]
     ihave ⟨⟨%w5, Q0⟩, HW⟩ := xgW_call $$ HW
     rw [ptsN_eq_bytes 8 (sp - 40 - 8) w5]
-    obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40e23c#64 := ⟨_, rfl⟩
+    obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x41008c#64 := ⟨_, rfl⟩
     xstep Hc with Q0 writes (bytesOf 8 ra1)
     all_goals try (first | rw [c4] | (xreg; rw [c4]))
     all_goals try (subst hra1; mside)

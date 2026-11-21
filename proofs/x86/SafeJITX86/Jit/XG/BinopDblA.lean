@@ -18,20 +18,20 @@ variable [SafeJIT.Holds emit_os_spec.Stmt] [SafeJIT.Holds store_stack_spec.Stmt]
   [SafeJIT.Holds canon_nan_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
-/-- The shared arithmetic code at `0x4102e9` (the stack arguments `1`, `0` of the `emit` of the
+/-- The shared arithmetic code at `0x410599` (the stack arguments `1`, `0` of the `emit` of the
 operation pushed): `emit(j, 0xf2, 0, opc, XMM0, 0, XMM1, 0)`, `MOVQ_RX(j, RAX, XMM0)`,
 `canon_nan(j, RAX)`, and the store. -/
 theorem xbd_ar0 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {w7 : BitVec 64}
     {d : Int} {bop tgt : BitVec 32} {opc : Nat}
-    (hn : 56 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x4102e9#64) (h4 : (f .GPR)[4]! = sp - 72)
+    (hn : 56 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x410599#64) (h4 : (f .GPR)[4]! = sp - 72)
     (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat)
     (hR : XbdR e d bop tgt (f .GPR)) (h1 : (f .GPR)[1]!.setWidth 32 = BitVec.ofNat 32 opc)
     (h8 : (f .GPR)[8]!.setWidth 32 = BitVec.ofNat 32 0)
     (h9 : (f .GPR)[9]!.setWidth 8 = if false then 1#8 else 0#8) (hopc : opc < 65536)
     (hd0 : 2 ≤ d) (hd : d ≤ e.fi.fc.maxStack)
     (hl : s.buf.length + 512 < 2 ^ 29) (hpm : pm.r = true) :
-    ⊢ codeAt 0x410260#64 xbdCode -∗ gP e Φ -∗ xgW e (n - 9) (sp - 72) s -∗
+    ⊢ codeAt 0x410510#64 xbdCode -∗ gP e Φ -∗ xgW e (n - 9) (sp - 72) s -∗
       ptsN (sp - 72) (.own 1) rwPerm 8 (1 : BitVec 64) -∗ ptsN (sp - 64) (.own 1) rwPerm 8 (0 : BitVec 64) -∗
       ptsN (sp - 56) (.own 1) rwPerm 8 w7 -∗ ptsN (sp - 48) (.own 1) rwPerm 8 Gr[3]! -∗
       ptsN (sp - 40) (.own 1) rwPerm 8 Gr[5]! -∗ ptsN (sp - 32) (.own 1) rwPerm 8 Gr[12]! -∗
@@ -71,7 +71,7 @@ theorem xbd_ar0 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs}
   rw [hm]
   have hlen := (Jit.jgr_emit 0xf2 0 opc 0 false 1 0).h e.i s
   clear hgpr hcfg hrip hk2 hm g3 hR hR1 h1 h8 h9
-  have hrip : f2 .RIP = 0x4102f8#64 := by rw [hrip2]; decide
+  have hrip : f2 .RIP = 0x4105a8#64 := by rw [hrip2]; decide
   have hcfg := hcfg2
   clear hrip2 hcfg2
   generalize hs1 : (Jit.jexec (Jit.emit 0xf2 0 opc 0 false 1 0) e.i s).2 = s1 at *
@@ -147,7 +147,7 @@ theorem xbd_ar0 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs}
   rw [hm]
   have hlen2 := (Jit.jgr_emit 0x66 1 0xf7e 0 false 0 0).h e.i s1
   clear hgpr hcfg hrip hk3 hm hR3 hR4 h43
-  have hrip : f3 .RIP = 0x41031d#64 := by rw [hrip3]; decide
+  have hrip : f3 .RIP = 0x4105cd#64 := by rw [hrip3]; decide
   have hcfg := hcfg3
   clear hrip3 hcfg3
   generalize hs2 : (Jit.jexec (Jit.emit 0x66 1 0xf7e 0 false 0 0) e.i s1).2 = s2 at *
@@ -165,7 +165,7 @@ theorem xbd_ar0 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs}
   clear hgpr hR5 h44
   generalize hG5 : f3 .GPR = G5 at *
   iapply (xbd_cs (e := e) (Φ := Φ) (E := E) (k := n - 10) (s := s2) (m := Jit.canonNan Jit.RAX) (r := noRes)
-    (a := 0x410322#64) (t := 0x40ca90#64) (c := sp - 72) (by decide) hcfg hrip (by rw [hG5, y4]) (by bv_omega)
+    (a := 0x4105d2#64) (t := 0x40cb50#64) (c := sp - 72) (by decide) hcfg hrip (by rw [hG5, y4]) (by bv_omega)
     (fun f' hc' hr' hg' => canon_nan_spec (by
       refine ⟨hc', hr', ?_, ?_⟩ <;> rw [hg', hG5] <;> simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
       · bv_omega
@@ -177,7 +177,7 @@ theorem xbd_ar0 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs}
   have hlen3 := (Jit.jgr_canonNan Jit.RAX).h e.i s2
   rw [Jit.jexec_bind]
   clear hk4 hR6 y4 y6 y7
-  have hrip : f4 .RIP = 0x410327#64 := by rw [hrip4]; decide
+  have hrip : f4 .RIP = 0x4105d7#64 := by rw [hrip4]; decide
   have hcfg := hcfg4
   clear hrip4 hcfg4
   generalize hs3 : (Jit.jexec (Jit.canonNan Jit.RAX) e.i s2).2 = s3 at *
@@ -207,17 +207,17 @@ theorem xbd_ar0 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs}
 
 set_option maxHeartbeats 16000000 in
 /-- The four entries of the arithmetic (`SUB`, `DIV`, `MUL`, `ADD`): push the stack arguments of
-the `emit`, load the opcode, and jump to `0x4102e9` (`xbd_ar0`). -/
+the `emit`, load the opcode, and jump to `0x410599` (`xbd_ar0`). -/
 theorem xbd_arE {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {w7 : BitVec 64}
     {d : Int} {bop tgt : BitVec 32} {a : Addr} {opc : Nat}
-    (ha : (a, opc) ∈ [(0x4102ba#64, 0xf5c), (0x4102da#64, 0xf5e), (0x410350#64, 0xf59), (0x410368#64, 0xf58)])
+    (ha : (a, opc) ∈ [(0x41056a#64, 0xf5c), (0x41058a#64, 0xf5e), (0x410600#64, 0xf59), (0x410618#64, 0xf58)])
     (hn : 56 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = a) (h4 : (f .GPR)[4]! = sp - 56)
     (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat)
     (hR : XbdR e d bop tgt (f .GPR))
     (hd0 : 2 ≤ d) (hd : d ≤ e.fi.fc.maxStack)
     (hl : s.buf.length + 512 < 2 ^ 29) (hpm : pm.r = true) :
-    ⊢ codeAt 0x410260#64 xbdCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
+    ⊢ codeAt 0x410510#64 xbdCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
       ptsN (sp - 56) (.own 1) rwPerm 8 w7 -∗ ptsN (sp - 48) (.own 1) rwPerm 8 Gr[3]! -∗
       ptsN (sp - 40) (.own 1) rwPerm 8 Gr[5]! -∗ ptsN (sp - 32) (.own 1) rwPerm 8 Gr[12]! -∗
       ptsN (sp - 24) (.own 1) rwPerm 8 Gr[13]! -∗ ptsN (sp - 16) (.own 1) rwPerm 8 Gr[14]! -∗
@@ -237,7 +237,7 @@ theorem xbd_arE {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs}
   rw [show sp - 56 - BitVec.ofNat 64 (8 * 2) = sp - 72 by bv_omega, show sp - 72 + 8 = sp - 64 by bv_omega]
   rw [ptsN_eq_bytes 8 (sp - 64) v1, show sp - 64 = sp - 56 - 8 by bv_omega]
   simp only [List.mem_cons, List.mem_nil_iff, _root_.or_false, Prod.mk.injEq] at ha
-  -- push $0; xor %r9d; xor %r8d; mov $opc,%ecx; push $1; jmp 0x4102e9
+  -- push $0; xor %r9d; xor %r8d; mov $opc,%ecx; push $1; jmp 0x410599
   rcases ha with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> (
   xstep Hc with Q1 writes (bytesOf 8 (0 : BitVec 64))
   all_goals try (rw [h4])
@@ -249,7 +249,7 @@ theorem xbd_arE {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs}
   xstep Hc with Q0 writes (bytesOf 8 (1 : BitVec 64))
   all_goals try (rw [h4])
   all_goals try mside
-  first | (have _ : f .RIP = 0x4102e9#64 := hrip) | xstep Hc
+  first | (have _ : f .RIP = 0x410599#64 := hrip) | xstep Hc
   clear hzf hsf hpf hcf hof
   ihave Q0 := ptsN_of_bytes $$ Q0
   ihave Q1 := ptsN_of_bytes $$ Q1
