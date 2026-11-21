@@ -37,18 +37,6 @@ theorem xgfa_i32_rep (n : Nat) (w : BitVec 32) :
     xjI32 (List.replicate (n + 1) w) = bytesOf 4 w ++ xjI32 (List.replicate n w) := by
   simp [xjI32, List.replicate_succ]
 
-theorem xgfa_jg {M j : Nat} (hM : M < 2 ^ 28) (hj : j < 2 ^ 28) :
-    (BitVec.ofBool (BitVec.ofNat 32 M - BitVec.ofNat 32 j == 0) = 0#1 ∧
-      BitVec.ofBool (BitVec.ofNat 32 M - BitVec.ofNat 32 j).msb =
-        BitVec.ofBool ((BitVec.ofNat 32 M).ssubOverflow (BitVec.ofNat 32 j))) ↔ j < M := by
-  have key : ∀ x y : BitVec 32, x < 0x10000000#32 → y < 0x10000000#32 →
-      ((BitVec.ofBool (x - y == 0) = 0#1 ∧ BitVec.ofBool (x - y).msb = BitVec.ofBool (x.ssubOverflow y))
-        ↔ y < x) := by
-    intro x y; bv_decide
-  rw [key _ _ (by rw [BitVec.lt_def]; simp; omega) (by rw [BitVec.lt_def]; simp; omega),
-    BitVec.lt_def]
-  simp; omega
-
 variable {E : CoPset} {Φ : Byte → IP}
 
 set_option hygiene false in
@@ -97,7 +85,7 @@ theorem xgfa_loop {p pq : Addr} {M : Nat} (hM : M < 2 ^ 28) :
     xstep Hc
     split at hrip
     · rename_i hjg
-      rw [xgfa_jg hM (by omega)] at hjg
+      rw [xgl_jg hM (by omega)] at hjg
       obtain ⟨n', rfl⟩ : ∃ n', n = n' + 1 := ⟨n - 1, by omega⟩
       have hr : Gr[1]! + Gr[0]! <<< 2#2 + BitVec.ofNat 64 4 = pq + BitVec.ofNat 64 (4 * (k + 1)) := by
         rw [h0, h1]; apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add, BitVec.toNat_shiftLeft]; omega
@@ -114,7 +102,7 @@ theorem xgfa_loop {p pq : Addr} {M : Nat} (hM : M < 2 ^ 28) :
       · subst hw1; iexact Hv
       · simp only [bytesOf_length]; rw [hr]; iexact Hrest
     · rename_i hjg
-      rw [xgfa_jg hM (by omega)] at hjg
+      rw [xgl_jg hM (by omega)] at hjg
       obtain rfl : n = 0 := by omega
       iclear Hr
       iapply K $$ %f %⟨hcfg, hrip, _, hgpr⟩
