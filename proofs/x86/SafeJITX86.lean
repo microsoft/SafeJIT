@@ -638,6 +638,12 @@ import SafeJITX86.Jit.XG.GetPropD
 import SafeJITX86.Jit.XG.GetPropE
 import SafeJITX86.Jit.XG.GetPropF
 import SafeJITX86.Jit.XG.GetProp
+import SafeJITX86.Jit.XG.SetPropA
+import SafeJITX86.Jit.XG.SetPropB
+import SafeJITX86.Jit.XG.SetPropC
+import SafeJITX86.Jit.XG.SetPropD
+import SafeJITX86.Jit.XG.SetPropE
+import SafeJITX86.Jit.XG.SetProp
 import SafeJITX86.BridgeX87Rip
 import SafeJITX86.Sep.ToInt32P
 import SafeJITX86.Jit.Model
