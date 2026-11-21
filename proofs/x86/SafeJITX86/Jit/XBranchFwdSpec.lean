@@ -1,5 +1,5 @@
 /-
-`branch_fwd` (`0x40ba50`, `src/x86_64/jit.c`): the main proof of `branch_fwd_spec`.
+`branch_fwd` (`0x40bc70`, `src/x86_64/jit.c`): the main proof of `branch_fwd_spec`.
 -/
 import SafeJITX86.Jit.XBranchFwdMain
 
@@ -13,7 +13,7 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
+variable [G : EngineGS]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt] {os : OS}
 variable {E : CoPset} {Φ : Byte → IP}
 
@@ -63,13 +63,13 @@ theorem xbf_ret (L : Nat) (hL : 4 ≤ L) (hl : L < 2 ^ 29) (x : BitVec 64) (hx :
   rw [hx]; apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_sub]; omega
 
 set_option maxHeartbeats 8000000 in
-/-- From `0x40ba9c` (`mov ebp, 4`) to `ret`: the zero `rel32` and the epilogue. -/
+/-- From `0x40bcbc` (`mov ebp, 4`) to `ret`: the zero `rel32` and the epilogue. -/
 theorem xbf_tail {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp ra j : Addr} {bs : List Byte}
     {dq' : DFrac} {pm' : Perm}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40ba9c#64) (h4 : (f .GPR)[4]! = sp - 24) (h3 : (f .GPR)[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40bcbc#64) (h4 : (f .GPR)[4]! = sp - 24) (h3 : (f .GPR)[3]! = j)
     (hk : ∀ i ∈ calleeSaved, i ≠ 3 → i ≠ 5 → (f .GPR)[i]! = Gr[i]!) (hpr' : pm'.r = true)
     (hl : bs.length + 4 < 2 ^ 29) :
-    ⊢ codeAt 0x40ba50#64 xbfCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 24 - 152) 19 -∗ slots (sp - 192) 2 -∗
+    ⊢ codeAt 0x40bc70#64 xbfCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 24 - 152) 19 -∗ slots (sp - 192) 2 -∗
       slots (sp - 24) 1 -∗ ptsN (sp - 16) (.own 1) rwPerm 8 Gr[3]! -∗ ptsN (sp - 8) (.own 1) rwPerm 8 Gr[5]! -∗
       xjOs os -∗ xjBuf j bs -∗ bytesQ sp dq' pm' (qword ra) -∗
       retK E Φ sp ra dq' pm' Gr (fun f' => iprop(
@@ -99,7 +99,7 @@ theorem xbf_tail {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp ra j : 
   clear hgpr hcfg hrip
   unfold xbfK at hk3
   generalize hG3 : f3 .GPR = G3 at *
-  have hrip : f3 .RIP = 0x40bac1#64 := hr3
+  have hrip : f3 .RIP = 0x40bce1#64 := hr3
   ihave ⟨%b, %cap, %⟨hc1, hc2⟩, Hpb, Hlen, Hcap, Bc⟩ := xp_open $$ HB
   rw [ptsN_eq_bytes 4 (j + 16#64) (BitVec.ofNat 32 (bs ++ List.replicate 4 0#8).length)]
   xstep Hc with Hlen (v := BitVec.ofNat 32 (bs ++ List.replicate 4 0#8).length)
@@ -197,7 +197,7 @@ theorem xbf_c64 (c : Nat) (hc : c < 16) (x : BitVec 64) (h : x.setWidth 32 = Bit
 
 set_option maxHeartbeats 8000000 in
 spec_holds branch_fwd_spec := by
-  replace hrip : f .RIP = 0x40ba50#64 := hrip
+  replace hrip : f .RIP = 0x40bc70#64 := hrip
   generalize hG : f .GPR = Gr at *
   obtain ⟨sp, hsp⟩ : ∃ sp, Gr[4]! = sp := ⟨_, rfl⟩
   rw [hsp] at hal hsl ⊢
@@ -293,7 +293,7 @@ spec_holds branch_fwd_spec := by
     iintro %f1 %⟨hc1', hr1, h41, hk1⟩ Hs HW HB
     unfold xpK at hk1
     clear hcfg hrip
-    have hrip : f1 .RIP = 0x40bb76#64 := hr1
+    have hrip : f1 .RIP = 0x40bd96#64 := hr1
     have hcfg := hc1'
     generalize hG2 : f1 .GPR = G2 at *
     xstep Hc
@@ -306,7 +306,7 @@ spec_holds branch_fwd_spec := by
   | some c =>
     have hc16 := hcc c rfl
     have h6' : Gr[6]!.setWidth 32 = BitVec.ofNat 32 c := h6
-    have hrip' : f .RIP = 0x40ba6d#64 := by
+    have hrip' : f .RIP = 0x40bc8d#64 := by
       rw [hrip]; simp only [h6']
       have e1 : ∀ c : Fin 16, (BitVec.ofNat 32 c.val - 0xffffffff#32 == 0) = false := by decide
       have e2 : ∀ c : Fin 16, (0xffffffff#32 - BitVec.ofNat 32 c.val == 0) = false := by decide

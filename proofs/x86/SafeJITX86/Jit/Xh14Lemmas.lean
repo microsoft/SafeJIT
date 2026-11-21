@@ -93,7 +93,6 @@ theorem x14_bytes {a : Addr} {p : Perm} {n : Nat} {w : BitVec (8 * n)} :
     ptsN a (.own 1) p n w ⊢ bytesAt a p (bytesOf n w) := by rw [ptsN_eq_bytes]
 
 section calls
-variable [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
 variable {E : CoPset} {Φ : Byte → IP}
 
 set_option maxHeartbeats 1000000 in

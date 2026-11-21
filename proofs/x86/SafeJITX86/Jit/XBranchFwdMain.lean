@@ -1,5 +1,5 @@
 /-
-`branch_fwd` (`0x40ba50`, `src/x86_64/jit.c`): the zero-`rel32` loop and the main proof.
+`branch_fwd` (`0x40bc70`, `src/x86_64/jit.c`): the zero-`rel32` loop and the main proof.
 -/
 import SafeJITX86.Jit.XBranchFwd
 
@@ -13,7 +13,7 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
+variable [G : EngineGS]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt] {os : OS}
 variable {E : CoPset} {Φ : Byte → IP}
 
@@ -22,12 +22,12 @@ def xbfK (Gr : Vector (BitVec 64) 16) (f : Regs) : Prop :=
   ∀ i ∈ calleeSaved, i ≠ 5 → (f .GPR)[i]! = Gr[i]!
 
 set_option maxHeartbeats 8000000 in
-/-- The loop `put8(j, 0)` ×`k` at `0x40baa1`, with `ebp = k`. -/
+/-- The loop `put8(j, 0)` ×`k` at `0x40bcc1`, with `ebp = k`. -/
 theorem xbf_loop (k : Nat) : ∀ {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Addr} {bs : List Byte},
-    1 ≤ k → k ≤ 4 → Cfg f → f .RIP = 0x40baa1#64 → (f .GPR)[4]! = s → Gr[3]! = j →
+    1 ≤ k → k ≤ 4 → Cfg f → f .RIP = 0x40bcc1#64 → (f .GPR)[4]! = s → Gr[3]! = j →
     Gr[5]! = BitVec.ofNat 64 k → xpK Gr f → bs.length + k < 2 ^ 29 →
-    ⊢ codeAt 0x40ba50#64 xbfCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40bac1#64 ∧ (f' .GPR)[4]! = s ∧ (f' .GPR)[3]! = j ∧ xbfK Gr f'⌝ -∗
+    ⊢ codeAt 0x40bc70#64 xbfCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40bce1#64 ∧ (f' .GPR)[4]! = s ∧ (f' .GPR)[3]! = j ∧ xbfK Gr f'⌝ -∗
         slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j (bs ++ List.replicate k 0#8) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -39,7 +39,7 @@ theorem xbf_loop (k : Nat) : ∀ {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : P
   iapply xbf_s4 (Gr := Gr) (pm := pm) (bs := bs) hcfg hrip h4 hj hr (by omega) $$ Hc HR HΦ Hs HW HB
   iintro %f1 %⟨hc1, hr1, h41, hk1'⟩ Hs HW HB
   clear hcfg hrip
-  have hrip : f1 .RIP = 0x40babc#64 := hr1
+  have hrip : f1 .RIP = 0x40bcdc#64 := hr1
   have hcfg := hc1
   unfold xpK at hk1'
   generalize hG : f1 .GPR = G1 at *

@@ -1,6 +1,6 @@
 import SafeJITX86.Jit.EmitOsP2
 
-/-! `emit` (`0x40bdc0`): the opcode byte and the prefix bytes. -/
+/-! `emit` (`0x40c1c0`): the opcode byte and the prefix bytes. -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -12,7 +12,7 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-variable [G : EngineGS] [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
+variable [G : EngineGS]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt] {os : OS}
 variable {E : CoPset} {Φ : Byte → IP}
 
@@ -42,10 +42,10 @@ theorem xeo_opc8 (x : BitVec 64) (opc : Nat) (h : x.setWidth 32 = BitVec.ofNat 3
   apply BitVec.eq_of_toNat_eq; simp
 
 set_option maxHeartbeats 8000000 in
-/-- The opcode byte (`0x40be14` / `0x40bfb4`) and the r/m operand. -/
+/-- The opcode byte (`0x40c216` / `0x40c3b4`) and the r/m operand. -/
 theorem xeo12_pO {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Addr} {bs : List Byte}
     {opc reg rm : Nat} {disp : Int} {mem : Bool}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40be14#64 ∨ f .RIP = 0x40bfb4#64) (h4 : (f .GPR)[4]! = s)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40c216#64 ∨ f .RIP = 0x40c3b4#64) (h4 : (f .GPR)[4]! = s)
     (hj : Gr[3]! = j) (hr : xpK Gr f)
     (h5 : Gr[5]!.setWidth 32 = BitVec.ofNat 32 reg) (hreg : reg < 16)
     (h13 : Gr[13]!.setWidth 32 = BitVec.ofNat 32 rm) (hrm : rm < 16)
@@ -53,7 +53,7 @@ theorem xeo12_pO {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Addr
     (h14 : Gr[14]!.setWidth 8 = if mem then 1#8 else 0#8)
     (h15 : Gr[15]!.setWidth 32 = BitVec.ofNat 32 opc)
     (hl : bs.length + 7 < 2 ^ 29) :
-    ⊢ codeAt 0x40bdc0#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
+    ⊢ codeAt 0x40c1c0#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
       xeoK E Φ os s j (bs ++ BitVec.ofNat 8 (opc % 256) ::
         xeoPM mem ((reg % 8) <<< 3 ||| rm % 8) (rm % 8) disp) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by

@@ -87,7 +87,6 @@ theorem xp_byte (code : List Byte) (y : Byte) : code ++ [y] = code ++ bytesOf 1 
   simp only [bytesOf, List.append_cancel_left_eq, List.cons.injEq, _root_.and_true]; bv_decide
 
 section os
-variable [J : SafeJIT.Sep.JitModel] [HG : HeapGS]
 variable {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm}
 
 /-- `xa8_xrealloc_os` with the allocator world as one `xjOs os`. -/

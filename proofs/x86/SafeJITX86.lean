@@ -869,14 +869,6 @@ import SafeJITX86.Sep.PrintfVa
 import SafeJITX86.Sep.StrtolParse
 import SafeJITX86.Sep.SysLemmas
 import SafeJITX86.Jit.Intf.XJcEnt
-import SafeJITX86.Jit.Intf.XJcDbg
-import SafeJITX86.Jit.XJcDbgBase
-import SafeJITX86.Jit.XJcDbgFtr
-import SafeJITX86.Jit.XJcDbgLib
-import SafeJITX86.Jit.XJcDbgRow
-import SafeJITX86.Jit.XJcDbgIns
-import SafeJITX86.Jit.XJcDbgLine
-import SafeJITX86.Jit.XJcDbg
 -- binops (q4)
 import SafeJITX86.Jit.XG.BinopLen
 import SafeJITX86.Jit.XG.BinopGeneric
@@ -984,5 +976,9 @@ import SafeJITX86.Jit.XCpDbgIns
 import SafeJITX86.Jit.XCpDbgLine
 import SafeJITX86.Jit.XCpDbgLoop
 import SafeJITX86.Jit.XCpDbg
--- w2: enable after merging all branches and providing li_spec, branch_fwd_spec, emit_os_spec:
--- import SafeJITX86.Sep.SafeFinal
+-- buffer-helper provers and the final theorem
+import SafeJITX86.Jit.AluI8
+import SafeJITX86.Jit.EmitOs
+import SafeJITX86.Jit.XBranchFwdSpec
+import SafeJITX86.Jit.XLiSpec
+import SafeJITX86.Sep.SafeFinal

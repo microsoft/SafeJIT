@@ -57,6 +57,9 @@ import SafeJITX86.Jit.XG.UnopInt
 import SafeJITX86.Jit.XJcSpec
 import SafeJITX86.Jit.XCpDbgFtr
 import SafeJITX86.Jit.XCpDbg
+import SafeJITX86.Jit.EmitOs
+import SafeJITX86.Jit.XBranchFwdSpec
+import SafeJITX86.Jit.XLiSpec
 
 /-! # Unconditional memory safety of the x86 binary
 
@@ -67,10 +70,12 @@ the x86 JIT (`Jit/Intf/XGen*`, proved in `Jit/XG/*`) are linked callees first, t
 namespace SafeJIT.X86.Sep
 open SafeJIT.Sep
 
-/-! Not yet provided (no `spec_holds` for the current binary): `li_spec`, `branch_fwd_spec`
-(`Jit/Intf/Helpers`), `emit_os_spec` (`Jit/Intf/Emitter`; their old provers `Jit/XLiSpec`,
-`Jit/XBranchFwdSpec`, `Jit/EmitOs` depend on the stale `Jit/AluI8`). Importing their provers here closes the
-theorem below. -/
+/-! The JIT's buffer helpers (`Jit/Intf/Emitter`, `Jit/Intf/Helpers`; proved in `Jit/EmitOs`,
+`Jit/XBranchFwdSpec`, `Jit/XLiSpec`). -/
+
+spec_link_x86 SafeJIT.X86.Sep.emit_os_spec
+spec_link_x86 SafeJIT.X86.Sep.branch_fwd_spec
+spec_link_x86 SafeJIT.X86.Sep.li_spec
 
 /-! The JIT's code generators, callees first. -/
 
