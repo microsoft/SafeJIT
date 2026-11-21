@@ -769,3 +769,6 @@ import SafeJITX86.Jit.XJcDbgRow
 import SafeJITX86.Jit.XJcDbgIns
 import SafeJITX86.Jit.XJcDbgLine
 import SafeJITX86.Jit.XJcDbg
+-- binops (q4)
+import SafeJITX86.Jit.XG.BinopLen
+import SafeJITX86.Jit.XG.BinopGeneric
