@@ -295,13 +295,17 @@ def xgiRets : List Addr :=
    0x41103f#64, 0x41105b#64, 0x411067#64]
 
 set_option maxHeartbeats 16000000 in
-theorem xgi_post {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
+theorem xgi_post {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {R : Nat × Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm}
     (hn : 7 ≤ n) (hcfg : Cfg f) (hrip : f .RIP ∈ xgiRets) (h4 : (f .GPR)[4]! = sp - 56)
-    (hsp : Gr[4]! = sp) (hs8 : 8 * n ≤ sp.toNat) (h15 : (f .GPR)[15]! = Gr[15]!) (hpm : pm.r = true) :
-    ⊢ codeAt 0x410e50#64 xgiCode -∗ xgW e (n - 7) (sp - 56) s -∗
-      xgiFr E Φ sp ra dq pm Gr (fun f' => iprop(⌜eaxRes 0 f'⌝ ∗ xgW e n sp s)) -∗
+    (hsp : Gr[4]! = sp) (hs8 : 8 * n ≤ sp.toNat) (h15 : (f .GPR)[15]! = Gr[15]!) (hpm : pm.r = true)
+    (hR : R.1 = 0) :
+    ⊢ codeAt 0x410e50#64 xgiCode -∗ xgW e (n - 7) (sp - 56) R.2 -∗
+      xgiFr E Φ sp ra dq pm Gr (fun f' => iprop(⌜eaxRes R.1 f'⌝ ∗ xgW e n sp R.2)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  obtain ⟨r, s⟩ := R
+  dsimp only at hR ⊢
+  subst hR
   iintro #Hc HW Hf
   generalize hG : f .GPR = G0 at *
   simp only [xgiRets, List.mem_cons, List.mem_nil_iff, _root_.or_false] at hrip
@@ -328,16 +332,16 @@ def xgiCalls : List (Addr × Addr) :=
 
 set_option maxHeartbeats 16000000 in
 /-- A call to a generator followed by `xgi_post`. -/
-theorem xgi_call {α} {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s t : Jit.JS}
+theorem xgi_call {α} {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra c X : Addr} {dq : DFrac} {pm : Perm} {m : Jit.JM α}
-    {r : α → Regs → Prop}
+    {r : α → Regs → Prop} {R : Nat × Jit.JS}
     (hc : (c, X) ∈ xgiCalls) (hn : 8 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = c) (h4 : (f .GPR)[4]! = sp - 56)
     (hsp : Gr[4]! = sp) (hs8 : 8 * n ≤ sp.toNat) (h15 : (f .GPR)[15]! = Gr[15]!) (hpm : pm.r = true)
-    (ht : (Jit.jexec m e.i s).2 = t)
+    (ht : R = (0, (Jit.jexec m e.i s).2))
     (hS : ∀ f1 : Regs, Cfg f1 → f1 .RIP = X → (f1 .GPR)[4]! = sp - 64 →
       (∀ i, i ≠ 4 → (f1 .GPR)[i]! = (f .GPR)[i]!) → ⊢ XGSpec e Φ E (n - 8) f1 s m r) :
     ⊢ codeAt 0x410e50#64 xgiCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
-      xgiFr E Φ sp ra dq pm Gr (fun f' => iprop(⌜eaxRes 0 f'⌝ ∗ xgW e n sp t)) -∗
+      xgiFr E Φ sp ra dq pm Gr (fun f' => iprop(⌜eaxRes R.1 f'⌝ ∗ xgW e n sp R.2)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   subst ht
   iintro #Hc #HP HW Hf
@@ -363,8 +367,67 @@ theorem xgi_call {α} {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f :
     iapply (xgspec_call (ra := ra1) h4d (by bv_omega)) $$ HS HP HW P0
     iintro %f2 %⟨⟨hcfg2, hrip2, h42, hk2⟩, -⟩ HW
     rw [show n - 8 + 1 = n - 7 by omega]
-    iapply (xgi_post (n := n) (by omega) hcfg2 (by rw [hrip2, hra1]; simp [xgiRets])
-      (by rw [h42]; bv_omega) hsp hs8 (by rw [hk2 15 (by decide), hgpr]; simp (disch := omega) only [vector_set!_getElem!_ne]; exact h15) hpm)
+    iapply (xgi_post (n := n) (R := (0, (Jit.jexec m e.i s).2)) (by omega) hcfg2 (by rw [hrip2, hra1]; simp [xgiRets])
+      (by rw [h42]; bv_omega) hsp hs8 (by rw [hk2 15 (by decide), hgpr]; simp (disch := omega) only [vector_set!_getElem!_ne]; exact h15) hpm rfl)
       $$ Hc HW Hf
+
+/-! ## The cases of the jump table -/
+
+theorem xgi_zx16 (x : Nat) (h : x < 2 ^ 16) :
+    BitVec.setWidth 32 (BitVec.setWidth 64 (BitVec.setWidth 32 (BitVec.ofNat 16 x))) = BitVec.ofNat 32 x := by
+  apply BitVec.eq_of_toNat_eq; simp; omega
+
+theorem xgi_w32 (x : BitVec 32) : BitVec.setWidth 32 (BitVec.setWidth 64 x) = x := by
+  apply BitVec.eq_of_toNat_eq; simp
+
+/-- The calls with a `u16` operand in `esi` and the depth in `edx`: `GET_LOCAL`, `SET_LOCAL`,
+`GET_GLOBAL`, `SET_GLOBAL`, `NEW_ARRAY` (jump-table target, call site, callee). -/
+def xgiU16 : List (Addr × Addr × Addr) :=
+  [(0x410fa7#64, 0x410fae#64, &gen_get_local#64), (0x410f88#64, 0x410f8f#64, &gen_set_local#64),
+   (0x410fda#64, 0x410fe1#64, &gen_get_global#64), (0x410fed#64, 0x410ff4#64, &gen_set_global#64),
+   (0x411020#64, 0x411027#64, &gen_new_array#64)]
+
+set_option maxHeartbeats 16000000 in
+theorem xgi_u16 {α} {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
+    {Gr : Vector (BitVec 64) 16} {sp ra T c X : Addr} {dq : DFrac} {pm : Perm} {m : Jit.JM α}
+    {r : α → Regs → Prop} {R : Nat × Jit.JS} {pc : Nat} {d : Int}
+    (hT : (T, c, X) ∈ xgiU16) (hn : 8 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = T) (h4 : (f .GPR)[4]! = sp - 56)
+    (hsp : Gr[4]! = sp) (hs8 : 8 * n ≤ sp.toNat) (h15 : (f .GPR)[15]! = Gr[15]!) (hpm : pm.r = true)
+    (h1 : (f .GPR)[1]! = e.fi.codeP + BitVec.ofNat 64 (pc + 1)) (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofInt 32 d)
+    (h7 : (f .GPR)[7]! = e.j) (hpc : pc + 2 < e.fi.fc.len)
+    (ht : R = (0, (Jit.jexec m e.i s).2))
+    (hS : ∀ f1 : Regs, Cfg f1 → f1 .RIP = X → (f1 .GPR)[4]! = sp - 64 → (f1 .GPR)[7]! = e.j →
+      (f1 .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 (e.fi.fc.u16 (pc + 1)) →
+      (f1 .GPR)[2]!.setWidth 32 = BitVec.ofInt 32 d → ⊢ XGSpec e Φ E (n - 8) f1 s m r) :
+    ⊢ codeAt 0x410e50#64 xgiCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
+      xgiFr E Φ sp ra dq pm Gr (fun f' => iprop(⌜eaxRes R.1 f'⌝ ∗ xgW e n sp R.2)) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #Hc #HP HW Hf
+  ihave #Hfn := gP_fn $$ HP
+  ihave #Hu := xgi_code_u16 (i := pc + 1) (by omega) $$ Hfn
+  have hu : e.fi.fc.u16 (pc + 1) < 2 ^ 16 := by
+    unfold FnCode.u16 FnCode.byte
+    have := (e.fi.fc.code.getD (pc + 1) 0).isLt; have := (e.fi.fc.code.getD (pc + 1 + 1) 0).isLt; omega
+  generalize hG : f .GPR = G0 at *
+  simp only [xgiU16, List.mem_cons, List.mem_nil_iff, _root_.or_false, Prod.mk.injEq] at hT
+  have hcX : (c, X) ∈ xgiCalls := by
+    rcases hT with ⟨-, rfl, rfl⟩ | ⟨-, rfl, rfl⟩ | ⟨-, rfl, rfl⟩ | ⟨-, rfl, rfl⟩ | ⟨-, rfl, rfl⟩ <;> simp [xgiCalls]
+  rcases hT with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
+  all_goals
+    xstep Hc with Hu (v := BitVec.ofNat 16 (e.fi.fc.u16 (pc + 1)))
+    all_goals try (rw [h1])
+    all_goals try pside
+    have e6 : gpr32 f 6 = BitVec.ofInt 32 d := by unfold gpr32; xreg; exact h6
+    xstep Hc
+    rw [e6] at hgpr
+    have e0 : gpr32 f 0 = BitVec.ofNat 32 (e.fi.fc.u16 (pc + 1)) := by unfold gpr32; xreg; exact xgi_zx16 _ hu
+    xstep Hc
+    rw [e0] at hgpr
+    iapply (xgi_call hcX hn hcfg hrip (by xreg; exact h4) hsp hs8
+      (by xreg; exact h15) hpm ht ?_) $$ Hc HP HW Hf
+    intro f1 hc1 hr1 h41 hk1
+    refine hS f1 hc1 hr1 h41 (by rw [hk1 7 (by decide)]; xreg; exact h7) ?_ ?_
+    · rw [hk1 6 (by decide)]; xreg; exact xgi_w32 _
+    · rw [hk1 2 (by decide)]; xreg; exact xgi_w32 _
 
 end SafeJIT.X86.Sep
