@@ -849,17 +849,20 @@ import SafeJITX86.Jit.XG.BinopIntAr
 import SafeJITX86.Jit.XG.BinopIntDisp
 import SafeJITX86.Jit.XG.BinopIntS
 
+-- VSBOX: box_int, box_bool, canon_nan, check_facts, gen_cond_jump, gen_const, gen_get/set_global
+import SafeJITX86.Jit.XG.BoxBool
+import SafeJITX86.Jit.XG.BoxInt
+import SafeJITX86.Jit.XG.GenConst
+import SafeJITX86.Jit.XG.CanonNan
+
 /- TEMPORARILY REMOVED (regalloc + virtual-operand-stack binary, branch v3).
 The following default targets are stale for the new image (hard-coded JIT addresses/bytes, or
 model-level modules being updated concurrently) and must come back once re-proved:
 import SafeJITX86.Sep.Safe
-import SafeJITX86.Jit.XG.BoxBool
-import SafeJITX86.Jit.XG.BoxInt
 import SafeJITX86.Jit.XG.LoadStack
 import SafeJITX86.Jit.XG.StoreStack
 import SafeJITX86.Jit.XG.GetGlobal
 import SafeJITX86.Jit.XG.SetGlobal
-import SafeJITX86.Jit.XG.GenConst
 import SafeJITX86.Jit.XG.CallHelper
 import SafeJITX86.Jit.XG.CallHelperTop
 import SafeJITX86.Jit.XG.GenPrologue
@@ -867,7 +870,6 @@ import SafeJITX86.Jit.XG.InstallCode
 import SafeJITX86.Jit.XG.CanonNanPut
 import SafeJITX86.Jit.XG.CanonNanZero
 import SafeJITX86.Jit.XG.CanonNanPatch
-import SafeJITX86.Jit.XG.CanonNan
 import SafeJITX86.Jit.XG.CheckFactsCode
 import SafeJITX86.Jit.XG.CheckFactsLoop
 import SafeJITX86.Jit.XG.CheckFactsSite
