@@ -727,6 +727,9 @@ import SafeJITX86.Jit.AluI8
 import SafeJITX86.Jit.EmitOs
 import SafeJITX86.Jit.XBranchFwdSpec
 import SafeJITX86.Jit.XLiSpec
+-- VSBOX: box_int, box_bool, canon_nan, check_facts, gen_cond_jump, gen_const, gen_get/set_global
+import SafeJITX86.Jit.XG.BoxBool
+import SafeJITX86.Jit.XG.BoxInt
 
 /- TEMPORARILY REMOVED (regalloc + virtual-operand-stack binary, branch v3).
 The following default targets are stale for the new image (hard-coded JIT addresses/bytes, or
