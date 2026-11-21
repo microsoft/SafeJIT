@@ -607,6 +607,7 @@ import SafeJITX86.Jit.XG.GenConst
 -- guards (q3)
 import SafeJITX86.Jit.XG.Put8
 import SafeJITX86.Jit.XG.GuardBoolPut
+import SafeJITX86.Jit.XG.GuardBool
 import SafeJITX86.BridgeX87Rip
 import SafeJITX86.Sep.ToInt32P
 import SafeJITX86.Jit.Model

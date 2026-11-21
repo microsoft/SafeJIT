@@ -441,4 +441,89 @@ theorem xgb_body {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
     hl3
     (fun i hi h3' h5' => by rw [hk4 i hi]; exact hfk i hi h3' h5') hpm) $$ Hc HP HW U1 U2 S3 S4 S5 Hr Hk
 
+theorem xgb_jexec (r k : Nat) (i : Jit.JIn) (s : Jit.JS) :
+    Jit.jexec (Jit.guardBool r k) i s = if s.stype.getD k 0 = 3 then ((), s) else
+      Jit.jexec (Jit.refine k 3) i (Jit.jexec (Jit.deoptIf (some 3)) i (xgbS4 (xgbS3 i r s))).2 := by
+  simp only [Jit.guardBool, Jit.stypeAt, Jit.jexec_bind, Jit.jexec_get, Jit.jexec_pure, Int.toNat_natCast]
+  by_cases h : s.stype.getD k 0 = 3
+  · rw [if_pos h, if_pos (by simpa [Jit.AT_BOOL] using h)]; rfl
+  · rw [if_neg h, if_neg (by simpa [Jit.AT_BOOL] using h)]; rfl
+
+set_option maxHeartbeats 16000000 in
+spec_holds guard_bool_spec := by
+  obtain ⟨k, rfl⟩ : ∃ k' : Nat, k = k' := ⟨k.toNat, by omega⟩
+  unfold XGSpec XGSpecR
+  rw [xgb_jexec]
+  have hcfg := hc.cfg
+  have hrip : f .RIP = 0x40e590#64 := hc.rip
+  have hal := hc.al
+  have h7 := hc.r7
+  generalize hG : f .GPR = Gr at *
+  obtain ⟨sp, hsp⟩ : ∃ sp, Gr[4]! = sp := ⟨_, rfl⟩
+  rw [hsp] at hal
+  iintro %ra %dq %pm %hpm #HP HW - Hr Hk
+  ihave #Hc := (gP_text.trans xgbCode_code) $$ HP
+  ihave ⟨%hn8, HW⟩ := xgW_sp $$ HW
+  rw [hsp]
+  have hkm : (k : Int) < e.fi.fc.maxStack := hk
+  ihave ⟨%ps, %ht8, Pps, Pk, Cl⟩ := xg_stype_rd (k := k) (by omega) $$ HW
+  -- movslq %edx,%rax
+  have e2 : gpr32 f 2 = BitVec.ofNat 32 k := by unfold gpr32; rw [hG]; rw [h2]; simp
+  xstep Hc
+  have hms := e.hms
+  have hk32 : BitVec.signExtend 64 (BitVec.ofNat 32 k) = BitVec.ofNat 64 k := cs_sext_ofNat (by omega)
+  rw [e2, hk32] at hgpr
+  -- mov 0x140(%rdi),%rdx
+  rw [ptsN_eq_bytes 8 (e.j + 320#64) ps]
+  xstep Hc with Pps (v := ps)
+  all_goals try (first | rw [h7] | (xreg; rw [h7]))
+  all_goals try pside
+  -- cmpb $3,(%rdx,%rax,1)
+  rw [ptsN_eq_bytes 1 (ps + BitVec.ofNat 64 k) _]
+  xstep Hc with Pk (v := ((BitVec.ofNat 8 (s.stype.getD k 0) : BitVec 8) : BitVec (8 * 1)))
+  all_goals try (xreg; done)
+  all_goals try (xreg; rw [BitVec.add_comm]; done)
+  all_goals try pside
+  -- je
+  xstep Hc
+  have c4 : (f .GPR)[4]! = sp := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, hsp]
+  have ck : ∀ i ∈ calleeSaved, (f .GPR)[i]! = Gr[i]! := by
+    intro i hi
+    rw [hgpr]
+    simp only [calleeSaved, List.mem_cons, List.mem_nil_iff, _root_.or_false] at hi
+    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp (disch := decide) only [vector_set!_getElem!_ne]
+  ihave HW := Cl $$ Pps Pk
+  by_cases ht : s.stype.getD k 0 = 3
+  · rw [if_pos ht]
+    rw [ht] at hrip
+    simp at hrip
+    generalize hG1 : f .GPR = G1 at *
+    xstep Hc with Hr (v := ra)
+    all_goals try (rw [c4])
+    all_goals try (exact hdat.load8 hfit)
+    all_goals try (simpa using hdat.readable hfit hpm (n := 8) (off := 0) (by simp [qword]))
+    have hret : XRet Gr sp ra f := by
+      refine ⟨hcfg, hrip, ?_, ?_⟩
+      · rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, c4]
+      · intro i hi
+        have hi4 : i ≠ 4 := by rintro rfl; simp [calleeSaved] at hi
+        rw [hgpr, vector_set!_getElem!_ne _ _ _ _ (Ne.symm hi4), ck i hi]
+    iapply Hk $$ %f %hret [HW] Hr
+    isplitr
+    · ipureintro; trivial
+    iexact HW
+  · rw [if_neg ht]
+    have hne : (BitVec.ofNat 8 (s.stype.getD k 0) - 3#8 == 0) = false := by
+      rw [beq_eq_false_iff_ne]; bv_omega
+    rw [hne] at hrip
+    simp at hrip
+    iapply (xgb_body (k := (k : Int)) hn hcfg hrip c4 hsp hal (hsp ▸ hn8)
+      (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h7])
+      (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact h6)
+      (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+          apply BitVec.eq_of_toNat_eq; simp)
+      hr hk0 hk hl ck hpm) $$ Hc HP HW Hr Hk
+
 end SafeJIT.X86.Sep
