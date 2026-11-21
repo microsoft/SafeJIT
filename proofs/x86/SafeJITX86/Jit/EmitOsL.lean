@@ -1,6 +1,6 @@
 import SafeJITX86.Jit.EmitOsS
 
-/-! `emit` (`0x40c1c0`): the 32-bit displacement loop (`0x40c4c0`) and the end of `emit`. -/
+/-! `emit` (`0x40c320`): the 32-bit displacement loop (`0x40c620`) and the end of `emit`. -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -16,9 +16,9 @@ variable [G : EngineGS]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt] {os : OS}
 variable {E : CoPset} {Φ : Byte → IP}
 
-/-- The epilogue points of `emit` (`0x40c294`, `0x40c353`, `0x40c433`) with `rsp = s`. -/
+/-- The epilogue points of `emit` (`0x40c3f4`, `0x40c4b3`, `0x40c593`) with `rsp = s`. -/
 def xeoEnd (s : Addr) (f : Regs) : Prop :=
-  Cfg f ∧ (f .RIP = 0x40c294#64 ∨ f .RIP = 0x40c353#64 ∨ f .RIP = 0x40c433#64) ∧ (f .GPR)[4]! = s
+  Cfg f ∧ (f .RIP = 0x40c3f4#64 ∨ f .RIP = 0x40c4b3#64 ∨ f .RIP = 0x40c593#64) ∧ (f .GPR)[4]! = s
 
 /-- The continuation at an epilogue of `emit`, having appended `bs` to the buffer. -/
 def xeoK (E : CoPset) (Φ : Byte → IP) (os : OS) (s j : Addr) (bs : List Byte) : IP :=
@@ -35,15 +35,15 @@ theorem xeoDB_le32 (D : BitVec 32) : xeoDB D 4 = SafeJIT.X86.Jit.le32 D := by
   refine ⟨?_, ?_, ?_, ?_⟩ <;> bv_decide
 
 set_option maxHeartbeats 8000000 in
-/-- One iteration `0x40c4c2` of the displacement loop, up to the loop test. -/
+/-- One iteration `0x40c622` of the displacement loop, up to the loop test. -/
 theorem xeo12_lD32 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Addr} {k : Nat}
     {bs : List Byte} {D : BitVec 32}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40c4c2#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40c622#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
     (hr : xpK Gr f) (h5 : Gr[5]! = BitVec.ofNat 64 (8 * k)) (h12 : Gr[12]!.setWidth 32 = D) (hk : k < 4)
     (hl : bs.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x40c1c0#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
+    ⊢ codeAt 0x40c320#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
       (∀ f', ⌜xpPost ((Gr.set! 13 (BitVec.setWidth 64 (D >>> (8 * k)))).set! 5 (BitVec.ofNat 64 (8 * (k + 1)))) s
-          (fun r => r = 0x40c4e4#64) f'⌝ -∗
+          (fun r => r = 0x40c644#64) f'⌝ -∗
         slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j (bs ++ [(D >>> (8 * k)).setWidth 8]) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -108,12 +108,12 @@ theorem xeo12_lD32 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Ad
   iexact HB
 
 set_option maxHeartbeats 8000000 in
-/-- The remaining `n + 1` iterations of the displacement loop from `0x40c4c2`, then `jmp 0x40c294`. -/
+/-- The remaining `n + 1` iterations of the displacement loop from `0x40c622`, then `jmp 0x40c3f4`. -/
 theorem xeo12_Dk {pm : Perm} {s j : Addr} {D : BitVec 32} (n : Nat) :
-    ∀ {Gr : Vector (BitVec 64) 16} {f : Regs} {bs : List Byte}, n < 4 → Cfg f → f .RIP = 0x40c4c2#64 →
+    ∀ {Gr : Vector (BitVec 64) 16} {f : Regs} {bs : List Byte}, n < 4 → Cfg f → f .RIP = 0x40c622#64 →
     (f .GPR)[4]! = s → Gr[3]! = j → xpK Gr f → Gr[5]! = BitVec.ofNat 64 (8 * (3 - n)) →
     Gr[12]!.setWidth 32 = D → bs.length + n + 1 < 2 ^ 29 →
-    ⊢ codeAt 0x40c1c0#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
+    ⊢ codeAt 0x40c320#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
       xeoK E Φ os s j (bs ++ xeoDB D (n + 1)) -∗ WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   induction n with
   | zero =>
@@ -133,7 +133,7 @@ theorem xeo12_Dk {pm : Perm} {s j : Addr} {D : BitVec 32} (n : Nat) :
     xstep Hc
     rw [hx5] at hzf
     xstep Hc
-    replace hrip : f .RIP = 0x40c4e9#64 := by rw [hrip]; decide
+    replace hrip : f .RIP = 0x40c649#64 := by rw [hrip]; decide
     xstep Hc
     iapply K $$ %f %⟨hcfg, Or.inl hrip, by rw [hgpr]; exact h41⟩ Hs HW
     rw [show bs ++ xeoDB D (0 + 1) = bs ++ [(D >>> (8 * 3)).setWidth 8] by simp [xeoDB]]
@@ -155,7 +155,7 @@ theorem xeo12_Dk {pm : Perm} {s j : Addr} {D : BitVec 32} (n : Nat) :
     xstep Hc
     rw [hx5] at hzf
     xstep Hc
-    replace hrip : f1 .RIP = 0x40c4c2#64 := by
+    replace hrip : f1 .RIP = 0x40c622#64 := by
       rw [hrip]; rcases (show n = 0 ∨ n = 1 ∨ n = 2 by omega) with rfl | rfl | rfl <;> decide
     iapply ih (Gr := (Gr.set! 13 (BitVec.setWidth 64 (D >>> (8 * (3 - (n + 1)))))).set! 5
         (BitVec.ofNat 64 (8 * (3 - (n + 1) + 1)))) (by omega) hcfg hrip (by rw [hgpr]; exact h41)
@@ -169,12 +169,12 @@ theorem xeo12_Dk {pm : Perm} {s j : Addr} {D : BitVec 32} (n : Nat) :
     iexact K
 
 set_option maxHeartbeats 8000000 in
-/-- The disp32 bytes (`0x40c4c0`: `xor ebp, ebp` and the loop). -/
+/-- The disp32 bytes (`0x40c620`: `xor ebp, ebp` and the loop). -/
 theorem xeo12_pD32 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Addr} {bs : List Byte}
     {disp : Int}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40c4c0#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40c620#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
     (hr : xpK Gr f) (h12 : Gr[12]!.setWidth 32 = BitVec.ofInt 32 disp) (hl : bs.length + 4 < 2 ^ 29) :
-    ⊢ codeAt 0x40c1c0#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
+    ⊢ codeAt 0x40c320#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
       xeoK E Φ os s j (bs ++ SafeJIT.X86.Jit.le32 (BitVec.ofInt 32 disp)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   unfold xpK at hr

@@ -2,7 +2,7 @@ import SafeJITX86.SpecParam
 import SafeJITX86.Jit.EmitOsP6
 import SafeJITX86.Jit.Xh14Tac
 
-/-! `emit` (`0x40c1c0`, `src/x86_64/jit.c`): proof of `emit_os_spec`. -/
+/-! `emit` (`0x40c320`, `src/x86_64/jit.c`): proof of `emit_os_spec`. -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -26,11 +26,11 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt] {os : OS}
 variable {E : CoPset} {Φ : Byte → IP}
 
 set_option maxHeartbeats 8000000 in
-/-- The epilogues (`0x40c294`, `0x40c353`, `0x40c433`): `add rsp, 0x18; pop rbx; pop rbp; pop r12;
+/-- The epilogues (`0x40c3f4`, `0x40c4b3`, `0x40c593`): `add rsp, 0x18; pop rbx; pop rbp; pop r12;
 pop r13; pop r14; pop r15; ret`. -/
 theorem xeo12_epi {Gr : Vector (BitVec 64) 16} {f : Regs} {pm' : Perm} {dq' : DFrac} {sp ra : Addr}
     (hend : xeoEnd (sp - 72) f) (hpr' : pm'.r = true) :
-    ⊢ codeAt 0x40c1c0#64 xeo12Code -∗
+    ⊢ codeAt 0x40c320#64 xeo12Code -∗
       bytesAt (sp - 48) rwPerm (bytesOf 8 Gr[3]!) -∗ bytesAt (sp - 40) rwPerm (bytesOf 8 Gr[5]!) -∗
       bytesAt (sp - 32) rwPerm (bytesOf 8 Gr[12]!) -∗ bytesAt (sp - 24) rwPerm (bytesOf 8 Gr[13]!) -∗
       bytesAt (sp - 16) rwPerm (bytesOf 8 Gr[14]!) -∗ bytesAt (sp - 8) rwPerm (bytesOf 8 Gr[15]!) -∗
@@ -108,7 +108,7 @@ theorem xeo_sw (x : BitVec 64) : ((x.setWidth 32).setWidth 64).setWidth 8 = x.se
 
 set_option maxHeartbeats 16000000 in
 spec_holds emit_os_spec := by
-  replace hrip : f .RIP = 0x40c1c0#64 := hrip
+  replace hrip : f .RIP = 0x40c320#64 := hrip
   generalize hG : f .GPR = Gr at *
   obtain ⟨sp, hsp⟩ : ∃ sp, Gr[4]! = sp := ⟨_, rfl⟩
   rw [hsp] at hal hsl ⊢

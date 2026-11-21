@@ -1,5 +1,5 @@
 /-
-`install_code`, `0x40badd`–`0x40bb2f`: allocate the `JitCode` and its `pc_map`, and copy
+`install_code`, `0x40bbad`–`0x40bbff`: allocate the `JitCode` and its `pc_map`, and copy
 `j->pc_map` into it.
 -/
 import SafeJITX86.Jit.XG.InstallCodeLoop
@@ -23,14 +23,14 @@ macro "xict" : tactic => `(tactic| (simp (disch := decide) only [vector_set!_get
 set_option maxHeartbeats 8000000 in
 theorem xic_s3 {E : CoPset} {Φ : Byte → IP} {g : Regs} {S j fp pmp v : Addr} {N M : Nat}
     {ws : List (BitVec 32)} {os : OS} {pm : Perm} {x : BitVec 32}
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40badd#64) (h4 : (g .GPR)[4]! = S) (h3 : (g .GPR)[3]! = j)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x40bbad#64) (h4 : (g .GPR)[4]! = S) (h3 : (g .GPR)[3]! = j)
     (h12 : (g .GPR)[12]! = v) (hws : ws.length = N) (hN : N ≤ 65535) (hpm : pm.r = true) :
-    ⊢ codeAt 0x40ba70#64 xicCode -∗ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗
+    ⊢ codeAt 0x40bb40#64 xicCode -∗ textCode -∗ □ rtRo pm -∗ □ Φ 1 -∗
       ptsN (fp + 40#64) .discard rwPerm 4 (BitVec.ofNat 32 N) -∗
       ptsN j (.own 1) rwPerm 8 fp -∗ ptsN (j + 16#64) (.own 1) rwPerm 4 x -∗
       ptsN (j + 24#64) (.own 1) rwPerm 8 pmp -∗ mblock pmp M (xjI32 ws) -∗
       slots (S - 136) 16 -∗ slots (S - 8) 1 -∗ osIs os -∗ stdStreams os -∗ errno -∗ allocInv -∗
-      (∀ g' R PA, ⌜Cfg g' ∧ g' .RIP = 0x40bb2f#64 ∧ (g' .GPR)[4]! = S ∧ (g' .GPR)[13]! = R ∧
+      (∀ g' R PA, ⌜Cfg g' ∧ g' .RIP = 0x40bbff#64 ∧ (g' .GPR)[4]! = S ∧ (g' .GPR)[13]! = R ∧
           (g' .GPR)[14]! = (g .GPR)[14]! ∧ (g' .GPR)[15]! = (g .GPR)[15]! ∧ R.toNat % 8 = 0 ∧
           PA.toNat % 4 = 0⌝ -∗
         ptsN R (.own 1) rwPerm 8 v -∗ ptsN (R + 16#64) (.own 1) rwPerm 8 PA -∗
@@ -50,7 +50,7 @@ theorem xic_s3 {E : CoPset} {Φ : Byte → IP} {g : Regs} {S j fp pmp v : Addr} 
   generalize hG1 : f .GPR = G1 at *
   ihave ⟨⟨%w8, HW⟩, -⟩ := slots_succ.1 $$ Hr
   rw [ptsN_eq_bytes 8 (S - 8) w8]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40bae7#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40bbb7#64 := ⟨_, rfl⟩
   xstep Hc with HW writes (bytesOf 8 ra1)
   all_goals try (rw [r4])
   all_goals try (subst hra1; mside)
@@ -129,7 +129,7 @@ theorem xic_s3 {E : CoPset} {Φ : Byte → IP} {g : Regs} {S j fp pmp v : Addr} 
   have hgprB := hgpr
   generalize hG3 : f .GPR = G3 at *
   rw [← bytesOf_qword ra1]
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40bb08#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40bbd8#64 := ⟨_, rfl⟩
   xstep Hc with HW writes (bytesOf 8 ra2)
   all_goals try (rw [w4])
   all_goals try (subst hra2; mside)

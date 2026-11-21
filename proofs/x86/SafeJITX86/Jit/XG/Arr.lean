@@ -1,4 +1,5 @@
 import SafeJITX86.Jit.Intf.XGenW
+import SafeJITX86.Jit.Intf.Helpers
 
 /-! # Array entries of the compiler state (`stype`, `ssrc`, `ltype`, …)
 
@@ -80,12 +81,22 @@ theorem xg_emit_len (pfx w opc reg : Nat) (mem : Bool) (rm : Nat) (disp : Int) (
   have := xg_emitB_len pfx w opc reg mem rm disp
   simp only [List.length_append]; omega
 
-/-- `loadStack` is one `emit`. -/
+/-- `LI` appends at most 10 bytes. -/
+theorem xg_liB_len (d : Nat) (v : Int) : (Jit.liB d v).length ≤ 10 := by
+  unfold Jit.liB
+  (repeat' split) <;> simp [Jit.emitB, Jit.le32] <;> (repeat' split) <;> simp
+
+/-- `loadStack` appends at most 10 bytes (a load, a `mov` or an `LI`). -/
 theorem xg_loadStack_len (rd : Nat) (k : Int) (i : Jit.JIn) (s : Jit.JS) :
     (Jit.jexec (Jit.loadStack rd k) i s).2.buf.length ≤ s.buf.length + 10 := by
-  have h : Jit.jexec (Jit.loadStack rd k) i s =
-      Jit.jexec (Jit.emit 0 1 0x8b rd true 3 ((i.fc.nlocals + k) * 8)) i s := rfl
-  rw [h]; exact xg_emit_len ..
+  unfold Jit.loadStack Jit.loadLocal Jit.loadConst Jit.stackOff
+  simp only [Jit.jexec_bind, Jit.jexec_get]
+  (repeat' split) <;>
+    simp only [Jit.jexec_bind, Jit.jexec_read, Jit.jexec_pure, Jit.jexec_LOAD, Jit.jexec_LI, Jit.MOV,
+      Jit.jexec_emit, List.length_append] <;>
+    first
+    | exact Nat.add_le_add_left (xg_emitB_len ..) _
+    | exact Nat.add_le_add_left (xg_liB_len ..) _
 
 variable [G : EngineGS]
 

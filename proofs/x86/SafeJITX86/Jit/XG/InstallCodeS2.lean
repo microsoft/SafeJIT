@@ -1,5 +1,5 @@
 /-
-`install_code`, `0x40bab6`–`0x40badd` (and `0x40bb40`): copy the code into the mapping,
+`install_code`, `0x40bb86`–`0x40bbad` (and `0x40bc10`): copy the code into the mapping,
 `mprotect` it read/execute, or `munmap` it on failure.
 -/
 import SafeJITX86.Jit.XG.InstallCodeS1
@@ -21,19 +21,19 @@ macro "xics" : tactic => `(tactic| (simp (disch := decide) only [vector_set!_get
 
 set_option maxHeartbeats 8000000 in
 theorem xic_s2 {E : CoPset} {Φ : Byte → IP} {g : Regs} {S j v b : Addr} {n : Nat} {bs : List Byte} {os : OS}
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40bab6#64) (h4 : (g .GPR)[4]! = S) (h0 : (g .GPR)[0]! = v)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x40bb86#64) (h4 : (g .GPR)[4]! = S) (h0 : (g .GPR)[0]! = v)
     (h3 : (g .GPR)[3]! = j) (h5 : (g .GPR)[5]! = BitVec.ofNat 64 (pageUp n)) (hmo : MmapOk v (pageUp n))
     (hn : n < 2 ^ 29) (hbl : bs.length = n) :
-    ⊢ codeAt 0x40ba70#64 xicCode -∗ textCode -∗
+    ⊢ codeAt 0x40bb40#64 xicCode -∗ textCode -∗
       ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 n) -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗
       bytesAt b rwPerm bs -∗ bytesAt v rwPerm (List.replicate (pageUp n) 0) -∗ slots (S - 8) 1 -∗
       osIs os -∗ errno -∗
-      ((∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40bb4b#64 ∧ (g' .GPR)[4]! = S ∧
+      ((∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40bc1b#64 ∧ (g' .GPR)[4]! = S ∧
           (g' .GPR)[14]! = (g .GPR)[14]! ∧ (g' .GPR)[15]! = (g .GPR)[15]!⌝ -∗
         ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 n) -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗
         bytesAt b rwPerm bs -∗ slots (S - 8) 1 -∗ osIs os -∗ errno -∗
         WP (AExpr.run g') @ Stuckness.NotStuck; E {{ Φ }}) ∧
-      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40badd#64 ∧ (g' .GPR)[4]! = S ∧
+      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40bbad#64 ∧ (g' .GPR)[4]! = S ∧
           (g' .GPR)[14]! = (g .GPR)[14]! ∧ (g' .GPR)[15]! = (g .GPR)[15]! ∧ (g' .GPR)[3]! = j ∧
           (g' .GPR)[5]! = BitVec.ofNat 64 (pageUp n) ∧ (g' .GPR)[12]! = v⌝ -∗
         ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 n) -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗
@@ -65,7 +65,7 @@ theorem xic_s2 {E : CoPset} {Φ : Byte → IP} {g : Regs} {S j v b : Addr} {n : 
   generalize hG1 : f .GPR = G1 at *
   ihave ⟨⟨%w8, HW⟩, -⟩ := slots_succ.1 $$ Hr
   rw [ptsN_eq_bytes 8 (S - 8) w8]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40bac9#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40bb99#64 := ⟨_, rfl⟩
   xstep Hc with HW writes (bytesOf 8 ra1)
   all_goals try (rw [r4])
   all_goals try (subst hra1; mside)
@@ -105,7 +105,7 @@ theorem xic_s2 {E : CoPset} {Φ : Byte → IP} {g : Regs} {S j v b : Addr} {n : 
   clear hzf hsf hpf hcf hof hzmm
   have hgprA := hgpr
   generalize hG4 : f .GPR = G4 at *
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40bad9#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40bba9#64 := ⟨_, rfl⟩
   rw [← bytesOf_qword]
   xstep Hc with HW writes (bytesOf 8 ra2)
   all_goals try (rw [r4])
@@ -151,7 +151,7 @@ theorem xic_s2 {E : CoPset} {Φ : Byte → IP} {g : Regs} {S j v b : Addr} {n : 
     have hgprA := hgpr
     clear hzf hsf hpf hcf hof hzmm
     generalize hG6 : f .GPR = G6 at *
-    obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x40bb4b#64 := ⟨_, rfl⟩
+    obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x40bc1b#64 := ⟨_, rfl⟩
     rw [← bytesOf_qword]
     xstep Hc with HW writes (bytesOf 8 ra3)
     all_goals try (rw [r4])

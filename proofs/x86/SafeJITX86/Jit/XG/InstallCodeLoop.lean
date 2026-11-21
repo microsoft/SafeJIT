@@ -1,5 +1,5 @@
 /-
-`install_code`, `0x40bb20`–`0x40bb2f`: the `pc_map` copy loop.
+`install_code`, `0x40bbf0`–`0x40bbff`: the `pc_map` copy loop.
 -/
 import SafeJITX86.Jit.XG.InstallCodeBase
 
@@ -16,15 +16,15 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : EngineGS]
 
 set_option maxHeartbeats 4000000 in
-/-- The `pc_map` copy loop at `0x40bb20`, from entry `k`: `rdi` the source, `rax` the
+/-- The `pc_map` copy loop at `0x40bbf0`, from entry `k`: `rdi` the source, `rax` the
 destination, `rsi` the function, `rdx` the index. -/
 theorem xic_loop {E : CoPset} {Φ : Byte → IP} {p pmp dst : Addr} {ws : List (BitVec 32)} {n M D : Nat}
     (hn : ws.length = n) (hn' : n ≤ 65535) :
-    ∀ m k g, n - k ≤ m → k < n → Cfg g → g .RIP = 0x40bb20#64 → (g .GPR)[7]! = pmp → (g .GPR)[0]! = dst →
+    ∀ m k g, n - k ≤ m → k < n → Cfg g → g .RIP = 0x40bbf0#64 → (g .GPR)[7]! = pmp → (g .GPR)[0]! = dst →
       (g .GPR)[2]! = BitVec.ofNat 64 k → (g .GPR)[6]! = p →
-    ⊢ codeAt 0x40ba70#64 xicCode -∗ ptsN (p + 40#64) .discard rwPerm 4 (BitVec.ofNat 32 n) -∗
+    ⊢ codeAt 0x40bb40#64 xicCode -∗ ptsN (p + 40#64) .discard rwPerm 4 (BitVec.ofNat 32 n) -∗
       mblock pmp M (xjI32 ws) -∗ mblock dst D (xjI32 (ws.take k ++ List.replicate (n - k) 0)) -∗
-      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40bb2f#64 ∧ ∀ i, i ≠ 1 → i ≠ 2 → (g' .GPR)[i]! = (g .GPR)[i]!⌝ -∗
+      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40bbff#64 ∧ ∀ i, i ≠ 1 → i ≠ 2 → (g' .GPR)[i]! = (g .GPR)[i]!⌝ -∗
         mblock pmp M (xjI32 ws) -∗ mblock dst D (xjI32 ws) -∗
         WP (AExpr.run g') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }} := by

@@ -20,7 +20,7 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-/-- The bytes of `deopt_if`, `0x40bdf0`–`0x40be36`. -/
+/-- The bytes of `deopt_if`, `0x40c1a0`–`0x40c1e6`. -/
 def xgdCode : List Byte :=
   [0x55, 0x53, 0x48, 0x89, 0xfb, 0x48, 0x83, 0xec, 0x08, 0x48, 0x63, 0xaf, 0x38, 0x01, 0x00, 0x00,
    0x83, 0xfd, 0x40, 0x74, 0x23, 0x8d, 0x45, 0x01, 0x89, 0x87, 0x38, 0x01, 0x00, 0x00, 0xe8, 0x5d,
@@ -58,7 +58,7 @@ theorem xgd_xtl {i : Jit.JIn} {s : Jit.JS} (cc : Option Nat) (h : XTL i s) :
 
 variable [G : EngineGS]
 
-theorem xgdCode_code : textCode ⊢ codeAt 0x40bdf0#64 xgdCode := textCode_code (by decide +kernel)
+theorem xgdCode_code : textCode ⊢ codeAt 0x40c1a0#64 xgdCode := textCode_code (by decide +kernel)
 
 variable [SafeJIT.Holds branch_fwd_spec.Stmt]
 
@@ -69,11 +69,11 @@ theorem xgd_close {e : XGEnv} {n : Nat} {sp : Addr} {s' : Jit.JS} {w1 v2 v3 : Bi
     ⊢ slots (sp - 224) 24 -∗ slots (sp - 32) 1 -∗
       slots (sp - 224 - BitVec.ofNat 64 (8 * (n - 28))) (n - 28) -∗ xjOs e.os -∗ xjSt e.j e.pmp s' -∗
       ptsN e.j (.own 1) rwPerm 8 e.fp -∗ xjLoop e s'.head -∗ bytesQ e.fi.fbP (.own 1) rwPerm e.i.fb -∗
-      ptsN (sp - 24) (.own 1) rwPerm 8 w1 -∗ ptsN (sp - 16) (.own 1) rwPerm 8 v2 -∗
+      xjVirt e s' -∗ ptsN (sp - 24) (.own 1) rwPerm 8 w1 -∗ ptsN (sp - 16) (.own 1) rwPerm 8 v2 -∗
       ptsN (sp - 8) (.own 1) rwPerm 8 v3 -∗ xgW e n sp s' := by
-  iintro H24 H1 Hs0 Hos HS Hfn HL Hfb P1 P2 P3
-  ihave HW := xgl_close (e := e) (n := n - 28) (sp := sp - 224) (s := s') $$ [Hs0 Hos HS Hfn HL Hfb]
-  · iframe Hs0 Hos HS Hfn HL Hfb
+  iintro H24 H1 Hs0 Hos HS Hfn HL Hfb HV P1 P2 P3
+  ihave HW := xgl_close (e := e) (n := n - 28) (sp := sp - 224) (s := s') $$ [Hs0 Hos HS Hfn HL Hfb HV]
+  · iframe Hs0 Hos HS Hfn HL Hfb HV
     isplitr
     · ipureintro; bv_omega
     ipureintro; exact ht
@@ -103,7 +103,7 @@ spec_holds deopt_if_spec := by
   unfold XGSpec XGSpecR
   rw [xgd_model]
   have hcfg := hc.cfg
-  have hrip : f .RIP = 0x40bdf0#64 := hc.rip
+  have hrip : f .RIP = 0x40c1a0#64 := hc.rip
   have hal := hc.al
   have h7 := hc.r7
   generalize hG : f .GPR = Gr at *
@@ -124,7 +124,7 @@ spec_holds deopt_if_spec := by
   rw [show sp - 24 - BitVec.ofNat 64 (8 * 25) = sp - 224 by bv_omega, show n - 3 - 25 = n - 28 by omega]
   ihave ⟨Hb, H0⟩ := (slots_split (a := sp - 224) (b := sp - 32) 24 1 (by bv_omega)).1 $$ Hb
   ihave ⟨⟨%w0, H0⟩, -⟩ := slots_succ.1 $$ H0
-  ihave ⟨%h8, Hs0, Hos, HS, Hfn, HL, Hfb, %ht⟩ := xgl_open $$ HW
+  ihave ⟨%h8, Hs0, Hos, HS, Hfn, HL, Hfb, HV, %ht⟩ := xgl_open $$ HW
   ihave ⟨HB, HGd, HF, Hback⟩ := xgl_xjGF $$ HS
   unfold xjGuards
   icases HGd with ⟨%vs, %⟨hg1, hg2, hg3⟩, Gv, Gn, Gt⟩
@@ -244,7 +244,7 @@ spec_holds deopt_if_spec := by
     ihave P3 := ptsN_of_bytes $$ P3
     ihave H0 := slots_of_ptsN $$ H0
     iapply (xgd_close (e := e) (n := n) (sp := sp) (s' := { s with failed := true }) hn hn8 ht)
-      $$ Hb H0 Hs0 Hos HS Hfn HL Hfb P1 P2 P3
+      $$ Hb H0 Hs0 Hos HS Hfn HL Hfb HV P1 P2 P3
   · have hn' : s.guards.length < 64 := by omega
     have hz : (BitVec.ofNat 32 s.guards.length - 64#32 == 0) = false := by
       simp only [beq_eq_false_iff_ne, ne_eq]; intro h
@@ -264,7 +264,7 @@ spec_holds deopt_if_spec := by
     all_goals try pside
     -- call branch_fwd
     rw [ptsN_eq_bytes 8 (sp - 32) w0]
-    obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40be13#64 := ⟨_, rfl⟩
+    obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40c1c3#64 := ⟨_, rfl⟩
     xstep Hc with H0 writes (bytesOf 8 ra1)
     all_goals try (rw [f4, show sp - 24 - 8 = sp - 32 by bv_omega])
     all_goals try (subst hra1; mside)
@@ -390,6 +390,6 @@ spec_holds deopt_if_spec := by
     ihave P2 := ptsN_of_bytes $$ P2
     ihave P3 := ptsN_of_bytes $$ P3
     iapply (xgd_close (e := e) (n := n) (sp := sp) hn hn8 (xgd_xtl cc ht))
-      $$ Hb H0 Hs0 Hos HS Hfn HL Hfb P1 P2 P3
+      $$ Hb H0 Hs0 Hos HS Hfn HL Hfb HV P1 P2 P3
 
 end SafeJIT.X86.Sep

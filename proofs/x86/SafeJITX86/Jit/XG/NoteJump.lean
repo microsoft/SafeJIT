@@ -255,7 +255,7 @@ spec_holds note_jump_spec := by
   ihave ⟨Hf, HW⟩ := xgW_push 1 (by omega) $$ HW
   ihave ⟨⟨%w1, P1⟩, -⟩ := slots_succ.1 $$ Hf
   rw [show sp - BitVec.ofNat 64 (8 * 1) = sp - 8 by rfl]
-  ihave ⟨%h8, Hs0, Hos, HS, Hfn, HL, Hfb, %ht⟩ := xgl_open $$ HW
+  ihave ⟨%h8, Hs0, Hos, HS, Hfn, HL, Hfb, HV, %ht⟩ := xgl_open $$ HW
   ihave ⟨HT, KT⟩ := xgl_xjT $$ HS
   unfold xjTypes
   icases HT with ⟨%ps, %pq, %pl, %hinv, Pps, Ppq, Ppl, Ms, Mq, Ml⟩
@@ -319,7 +319,7 @@ spec_holds note_jump_spec := by
       mblock pl s.ltype.length (List.map (BitVec.ofNat 8) s.ltype)) -∗
       ∀ w, ptsN (e.nfp + BitVec.ofNat 64 (8 * pc)) (.own 1) rwPerm 8 w -∗
         ptsN (sp - 8) (.own 1) rwPerm 8 Gr[3]! -∗ xgW e n sp s $$
-      [Hs0 Hos KT Pps Ppq Ms Mq L1 L2 L3 L5 L6 L7 Knf Hfn Hfb]
+      [Hs0 Hos KT Pps Ppq Ms Mq L1 L2 L3 L5 L6 L7 Knf Hfn Hfb HV]
   · iintro ⟨Ppl, Ml⟩ %w Pw P1
     ihave Hnf := Knf $$ %w Pw
     ihave HS := KT $$ [Pps Ppq Ppl Ms Mq Ml]
@@ -334,8 +334,8 @@ spec_holds note_jump_spec := by
       rw [List.length_set]
       iframe L1 L2 L3 Hnf L5 L6 L7
       ipureintro; exact ⟨hnfl, hhd⟩
-    ihave HW := xgl_close (e := e) (n := n - 1) (sp := sp - 8) (s := s) $$ [Hs0 Hos HS Hfn HL Hfb]
-    · iframe Hs0 Hos HS Hfn HL Hfb
+    ihave HW := xgl_close (e := e) (n := n - 1) (sp := sp - 8) (s := s) $$ [Hs0 Hos HS Hfn HL Hfb HV]
+    · iframe Hs0 Hos HS Hfn HL Hfb HV
       isplitr
       · ipureintro; exact h8
       ipureintro; exact ht

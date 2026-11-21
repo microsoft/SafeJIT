@@ -108,13 +108,13 @@ theorem xgl_xjGF {j pmp : Addr} {s : Jit.JS} :
 theorem xgl_open {e : XGEnv} {n : Nat} {sp : Addr} {s : Jit.JS} :
     xgW e n sp s ⊢ ⌜8 * n ≤ sp.toNat⌝ ∗ slots (sp - BitVec.ofNat 64 (8 * n)) n ∗ xjOs e.os ∗
       xjSt e.j e.pmp s ∗ ptsN e.j (.own 1) rwPerm 8 e.fp ∗ xjLoop e s.head ∗
-      bytesQ e.fi.fbP (.own 1) rwPerm e.i.fb ∗ ⌜XTL e.i s⌝ := by
+      bytesQ e.fi.fbP (.own 1) rwPerm e.i.fb ∗ xjVirt e s ∗ ⌜XTL e.i s⌝ := by
   unfold xgW xgR; exact .rfl
 
 theorem xgl_close {e : XGEnv} {n : Nat} {sp : Addr} {s : Jit.JS} :
     ⌜8 * n ≤ sp.toNat⌝ ∗ slots (sp - BitVec.ofNat 64 (8 * n)) n ∗ xjOs e.os ∗
       xjSt e.j e.pmp s ∗ ptsN e.j (.own 1) rwPerm 8 e.fp ∗ xjLoop e s.head ∗
-      bytesQ e.fi.fbP (.own 1) rwPerm e.i.fb ∗ ⌜XTL e.i s⌝ ⊢ xgW e n sp s := by
+      bytesQ e.fi.fbP (.own 1) rwPerm e.i.fb ∗ xjVirt e s ∗ ⌜XTL e.i s⌝ ⊢ xgW e n sp s := by
   unfold xgW xgR; exact .rfl
 
 

@@ -1,5 +1,5 @@
 /-
-`install_code`, `0x40ba70`–`0x40bab6`: the frame, `mmap(NULL, pageUp len, RW, …)` and the
+`install_code`, `0x40bb40`–`0x40bb86`: the frame, `mmap(NULL, pageUp len, RW, …)` and the
 test of its result.
 -/
 import SafeJITX86.Jit.XG.InstallCodeBase
@@ -29,19 +29,19 @@ macro "xicr" : tactic => `(tactic| (rw [hgpr]; simp (disch := decide) only [vect
 set_option maxHeartbeats 8000000 in
 theorem xic_s1 {E : CoPset} {Φ : Byte → IP} {g : Regs} {sp j : Addr} {n : Nat} {os : OS}
     {w1 w2 w3 w4 : BitVec 64}
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40ba70#64) (h4 : (g .GPR)[4]! = sp) (h7 : (g .GPR)[7]! = j)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x40bb40#64) (h4 : (g .GPR)[4]! = sp) (h7 : (g .GPR)[7]! = j)
     (hn : n < 2 ^ 29) (hn0 : 0 < n) :
-    ⊢ codeAt 0x40ba70#64 xicCode -∗ textCode -∗
+    ⊢ codeAt 0x40bb40#64 xicCode -∗ textCode -∗
       ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 n) -∗
       ptsN (sp - 8) (.own 1) rwPerm 8 w1 -∗ ptsN (sp - 16) (.own 1) rwPerm 8 w2 -∗
       ptsN (sp - 24) (.own 1) rwPerm 8 w3 -∗ ptsN (sp - 32) (.own 1) rwPerm 8 w4 -∗
       slots (sp - 48) 1 -∗ osIs os -∗ errno -∗
-      ((∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40bb4b#64 ∧ (g' .GPR)[4]! = sp - 40 ∧
+      ((∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40bc1b#64 ∧ (g' .GPR)[4]! = sp - 40 ∧
           (g' .GPR)[14]! = (g .GPR)[14]! ∧ (g' .GPR)[15]! = (g .GPR)[15]!⌝ -∗
         ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 n) -∗ xicFr sp (g .GPR) -∗
         slots (sp - 48) 1 -∗ osIs os -∗ errno -∗
         WP (AExpr.run g') @ Stuckness.NotStuck; E {{ Φ }}) ∧
-      (∀ g' v, ⌜Cfg g' ∧ g' .RIP = 0x40bab6#64 ∧ (g' .GPR)[4]! = sp - 40 ∧
+      (∀ g' v, ⌜Cfg g' ∧ g' .RIP = 0x40bb86#64 ∧ (g' .GPR)[4]! = sp - 40 ∧
           (g' .GPR)[14]! = (g .GPR)[14]! ∧ (g' .GPR)[15]! = (g .GPR)[15]! ∧ (g' .GPR)[3]! = j ∧
           (g' .GPR)[0]! = v ∧ (g' .GPR)[5]! = BitVec.ofNat 64 (pageUp n) ∧ MmapOk v (pageUp n)⌝ -∗
         ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 n) -∗ xicFr sp (g .GPR) -∗
@@ -94,7 +94,7 @@ theorem xic_s1 {E : CoPset} {Φ : Byte → IP} {g : Regs} {sp j : Addr} {n : Nat
   generalize hG2 : f .GPR = G2 at *
   ihave ⟨⟨%w8, HW⟩, -⟩ := slots_succ.1 $$ Hr
   rw [ptsN_eq_bytes 8 (sp - 48) w8]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40baac#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40bb7c#64 := ⟨_, rfl⟩
   xstep Hc with HW writes (bytesOf 8 ra1)
   all_goals try (rw [r4])
   all_goals try (rw [show sp - 40 - 8 = sp - 48 by bv_omega])

@@ -148,7 +148,7 @@ def xjLoop (e : XGEnv) (hd : List Int) : IP := iprop(∃ (nf : List (BitVec 64))
 have their lengths (`pkind`/`parg`: one entry per stack slot, at least one; `spk`/`spa`: `NPOOL`)
 and the kinds are `P_MEM` … `P_CONST`, the locals of the `P_LOCAL` entries are locals of the
 function. -/
-def XVInv (i : Jit.JIn) (s : Jit.JS) : Prop :=
+@[reducible] def XVInv (i : Jit.JIn) (s : Jit.JS) : Prop :=
   s.pb < 2 ^ 31 ∧ s.spb < 2 ^ 31 ∧ s.pkind.length = max i.fc.maxStack 1 ∧
     s.parg.length = max i.fc.maxStack 1 ∧ s.spk.length = Jit.NPOOL ∧ s.spa.length = Jit.NPOOL ∧
     (∀ x ∈ s.pkind, x < 4) ∧ (∀ x ∈ s.spk, x < 4) ∧
@@ -159,7 +159,7 @@ def XVInv (i : Jit.JIn) (s : Jit.JS) : Prop :=
 `pb`, `pkind`, `parg` (their blocks), `spb`, `spk[4]`, `spa[4]`, holding exactly the model's
 `virt`, `pb`, `pkind`, `parg`, `spb`, `spk`, `spa` (the padding bytes `378`, `379` are not
 owned). -/
-def xjVirt (e : XGEnv) (s : Jit.JS) : IP := iprop(∃ (pk pa : Addr), ⌜XVInv e.i s⌝ ∗
+@[reducible] def xjVirt (e : XGEnv) (s : Jit.JS) : IP := iprop(∃ (pk pa : Addr), ⌜XVInv e.i s⌝ ∗
   ptsN (e.j + 377#64) (.own 1) rwPerm 1 (if s.virt then (1 : BitVec (8 * 1)) else 0) ∗
   ptsN (e.j + 380#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.pb) ∗
   ptsN (e.j + 384#64) (.own 1) rwPerm 8 pk ∗ mblock pk s.pkind.length (s.pkind.map (BitVec.ofNat 8)) ∗

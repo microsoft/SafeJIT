@@ -1,5 +1,5 @@
 /-
-`LI` (`0x40c680`, `src/x86_64/jit.c`): the sign-extended `mov r/m64, imm32` path from `0x40c800`
+`LI` (`0x40c7b0`, `src/x86_64/jit.c`): the sign-extended `mov r/m64, imm32` path from `0x40c930`
 (`emit(j, 0, 1, 0xc7, 0, false, d, 0)` followed by the `imm32` byte loop) to the epilogue.
 -/
 import SafeJITX86.Jit.XLiLoopS
@@ -20,13 +20,13 @@ variable {os : OS} {E : CoPset} {Φ : Byte → IP}
 
 set_option maxHeartbeats 8000000 in
 theorem xli_pS {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Addr} {bs : List Byte} {d : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40c800#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40c930#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
     (hal : s.toNat % 16 = 0) (hsl : 272 ≤ s.toNat)
     (h7 : (f .GPR)[7]! = j) (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 d)
     (hd : d < 16) (hr : xpK Gr f) (hl : bs.length + 16 < 2 ^ 29) :
-    ⊢ codeAt 0x40c680#64 xliCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 248) 12 -∗ slots (s - 152) 19 -∗
+    ⊢ codeAt 0x40c7b0#64 xliCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 248) 12 -∗ slots (s - 152) 19 -∗
       xjOs os -∗ xjBuf j bs -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40c6f3#64 ∧ (f' .GPR)[4]! = s ∧ xliK Gr f'⌝ -∗
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40c823#64 ∧ (f' .GPR)[4]! = s ∧ xliK Gr f'⌝ -∗
         slots (s - 248) 12 -∗ slots (s - 152) 19 -∗ xjOs os -∗
         xjBuf j (bs ++ SafeJIT.X86.Jit.emitB 0 1 0xc7 0 false d 0 ++ xliB Gr[13]! 0 4) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -60,7 +60,7 @@ theorem xli_pS {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Addr} 
   xstep Hc
   xstep Hc
   rw [ptsN_eq_bytes 8 (s - 24) w5]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40c81c#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40c94c#64 := ⟨_, rfl⟩
   xstep Hc with P5 writes (bytesOf 8 ra1)
   all_goals try (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, h4b])
   all_goals try (rw [h4b, show s - 16 - 8 = s - 24 by bv_omega])

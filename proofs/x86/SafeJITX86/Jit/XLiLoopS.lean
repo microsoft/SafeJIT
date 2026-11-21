@@ -1,5 +1,5 @@
 /-
-`LI` (`0x40c680`, `src/x86_64/jit.c`): the `imm32` byte loop of the sign-extended `mov r/m64, imm32` (`0x40c81e`).
+`LI` (`0x40c7b0`, `src/x86_64/jit.c`): the `imm32` byte loop of the sign-extended `mov r/m64, imm32` (`0x40c94e`).
 -/
 import SafeJITX86.Jit.XLiLoopA
 import SafeJITX86.Jit.XLiS5
@@ -24,10 +24,10 @@ variable {E : CoPset} {Φ : Byte → IP}
 
 set_option maxHeartbeats 8000000 in
 theorem xli_bS {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Addr} {bs : List Byte} {k : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40c81e#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40c94e#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
     (h5 : Gr[5]! = BitVec.ofNat 64 (8 * k)) (hk : k < 4) (hr : xpK Gr f) (hl : bs.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x40c680#64 xliCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
-      (∀ f', ⌜xpPost (xliAdd (xliS12 Gr k)) s (fun r => r = 0x40c840#64) f'⌝ -∗ slots (s - 152) 19 -∗ xjOs os -∗
+    ⊢ codeAt 0x40c7b0#64 xliCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
+      (∀ f', ⌜xpPost (xliAdd (xliS12 Gr k)) s (fun r => r = 0x40c970#64) f'⌝ -∗ slots (s - 152) 19 -∗ xjOs os -∗
         xjBuf j (bs ++ [(Gr[13]! >>> (8 * k)).setWidth 8]) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -92,12 +92,12 @@ theorem xli_kS (Gr : Vector (BitVec 64) 16) (k : Nat) :
   exact ⟨trivial, trivial, trivial, trivial, trivial⟩
 
 set_option maxHeartbeats 8000000 in
-/-- The loop at `0x40c81e` from `ebp = 8k` on, `k + m = 4`. -/
+/-- The loop at `0x40c94e` from `ebp = 8k` on, `k + m = 4`. -/
 theorem xli_loopS (m : Nat) : ∀ {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Addr} {bs : List Byte}
-    {k : Nat}, k + m = 4 → 0 < m → Cfg f → f .RIP = 0x40c81e#64 → (f .GPR)[4]! = s → Gr[3]! = j →
+    {k : Nat}, k + m = 4 → 0 < m → Cfg f → f .RIP = 0x40c94e#64 → (f .GPR)[4]! = s → Gr[3]! = j →
     Gr[5]! = BitVec.ofNat 64 (8 * k) → xpK Gr f → bs.length + m < 2 ^ 29 →
-    ⊢ codeAt 0x40c680#64 xliCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40c6f3#64 ∧ (f' .GPR)[4]! = s ∧ xliK Gr f'⌝ -∗
+    ⊢ codeAt 0x40c7b0#64 xliCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40c823#64 ∧ (f' .GPR)[4]! = s ∧ xliK Gr f'⌝ -∗
         slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j (bs ++ xliB Gr[13]! k m) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -109,7 +109,7 @@ theorem xli_loopS (m : Nat) : ∀ {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : 
   iapply xli_bS (Gr := Gr) (pm := pm) (bs := bs) (k := k) hcfg hrip h4 hj h5 (by omega) hr (by omega) $$ Hc HR HΦ Hs HW HB
   iintro %f1 %⟨hc1, hr1, h41, hk1'⟩ Hs HW HB
   clear hcfg hrip
-  have hrip : f1 .RIP = 0x40c840#64 := hr1
+  have hrip : f1 .RIP = 0x40c970#64 := hr1
   have hcfg := hc1
   unfold xpK at hk1'
   obtain ⟨e3, e13, e14, e15, e5⟩ := xli_kS Gr k
@@ -133,7 +133,7 @@ theorem xli_loopS (m : Nat) : ∀ {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : 
       · rw [hgpr, hk1' 15 (by decide), e15]
     rcases m with _ | m
     · obtain rfl : k = 3 := by omega
-      replace hrip : f .RIP = 0x40c845#64 := by rw [hrip]; decide
+      replace hrip : f .RIP = 0x40c975#64 := by rw [hrip]; decide
       have hKG : ∀ i ∈ [3, 14, 15], G1[i]! = Gr[i]! := fun i hi => by rw [← hgpr]; exact hK i hi
       xstep Hc
       iapply K $$ %f %⟨hcfg, hrip, by rw [hgpr]; exact h41,

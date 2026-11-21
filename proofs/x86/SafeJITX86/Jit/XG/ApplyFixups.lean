@@ -21,7 +21,7 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-/-- The bytes of `apply_fixups`, `0x40bc00`–`0x40bc65`. -/
+/-- The bytes of `apply_fixups`, `0x40bcd0`–`0x40bd35`. -/
 def xafCode : List Byte :=
   [0x8b, 0x47, 0x28, 0x85, 0xc0, 0x7e, 0x5d, 0x31, 0xf6, 0xeb, 0x15, 0x0f, 0x1f, 0x44, 0x00, 0x00,
    0xc6, 0x87, 0x58, 0x01, 0x00, 0x00, 0x01, 0x48, 0x83, 0xc6, 0x01, 0x39, 0x77, 0x28, 0x7e, 0x44,
@@ -33,7 +33,7 @@ def xafCode : List Byte :=
 
 variable [G : EngineGS]
 
-theorem xafCode_code : textCode ⊢ codeAt 0x40bc00#64 xafCode := textCode_code (by decide +kernel)
+theorem xafCode_code : textCode ⊢ codeAt 0x40bcd0#64 xafCode := textCode_code (by decide +kernel)
 
 /-- `patch_to`'s four byte stores. -/
 def xafSet4 (bs : List Byte) (a : Nat) (w : BitVec 32) : List Byte :=
@@ -186,15 +186,15 @@ theorem xaf_cmp32 {k : Nat} (hk : k < 4) :
     (BitVec.ofBool (BitVec.ofNat 32 (8 * (k + 1)) - 32#32 == 0) = 0#1) ↔ k ≠ 3 := by
   rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl <;> decide
 
-/-- One byte store of the `rel32` (`0x40bc41`): `buf[a + k] = D >> 8k`. -/
+/-- One byte store of the `rel32` (`0x40bd11`): `buf[a + k] = D >> 8k`. -/
 theorem xaf_byte {E : CoPset} {Φ : Byte → IP} {g : Regs} {a k : Nat} {D : BitVec 32} {bs : List Byte}
     {cap : Nat} {b j : Addr}
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40bc41#64) (h7 : (g .GPR)[7]! = j)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x40bd11#64) (h7 : (g .GPR)[7]! = j)
     (h0 : (g .GPR)[0]! = BitVec.ofNat 64 (a + k))
     (h1 : (g .GPR)[1]! = BitVec.ofNat 64 (8 * k)) (h2 : gpr32 g 2 = D) (hk : k < 4) (hak : a + k < bs.length)
     (hc : bs.length ≤ cap) :
-    ⊢ codeAt 0x40bc00#64 xafCode -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗ gbuf b cap bs -∗
-      (∀ g', ⌜Cfg g' ∧ g' .RIP = (if k = 3 then 0x40bc5b#64 else 0x40bc41#64) ∧
+    ⊢ codeAt 0x40bcd0#64 xafCode -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗ gbuf b cap bs -∗
+      (∀ g', ⌜Cfg g' ∧ g' .RIP = (if k = 3 then 0x40bd2b#64 else 0x40bd11#64) ∧
           (g' .GPR)[0]! = BitVec.ofNat 64 (a + (k + 1)) ∧ (g' .GPR)[1]! = BitVec.ofNat 64 (8 * (k + 1)) ∧
           gpr32 g' 2 = D ∧ ∀ i, i ≠ 0 → i ≠ 1 → i ≠ 8 → i ≠ 9 → (g' .GPR)[i]! = (g .GPR)[i]!⌝ -∗
         ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗
@@ -252,7 +252,7 @@ theorem xaf_byte {E : CoPset} {Φ : Byte → IP} {g : Regs} {a k : Nat} {D : Bit
   xstep Hc
   xstep Hc
   simp only [gpr32, hF, c1] at hrip
-  have hrip' : f .RIP = if k = 3 then 0x40bc5b#64 else 0x40bc41#64 := by
+  have hrip' : f .RIP = if k = 3 then 0x40bd2b#64 else 0x40bd11#64 := by
     rw [hrip]; by_cases h3 : k = 3
     · rw [if_neg (mt (xaf_cmp32 hk).1 (by simpa using h3)), if_pos h3]
     · rw [if_pos ((xaf_cmp32 hk).2 h3), if_neg h3]
@@ -261,20 +261,20 @@ theorem xaf_byte {E : CoPset} {Φ : Byte → IP} {g : Regs} {a k : Nat} {D : Bit
     fun i a0 a1 a8 a9 => by rw [hgpr]; exact rk i a0 a1 a8 a9⟩ Hp Hb
 
 set_option maxHeartbeats 4000000 in
-/-- One fixup `(a, t)` (from the loop head `0x40bc20`, `i = A.length`): `pc_map[t] = v`; if
+/-- One fixup `(a, t)` (from the loop head `0x40bcf0`, `i = A.length`): `pc_map[t] = v`; if
 `v < 0`, set `failed`, else patch the `rel32` at `a`; then `i++` and the loop test. -/
 theorem xaf_iter {E : CoPset} {Φ : Byte → IP} {g : Regs} {A R : List (Nat × Nat)} {a t : Nat} {v : Int}
     {bs : List Byte} {cap : Nat} {P : List Int} {b pmp fx j : Addr} {fl : Bool}
-    (hcfg : Cfg g) (hrip : g .RIP = 0x40bc20#64) (h7 : (g .GPR)[7]! = j)
+    (hcfg : Cfg g) (hrip : g .RIP = 0x40bcf0#64) (h7 : (g .GPR)[7]! = j)
     (h6 : (g .GPR)[6]! = BitVec.ofNat 64 A.length) (hFl : (A ++ (a, t) :: R).length < 2 ^ 27)
     (ha : a + 4 ≤ bs.length) (hbl : bs.length < 2 ^ 31) (htv : P[t]? = some v) (hv : -2 ^ 31 ≤ v ∧ v < 2 ^ 31)
     (hat : a < 2 ^ 31) (ht : t < 2 ^ 31) (hcap : bs.length ≤ cap) :
-    ⊢ codeAt 0x40bc00#64 xafCode -∗ ptsN (j + 32#64) (.own 1) rwPerm 8 fx -∗
+    ⊢ codeAt 0x40bcd0#64 xafCode -∗ ptsN (j + 32#64) (.own 1) rwPerm 8 fx -∗
       ptsN (j + 24#64) (.own 1) rwPerm 8 pmp -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (j + 40#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 (A ++ (a, t) :: R).length) -∗
       bytesAt fx rwPerm (xjI32 (xjFixW (A ++ (a, t) :: R))) -∗
       bytesAt pmp rwPerm (xjI32 (P.map (BitVec.ofInt 32))) -∗ gbuf b cap bs -∗ xjFailed j fl -∗
-      (∀ g', ⌜Cfg g' ∧ g' .RIP = (if R = [] then 0x40bc64#64 else 0x40bc20#64) ∧
+      (∀ g', ⌜Cfg g' ∧ g' .RIP = (if R = [] then 0x40bd34#64 else 0x40bcf0#64) ∧
           (g' .GPR)[7]! = j ∧ (g' .GPR)[6]! = BitVec.ofNat 64 (A.length + 1) ∧
           ∀ i, i ≠ 0 → i ≠ 1 → i ≠ 2 → i ≠ 6 → i ≠ 8 → i ≠ 9 → (g' .GPR)[i]! = (g .GPR)[i]!⌝ -∗
         ptsN (j + 32#64) (.own 1) rwPerm 8 fx -∗
@@ -355,7 +355,7 @@ theorem xaf_iter {E : CoPset} {Φ : Byte → IP} {g : Regs} {A R : List (Nat × 
     all_goals try pside
     xstep Hc
     simp only [gpr32, hF, c6] at hrip
-    have hr' : f .RIP = if R = [] then 0x40bc64#64 else 0x40bc20#64 := by
+    have hr' : f .RIP = if R = [] then 0x40bd34#64 else 0x40bcf0#64 := by
       rw [hrip]; by_cases hR : R = []
       · subst hR; rw [if_pos ((xaf_le (by omega) (by omega)).2 (by simp)), if_pos rfl]
       · rw [if_neg hR, if_neg (mt (xaf_le (by omega) (by omega)).1 ?_)]
@@ -448,7 +448,7 @@ theorem xaf_iter {E : CoPset} {Φ : Byte → IP} {g : Regs} {A R : List (Nat × 
     all_goals try pside
     xstep Hc
     simp only [gpr32, hF, c6] at hrip
-    have hr' : f .RIP = if R = [] then 0x40bc64#64 else 0x40bc20#64 := by
+    have hr' : f .RIP = if R = [] then 0x40bd34#64 else 0x40bcf0#64 := by
       rw [hrip]; by_cases hR : R = []
       · subst hR; rw [if_neg (mt (xaf_gt (by omega) (by omega)).1 (by simp)), if_pos rfl]
       · rw [if_neg hR, if_pos ((xaf_gt (by omega) (by omega)).2 ?_)]
@@ -464,20 +464,20 @@ omit G in
 theorem xaf_set4_length (bs : List Byte) (a : Nat) (w : BitVec 32) : (xafSet4 bs a w).length = bs.length := by
   simp [xafSet4]
 
-/-- The fixup loop from the fixup `(a, t)` (`i = A.length`) to its exit `0x40bc64`. -/
+/-- The fixup loop from the fixup `(a, t)` (`i = A.length`) to its exit `0x40bd34`. -/
 theorem xaf_loop {E : CoPset} {Φ : Byte → IP} {i : Jit.JIn} {cap : Nat} {P : List Int} {b pmp fx j : Addr}
     (hP : ∀ v ∈ P, -2 ^ 31 ≤ v ∧ v < 2 ^ 31) :
     ∀ (R A : List (Nat × Nat)) (a t : Nat) (s : Jit.JS) (g : Regs),
     (A ++ (a, t) :: R).length < 2 ^ 27 → s.pcMap = P →
     (∀ x ∈ (a, t) :: R, x.1 + 4 ≤ s.buf.length ∧ x.2 < P.length ∧ x.1 < 2 ^ 31 ∧ x.2 < 2 ^ 31) →
     s.buf.length < 2 ^ 31 → s.buf.length ≤ cap →
-    Cfg g → g .RIP = 0x40bc20#64 → (g .GPR)[7]! = j → (g .GPR)[6]! = BitVec.ofNat 64 A.length →
-    ⊢ codeAt 0x40bc00#64 xafCode -∗ ptsN (j + 32#64) (.own 1) rwPerm 8 fx -∗
+    Cfg g → g .RIP = 0x40bcf0#64 → (g .GPR)[7]! = j → (g .GPR)[6]! = BitVec.ofNat 64 A.length →
+    ⊢ codeAt 0x40bcd0#64 xafCode -∗ ptsN (j + 32#64) (.own 1) rwPerm 8 fx -∗
       ptsN (j + 24#64) (.own 1) rwPerm 8 pmp -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (j + 40#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 (A ++ (a, t) :: R).length) -∗
       bytesAt fx rwPerm (xjI32 (xjFixW (A ++ (a, t) :: R))) -∗
       bytesAt pmp rwPerm (xjI32 (P.map (BitVec.ofInt 32))) -∗ gbuf b cap s.buf -∗ xjFailed j s.failed -∗
-      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40bc64#64 ∧
+      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40bd34#64 ∧
           ∀ i, i ≠ 0 → i ≠ 1 → i ≠ 2 → i ≠ 6 → i ≠ 8 → i ≠ 9 → (g' .GPR)[i]! = (g .GPR)[i]!⌝ -∗
         ptsN (j + 32#64) (.own 1) rwPerm 8 fx -∗
         ptsN (j + 24#64) (.own 1) rwPerm 8 pmp -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗
@@ -615,7 +615,7 @@ theorem xaf_open {e : XGEnv} {n : Nat} {sp : Addr} {s : Jit.JS} :
         xgW e n sp { s with buf := bs, failed := fl }) := by
   unfold xgW xgR xjSt xjBuf xjPcMap xjFix
   iintro ⟨%hk, Hs, Hos, ⟨%hfx, ⟨%b, %cap, %hbc, Hb8, Hb16, Hb20, Hgb⟩, ⟨Hpp, Hmb⟩,
-    ⟨%fx, %fcap, %hfc, Hf32, Hf40, Hf44, Hfg⟩, Hde, Hg, HT, Hf⟩, Hfn, HL, Hfb, %ht⟩
+    ⟨%fx, %fcap, %hfc, Hf32, Hf40, Hf44, Hfg⟩, Hde, Hg, HT, Hf⟩, Hfn, HL, Hfb, HV, %ht⟩
   ihave ⟨%hcl, Hgb⟩ := xaf_gbuf_len $$ Hgb
   iexists b, cap, fx, fcap
   isplitr
@@ -624,7 +624,7 @@ theorem xaf_open {e : XGEnv} {n : Nat} {sp : Addr} {s : Jit.JS} :
   iframe Hb8 Hgb Hpp Hmb Hf32 Hf40 Hfg Hf
   iintro %bs %fl %hbl Hb8 Hgb Hpp Hmb Hf32 Hf40 Hfg Hf
   dsimp only
-  iframe Hs Hos Hpp Hmb Hde Hg HT Hf Hfn HL Hfb
+  iframe Hs Hos Hpp Hmb Hde Hg HT Hf Hfn HL Hfb HV
   isplitr; · ipureintro; exact hk
   isplitl [Hb8 Hb16 Hb20 Hgb Hf32 Hf40 Hf44 Hfg]
   · isplitr; · ipureintro; exact hfx
@@ -641,10 +641,10 @@ theorem xaf_open {e : XGEnv} {n : Nat} {sp : Addr} {s : Jit.JS} :
 variable {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} {pm' : Perm}
   {Gr : Vector (BitVec 64) 16}
 
-/-- `ret` (`0x40bc64`). -/
-theorem xaf_ret (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40bc64#64)
+/-- `ret` (`0x40bd34`). -/
+theorem xaf_ret (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP = 0x40bd34#64)
     (h4 : (f .GPR)[4]! = sp) (hcs : Keep Gr (f .GPR)) :
-    ⊢ codeAt 0x40bc00#64 xafCode -∗ bytesQ sp dq' pm' (qword ra) -∗
+    ⊢ codeAt 0x40bcd0#64 xafCode -∗ bytesQ sp dq' pm' (qword ra) -∗
       (∀ f', ⌜XRet Gr sp ra f'⌝ -∗ bytesQ sp dq' pm' (qword ra) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -657,7 +657,7 @@ theorem xaf_ret (hpr' : pm'.r = true) {f : Regs} (hcfg : Cfg f) (hrip : f .RIP =
 spec_holds apply_fixups_spec := by
   unfold XGSpec XGSpecR
   have hcfg := hc.cfg
-  have hrip : f .RIP = 0x40bc00#64 := hc.rip
+  have hrip : f .RIP = 0x40bcd0#64 := hc.rip
   have h7 := hc.r7
   generalize hG : f .GPR = Gr at *
   iintro %ra %dq %pm %hpm #HP HW - Hr Hk

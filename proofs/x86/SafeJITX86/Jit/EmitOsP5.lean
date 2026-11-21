@@ -1,6 +1,6 @@
 import SafeJITX86.Jit.EmitOsP4
 
-/-! `emit` (`0x40c1c0`): the REX and prefix bytes. -/
+/-! `emit` (`0x40c320`): the REX and prefix bytes. -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -16,7 +16,7 @@ variable [G : EngineGS]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt] {os : OS}
 variable {E : CoPset} {Φ : Byte → IP}
 
-/-- `edx` after the REX computation at `0x40c1ec`. -/
+/-- `edx` after the REX computation at `0x40c34c`. -/
 def xeoUe (A R M : BitVec 32) : BitVec 32 :=
   BitVec.setWidth 32 (BitVec.setWidth 64 (BitVec.setWidth 32 (BitVec.setWidth 64
       ((BitVec.setWidth 32 (BitVec.setWidth 64 R)) >>> (1#8 &&& 31#8))) &&& 4#32)) |||
@@ -47,10 +47,10 @@ theorem xeo_U8 (w reg rm : Nat) (hw : w < 2) (hreg : reg < 16) (hrm : rm < 16) :
   exact key w hw reg hreg rm hrm
 
 set_option maxHeartbeats 8000000 in
-/-- The REX byte (`0x40c368`). -/
+/-- The REX byte (`0x40c4c8`). -/
 theorem xeo12_pX {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Addr} {bs : List Byte}
     {w opc reg rm : Nat} {disp : Int} {mem : Bool} {a8 a12 : BitVec 32}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40c368#64) (h4 : (f .GPR)[4]! = s)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40c4c8#64) (h4 : (f .GPR)[4]! = s)
     (hw2 : gpr32 f 2 = xeoU w reg rm) (hw : w < 2)
     (hj : Gr[3]! = j) (hr : xpK Gr f)
     (h5 : Gr[5]!.setWidth 32 = BitVec.ofNat 32 reg) (hreg : reg < 16)
@@ -59,7 +59,7 @@ theorem xeo12_pX {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Addr
     (h14 : Gr[14]!.setWidth 8 = if mem then 1#8 else 0#8)
     (h15 : Gr[15]!.setWidth 32 = BitVec.ofNat 32 opc) (hopc : opc < 65536)
     (hl : bs.length + 9 < 2 ^ 29) :
-    ⊢ codeAt 0x40c1c0#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗
+    ⊢ codeAt 0x40c320#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗
       ptsN (s + 8#64) (.own 1) rwPerm 4 a8 -∗ ptsN (s + 12#64) (.own 1) rwPerm 4 a12 -∗ xjBuf j bs -∗
       xeoK2 E Φ os s j (bs ++ BitVec.ofNat 8 (SafeJIT.X86.Jit.rexOf w reg rm) :: xeoPA opc reg rm mem disp) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -106,10 +106,10 @@ def xeoPX (w opc reg rm : Nat) (mem : Bool) (disp : Int) : List Byte :=
     xeoPA opc reg rm mem disp
 
 set_option maxHeartbeats 8000000 in
-/-- The REX test (`0x40c1ec`). -/
+/-- The REX test (`0x40c34c`). -/
 theorem xeo12_pRex {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Addr} {bs : List Byte}
     {w opc reg rm : Nat} {disp : Int} {mem : Bool} {a8 a12 : BitVec 32}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40c1ec#64) (h4 : (f .GPR)[4]! = s)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40c34c#64) (h4 : (f .GPR)[4]! = s)
     (hw2 : gpr32 f 2 = BitVec.ofNat 32 w) (hw : w < 2)
     (hj : Gr[3]! = j) (hr : xpK Gr f)
     (h5 : Gr[5]!.setWidth 32 = BitVec.ofNat 32 reg) (hreg : reg < 16)
@@ -118,7 +118,7 @@ theorem xeo12_pRex {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Ad
     (h14 : Gr[14]!.setWidth 8 = if mem then 1#8 else 0#8)
     (h15 : Gr[15]!.setWidth 32 = BitVec.ofNat 32 opc) (hopc : opc < 65536)
     (hl : bs.length + 9 < 2 ^ 29) :
-    ⊢ codeAt 0x40c1c0#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗
+    ⊢ codeAt 0x40c320#64 xeo12Code -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗
       ptsN (s + 8#64) (.own 1) rwPerm 4 a8 -∗ ptsN (s + 12#64) (.own 1) rwPerm 4 a12 -∗ xjBuf j bs -∗
       xeoK2 E Φ os s j (bs ++ xeoPX w opc reg rm mem disp) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -161,13 +161,13 @@ theorem xeo12_pRex {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Ad
   have h4' : (f .GPR)[4]! = s := by simp (disch := decide) only [hgpr, vector_set!_getElem!_ne] <;> simp only [*]
   by_cases hx : SafeJIT.X86.Jit.rexOf w reg rm = 0x40
   · rw [show xeoPX w opc reg rm mem disp = xeoPA opc reg rm mem disp by simp [xeoPX, hx]]
-    replace hrip : f .RIP = 0x40c209#64 := by rw [hrip]; simp [hx]
+    replace hrip : f .RIP = 0x40c369#64 := by rw [hrip]; simp [hx]
     iapply xeo12_pA (E := E) (Φ := Φ) (os := os) (pm := pm) (disp := disp) (mem := mem) hcfg (Or.inl hrip)
       h4' hj hk h5 hreg h13 hrm h12 hd1 hd2 h14 h15 hopc
       (by omega) $$ Hc HR HΦ Hs HW H8 H12 HB K
   · rw [show xeoPX w opc reg rm mem disp =
       BitVec.ofNat 8 (SafeJIT.X86.Jit.rexOf w reg rm) :: xeoPA opc reg rm mem disp by simp [xeoPX, hx]]
-    replace hrip : f .RIP = 0x40c368#64 := by rw [hrip]; simp [hx]
+    replace hrip : f .RIP = 0x40c4c8#64 := by rw [hrip]; simp [hx]
     iapply xeo12_pX (E := E) (Φ := Φ) (os := os) (pm := pm) (disp := disp) (mem := mem) hcfg hrip
       h4' hu hw
       hj hk h5 hreg h13 hrm h12 hd1 hd2 h14 h15 hopc

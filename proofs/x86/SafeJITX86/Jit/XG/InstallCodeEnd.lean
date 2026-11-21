@@ -1,5 +1,5 @@
 /-
-`install_code`, `0x40bb2f`–`0x40bb5b`: the two epilogues (success: the `JitCode` in `rax`;
+`install_code`, `0x40bbff`–`0x40bc2b`: the two epilogues (success: the `JitCode` in `rax`;
 failure: `NULL`).
 -/
 import SafeJITX86.Jit.XG.InstallCodeS1
@@ -19,10 +19,10 @@ variable {E : CoPset} {Φ : Byte → IP}
 
 set_option maxHeartbeats 8000000 in
 theorem xic_end_ok {Gr : Vector (BitVec 64) 16} {f : Regs} {sp ra R : Addr} {dq' : DFrac} {pm' : Perm}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40bb2f#64) (h4 : (f .GPR)[4]! = sp - 40)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40bbff#64) (h4 : (f .GPR)[4]! = sp - 40)
     (h13 : (f .GPR)[13]! = R)
     (h14 : (f .GPR)[14]! = Gr[14]!) (h15 : (f .GPR)[15]! = Gr[15]!) (hpr' : pm'.r = true) :
-    ⊢ codeAt 0x40ba70#64 xicCode -∗ xicFr sp Gr -∗ bytesQ sp dq' pm' (qword ra) -∗
+    ⊢ codeAt 0x40bb40#64 xicCode -∗ xicFr sp Gr -∗ bytesQ sp dq' pm' (qword ra) -∗
       (∀ f', ⌜XRet Gr sp ra f' ∧ (f' .GPR)[0]! = R⌝ -∗ slots (sp - 32) 4 -∗ bytesQ sp dq' pm' (qword ra) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -105,9 +105,9 @@ theorem xic_end_ok {Gr : Vector (BitVec 64) 16} {f : Regs} {sp ra R : Addr} {dq'
 
 set_option maxHeartbeats 8000000 in
 theorem xic_end_fail {Gr : Vector (BitVec 64) 16} {f : Regs} {sp ra : Addr} {dq' : DFrac} {pm' : Perm}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40bb4b#64) (h4 : (f .GPR)[4]! = sp - 40)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40bc1b#64) (h4 : (f .GPR)[4]! = sp - 40)
     (h14 : (f .GPR)[14]! = Gr[14]!) (h15 : (f .GPR)[15]! = Gr[15]!) (hpr' : pm'.r = true) :
-    ⊢ codeAt 0x40ba70#64 xicCode -∗ xicFr sp Gr -∗ bytesQ sp dq' pm' (qword ra) -∗
+    ⊢ codeAt 0x40bb40#64 xicCode -∗ xicFr sp Gr -∗ bytesQ sp dq' pm' (qword ra) -∗
       (∀ f', ⌜XRet Gr sp ra f' ∧ (f' .GPR)[0]! = 0#64⌝ -∗ slots (sp - 32) 4 -∗ bytesQ sp dq' pm' (qword ra) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by

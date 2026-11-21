@@ -8,7 +8,7 @@ import SafeJITX86.BridgeMemAlu3
 import SafeJITX86.Sep.Intf.Memset
 import SafeJITX86.Jit.Traj
 
-/-! `forget_all` (`0x40ba00`, `src/x86_64/jit.c`): proof of `forget_all_spec`. -/
+/-! `forget_all` (`0x40bad0`, `src/x86_64/jit.c`): proof of `forget_all_spec`. -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -22,16 +22,16 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 def xgFaCode : List Byte :=
   [0x53, 0x48, 0x8b, 0x07, 0x48, 0x89, 0xfb, 0x31, 0xf6, 0x48, 0x8b, 0xbf, 0x40, 0x01, 0x00, 0x00,
-   0x48, 0x63, 0x50, 0x18, 0xe8, 0x17, 0xf3, 0xff, 0xff, 0x48, 0x8b, 0x03, 0x48, 0x8b, 0xbb, 0x50,
+   0x48, 0x63, 0x50, 0x18, 0xe8, 0x47, 0xf2, 0xff, 0xff, 0x48, 0x8b, 0x03, 0x48, 0x8b, 0xbb, 0x50,
    0x01, 0x00, 0x00, 0x48, 0x63, 0x50, 0x14, 0xb8, 0x01, 0x00, 0x00, 0x00, 0x85, 0xd2, 0x48, 0x0f,
-   0x44, 0xd0, 0x31, 0xf6, 0xe8, 0xf7, 0xf2, 0xff, 0xff, 0x48, 0x8b, 0x13, 0x8b, 0x42, 0x18, 0x85,
+   0x44, 0xd0, 0x31, 0xf6, 0xe8, 0x27, 0xf2, 0xff, 0xff, 0x48, 0x8b, 0x13, 0x8b, 0x42, 0x18, 0x85,
    0xc0, 0x7e, 0x1d, 0x48, 0x8b, 0x8b, 0x48, 0x01, 0x00, 0x00, 0x31, 0xc0, 0x0f, 0x1f, 0x40, 0x00,
    0xc7, 0x04, 0x81, 0xff, 0xff, 0xff, 0xff, 0x48, 0x83, 0xc0, 0x01, 0x39, 0x42, 0x18, 0x7f, 0xf0,
    0x5b, 0xc3]
 
 variable [G : EngineGS]
 
-theorem xgfa_code : textCode ⊢ codeAt 0x40ba00#64 xgFaCode := textCode_code (by decide +kernel)
+theorem xgfa_code : textCode ⊢ codeAt 0x40bad0#64 xgFaCode := textCode_code (by decide +kernel)
 
 theorem xgfa_i32_rep (n : Nat) (w : BitVec 32) :
     xjI32 (List.replicate (n + 1) w) = bytesOf 4 w ++ xjI32 (List.replicate n w) := by
@@ -49,14 +49,14 @@ macro "xgfa_side" : tactic => `(tactic| first
   | exact hdat.store (by simp) (by decide) _)
 
 set_option maxHeartbeats 4000000 in
-/-- The `ssrc` loop (`0x40ba50`): store `-1` into the remaining `n` words at `pq + 4 k`. -/
+/-- The `ssrc` loop (`0x40bb20`): store `-1` into the remaining `n` words at `pq + 4 k`. -/
 theorem xgfa_loop {p pq : Addr} {M : Nat} (hM : M < 2 ^ 28) :
     ∀ (n k : Nat) (f : Regs) (bs : List Byte), k + n = M → 0 < n → bs.length = 4 * n →
-    Cfg f → f .RIP = 0x40ba50#64 → (f .GPR)[0]! = BitVec.ofNat 64 k → (f .GPR)[1]! = pq →
+    Cfg f → f .RIP = 0x40bb20#64 → (f .GPR)[0]! = BitVec.ofNat 64 k → (f .GPR)[1]! = pq →
     (f .GPR)[2]! = p →
-    ⊢ codeAt 0x40ba00#64 xgFaCode -∗ bytesQ (p + 24#64) .discard rwPerm (bytesOf 4 (BitVec.ofNat 32 M)) -∗
+    ⊢ codeAt 0x40bad0#64 xgFaCode -∗ bytesQ (p + 24#64) .discard rwPerm (bytesOf 4 (BitVec.ofNat 32 M)) -∗
       bytesAt (pq + BitVec.ofNat 64 (4 * k)) rwPerm bs -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40ba60#64 ∧ ∃ a, f' .GPR = (f .GPR).set! 0 a⌝ -∗
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40bb30#64 ∧ ∃ a, f' .GPR = (f .GPR).set! 0 a⌝ -∗
         bytesAt (pq + BitVec.ofNat 64 (4 * k)) rwPerm (xjI32 (List.replicate n (0xffffffff#32))) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
@@ -135,7 +135,7 @@ theorem xgfa_raw {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' 
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun _ => iprop(
         slots ((f .GPR)[4]! - 48) 6 ∗ ptsN j dq rwPerm 8 p ∗ xjSt j pmp (Jit.jexec Jit.forgetAll i s).2)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
-  replace hrip : f .RIP = 0x40ba00#64 := hrip
+  replace hrip : f .RIP = 0x40bad0#64 := hrip
   generalize hG : f .GPR = Gr at *
   generalize hsp : Gr[4]! = sp at *
   iintro #HR #HΦ #Hfn Hs Hj HS Hra K
@@ -178,7 +178,7 @@ theorem xgfa_raw {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' 
     · rw [BitVec.msb_eq_decide]; simp; omega
   have e1 := hgpr
   generalize hG1 : f .GPR = G1 at *
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40ba19#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40bae9#64 := ⟨_, rfl⟩
   have hs16 : G1[4]! - 8 = sp - 16 := by
     rw [e1]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, hsp]; bv_omega
   xstep Hc with H0 writes (bytesOf 8 ra1)
@@ -239,7 +239,7 @@ theorem xgfa_raw {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' 
   xstep Hc
   have e3 := hgpr
   generalize hG3 : f2 .GPR = G3 at *
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40ba39#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40bb09#64 := ⟨_, rfl⟩
   have hs16 : G3[4]! - 8 = sp - 16 := by
     rw [e3]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, n4]; bv_omega
   xstep Hc with H0 writes (bytesOf 8 ra2)
@@ -380,7 +380,7 @@ spec_holds forget_all_spec := by
   iintro %ra %dq %pm %hpm #HP HW - Hr Hk
   ihave ⟨%hsp, HW⟩ := xgW_sp $$ HW
   ihave ⟨HW, Hx⟩ := xgW_mono (k := 6) hn $$ HW
-  icases xgl_open $$ HW with ⟨%h6, Hs, Hos, HS, Hfn, HL, Hfb, %ht⟩
+  icases xgl_open $$ HW with ⟨%h6, Hs, Hos, HS, Hfn, HL, Hfb, HV, %ht⟩
   ihave #HR := gP_ctx $$ HP
   ihave #HΦ := gP_phi $$ HP
   ihave #Hf := gP_fn $$ HP
@@ -398,7 +398,7 @@ spec_holds forget_all_spec := by
   iframe Hx
   iapply xgl_close
   simp only [Jit.jexec_forgetAll, Jit.xjFaState]
-  iframe Hs Hos HS Hfn HL Hfb
+  iframe Hs Hos HS Hfn HL Hfb HV
   isplitr; · ipureintro; exact h6
   ipureintro
   obtain ⟨-, -, -, t4, t5, t6⟩ := ht

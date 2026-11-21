@@ -79,7 +79,7 @@ variable [SafeJIT.Holds mmap_spec.Stmt] [SafeJIT.Holds memcpy_spec.Stmt] [SafeJI
 set_option maxHeartbeats 16000000 in
 spec_holds install_code_spec := by
   have hcfg := hc.cfg
-  have hrip : f .RIP = 0x40ba70#64 := hc.rip
+  have hrip : f .RIP = 0x40bb40#64 := hc.rip
   have h7 := hc.r7
   have hee : ({ e with os := e.os } : XGEnv) = e := rfl
   rw [hee]

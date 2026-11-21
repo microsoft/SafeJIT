@@ -3,7 +3,7 @@ import SafeJITX86.Jit.Intf.Helpers
 import SafeJITX86.Sep.StepTac
 import SafeJITX86.Sep.Lemmas
 
-/-! `strategy.isra.0` (`0x40bb60`, `src/x86_64/jit.c`): proof of `strategy_spec`. -/
+/-! `strategy.isra.0` (`0x40bc30`, `src/x86_64/jit.c`): proof of `strategy_spec`. -/
 set_option linter.unusedSectionVars false
 namespace SafeJIT.X86.Sep
 open SafeJIT.Sep
@@ -26,7 +26,7 @@ def xgStratCode : List Byte :=
 
 variable [G : EngineGS]
 
-theorem xg_strat_code : textCode ⊢ codeAt 0x40bb60#64 xgStratCode := textCode_code (by decide +kernel)
+theorem xg_strat_code : textCode ⊢ codeAt 0x40bc30#64 xgStratCode := textCode_code (by decide +kernel)
 
 def xgStratBV (c b : BitVec 8) : BitVec 32 :=
   if b = 0 then 5
@@ -81,9 +81,9 @@ set_option hygiene false in
 macro "xgs_step" : tactic => `(tactic| first
   | split at hrip
   | ((fail_if_success first
-        | guard_hyp hrip : f .RIP = 0x40bb6e#64 | guard_hyp hrip : f .RIP = 0x40bb8a#64
-        | guard_hyp hrip : f .RIP = 0x40bbc4#64 | guard_hyp hrip : f .RIP = 0x40bbd6#64
-        | guard_hyp hrip : f .RIP = 0x40bbe5#64 | guard_hyp hrip : f .RIP = 0x40bbf5#64)
+        | guard_hyp hrip : f .RIP = 0x40bc3e#64 | guard_hyp hrip : f .RIP = 0x40bc5a#64
+        | guard_hyp hrip : f .RIP = 0x40bc94#64 | guard_hyp hrip : f .RIP = 0x40bca6#64
+        | guard_hyp hrip : f .RIP = 0x40bcb5#64 | guard_hyp hrip : f .RIP = 0x40bcc5#64)
      xstep Hc
      xgs_fix))
 
@@ -119,7 +119,7 @@ macro "xgs_ret" : tactic => `(tactic| (
 
 set_option maxHeartbeats 8000000 in
 spec_holds strategy_spec := by
-  replace hrip : f .RIP = 0x40bb60#64 := hrip
+  replace hrip : f .RIP = 0x40bc30#64 := hrip
   generalize hG : f .GPR = Gr at *
   generalize hsp : Gr[4]! = sp at *
   iintro #HR #HΦ Hcd Hfb Hra K
