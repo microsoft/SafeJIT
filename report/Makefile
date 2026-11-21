@@ -5,6 +5,13 @@ main.pdf: main.tex macros.tex refs.bib $(wildcard sections/*.tex)
 
 clean:
 	latexmk -C
-	rm -f main.bbl
+	rm -f main.bbl arxiv.tar.gz
 
-.PHONY: all clean
+ARXIV_FILES = main.tex macros.tex main.bbl $(wildcard sections/*.tex)
+
+arxiv.tar.gz: main.pdf
+	tar -czf $@ $(ARXIV_FILES)
+
+arxiv: arxiv.tar.gz
+
+.PHONY: all clean arxiv
