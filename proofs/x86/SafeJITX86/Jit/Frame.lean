@@ -168,7 +168,7 @@ theorem jexec_branchFwd (cc : Option Nat) (i : JIn) (s : JS) :
 macro "xjvc" : tactic => `(tactic| all_goals (intros; first | assumption | (simp_all only []; done) | (simp_all only []; omega)))
 
 attribute [spec] MOV MOV32 LOAD LOAD32 STORE STORE32 LEA ALU ALUI TEST IMUL IDIV CQO NEG Jit.NOT SHIFT_CL
-  SHIFTI BTC MOVSXD SETCC MOVZX8 PUSH POP Jit.RET JMP_R CALL_M MOVQ_XR MOVQ_RX ADDSD MULSD SUBSD DIVSD
+  SHIFTI BTC MOVSXD SETCC MOVZX8 PUSH POP Jit.RET JMP_R CALL_ABS LOAD_ABS STORE_ABS MOVQ_XR MOVQ_RX ADDSD MULSD SUBSD DIVSD
   CVTSI2SD32 UCOMISD len stackOff stypeAt localOff
 
 theorem XPfx.setPcMap {σ : XSnap} {s : JS} {j : Nat} {v : Int} (hp : XPfx σ s) (h : σ.P.length ≤ j) :
@@ -188,6 +188,10 @@ theorem XPfx.setPcMap {σ : XSnap} {s : JS} {j : Nat} {v : Int} (hp : XPfx σ s)
 @[spec] theorem xLI_spec (rd : Nat) (v : Int) (σ) :
     ⦃fun _ s => ⌜XPre σ s⌝⦄ (LI rd v) ⦃⇓ _ _ s => ⌜XPre σ s⌝⦄ := by
   mvcgen [LI]
+
+@[spec] theorem xemitAbs_spec (w opc reg addr σ) :
+    ⦃fun _ s => ⌜XPre σ s⌝⦄ (emitAbs w opc reg addr) ⦃⇓ _ _ s => ⌜XPre σ s⌝⦄ := by
+  mvcgen [emitAbs]
 
 @[spec] theorem xjumpFwd_spec (σ) :
     ⦃fun _ s => ⌜XPre σ s⌝⦄ jumpFwd ⦃⇓ g _ s => ⌜XPre σ s ∧ σ.B0.length ≤ g ∧ g + 4 = s.buf.length⌝⦄ := by
@@ -282,8 +286,56 @@ theorem XPre.jfix {σ : XSnap} {s : JS} (cc : Option Nat) (t : Nat) (h : XPre σ
       simp only [List.pairwise_append, List.pairwise_singleton, List.mem_singleton, forall_eq]
       exact ⟨g4, trivial, fun g hg => by have := g3 g hg; omega⟩
 
+@[spec] theorem xspillN_spec (l n σ) :
+    ⦃fun _ s => ⌜XPre σ s⌝⦄ (spillN l n) ⦃⇓ _ _ s => ⌜XPre σ s⌝⦄ := by
+  induction n generalizing l with
+  | zero => mvcgen [spillN]
+  | succ n ih => mvcgen [spillN, ih]
+@[spec] theorem xfillN_spec (l n σ) :
+    ⦃fun _ s => ⌜XPre σ s⌝⦄ (fillN l n) ⦃⇓ _ _ s => ⌜XPre σ s⌝⦄ := by
+  induction n generalizing l with
+  | zero => mvcgen [fillN]
+  | succ n ih => mvcgen [fillN, ih]
+@[spec] theorem xspillLocals_spec (σ) :
+    ⦃fun _ s => ⌜XPre σ s⌝⦄ spillLocals ⦃⇓ _ _ s => ⌜XPre σ s⌝⦄ := by mvcgen [spillLocals, nlreg]
+@[spec] theorem xfillLocals_spec (σ) :
+    ⦃fun _ s => ⌜XPre σ s⌝⦄ fillLocals ⦃⇓ _ _ s => ⌜XPre σ s⌝⦄ := by mvcgen [fillLocals, nlreg]
 @[spec] theorem xcallHelper_spec (h σ) :
     ⦃fun _ s => ⌜XPre σ s⌝⦄ (callHelper h) ⦃⇓ _ _ s => ⌜XPre σ s⌝⦄ := by mvcgen [callHelper]
+@[spec] theorem xloadLocal_spec (r l σ) :
+    ⦃fun _ s => ⌜XPre σ s⌝⦄ (loadLocal r l) ⦃⇓ _ _ s => ⌜XPre σ s⌝⦄ := by mvcgen [loadLocal]
+@[spec] theorem xloadConst_spec (r v σ) :
+    ⦃fun _ s => ⌜XPre σ s⌝⦄ (loadConst r v) ⦃⇓ _ _ s => ⌜XPre σ s⌝⦄ := by mvcgen [loadConst]
+@[spec] theorem xsetPending_spec (k t a σ) :
+    ⦃fun _ s => ⌜XPre σ s⌝⦄ (setPending k t a) ⦃⇓ _ _ s => ⌜XPre σ s⌝⦄ := by
+  mvcgen [setPending] <;> simp_all [XPre, XPfx]
+@[spec] theorem xmaterialize_spec (k t a σ) :
+    ⦃fun _ s => ⌜XPre σ s⌝⦄ (materialize k t a) ⦃⇓ _ _ s => ⌜XPre σ s⌝⦄ := by mvcgen [materialize]
+@[spec] theorem xflushN_spec (k n σ) :
+    ⦃fun _ s => ⌜XPre σ s⌝⦄ (flushN k n) ⦃⇓ _ _ s => ⌜XPre σ s⌝⦄ := by
+  induction n generalizing k with
+  | zero => mvcgen [flushN]
+  | succ n ih => mvcgen [flushN, ih]
+@[spec] theorem xflushBelow_spec (n σ) :
+    ⦃fun _ s => ⌜XPre σ s⌝⦄ (flushBelow n) ⦃⇓ _ _ s => ⌜XPre σ s⌝⦄ := by
+  mvcgen [flushBelow] <;> simp_all [XPre, XPfx]
+@[spec] theorem xconvLocal_spec (l k n σ) :
+    ⦃fun _ s => ⌜XPre σ s⌝⦄ (convLocal l k n) ⦃⇓ _ _ s => ⌜XPre σ s⌝⦄ := by
+  induction n generalizing k with
+  | zero => mvcgen [convLocal]
+  | succ n ih => mvcgen [convLocal, ih] <;> simp_all [XPre, XPfx]
+@[spec] theorem xstubN_spec (k n σ) :
+    ⦃fun _ s => ⌜XPre σ s⌝⦄ (stubN k n) ⦃⇓ _ _ s => ⌜XPre σ s⌝⦄ := by
+  induction n generalizing k with
+  | zero => mvcgen [stubN]
+  | succ n ih => mvcgen [stubN, ih]
+@[spec] theorem xsnapN_spec (k n σ) :
+    ⦃fun _ s => ⌜XPre σ s⌝⦄ (snapN k n) ⦃⇓ _ _ s => ⌜XPre σ s⌝⦄ := by
+  induction n generalizing k with
+  | zero => mvcgen [snapN]
+  | succ n ih => mvcgen [snapN, ih] <;> simp_all [XPre, XPfx]
+@[spec] theorem xvirtKeep_spec (pc op d σ) :
+    ⦃fun _ s => ⌜XPre σ s⌝⦄ (virtKeep pc op d) ⦃⇓ _ _ s => ⌜XPre σ s⌝⦄ := by mvcgen [virtKeep]
 @[spec] theorem xloadStack_spec (r k σ) :
     ⦃fun _ s => ⌜XPre σ s⌝⦄ (loadStack r k) ⦃⇓ _ _ s => ⌜XPre σ s⌝⦄ := by mvcgen [loadStack]
 @[spec] theorem xstoreStack_spec (r k t σ) :
@@ -305,7 +357,10 @@ theorem XPre.jfix {σ : XSnap} {s : JS} (cc : Option Nat) (t : Nat) (h : XPre σ
   mvcgen [loadDouble]; xjvc
 @[spec] theorem xcanonNan_spec (r σ) :
     ⦃fun _ s => ⌜XPre σ s⌝⦄ (canonNan r) ⦃⇓ _ _ s => ⌜XPre σ s⌝⦄ := by
-  mvcgen [canonNan]; xjvc
+  unfold canonNan
+  generalize INT_BOX.toInt = c1
+  generalize CANON_NAN.toInt = c2
+  mvcgen; xjvc
 @[spec] theorem xboxInt_spec (r σ) :
     ⦃fun _ s => ⌜XPre σ s⌝⦄ (boxInt r) ⦃⇓ _ _ s => ⌜XPre σ s⌝⦄ := by mvcgen [boxInt]
 @[spec] theorem xboxBool_spec (r σ) :
@@ -420,6 +475,10 @@ theorem XPre.guards_ge {σ : XSnap} {s : JS} (h : XPre σ s) (hG : σ.G = []) :
 @[spec] theorem xsetHead_spec (pc v σ) :
     ⦃fun _ s => ⌜XPre σ s⌝⦄ (setHead pc v) ⦃⇓ _ _ s => ⌜XPre σ s⌝⦄ := by
   mvcgen [setHead] <;> simp_all [XPre, XPfx]
+
+@[spec] theorem xgenBody_spec (pc op d σ) (h : σ.P.length ≤ pc + 1) (hG : σ.G = []) :
+    ⦃fun _ s => ⌜XPre σ s⌝⦄ (genBody pc op d) ⦃⇓ _ _ s => ⌜XPre σ s⌝⦄ := by
+  mvcgen [genBody] <;> simp_all +zetaDelta [XPre, XPfx]
 
 /-- One step of the main loop leaves the state so far alone (whatever the pending guards). -/
 theorem xgenStep_spec' (pc σ) (h : σ.P.length ≤ pc) (hG : σ.G = []) :

@@ -30,7 +30,9 @@ theorem xj_seqA {α} {m : JM Unit} {k : Unit → JM α} {i : JIn} {s : JS} {bs :
 theorem xj_JS_ext {a b : JS} (h1 : a.buf = b.buf) (h2 : a.pcMap = b.pcMap) (h3 : a.fix = b.fix)
     (h4 : a.deoptExit = b.deoptExit) (h5 : a.epilogue = b.epilogue) (h6 : a.guards = b.guards)
     (h7 : a.nguardsTotal = b.nguardsTotal) (h8 : a.stype = b.stype) (h9 : a.ssrc = b.ssrc)
-    (h10 : a.ltype = b.ltype) (h11 : a.failed = b.failed) (h12 : a.head = b.head) : a = b := by
+    (h10 : a.ltype = b.ltype) (h11 : a.failed = b.failed) (h12 : a.head = b.head)
+    (h13 : a.virt = b.virt) (h14 : a.pb = b.pb) (h15 : a.pkind = b.pkind) (h16 : a.parg = b.parg)
+    (h17 : a.spb = b.spb) (h18 : a.spk = b.spk) (h19 : a.spa = b.spa) : a = b := by
   cases a; cases b; simp_all
 
 /-- The bytes of `LI d v`. -/
@@ -84,16 +86,17 @@ theorem xjexec_ALUI8 (op w d : Nat) (imm : Int) (h : -128 ≤ imm ∧ imm < 128)
     jexec (ALUI op w d imm) i s = ((), { s with buf := s.buf ++ xjAluI8B op w d imm }) := by
   unfold ALUI; rw [if_pos h]; simp [jexec_bind, jexec_emit, xjAluI8B]
 
-/-- The prologue: save the callee-saved registers, align the stack, load the pinned registers
-and jump to the native target. -/
+/-- The prologue: save the callee-saved registers, align the stack, set up the frame registers,
+load the register locals and jump to the native target. -/
 def xjProB (i : JIn) : List (BitVec 8) :=
   (savedRegs.map xjPushB).flatten ++ xjAluI8B ALU_SUB 1 RSP 8 ++ emitB 0 1 0x89 RDI false R_FRAME 0 ++
-    ldB R_SLOTS RDI F_SLOTS ++ xjLiB R_INTBOX INT_BOX.toInt ++ xjLiB R_FALSE V_FALSE.toInt ++
-    xjLiB R_HELPERS i.helpers.toInt ++ xjLiB R_GLOBALS i.globals.toInt ++ emitB 0 0 0xff 4 false RSI 0
+    ldB R_SLOTS RDI F_SLOTS ++ fillB 0 (xjNl i) ++ emitB 0 0 0xff 4 false RSI 0
 
-/-- The deopt exit: store the pc and stack pointer into the frame and return `1`. -/
-def xjDeoptB : List (BitVec 8) :=
-  emitB 0 0 0x89 RAX true R_FRAME F_PC ++ emitB 0 0 0x89 RCX true R_FRAME F_SP ++ xjLiB RAX 1
+/-- The deopt exit: spill the register locals, store the pc and stack pointer into the frame and
+return `1`. -/
+def xjDeoptB (i : JIn) : List (BitVec 8) :=
+  spillB 0 (xjNl i) ++ emitB 0 0 0x89 RAX true R_FRAME F_PC ++ emitB 0 0 0x89 RCX true R_FRAME F_SP ++
+    xjLiB RAX 1
 
 /-- The epilogue: restore the stack and the callee-saved registers and return. -/
 def xjEpiB : List (BitVec 8) :=
@@ -101,13 +104,13 @@ def xjEpiB : List (BitVec 8) :=
 
 theorem xjStart_eq (i : JIn) :
     xjStart i = { xjFaState i (initState i) with
-      buf := xjProB i ++ xjDeoptB ++ xjEpiB, deoptExit := (xjProB i).length,
-      epilogue := (xjProB i).length + xjDeoptB.length } := by
+      buf := xjProB i ++ xjDeoptB i ++ xjEpiB, deoptExit := (xjProB i).length,
+      epilogue := (xjProB i).length + (xjDeoptB i).length } := by
   unfold xjStart genPrologue MOV LOAD STORE32 JMP_R
   rw [xj_seqA (xjexec_pushAll ..), xj_seqA (xjexec_ALUI8 _ _ _ _ (by decide) ..), xj_seqA (jexec_emit ..),
-    xj_seqA (jexec_emit ..), xj_seqA (xjexec_LI ..), xj_seqA (xjexec_LI ..), xj_seqv (jexec_read ..),
-    xj_seqA (xjexec_LI ..), xj_seqv (jexec_read ..), xj_seqA (xjexec_LI ..), xj_seqA (jexec_emit ..),
-    xj_seqv (xjexec_len ..), xj_seqv (xjexec_modifyS ..), xj_seqA (jexec_emit ..), xj_seqA (jexec_emit ..),
+    xj_seqA (jexec_emit ..), xj_seqA (jexec_fillLocals ..), xj_seqA (jexec_emit ..),
+    xj_seqv (xjexec_len ..), xj_seqv (xjexec_modifyS ..), xj_seqA (jexec_spillLocals ..),
+    xj_seqA (jexec_emit ..), xj_seqA (jexec_emit ..),
     xj_seqA (xjexec_LI ..), xj_seqv (xjexec_len ..), xj_seqv (xjexec_modifyS ..),
     xj_seqA (xjexec_ALUI8 _ _ _ _ (by decide) ..), xj_seqA (xjexec_popAll ..), xjexec_RET]
   apply xj_JS_ext <;> simp only [xjAB, xjFaState, initState, xjProB, xjDeoptB, xjEpiB, ldB,

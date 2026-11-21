@@ -15,7 +15,7 @@ namespace SafeJIT.X86.Jit
 open SafeJIT.Sep
 
 attribute [local spec] MOV MOV32 LOAD LOAD32 STORE STORE32 LEA ALU ALUI TEST IMUL IDIV CQO NEG Jit.NOT
-  SHIFT_CL SHIFTI BTC MOVSXD SETCC MOVZX8 PUSH POP Jit.RET JMP_R CALL_M MOVQ_XR MOVQ_RX ADDSD MULSD SUBSD
+  SHIFT_CL SHIFTI BTC MOVSXD SETCC MOVZX8 PUSH POP Jit.RET JMP_R CALL_ABS LOAD_ABS STORE_ABS MOVQ_XR MOVQ_RX ADDSD MULSD SUBSD
   DIVSD CVTSI2SD32 UCOMISD len stackOff stypeAt localOff
 
 namespace XHK
@@ -63,6 +63,57 @@ theorem jumpToPcIf_spec (cc t) :
 theorem deoptIf_spec (cc) : ⦃fun _ s => ⌜s.head = hd⌝⦄ (deoptIf cc) ⦃⇓ _ _ s => ⌜s.head = hd⌝⦄ := by
   mvcgen [deoptIf] <;> hk
 attribute [local spec] jumpBack_spec jumpToPcIf_spec deoptIf_spec
+theorem emitAbs_spec (w opc reg addr) :
+    ⦃fun _ s => ⌜s.head = hd⌝⦄ (emitAbs w opc reg addr) ⦃⇓ _ _ s => ⌜s.head = hd⌝⦄ := by
+  mvcgen [emitAbs] <;> hk
+attribute [local spec] emitAbs_spec
+theorem spillN_spec (l n) : ⦃fun _ s => ⌜s.head = hd⌝⦄ (spillN l n) ⦃⇓ _ _ s => ⌜s.head = hd⌝⦄ := by
+  induction n generalizing l with
+  | zero => mvcgen [spillN] <;> hk
+  | succ n ih => mvcgen [spillN, ih] <;> hk
+theorem fillN_spec (l n) : ⦃fun _ s => ⌜s.head = hd⌝⦄ (fillN l n) ⦃⇓ _ _ s => ⌜s.head = hd⌝⦄ := by
+  induction n generalizing l with
+  | zero => mvcgen [fillN] <;> hk
+  | succ n ih => mvcgen [fillN, ih] <;> hk
+attribute [local spec] spillN_spec fillN_spec
+theorem spillLocals_spec : ⦃fun _ s => ⌜s.head = hd⌝⦄ spillLocals ⦃⇓ _ _ s => ⌜s.head = hd⌝⦄ := by
+  mvcgen [spillLocals, nlreg] <;> hk
+theorem loadLocal_spec (r l) : ⦃fun _ s => ⌜s.head = hd⌝⦄ (loadLocal r l) ⦃⇓ _ _ s => ⌜s.head = hd⌝⦄ := by
+  mvcgen [loadLocal] <;> hk
+theorem loadConst_spec (r v) : ⦃fun _ s => ⌜s.head = hd⌝⦄ (loadConst r v) ⦃⇓ _ _ s => ⌜s.head = hd⌝⦄ := by
+  unfold loadConst; generalize (constVal v).toInt = c; mvcgen <;> hk
+theorem setPending_spec (k kind a) :
+    ⦃fun _ s => ⌜s.head = hd⌝⦄ (setPending k kind a) ⦃⇓ _ _ s => ⌜s.head = hd⌝⦄ := by
+  mvcgen [setPending] <;> hk
+attribute [local spec] spillLocals_spec loadLocal_spec loadConst_spec setPending_spec
+theorem materialize_spec (k kind a) :
+    ⦃fun _ s => ⌜s.head = hd⌝⦄ (materialize k kind a) ⦃⇓ _ _ s => ⌜s.head = hd⌝⦄ := by
+  mvcgen [materialize] <;> hk
+attribute [local spec] materialize_spec
+theorem flushN_spec (k n) : ⦃fun _ s => ⌜s.head = hd⌝⦄ (flushN k n) ⦃⇓ _ _ s => ⌜s.head = hd⌝⦄ := by
+  induction n generalizing k with
+  | zero => mvcgen [flushN] <;> hk
+  | succ n ih => mvcgen [flushN, ih] <;> hk
+theorem stubN_spec (k n) : ⦃fun _ s => ⌜s.head = hd⌝⦄ (stubN k n) ⦃⇓ _ _ s => ⌜s.head = hd⌝⦄ := by
+  induction n generalizing k with
+  | zero => mvcgen [stubN] <;> hk
+  | succ n ih => mvcgen [stubN, ih] <;> hk
+theorem snapN_spec (k n) : ⦃fun _ s => ⌜s.head = hd⌝⦄ (snapN k n) ⦃⇓ _ _ s => ⌜s.head = hd⌝⦄ := by
+  induction n generalizing k with
+  | zero => mvcgen [snapN] <;> hk
+  | succ n ih => mvcgen [snapN, ih] <;> hk
+theorem convLocal_spec (l k n) :
+    ⦃fun _ s => ⌜s.head = hd⌝⦄ (convLocal l k n) ⦃⇓ _ _ s => ⌜s.head = hd⌝⦄ := by
+  induction n generalizing k with
+  | zero => mvcgen [convLocal] <;> hk
+  | succ n ih => mvcgen [convLocal, ih] <;> hk
+attribute [local spec] flushN_spec stubN_spec snapN_spec convLocal_spec
+theorem flushBelow_spec (n) : ⦃fun _ s => ⌜s.head = hd⌝⦄ (flushBelow n) ⦃⇓ _ _ s => ⌜s.head = hd⌝⦄ := by
+  mvcgen [flushBelow] <;> hk
+theorem virtKeep_spec (pc op d) :
+    ⦃fun _ s => ⌜s.head = hd⌝⦄ (virtKeep pc op d) ⦃⇓ _ _ s => ⌜s.head = hd⌝⦄ := by
+  mvcgen [virtKeep] <;> hk
+attribute [local spec] flushBelow_spec virtKeep_spec
 theorem callHelper_spec (h) : ⦃fun _ s => ⌜s.head = hd⌝⦄ (callHelper h) ⦃⇓ _ _ s => ⌜s.head = hd⌝⦄ := by
   mvcgen [callHelper] <;> hk
 theorem loadStack_spec (r k) : ⦃fun _ s => ⌜s.head = hd⌝⦄ (loadStack r k) ⦃⇓ _ _ s => ⌜s.head = hd⌝⦄ := by
@@ -86,7 +137,10 @@ theorem loadDouble_spec (r k) :
     ⦃fun _ s => ⌜s.head = hd⌝⦄ (loadDouble r k) ⦃⇓ _ _ s => ⌜s.head = hd⌝⦄ := by
   mvcgen [loadDouble] <;> hk
 theorem canonNan_spec (r) : ⦃fun _ s => ⌜s.head = hd⌝⦄ (canonNan r) ⦃⇓ _ _ s => ⌜s.head = hd⌝⦄ := by
-  mvcgen [canonNan] <;> hk
+  unfold canonNan
+  generalize INT_BOX.toInt = c1
+  generalize CANON_NAN.toInt = c2
+  mvcgen <;> hk
 theorem boxInt_spec (r) : ⦃fun _ s => ⌜s.head = hd⌝⦄ (boxInt r) ⦃⇓ _ _ s => ⌜s.head = hd⌝⦄ := by
   mvcgen [boxInt] <;> hk
 theorem boxBool_spec (r) : ⦃fun _ s => ⌜s.head = hd⌝⦄ (boxBool r) ⦃⇓ _ _ s => ⌜s.head = hd⌝⦄ := by
@@ -152,6 +206,10 @@ theorem genInsn_spec (pc op d) :
     genCall, genReturn, genNewArray] <;> hk
 theorem genStub_spec (pc) : ⦃fun _ s => ⌜s.head = hd⌝⦄ (genStub pc) ⦃⇓ _ _ s => ⌜s.head = hd⌝⦄ := by
   mvcgen [genStub] <;> hk
+attribute [local spec] genInsn_spec genStub_spec
+theorem genBody_spec (pc op d) :
+    ⦃fun _ s => ⌜s.head = hd⌝⦄ (genBody pc op d) ⦃⇓ _ _ s => ⌜s.head = hd⌝⦄ := by
+  mvcgen [genBody] <;> hk
 theorem clearPcMap_spec (a k) :
     ⦃fun _ s => ⌜s.head = hd⌝⦄ (clearPcMap a k) ⦃⇓ _ _ s => ⌜s.head = hd⌝⦄ := by
   induction k generalizing a with

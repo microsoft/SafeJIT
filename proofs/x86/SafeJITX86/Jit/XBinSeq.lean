@@ -172,9 +172,37 @@ theorem XCF.seg {i : JIn} {q : Nat} {s s' : JS} {bs : List Byte} (hc : XCF i q s
       xb_getD_app_r (by omega)]
     simp
 
+/-! ## Register invariants -/
+
+/-- `A` only depends on the general registers outside `rs`. -/
+def XFr (rs : List Nat) (A : Regs → Prop) : Prop :=
+  ∀ f g : Regs, (∀ r, r < 16 → r ∉ rs → (g .GPR)[r]! = (f .GPR)[r]!) → A f → A g
+
+/-- The scratch registers of the emitted code: `rax`, `rcx`, `rdx`, `r10` (`T1`), `r11` (`T0`). -/
+def xScr : List Nat := [0, 1, 2, 10, 11]
+
+/-- The registers while the code of an instruction runs: the pinned ones (`XPin`) and the
+invariant `I` (the register locals and the pending stack slots), which does not depend on the
+scratch registers. -/
+def XRk (ε : XJEnv) (I : Regs → Prop) (f : Regs) : Prop := XPin ε f ∧ I f ∧ XFr xScr I
+
+theorem XFr.mono {rs rs' : List Nat} {A : Regs → Prop} (h : XFr rs' A) (hs : ∀ r ∈ rs, r ∈ rs') :
+    XFr rs A := fun f g hfg hA => h f g (fun r hr hn => hfg r hr (fun hm => hn (hs r hm))) hA
+
+theorem XLocOk.fr {ls : List (BitVec 64)} {rs : List Nat} (hrs : ∀ r ∈ rs, r < 12) :
+    XFr rs (fun f => XLocOk f ls) := fun f g hfg h =>
+  h.agree fun r h1 h2 => hfg r h2 (fun hm => by have := hrs r hm; omega)
+
+theorem XRk.of_regs {ε : XJEnv} {f : Regs} {ls : List (BitVec 64)} (h : XRegsOk ε f ls) :
+    XRk ε (fun g => XLocOk g ls) f :=
+  ⟨h.1, h.2, XLocOk.fr (by simp [xScr])⟩
+
+theorem XRk.regs {ε : XJEnv} {f : Regs} {ls : List (BitVec 64)} (h : XRk ε (fun g => XLocOk g ls) f) :
+    XRegsOk ε f ls := ⟨h.1, h.2.1⟩
+
 /-! ## Triples over emitters
 
-`XTr ε q s m R P Q`: the final code of `m` (emitted from `s`), run with the resources `R` from
+`XTr ε I q s m R P Q`: the final code of `m` (emitted from `s`), run with the resources `R` from
 registers satisfying `XRegsOk ε` and `P` at its start, either takes one of its guards to the
 deopt stub `q` or falls through to its end with `Q`, keeping `R`. -/
 
@@ -182,19 +210,19 @@ section
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : EngineGS]
 
-def XTr (ε : XJEnv) (q : Nat) (s : JS) {α} (m : JM α) (R : IP) (P Q : Regs → Prop) : Prop :=
+def XTr (ε : XJEnv) (I : Regs → Prop) (q : Nat) (s : JS) {α} (m : JM α) (R : IP) (P Q : Regs → Prop) : Prop :=
   ∀ (E : CoPset) (Φ : Byte → IP) (f : Regs), XCF ε.i q s (jexec m ε.i s).2 → XStB s →
     x86JitFits ε.B (compile ε.i).buf.length → (compile ε.i).buf.length < 2 ^ 31 → q < 2 ^ 31 →
-    XRegsOk ε f → f .RIP = jpc ε.B s.buf.length → P f →
+    XRk ε I f → f .RIP = jpc ε.B s.buf.length → P f →
     ⊢ codeAt ε.B (compile ε.i).buf -∗ R -∗
-      ((⌜(jexec m ε.i s).2.guards ≠ []⌝ -∗ ∀ g, ⌜XRegsOk ε g ∧ g .RIP = jpc ε.B q⌝ -∗ R -∗
+      ((⌜(jexec m ε.i s).2.guards ≠ []⌝ -∗ ∀ g, ⌜XRk ε I g ∧ g .RIP = jpc ε.B q⌝ -∗ R -∗
           WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }}) ∧
-       (∀ g, ⌜XRegsOk ε g ∧ g .RIP = jpc ε.B (jexec m ε.i s).2.buf.length ∧ Q g⌝ -∗ R -∗
+       (∀ g, ⌜XRk ε I g ∧ g .RIP = jpc ε.B (jexec m ε.i s).2.buf.length ∧ Q g⌝ -∗ R -∗
           WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }})) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
-theorem XTr.conseq {ε : XJEnv} {q : Nat} {s : JS} {α} {m : JM α} {R : IP} {P P' Q Q' : Regs → Prop}
-    (h : XTr ε q s m R P' Q') (hp : ∀ f, P f → P' f) (hq : ∀ f, Q' f → Q f) : XTr ε q s m R P Q := by
+theorem XTr.conseq {ε : XJEnv} {q : Nat} {s : JS} {α} {m : JM α} {R : IP} {I : Regs → Prop} {P P' Q Q' : Regs → Prop}
+    (h : XTr ε I q s m R P' Q') (hp : ∀ f, P f → P' f) (hq : ∀ f, Q' f → Q f) : XTr ε I q s m R P Q := by
   intro E Φ f hc hs hfit hlen hq' hr hrip hP
   iintro #Hc HR HK
   iapply (h E Φ f hc hs hfit hlen hq' hr hrip (hp f hP)) $$ Hc HR
@@ -204,9 +232,9 @@ theorem XTr.conseq {ε : XJEnv} {q : Nat} {s : JS} {α} {m : JM α} {R : IP} {P 
     iintro %g %hg
     iapply HK; ipureintro; exact ⟨hg.1, hg.2.1, hq _ hg.2.2⟩
 
-theorem XTr.bind {ε : XJEnv} {q : Nat} {s : JS} {α β} {m : JM α} {k : α → JM β} {R : IP}
-    {P S Q : Regs → Prop} (h1 : XAp m) (h2 : ∀ a, XAp (k a)) (t1 : XTr ε q s m R P S)
-    (t2 : XTr ε q (jexec m ε.i s).2 (k (jexec m ε.i s).1) R S Q) : XTr ε q s (m >>= k) R P Q := by
+theorem XTr.bind {ε : XJEnv} {q : Nat} {s : JS} {α β} {m : JM α} {k : α → JM β} {R : IP} {I : Regs → Prop}
+    {P S Q : Regs → Prop} (h1 : XAp m) (h2 : ∀ a, XAp (k a)) (t1 : XTr ε I q s m R P S)
+    (t2 : XTr ε I q (jexec m ε.i s).2 (k (jexec m ε.i s).1) R S Q) : XTr ε I q s (m >>= k) R P Q := by
   intro E Φ f hc hs hfit hlen hq hr hrip hP
   obtain ⟨c1, c2⟩ := XCF.bind h1 h2 hc
   have x2 := h2 (jexec m ε.i s).1 ε.i (jexec m ε.i s).2
@@ -223,23 +251,23 @@ theorem XTr.bind {ε : XJEnv} {q : Nat} {s : JS} {α β} {m : JM α} {k : α →
     iapply (t2 E Φ g c2 ((h1 ε.i s).stB hs) hfit hlen hq hg.1 hg.2.1 hg.2.2) $$ Hc HR HK
 
 /-- Code-free state changes. -/
-theorem XTr.nocode {ε : XJEnv} {q : Nat} {s : JS} {α} {m : JM α} {R : IP} {P : Regs → Prop}
-    (hb : (jexec m ε.i s).2.buf = s.buf) : XTr ε q s m R P P := by
+theorem XTr.nocode {ε : XJEnv} {q : Nat} {s : JS} {α} {m : JM α} {R : IP} {I : Regs → Prop} {P : Regs → Prop}
+    (hb : (jexec m ε.i s).2.buf = s.buf) : XTr ε I q s m R P P := by
   intro E Φ f hc hs hfit hlen hq hr hrip hP
   iintro #Hc HR HK
   icases HK with ⟨-, HK⟩
   iapply HK $$ %f %⟨hr, by rw [hb]; exact hrip, hP⟩ HR
 
 /-- A plain emitter appending `bs`, from a run of its bytes. -/
-theorem XTr.plain {ε : XJEnv} {q : Nat} {s : JS} {α} {m : JM α} {R : IP} {P Q : Regs → Prop}
+theorem XTr.plain {ε : XJEnv} {q : Nat} {s : JS} {α} {m : JM α} {R : IP} {I : Regs → Prop} {P Q : Regs → Prop}
     {bs : List Byte}
     (he : (jexec m ε.i s).2 = { s with buf := s.buf ++ bs }) (hne : bs ≠ [])
     (hstep : ∀ (E : CoPset) (Φ : Byte → IP) (f : Regs) (n : Nat), JSeg (compile ε.i).buf n bs →
-      x86JitFits ε.B (compile ε.i).buf.length → XRegsOk ε f → f .RIP = jpc ε.B n → P f →
+      x86JitFits ε.B (compile ε.i).buf.length → XRk ε I f → f .RIP = jpc ε.B n → P f →
       ⊢ codeAt ε.B (compile ε.i).buf -∗ R -∗
-        (∀ g, ⌜XRegsOk ε g ∧ g .RIP = jpc ε.B (n + bs.length) ∧ Q g⌝ -∗ R -∗
+        (∀ g, ⌜XRk ε I g ∧ g .RIP = jpc ε.B (n + bs.length) ∧ Q g⌝ -∗ R -∗
           WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }}) -∗
-        WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}) : XTr ε q s m R P Q := by
+        WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}) : XTr ε I q s m R P Q := by
   intro E Φ f hc hs hfit hlen hq hr hrip hP
   have hj := hc.seg (by rw [he]) (by rw [he]) (by rw [he]) hs hne
   iintro #Hc HR HK
@@ -252,16 +280,23 @@ end
 
 /-! ## Registers -/
 
-theorem xb_regs_set {ε : XJEnv} {f f' : Regs} {r : Nat} {w : BitVec 64} (hr : XRegsOk ε f) (hc : Cfg f')
-    (hg : f' .GPR = (f .GPR).set! r w) (hr4 : r ≠ 3 ∧ r ≠ 4 ∧ r ≠ 5 ∧ r ≠ 12 ∧ r ≠ 13 ∧ r ≠ 14 ∧ r ≠ 15) :
-    XRegsOk ε f' := by
-  obtain ⟨-, h1, h2, h3, h4, h5, h6, h7⟩ := hr
-  obtain ⟨n3, n4, n5, n12, n13, n14, n15⟩ := hr4
-  refine ⟨hc, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> rw [hg, vector_set!_getElem!_ne _ _ _ _ (by simp only [RSP, R_SLOTS, RBX, R_FRAME, RBP, R_GLOBALS, R12, R_HELPERS, R13, R_INTBOX, R14, R_FALSE, R15]; omega)] <;> assumption
+theorem xb_regs_set {ε : XJEnv} {I : Regs → Prop} {f f' : Regs} {r : Nat} {w : BitVec 64}
+    (hr : XRk ε I f) (hc : Cfg f') (hg : f' .GPR = (f .GPR).set! r w) (hr4 : r ∈ xScr) :
+    XRk ε I f' := by
+  obtain ⟨⟨-, h1, h2, h3⟩, hI, hF⟩ := hr
+  have F : ∀ x, x < 16 → x ∉ xScr → (f' .GPR)[x]! = (f .GPR)[x]! := fun x _ hx => by
+    rw [hg]; exact vector_set!_getElem!_ne _ _ _ _ (fun h => hx (h ▸ hr4))
+  have n : ∀ x, x = 3 ∨ x = 4 ∨ x = 5 → x ∉ xScr := by
+    intro x hx; rcases hx with rfl | rfl | rfl <;> decide
+  refine ⟨⟨hc, ?_, ?_, ?_⟩, hF f f' F hI, hF⟩
+  · rw [show RSP = 4 from rfl, F 4 (by omega) (n 4 (by omega))]; exact h1
+  · rw [show R_SLOTS = 3 from rfl, F 3 (by omega) (n 3 (by omega))]; exact h2
+  · rw [show R_FRAME = 5 from rfl, F 5 (by omega) (n 5 (by omega))]; exact h3
 
-theorem xb_regs_same {ε : XJEnv} {f f' : Regs} (hr : XRegsOk ε f) (hc : Cfg f')
-    (hg : f' .GPR = f .GPR) : XRegsOk ε f' := by
-  obtain ⟨-, h⟩ := hr; exact ⟨hc, by simpa only [hg] using h⟩
+theorem xb_regs_same {ε : XJEnv} {I : Regs → Prop} {f f' : Regs} (hr : XRk ε I f) (hc : Cfg f')
+    (hg : f' .GPR = f .GPR) : XRk ε I f' := by
+  obtain ⟨⟨-, h⟩, hI, hF⟩ := hr
+  exact ⟨⟨hc, by simpa only [hg] using h⟩, hF f f' (fun r _ _ => by rw [hg]) hI, hF⟩
 
 
 /-! ## Branches -/
@@ -326,16 +361,16 @@ def XStab (P : Regs → Prop) : Prop :=
   ∀ f g : Regs, g .GPR = f .GPR → g .ZF = f .ZF → g .SF = f .SF → g .PF = f .PF → g .CF = f .CF →
     g .OF = f .OF → g .ZMM = f .ZMM → P f → P g
 
-theorem xtr_deoptIf {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {P : Regs → Prop} {c : Nat} (hc16 : c < 16)
+theorem xtr_deoptIf {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {I : Regs → Prop} {P : Regs → Prop} {c : Nat} (hc16 : c < 16)
     (hP : XStab P) :
-    XTr ε q s (deoptIf (some c)) R P
+    XTr ε I q s (deoptIf (some c)) R P
       (fun g => P g ∧ ¬ ccHolds g ((128#8 ||| BitVec.ofNat 8 c).extractLsb' 0 4)) := by
   intro E Φ f hc hs hfit hlen hq hr hrip hPf
   have hg64 : s.guards.length ≠ 64 := fun h => by
     have := hc.1; rw [jexec_deoptIf_fail c _ _ h] at this; cases this
   rw [jexec_deoptIf c _ _ hg64] at hc ⊢
   have hj := xb_seg_jcc hc hs
-  have hcfg := hr.1
+  have hcfg := hr.1.1
   have hlt := (hc.2 (s.buf.length + 5) (by omega) (by simp)).1
   iintro #Hc HR HK
   have : c = 0 ∨ c = 1 ∨ c = 2 ∨ c = 3 ∨ c = 4 ∨ c = 5 ∨ c = 6 ∨ c = 7 ∨ c = 8 ∨ c = 9 ∨ c = 10 ∨
@@ -416,19 +451,19 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : EngineGS]
 set_option maxRecDepth 100000
 
-theorem xwp_jumpToPcIf_head {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {c t : Nat} {E : CoPset}
+theorem xwp_jumpToPcIf_head {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {I : Regs → Prop} {c t : Nat} {E : CoPset}
     {Φ : Byte → IP} {f : Regs} (hc16 : c < 16)
     (hc : XCF ε.i q s (jexec (jumpToPcIf (some c) t) ε.i s).2) (hs : XStB s)
     (hfit : x86JitFits ε.B (compile ε.i).buf.length) (hlen : (compile ε.i).buf.length < 2 ^ 31)
-    (hlab : xjLab ε.i t < 2 ^ 31) (hr : XRegsOk ε f) (hrip : f .RIP = jpc ε.B s.buf.length) (hjh : xjHead ε.i s t) :
+    (hlab : xjLab ε.i t < 2 ^ 31) (hr : XRk ε I f) (hrip : f .RIP = jpc ε.B s.buf.length) (hjh : xjHead ε.i s t) :
     ⊢ codeAt ε.B (compile ε.i).buf -∗ R -∗
-      ((∀ g, ⌜XRegsOk ε g ∧ g .RIP = jpc ε.B (xjDest ε.i s t) ∧
+      ((∀ g, ⌜XRk ε I g ∧ g .RIP = jpc ε.B (xjDest ε.i s t) ∧
             (¬ xjHead ε.i s t → 0 ≤ (xjLoopEnd ε.i).pcMap.getD t (-1))⌝ -∗ R -∗
           WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }}) ∧
-       (∀ g, ⌜XRegsOk ε g ∧ g .RIP = jpc ε.B (jexec (jumpToPcIf (some c) t) ε.i s).2.buf.length⌝ -∗ R -∗
+       (∀ g, ⌜XRk ε I g ∧ g .RIP = jpc ε.B (jexec (jumpToPcIf (some c) t) ε.i s).2.buf.length⌝ -∗ R -∗
           WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }})) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
-  have hcfg := hr.1
+  have hcfg := hr.1.1
   rw [xb_jexec_jumpToPcIf_head _ _ _ _ hjh] at hc ⊢
   have hj := XCF.seg (bs := [0x0f, 128#8 ||| BitVec.ofNat 8 c] ++ le32 (relTo (s.buf.length + 2)
     (s.head.getD t (-1)).toNat)) hc rfl rfl rfl hs (by simp)
@@ -453,19 +488,19 @@ theorem xwp_jumpToPcIf_head {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {c t : Nat}
     · icases HK with ⟨-, HK⟩
       iapply HK $$ %f %⟨hr', by simp [hrip, le32]⟩ HR
 
-theorem xwp_jumpToPcIf_fix {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {c t : Nat} {E : CoPset}
+theorem xwp_jumpToPcIf_fix {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {I : Regs → Prop} {c t : Nat} {E : CoPset}
     {Φ : Byte → IP} {f : Regs} (hc16 : c < 16)
     (hc : XCF ε.i q s (jexec (jumpToPcIf (some c) t) ε.i s).2) (hs : XStB s)
     (hfit : x86JitFits ε.B (compile ε.i).buf.length) (hlen : (compile ε.i).buf.length < 2 ^ 31)
-    (hlab : xjLab ε.i t < 2 ^ 31) (hr : XRegsOk ε f) (hrip : f .RIP = jpc ε.B s.buf.length) (hjh : ¬ xjHead ε.i s t) :
+    (hlab : xjLab ε.i t < 2 ^ 31) (hr : XRk ε I f) (hrip : f .RIP = jpc ε.B s.buf.length) (hjh : ¬ xjHead ε.i s t) :
     ⊢ codeAt ε.B (compile ε.i).buf -∗ R -∗
-      ((∀ g, ⌜XRegsOk ε g ∧ g .RIP = jpc ε.B (xjDest ε.i s t) ∧
+      ((∀ g, ⌜XRk ε I g ∧ g .RIP = jpc ε.B (xjDest ε.i s t) ∧
             (¬ xjHead ε.i s t → 0 ≤ (xjLoopEnd ε.i).pcMap.getD t (-1))⌝ -∗ R -∗
           WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }}) ∧
-       (∀ g, ⌜XRegsOk ε g ∧ g .RIP = jpc ε.B (jexec (jumpToPcIf (some c) t) ε.i s).2.buf.length⌝ -∗ R -∗
+       (∀ g, ⌜XRk ε I g ∧ g .RIP = jpc ε.B (jexec (jumpToPcIf (some c) t) ε.i s).2.buf.length⌝ -∗ R -∗
           WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }})) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
-  have hcfg := hr.1
+  have hcfg := hr.1.1
   rw [xb_jexec_jumpToPcIf _ _ _ _ hjh] at hc ⊢
   have hd : xjDest ε.i s t = xjLab ε.i t := if_neg hjh
   obtain ⟨hpm, hj⟩ := xb_seg_fix hc hs
@@ -489,16 +524,16 @@ theorem xwp_jumpToPcIf_fix {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {c t : Nat} 
 
 /-- **A jump to the code of bytecode `t`** if `c`: to its head (after its fact checks) or to its
 entry. -/
-theorem xwp_jumpToPcIf {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {c t : Nat} {E : CoPset}
+theorem xwp_jumpToPcIf {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {I : Regs → Prop} {c t : Nat} {E : CoPset}
     {Φ : Byte → IP} {f : Regs} (hc16 : c < 16)
     (hc : XCF ε.i q s (jexec (jumpToPcIf (some c) t) ε.i s).2) (hs : XStB s)
     (hfit : x86JitFits ε.B (compile ε.i).buf.length) (hlen : (compile ε.i).buf.length < 2 ^ 31)
-    (hlab : xjLab ε.i t < 2 ^ 31) (hr : XRegsOk ε f) (hrip : f .RIP = jpc ε.B s.buf.length) :
+    (hlab : xjLab ε.i t < 2 ^ 31) (hr : XRk ε I f) (hrip : f .RIP = jpc ε.B s.buf.length) :
     ⊢ codeAt ε.B (compile ε.i).buf -∗ R -∗
-      ((∀ g, ⌜XRegsOk ε g ∧ g .RIP = jpc ε.B (xjDest ε.i s t) ∧
+      ((∀ g, ⌜XRk ε I g ∧ g .RIP = jpc ε.B (xjDest ε.i s t) ∧
             (¬ xjHead ε.i s t → 0 ≤ (xjLoopEnd ε.i).pcMap.getD t (-1))⌝ -∗ R -∗
           WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }}) ∧
-       (∀ g, ⌜XRegsOk ε g ∧ g .RIP = jpc ε.B (jexec (jumpToPcIf (some c) t) ε.i s).2.buf.length⌝ -∗ R -∗
+       (∀ g, ⌜XRk ε I g ∧ g .RIP = jpc ε.B (jexec (jumpToPcIf (some c) t) ε.i s).2.buf.length⌝ -∗ R -∗
           WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }})) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   by_cases hjh : xjHead ε.i s t
@@ -635,12 +670,12 @@ variable [G : EngineGS]
 set_option maxRecDepth 100000
 
 /-- **A forward conditional branch over `body`**: if `c` holds, skip `body`. -/
-theorem xtr_fwd {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {P P' Q : Regs → Prop} {c : Nat}
+theorem xtr_fwd {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {I : Regs → Prop} {P P' Q : Regs → Prop} {c : Nat}
     {body : JM Unit} (hc16 : c < 16) (hb : XAp body) (hP : XStab P)
-    (tb : XTr ε q (xbS1 c s) body R P' Q)
+    (tb : XTr ε I q (xbS1 c s) body R P' Q)
     (htk : ∀ f, P f → ccHolds f ((128#8 ||| BitVec.ofNat 8 c).extractLsb' 0 4) → Q f)
     (hnt : ∀ f, P f → ¬ ccHolds f ((128#8 ||| BitVec.ofNat 8 c).extractLsb' 0 4) → P' f) :
-    XTr ε q s (xbFwd c body) R P Q := by
+    XTr ε I q s (xbFwd c body) R P Q := by
   intro E Φ f hc hs hfit hlen hq hr hrip hPf
   obtain ⟨hc1, hj⟩ := xb_fwd_split hb hc hs
   have hs1 := hs.s1 c
@@ -649,7 +684,7 @@ theorem xtr_fwd {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {P P' Q : Regs → Prop
   rw [jexec_xbFwd] at hc
   have hend := (hc.2 ((jexec body ε.i (xbS1 c s)).2.buf.length - 1) (by omega) (by simp only [xbPatch_len]; omega)).1
   simp only [jexec_xbFwd, xbPatch_guards, xbPatch_len]
-  have hcfg := hr.1
+  have hcfg := hr.1.1
   iintro #Hc HR HK
   have : c = 0 ∨ c = 1 ∨ c = 2 ∨ c = 3 ∨ c = 4 ∨ c = 5 ∨ c = 6 ∨ c = 7 ∨ c = 8 ∨ c = 9 ∨ c = 10 ∨
     c = 11 ∨ c = 12 ∨ c = 13 ∨ c = 14 ∨ c = 15 := by omega
@@ -844,12 +879,12 @@ set_option maxRecDepth 100000
 
 set_option maxHeartbeats 1000000 in
 /-- **A two-armed local branch**: if `c` holds run `els`, otherwise `thn` (then jump over `els`). -/
-theorem xtr_ite {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {P Pt Pe Q : Regs → Prop} {c : Nat}
+theorem xtr_ite {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {I : Regs → Prop} {P Pt Pe Q : Regs → Prop} {c : Nat}
     {thn els : JM Unit} (hc16 : c < 16) (ht : XAp thn) (he : XAp els) (hP : XStab P) (hQ : XStab Q)
-    (tt : XTr ε q (xbS1 c s) thn R Pt Q) (te : ∀ s', XTr ε q s' els R Pe Q)
+    (tt : XTr ε I q (xbS1 c s) thn R Pt Q) (te : ∀ s', XTr ε I q s' els R Pe Q)
     (htk : ∀ f, P f → ccHolds f ((128#8 ||| BitVec.ofNat 8 c).extractLsb' 0 4) → Pe f)
     (hnt : ∀ f, P f → ¬ ccHolds f ((128#8 ||| BitVec.ofNat 8 c).extractLsb' 0 4) → Pt f) :
-    XTr ε q s (xbIte c thn els) R P Q := by
+    XTr ε I q s (xbIte c thn els) R P Q := by
   intro E Φ f hc hs hfit hlen hq hr hrip hPf
   obtain ⟨hc1, hc2, hj, hjm⟩ := xb_ite_split ht he hc hs
   have hs1 := hs.s1 c
@@ -867,7 +902,7 @@ theorem xtr_ite {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {P Pt Pe Q : Regs → P
     ⟨fun f hm => by have := hsT.1 f hm; simp; omega, fun g hm => by have := hsT.2.1 g hm; simp; omega,
       fun t => by have := hsT.2.2 t; simp [xbPatch, xbSJ] at this ⊢; omega⟩
   have hend := (hc.2 (U.buf.length - 1) (by omega) (by simp; omega)).1
-  have hcfg := hr.1
+  have hcfg := hr.1.1
   iintro #Hc HR HK
   have : c = 0 ∨ c = 1 ∨ c = 2 ∨ c = 3 ∨ c = 4 ∨ c = 5 ∨ c = 6 ∨ c = 7 ∨ c = 8 ∨ c = 9 ∨ c = 10 ∨
     c = 11 ∨ c = 12 ∨ c = 13 ∨ c = 14 ∨ c = 15 := by omega
@@ -900,7 +935,7 @@ theorem xtr_ite {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {P Pt Pe Q : Regs → P
         iapply HD $$ %(fun h => hne (List.eq_nil_iff_forall_not_mem.2 fun g hm =>
           List.eq_nil_iff_forall_not_mem.1 h g (XU.guard_sub hm)))
       · iintro %g1 %⟨hr1, hrip1, hQ1⟩ HR
-        have hcfg1 := hr1.1
+        have hcfg1 := hr1.1.1
         xjstep Hc hjm
         have hr2 := xb_regs_same hr1 hcfg hgpr
         icases HK with ⟨-, HK⟩
