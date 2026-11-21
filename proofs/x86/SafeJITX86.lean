@@ -793,3 +793,5 @@ import SafeJITX86.Jit.XG.JitCompileC
 import SafeJITX86.Jit.XG.JitCompileD
 import SafeJITX86.Jit.XG.JitCompileE
 import SafeJITX86.Jit.XJcSpec
+import SafeJITX86.Jit.XG.PcObl
+import SafeJITX86.Jit.XG.PcAg
