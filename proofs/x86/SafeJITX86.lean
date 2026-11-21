@@ -775,3 +775,4 @@ import SafeJITX86.Jit.XG.BinopGeneric
 import SafeJITX86.Jit.XG.Binop
 import SafeJITX86.Jit.XG.BinopDblBase
 import SafeJITX86.Jit.XG.BinopDblT
+import SafeJITX86.Jit.XG.BinopDblF
