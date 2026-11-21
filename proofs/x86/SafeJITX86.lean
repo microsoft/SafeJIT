@@ -608,6 +608,8 @@ import SafeJITX86.Jit.XG.GenConst
 import SafeJITX86.Jit.XG.Put8
 import SafeJITX86.Jit.XG.GuardBoolPut
 import SafeJITX86.Jit.XG.GuardBool
+import SafeJITX86.Jit.XG.ElemAddrPut
+import SafeJITX86.Jit.XG.ElemAddr
 import SafeJITX86.BridgeX87Rip
 import SafeJITX86.Sep.ToInt32P
 import SafeJITX86.Jit.Model
