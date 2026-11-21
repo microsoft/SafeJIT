@@ -626,6 +626,24 @@ import SafeJITX86.Jit.XG.UnopDblNeg
 import SafeJITX86.Jit.XG.UnopDblInc
 import SafeJITX86.Jit.XG.UnopDblSlow
 import SafeJITX86.Jit.XG.UnopDouble
+-- q6 (objects/arrays/calls)
+import SafeJITX86.Jit.XG.Call
+import SafeJITX86.Jit.XG.Strat
+import SafeJITX86.Jit.XG.Grow
+import SafeJITX86.Jit.XG.GetLength
+import SafeJITX86.Jit.XG.GetElem
+import SafeJITX86.Jit.XG.SetElem
+import SafeJITX86.Jit.XG.ObjOp
+import SafeJITX86.Jit.XG.Q6Put
+import SafeJITX86.Jit.XG.NewArrayCode
+import SafeJITX86.Jit.XG.NewArrayA
+import SafeJITX86.Jit.XG.NewArrayB
+import SafeJITX86.Jit.XG.NewArrayC
+import SafeJITX86.Jit.XG.NewArrayD
+import SafeJITX86.Jit.XG.NewArrayE
+import SafeJITX86.Jit.XG.NewArrayF
+import SafeJITX86.Jit.XG.NewArrayG
+import SafeJITX86.Jit.XG.NewArray
 import SafeJITX86.BridgeX87Rip
 import SafeJITX86.Sep.ToInt32P
 import SafeJITX86.Jit.Model
