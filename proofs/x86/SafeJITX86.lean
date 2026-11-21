@@ -604,6 +604,17 @@ import SafeJITX86.Jit.XG.StoreStack
 import SafeJITX86.Jit.XG.GetGlobal
 import SafeJITX86.Jit.XG.SetGlobal
 import SafeJITX86.Jit.XG.GenConst
+-- group w1 (leaves): strategy, tag_of, forget_all, deopt_if, note_jump, jump_to_pc_if, call_helper
+import SafeJITX86.Jit.XG.Strategy
+import SafeJITX86.Jit.XG.PutBuf
+import SafeJITX86.Jit.XG.TagOf
+import SafeJITX86.Jit.XG.LeafBase
+import SafeJITX86.Jit.XG.ForgetAll
+import SafeJITX86.Jit.XG.DeoptIf
+import SafeJITX86.Jit.XG.NoteJump
+import SafeJITX86.Jit.XG.JumpToPcIf
+import SafeJITX86.Jit.XG.CallHelper
+import SafeJITX86.Jit.XG.CallHelperTop
 import SafeJITX86.BridgeX87Rip
 import SafeJITX86.Sep.ToInt32P
 import SafeJITX86.Jit.Model
