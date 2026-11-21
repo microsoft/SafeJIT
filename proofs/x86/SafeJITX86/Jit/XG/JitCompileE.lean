@@ -1,7 +1,7 @@
 import SafeJITX86.Jit.XG.JitCompileD
 import SafeJITX86.Sep.LeafPtsN
 
-/-! # `jit_compile` (`0x411780`)
+/-! # `jit_compile` (`0x411bc0`)
 
 The two-pass wrapper: allocate the loop-fact arrays `lf` (zeroed) and `nf` (all ones), run
 pass 1 (`install = 0`), derive `lf` from `nf` (the outer loop, `xjt_outer`), run pass 2
@@ -60,10 +60,10 @@ variable [SafeJIT.Holds free_spec.Stmt] [SafeJIT.Holds memset_spec.Stmt]
   [SafeJIT.Holds compile_pass_spec.Stmt] [SafeJIT.Holds xmalloc_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
-/-- **`jit_compile(fn)`** (`0x411780`) for the x86 JIT: `jit_compile_spec` with `J := x86Jit`. -/
+/-- **`jit_compile(fn)`** (`0x411bc0`) for the x86 JIT: `jit_compile_spec` with `J := x86Jit`. -/
 theorem xjt_main {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm}
     {f : Regs} {nj : Nat} {pm : Perm} {Ee : Addr} {ob : List Byte} {p : Addr} {fi : FnInfo}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x411780#64) (hpr' : pm'.r = true)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x411bc0#64) (hpr' : pm'.r = true)
     (hal : (f .GPR)[4]!.toNat % 16 = 8) (hsl : 8 * jcW ≤ (f .GPR)[4]!.toNat)
     (hp : (f .GPR)[7]! = p) (hnj : nj ≤ 1000) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ vmRo Ee ob -∗ objAt p (.fn fi) -∗
@@ -165,7 +165,7 @@ theorem xjt_main {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' 
   ihave Hs := slots_mvk rfl (show jcW - 16 = (jcW - 32) + 16 by unfold jcW; rfl) $$ Hs
   ihave ⟨Hs, Hm⟩ := hsp3.1 $$ Hs
   ihave ⟨%os, Hos, HS, He, HA, KW⟩ := xjt_rtW $$ HW
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x41179e#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x411bde#64 := ⟨_, rfl⟩
   have hs1 : G2[4]! - 8 = S0 - 48 := by rw [c4]; bv_omega
   rw [ptsN_eq_bytes 8 _ w1]
   xstep Hc with H0 writes (bytesOf 8 ra1)
@@ -187,7 +187,7 @@ theorem xjt_main {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' 
   xstep Hc
   have e1 := hgpr
   generalize hG4 : g1 .GPR = G4 at *
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x4117a9#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x411be9#64 := ⟨_, rfl⟩
   have hs1 : G4[4]! - 8 = S0 - 48 := by rw [e1]; xjts; rw [h41]; bv_omega
   rw [ptsN_eq_bytes 8 _ ra1]
   xstep Hc with H0 writes (bytesOf 8 ra2)
@@ -216,7 +216,7 @@ theorem xjt_main {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' 
   xstep Hc
   have e1 := hgpr
   generalize hG6 : g2 .GPR = G6 at *
-  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x4117b9#64 := ⟨_, rfl⟩
+  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x411bf9#64 := ⟨_, rfl⟩
   have hs1 : G6[4]! - 8 = S0 - 48 := by rw [e1]; xjts; rw [k4]; bv_omega
   rw [ptsN_eq_bytes 8 _ ra2]
   xstep Hc with H0 writes (bytesOf 8 ra3)
@@ -243,7 +243,7 @@ theorem xjt_main {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' 
   xstep Hc
   have e1 := hgpr
   generalize hG8 : g3 .GPR = G8 at *
-  obtain ⟨ra4, hra4⟩ : ∃ v : BitVec 64, v = 0x4117c9#64 := ⟨_, rfl⟩
+  obtain ⟨ra4, hra4⟩ : ∃ v : BitVec 64, v = 0x411c09#64 := ⟨_, rfl⟩
   have hs1 : G8[4]! - 8 = S0 - 48 := by rw [e1]; xjts; rw [l4]; bv_omega
   rw [ptsN_eq_bytes 8 _ ra3]
   xstep Hc with H0 writes (bytesOf 8 ra4)
@@ -279,7 +279,7 @@ theorem xjt_main {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' 
   xstep Hc
   have e1 := hgpr
   generalize hG10 : g4 .GPR = G10 at *
-  obtain ⟨ra5, hra5⟩ : ∃ v : BitVec 64, v = 0x4117d9#64 := ⟨_, rfl⟩
+  obtain ⟨ra5, hra5⟩ : ∃ v : BitVec 64, v = 0x411c19#64 := ⟨_, rfl⟩
   have hs1 : G10[4]! - 8 = S0 - 48 := by rw [e1]; xjts; rw [m4]; bv_omega
   rw [ptsN_eq_bytes 8 _ ra4]
   xstep Hc with H0 writes (bytesOf 8 ra5)

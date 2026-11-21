@@ -56,10 +56,10 @@ theorem xcd_vaEnd {R : List (BitVec 64)} {c : VaCur} {args : List (BitVec 64)} (
 
 /-- `"[jit] failed to compile "` -/
 def xcdFtA : List Byte := sb "[jit] failed to compile "
-/-- `0x419994`: `"[jit] failed to compile %s\n"`. -/
+/-- `0x419c4c`: `"[jit] failed to compile %s\n"`. -/
 def xcdFt : List Byte := xcdFtA ++ 37 :: 115 :: [10]
 
-theorem xcd_ro_ft : RoHas 0x419994#64 (xcdFt ++ [0]) := by decide +kernel
+theorem xcd_ro_ft : RoHas 0x419c4c#64 (xcdFt ++ [0]) := by decide +kernel
 
 theorem xcd_ft_fmt (a : Addr) (pf : Perm) (s : List Byte) (ha : a ≠ 0) (h0 : 0 ∉ s) (hpf : pf.r = true) :
     FmtS xcdFt [a] [⟨a, .discard, pf, s⟩] (xcdFtA.length + (s.length + (1 + 0))) := by
@@ -75,12 +75,12 @@ theorem xcd_ft_va {R : List (BitVec 64)} {a : BitVec 64} (h2 : R.getD 2 0 = a) :
 
 variable [G : EngineGS]
 
-/-- `0x4115b8` … `0x4115e1`: the `trace_jit` line of a failed compilation. -/
-def xcdFtCode : List Byte := [0x80, 0x3d, 0xbd, 0x0b, 0x01, 0x00, 0x00, 0x0f, 0x84, 0x77, 0xff, 0xff, 0xff,
-   0x48, 0x8b, 0x55, 0x08, 0x48, 0x8b, 0x3d, 0xb0, 0x0b, 0x01, 0x00, 0xbe, 0x94, 0x99, 0x41, 0x00,
-   0x31, 0xc0, 0xe8, 0x94, 0x8f, 0xff, 0xff, 0xe9, 0x5b, 0xff, 0xff, 0xff]
+/-- `0x4119f8` … `0x411a21`: the `trace_jit` line of a failed compilation. -/
+def xcdFtCode : List Byte := [0x80, 0x3d, 0x7d, 0x07, 0x01, 0x00, 0x00, 0x0f, 0x84, 0x5b, 0xff, 0xff, 0xff, 0x48, 0x8b, 0x55,
+   0x08, 0x48, 0x8b, 0x3d, 0x70, 0x07, 0x01, 0x00, 0xbe, 0x4c, 0x9c, 0x41, 0x00, 0x31, 0xc0, 0xe8,
+   0x54, 0x8b, 0xff, 0xff, 0xe9, 0x3f, 0xff, 0xff, 0xff]
 
-theorem xcd_ft_code : textCode ⊢ codeAt 0x4115b8#64 xcdFtCode := textCode_code (by decide +kernel)
+theorem xcd_ft_code : textCode ⊢ codeAt 0x4119f8#64 xcdFtCode := textCode_code (by decide +kernel)
 
 /-- A byte of `opt` (`trace_jit` at `+12`, `dump_jit` at `+13`). -/
 theorem xcd_ro {E : Addr} {ob : List Byte} (k : Nat) (hk : k < 16) :

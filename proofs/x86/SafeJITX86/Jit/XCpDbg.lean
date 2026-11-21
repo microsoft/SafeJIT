@@ -7,8 +7,8 @@ set_option linter.unusedSimpArgs false
 
 /-! # `compile_pass`'s debugging output after `install_code` (`xcp_dbg`)
 
-`opt.trace_jit`'s line (`0x4113d8`, or the failure line at `0x4115d0` if `install_code`
-returned `NULL`) and `opt.dump_jit`'s header (`0x411418`) followed by the loop of
+`opt.trace_jit`'s line (`0x4117f0`, or the failure line at `0x411a10` if `install_code`
+returned `NULL`) and `opt.dump_jit`'s header (`0x411830`) followed by the loop of
 `XCpDbgLoop`. -/
 
 namespace SafeJIT.X86.Sep
@@ -77,11 +77,11 @@ variable [SafeJIT.Holds fprintf_spec.Stmt] [SafeJIT.Holds fputc_spec.Stmt] [Safe
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 200000 in
-/-- `0x411418` → `0x41153f`: `opt.dump_jit`'s header and listing (`r15 = R`, `*R = v`). -/
+/-- `0x411830` → `0x411963`: `opt.dump_jit`'s header and listing (`r15 = R`, `*R = v`). -/
 theorem xcd_dump {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {Ee : Addr} {ob : List Byte}
     {S p pmp R v : Addr} {fi : FnInfo} {pq : Perm} {C : List Byte} {P : List Int} {gt : BitVec 32}
     {nj K : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x411418#64) (hS : (f .GPR)[4]! = S) (h15 : (f .GPR)[15]! = R)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x411830#64) (hS : (f .GPR)[4]! = S) (h15 : (f .GPR)[15]! = R)
     (hal : S.toNat % 16 = 0) (hK : 8 * K ≤ S.toNat) (hKd : diWx nj + 1 ≤ K) (hK1 : 197 ≤ K)
     (hpq : pq.r = true) (hC : C.length < 2 ^ 29) (hP : P.length = fi.fc.len) (hL : fi.fc.len ≤ 65535)
     (hPv : ∀ (t : Nat) (w : Int), P[t]? = some w → 0 ≤ w → w ≤ C.length ∧ 0 ≤ fi.fc.depthAt t)
@@ -90,7 +90,7 @@ theorem xcd_dump {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {Ee : Ad
       □ bytesQ v .discard pq C -∗ bytesAt pmp rwPerm (xjI32 (P.map (BitVec.ofInt 32))) -∗
       xcpDbgFr S p pmp C.length gt -∗ slots (S - BitVec.ofNat 64 (8 * K)) K -∗ rtWorld -∗ globalsInv -∗
       joinSt nj -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x41153f#64 ∧ (f' .GPR)[4]! = S ∧ (f' .GPR)[15]! = R⌝ -∗
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x411963#64 ∧ (f' .GPR)[4]! = S ∧ (f' .GPR)[15]! = R⌝ -∗
         bytesAt pmp rwPerm (xjI32 (P.map (BitVec.ofInt 32))) -∗ xcpDbgFr S p pmp C.length gt -∗
         slots (S - BitVec.ofNat 64 (8 * K)) K -∗ rtWorld -∗ globalsInv -∗ joinSt nj -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -153,14 +153,14 @@ theorem xcd_dump {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {Ee : Ad
   xstep Hc
   ihave ⟨Hs, Hr⟩ := (xcd_stk_ra (S := S) (K := K) (by omega) hK).1 $$ Hs
   ihave ⟨%w, Hr⟩ := xcd_unslot $$ Hr
-  obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x411457#64 := ⟨_, rfl⟩
+  obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x41186f#64 := ⟨_, rfl⟩
   xstep Hc with Hr writes (bytesOf 8 ra)
   all_goals try (rw [hS])
   all_goals try (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; rw [hS])
   all_goals try (subst hra; mside)
   have q4 : (f .GPR)[4]! = S - 8#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]; rw [hS]; rfl
-  have q6 : (f .GPR)[6]! = 0x4199b0#64 := by
+  have q6 : (f .GPR)[6]! = 0x419c68#64 := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
   have q7 : (f .GPR)[7]! = pe := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
@@ -243,7 +243,7 @@ set_option maxHeartbeats 4000000 in
 /-- `xcd_dump` for the model's compilation, with `pc_map`'s `malloc` block. -/
 theorem xcd_dumpM {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {Ee : Addr} {ob : List Byte}
     {S p pmp R v : Addr} {fi : FnInfo} {i : Jit.JIn} {gt : BitVec 32} {nj K : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x411418#64) (hS : (f .GPR)[4]! = S) (h15 : (f .GPR)[15]! = R)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x411830#64) (hS : (f .GPR)[4]! = S) (h15 : (f .GPR)[15]! = R)
     (hal : S.toNat % 16 = 0) (hK : 8 * K ≤ S.toNat) (hKd : diWx nj + 1 ≤ K) (hK1 : 197 ≤ K)
     (hi : i.fc = fi.fc) (hC : (Jit.compile i).buf.length < 2 ^ 29) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ vmRo Ee ob -∗ □ objAt p (.fn fi) -∗ □ ptsN R .discard rwPerm 8 v -∗
@@ -251,7 +251,7 @@ theorem xcd_dumpM {E : CoPset} {Φ : Byte → IP} {f : Regs} {pm : Perm} {Ee : A
       mblock pmp (4 * (Jit.compile i).pcMap.length) (xjI32 ((Jit.compile i).pcMap.map (BitVec.ofInt 32))) -∗
       xcpDbgFr S p pmp (Jit.compile i).buf.length gt -∗ slots (S - BitVec.ofNat 64 (8 * K)) K -∗
       rtWorld -∗ globalsInv -∗ joinSt nj -∗
-      (∀ g', ⌜Cfg g' ∧ (g' .RIP = 0x41153f#64 ∧ (g' .GPR)[15]! = R ∨ g' .RIP = 0x41153c#64) ∧
+      (∀ g', ⌜Cfg g' ∧ (g' .RIP = 0x411963#64 ∧ (g' .GPR)[15]! = R ∨ g' .RIP = 0x411960#64) ∧
           (g' .GPR)[4]! = S⌝ -∗
         mblock pmp (4 * (Jit.compile i).pcMap.length) (xjI32 ((Jit.compile i).pcMap.map (BitVec.ofInt 32))) -∗
         xcpDbgFr S p pmp (Jit.compile i).buf.length gt -∗ slots (S - BitVec.ofNat 64 (8 * K)) K -∗
@@ -344,14 +344,14 @@ spec_holds xcp_dbg := by
     ihave ⟨%w, Hr⟩ := xcd_unslot $$ Hr
     xstep Hc
     xstep Hc
-    obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x4115dc#64 := ⟨_, rfl⟩
+    obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x411a1c#64 := ⟨_, rfl⟩
     xstep Hc with Hr writes (bytesOf 8 ra)
     all_goals try (rw [b4])
     all_goals try (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; rw [b4])
     all_goals try (subst hra; mside)
     have q4 : (f .GPR)[4]! = S - 8#64 := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]; rw [b4]; rfl
-    have q6 : (f .GPR)[6]! = 0x419994#64 := by
+    have q6 : (f .GPR)[6]! = 0x419c4c#64 := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
     have q7 : (f .GPR)[7]! = pe := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact b7
@@ -396,14 +396,14 @@ spec_holds xcp_dbg := by
     all_goals try (rw [b4]; first | pside | mside)
     ihave ⟨Hs, Hr⟩ := (xcd_stk_ra (S := S) (K := K) (by omega) hK).1 $$ Hs
     ihave ⟨%w, Hr⟩ := xcd_unslot $$ Hr
-    obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x411418#64 := ⟨_, rfl⟩
+    obtain ⟨ra, hra⟩ : ∃ v : BitVec 64, v = 0x411830#64 := ⟨_, rfl⟩
     xstep Hc with Hr writes (bytesOf 8 ra)
     all_goals try (rw [b4])
     all_goals try (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; rw [b4])
     all_goals try (subst hra; mside)
     have q4 : (f .GPR)[4]! = S - 8#64 := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]; rw [b4]; rfl
-    have q6 : (f .GPR)[6]! = 0x419950#64 := by
+    have q6 : (f .GPR)[6]! = 0x419c08#64 := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
     have q7 : (f .GPR)[7]! = pe := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact b7

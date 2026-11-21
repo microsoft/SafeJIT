@@ -84,7 +84,7 @@ def emitAbsB (w opc reg : Nat) (addr : BitVec 64) : List (BitVec 8) :=
   (if rexOf w reg 0 ≠ 0x40 then [BitVec.ofNat 8 (rexOf w reg 0)] else []) ++
     [BitVec.ofNat 8 opc, BitVec.ofNat 8 ((reg % 8) <<< 3 ||| RSP), 0x25] ++ le32 (addr.setWidth 32)
 
-theorem jexec_emitAbs (w opc reg : Nat) (addr : BitVec 64) (i : JIn) (s : JS) :
+theorem jexec_emitAbsB (w opc reg : Nat) (addr : BitVec 64) (i : JIn) (s : JS) :
     jexec (emitAbs w opc reg addr) i s = ((), { s with buf := s.buf ++ emitAbsB w opc reg addr }) := by
   unfold emitAbs emitAbsB
   by_cases h : rexOf w reg 0 ≠ 0x40 <;> simp [h, jexec_bind, le32, put32]
@@ -94,7 +94,7 @@ abbrev callAbsB (addr : BitVec 64) : List (BitVec 8) := emitAbsB 0 0xff 2 addr
 
 theorem jexec_CALL_ABS (addr : BitVec 64) (i : JIn) (s : JS) :
     jexec (CALL_ABS addr) i s = ((), { s with buf := s.buf ++ callAbsB addr }) :=
-  jexec_emitAbs ..
+  jexec_emitAbsB ..
 
 end SafeJIT.X86.Jit
 

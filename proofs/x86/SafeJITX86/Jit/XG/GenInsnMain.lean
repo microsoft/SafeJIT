@@ -74,8 +74,8 @@ theorem xgins_al {sp : Addr} (h : sp.toNat % 16 = 8) (_hs : 64 ≤ sp.toNat) : (
   bv_omega
 
 theorem xgins_jt_ar (op : Nat) (h1 : 8 ≤ op) (h2 : op ≤ 32) :
-    BitVec.ofNat 64 (xginsJt.getD op 0) = 0x410ef0#64 := by
-  have : ∀ op < 33, 8 ≤ op → BitVec.ofNat 64 (xginsJt.getD op 0) = 0x410ef0#64 := by decide
+    BitVec.ofNat 64 (xginsJt.getD op 0) = 0x4111a0#64 := by
+  have : ∀ op < 33, 8 ≤ op → BitVec.ofNat 64 (xginsJt.getD op 0) = 0x4111a0#64 := by decide
   exact this op (by omega) h1
 
 theorem xgins_xgc {e : XGEnv} {f1 : Regs} {X sp : Addr} (hc1 : Cfg f1) (hr1 : f1 .RIP = X)
@@ -98,7 +98,7 @@ variable [SafeJIT.Holds gen_obj_op_spec.Stmt] [SafeJIT.Holds deopt_if_spec.Stmt]
   [SafeJIT.Holds gen_dup_spec.Stmt]
 
 set_option maxHeartbeats 64000000 in
-/-- After `jmp *0x4197f8(,%r8,8)` (`op < 42`, no deopt). -/
+/-- After `jmp *0x419ab0(,%r8,8)` (`op < 42`, no deopt). -/
 theorem xgins_disp {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {R : Nat × Jit.JS}
     {pc op k : Nat}
@@ -117,7 +117,7 @@ theorem xgins_disp {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Re
     (hfb : ¬(Jit.collectsFeedback op ∧ Jit.fbAt e.i pc = 0))
     (ht : R = Jit.jexec (Jit.genInsn pc op k) e.i s)
     (hl : s.buf.length + 8192 < 2 ^ 29) (hF : s.fix.length < 2 ^ 26) :
-    ⊢ codeAt 0x410e50#64 xginsCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
+    ⊢ codeAt 0x411100#64 xginsCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
       xginsFr E Φ sp ra dq pm Gr (fun f' => iprop(⌜eaxRes R.1 f'⌝ ∗ xgW e n sp R.2)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   have hs64 : 64 ≤ sp.toNat := by omega
@@ -144,14 +144,14 @@ theorem xgins_disp {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Re
     intro f1 hc1 hr1 h41 h71 h61 h21
     exact gen_const_spec (e := e) (Φ := Φ) (E := E) (n := n - 8) (f := f1) (s := s) (d := k)
       (xgins_xgc hc1 hr1 h41 hal hs64 h71) (by omega)
-      (by rw [h61, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem]; rfl) h21 (by omega) (by omega) (by omega)
+      (by rw [h61, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem]; rfl) h21 (by omega) (by omega)
   · -- POP
     rw [ht, Jit.xgins_m_pop pc k e.i s hfb]
     iintro #Hc #HP HW Hf
     iapply (xgins_post (R := (0, s)) (by omega) hcfg (by rw [hrip]; decide) h4 hsp hs8 h15 hpm rfl) $$ Hc HW Hf
   · -- DUP
     simp at hpop hd'
-    refine xgins_call (m := Jit.genDup k) (r := noRes) (c := 0x411062#64) (X := &gen_dup#64)
+    refine xgins_call (m := Jit.genDup k) (r := noRes) (c := 0x411312#64) (X := &gen_dup#64)
       (by simp [xginsCalls]) (by omega) hcfg (by rw [hrip]; rfl) h4 hsp hs8 h15 hpm
       (by rw [ht, Jit.xgins_m_dup pc k e.i s hfb]) ?_
     intro f1 hc1 hr1 h41 hk1
@@ -160,7 +160,7 @@ theorem xgins_disp {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Re
       (by rw [hk1 6 (by decide)]; exact h6) (by omega) (by omega) (by omega)
   · -- DUP2
     simp at hpop hd'
-    refine xgins_call (m := Jit.genDup2 k) (r := noRes) (c := 0x410f9b#64) (X := &gen_dup2#64)
+    refine xgins_call (m := Jit.genDup2 k) (r := noRes) (c := 0x41124b#64) (X := &gen_dup2#64)
       (by simp [xginsCalls]) (by omega) hcfg (by rw [hrip]; rfl) h4 hsp hs8 h15 hpm
       (by rw [ht, Jit.xgins_m_dup2 pc k e.i s hfb]) ?_
     intro f1 hc1 hr1 h41 hk1
@@ -169,18 +169,18 @@ theorem xgins_disp {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Re
       (by rw [hk1 6 (by decide)]; exact h6) (by omega) (by omega) (by omega)
   · -- GET_LOCAL
     simp at hpop hd'
-    refine xgins_u16 (m := Jit.genGetLocal (e.fi.fc.u16 (pc + 1)) k) (r := noRes) (T := 0x410fa7#64)
-      (c := 0x410fae#64) (X := &gen_get_local#64)
+    refine xgins_u16 (m := Jit.genGetLocal (e.fi.fc.u16 (pc + 1)) k) (r := noRes) (T := 0x411257#64)
+      (c := 0x41125e#64) (X := &gen_get_local#64)
       (by simp [xginsU16]) (by omega) hcfg (by rw [hrip]; rfl) h4 hsp hs8 h15 hpm h1 h6 h7
       (by have : opSize 4 = 3 := rfl; omega)
       (by rw [ht, Jit.xgins_m_getLocal pc k e.i s hfb, e.hfc]) ?_
     intro f1 hc1 hr1 h41 h71 h61 h21
     exact gen_get_local_spec (e := e) (Φ := Φ) (E := E) (n := n - 8) (f := f1) (s := s) (d := k)
-      (xgins_xgc hc1 hr1 h41 hal hs64 h71) (by omega) h61 h21 (hlo (Or.inl rfl)) (by omega) (by omega) (by omega)
+      (xgins_xgc hc1 hr1 h41 hal hs64 h71) (by omega) h61 h21 (hlo (Or.inl rfl)) (by omega) (by omega)
   · -- SET_LOCAL
     simp at hpop hd'
-    refine xgins_u16 (m := Jit.genSetLocal (e.fi.fc.u16 (pc + 1)) k) (r := noRes) (T := 0x410f88#64)
-      (c := 0x410f8f#64) (X := &gen_set_local#64)
+    refine xgins_u16 (m := Jit.genSetLocal (e.fi.fc.u16 (pc + 1)) k) (r := noRes) (T := 0x411238#64)
+      (c := 0x41123f#64) (X := &gen_set_local#64)
       (by simp [xginsU16]) (by omega) hcfg (by rw [hrip]; rfl) h4 hsp hs8 h15 hpm h1 h6 h7
       (by have : opSize 5 = 3 := rfl; omega)
       (by rw [ht, Jit.xgins_m_setLocal pc k e.i s hfb, e.hfc]) ?_
@@ -189,8 +189,8 @@ theorem xgins_disp {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Re
       (xgins_xgc hc1 hr1 h41 hal hs64 h71) (by omega) h61 h21 (hlo (Or.inr rfl)) (by omega) (by omega) (by omega)
   · -- GET_GLOBAL
     simp at hpop hd'
-    refine xgins_u16 (m := Jit.genGetGlobal (e.fi.fc.u16 (pc + 1)) k) (r := noRes) (T := 0x410fda#64)
-      (c := 0x410fe1#64) (X := &gen_get_global#64)
+    refine xgins_u16 (m := Jit.genGetGlobal (e.fi.fc.u16 (pc + 1)) k) (r := noRes) (T := 0x41128a#64)
+      (c := 0x411291#64) (X := &gen_get_global#64)
       (by simp [xginsU16]) (by omega) hcfg (by rw [hrip]; rfl) h4 hsp hs8 h15 hpm h1 h6 h7
       (by have : opSize 6 = 3 := rfl; omega)
       (by rw [ht, Jit.xgins_m_getGlobal pc k e.i s hfb, e.hfc]) ?_
@@ -199,8 +199,8 @@ theorem xgins_disp {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Re
       (xgins_xgc hc1 hr1 h41 hal hs64 h71) (by omega) h61 h21 (xgins_u16_lt _ _) (by omega) (by omega) (by omega)
   · -- SET_GLOBAL
     simp at hpop hd'
-    refine xgins_u16 (m := Jit.genSetGlobal (e.fi.fc.u16 (pc + 1)) k) (r := noRes) (T := 0x410fed#64)
-      (c := 0x410ff4#64) (X := &gen_set_global#64)
+    refine xgins_u16 (m := Jit.genSetGlobal (e.fi.fc.u16 (pc + 1)) k) (r := noRes) (T := 0x41129d#64)
+      (c := 0x4112a4#64) (X := &gen_set_global#64)
       (by simp [xginsU16]) (by omega) hcfg (by rw [hrip]; rfl) h4 hsp hs8 h15 hpm h1 h6 h7
       (by have : opSize 7 = 3 := rfl; omega)
       (by rw [ht, Jit.xgins_m_setGlobal pc k e.i s hfb, e.hfc]) ?_
@@ -266,7 +266,7 @@ theorem xgins_disp {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Re
       (xgins_xgc hc1 hr1 h41 hal hs64 h71) (by omega) h61 h21 (xgins_byte_lt _ _) (by omega) (by omega) (by omega)
   · -- RETURN
     simp at hpop hd'
-    refine xgins_call (m := Jit.genReturn k) (r := noRes) (c := 0x411014#64) (X := &gen_return#64)
+    refine xgins_call (m := Jit.genReturn k) (r := noRes) (c := 0x4112c4#64) (X := &gen_return#64)
       (by simp [xginsCalls]) (by omega) hcfg (by rw [hrip]; rfl) h4 hsp hs8 h15 hpm
       (by rw [ht, Jit.xgins_m_return pc k e.i s hfb]) ?_
     intro f1 hc1 hr1 h41 hk1
@@ -275,8 +275,8 @@ theorem xgins_disp {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Re
       (by rw [hk1 6 (by decide)]; exact h6) (by omega) (by omega) (by omega)
   · -- NEW_ARRAY
     simp at hpop hd'
-    refine xgins_u16 (m := Jit.genNewArray (e.fi.fc.u16 (pc + 1)) k) (r := noRes) (T := 0x411020#64)
-      (c := 0x411027#64) (X := &gen_new_array#64)
+    refine xgins_u16 (m := Jit.genNewArray (e.fi.fc.u16 (pc + 1)) k) (r := noRes) (T := 0x4112d0#64)
+      (c := 0x4112d7#64) (X := &gen_new_array#64)
       (by simp [xginsU16]) (by omega) hcfg (by rw [hrip]; rfl) h4 hsp hs8 h15 hpm h1 h6 h7
       (by have : opSize 38 = 3 := rfl; omega)
       (by rw [ht, Jit.xgins_m_newArray pc k e.i s hfb, e.hfc]) ?_
@@ -286,7 +286,7 @@ theorem xgins_disp {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Re
       (by omega)
   · -- GET_ELEM
     simp at hpop hd'
-    refine xgins_dpc (m := Jit.genGetElem pc k) (r := noRes) (T := 0x410fba#64) (c := 0x410fbe#64)
+    refine xgins_dpc (m := Jit.genGetElem pc k) (r := noRes) (T := 0x41126a#64) (c := 0x41126e#64)
       (X := &gen_get_elem#64) (by simp [xginsDpc]) (by omega) hcfg (by rw [hrip]; rfl) h4 hsp hs8 h15 hpm h3 h6 h7
       (by rw [ht, Jit.xgins_m_getElem pc k e.i s hfb]) ?_
     intro f1 hc1 hr1 h41 h71 h61 h21
@@ -294,7 +294,7 @@ theorem xgins_disp {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Re
       (xgins_xgc hc1 hr1 h41 hal hs64 h71) (by omega) h61 h21 hpc (by omega) (by omega) (by omega)
   · -- SET_ELEM
     simp at hpop hd'
-    refine xgins_dpc (m := Jit.genSetElem pc k) (r := noRes) (T := 0x410fca#64) (c := 0x410fce#64)
+    refine xgins_dpc (m := Jit.genSetElem pc k) (r := noRes) (T := 0x41127a#64) (c := 0x41127e#64)
       (X := &gen_set_elem#64) (by simp [xginsDpc]) (by omega) hcfg (by rw [hrip]; rfl) h4 hsp hs8 h15 hpm h3 h6 h7
       (by rw [ht, Jit.xgins_m_setElem pc k e.i s hfb]) ?_
     intro f1 hc1 hr1 h41 h71 h61 h21
@@ -302,7 +302,7 @@ theorem xgins_disp {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Re
       (xgins_xgc hc1 hr1 h41 hal hs64 h71) (by omega) h61 h21 hpc (by omega) (by omega) (by omega)
   · -- GET_LENGTH
     simp at hpop hd'
-    refine xgins_dpc (m := Jit.genGetLength pc k) (r := noRes) (T := 0x410f78#64) (c := 0x410f7c#64)
+    refine xgins_dpc (m := Jit.genGetLength pc k) (r := noRes) (T := 0x411228#64) (c := 0x41122c#64)
       (X := &gen_get_length#64) (by simp [xginsDpc]) (by omega) hcfg (by rw [hrip]; rfl) h4 hsp hs8 h15 hpm h3 h6 h7
       (by rw [ht, Jit.xgins_m_getLength pc k e.i s hfb]) ?_
     intro f1 hc1 hr1 h41 h71 h61 h21

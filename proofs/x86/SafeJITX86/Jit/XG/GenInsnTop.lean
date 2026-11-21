@@ -20,10 +20,10 @@ variable [G : EngineGS]
 theorem xgins_W_fb {e : XGEnv} {n : Nat} {sp : Addr} {s : Jit.JS} :
     xgW e n sp s ⊢ bytesQ e.fi.fbP (.own 1) rwPerm e.i.fb ∗ (bytesQ e.fi.fbP (.own 1) rwPerm e.i.fb -∗ xgW e n sp s) := by
   unfold xgW xgR
-  iintro ⟨%hk, Hs, Hos, HS, Hfn, HL, Hfb, %ht⟩
+  iintro ⟨%hk, Hs, Hos, HS, Hfn, HL, Hfb, HV, %ht⟩
   iframe Hfb
   iintro Hfb
-  iframe Hs Hos HS Hfn HL Hfb
+  iframe Hs Hos HS Hfn HL Hfb HV
   isplitr <;> ipureintro <;> assumption
 
 theorem xgins_and63 (g : BitVec 64) (op : Nat) (h : g.setWidth 32 = BitVec.ofNat 32 op) (hop : op < 64) :
@@ -44,7 +44,7 @@ theorem xgins_bt (g : BitVec 64) (op : Nat) (h : g.setWidth 32 = BitVec.ofNat 32
   exact this op hop
 
 theorem xgins_jt_addr {k : Nat} (hk : k < 42) :
-    BitVec.ofNat 64 k <<< 3#2 + 4298744#64 = BitVec.ofNat 64 (0x4197f8 + 8 * k) := by
+    BitVec.ofNat 64 k <<< 3#2 + 4299440#64 = BitVec.ofNat 64 (0x419ab0 + 8 * k) := by
   rw [BitVec.shiftLeft_eq']
   apply BitVec.eq_of_toNat_eq
   rw [BitVec.toNat_add, BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat,
@@ -100,11 +100,11 @@ variable [SafeJIT.Holds gen_obj_op_spec.Stmt] [SafeJIT.Holds deopt_if_spec.Stmt]
   [SafeJIT.Holds gen_dup_spec.Stmt]
 
 set_option maxHeartbeats 32000000 in
-/-- From `0x410e94` (after the feedback check) to the jump table. -/
+/-- From `0x411144` (after the feedback check) to the jump table. -/
 theorem xgins_tail {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {R : Nat × Jit.JS}
     {pc op k : Nat}
-    (hn : 64 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x410e94#64)
+    (hn : 64 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x411144#64)
     (h4 : (f .GPR)[4]! = sp - 56)
     (hsp : Gr[4]! = sp) (hs8 : 8 * n ≤ sp.toNat) (hal : sp.toNat % 16 = 8) (h15 : (f .GPR)[15]! = Gr[15]!)
     (hpm : pm.r = true)
@@ -119,7 +119,7 @@ theorem xgins_tail {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Re
     (hfb : ¬(Jit.collectsFeedback op ∧ Jit.fbAt e.i pc = 0))
     (ht : R = Jit.jexec (Jit.genInsn pc op k) e.i s)
     (hl : s.buf.length + 8192 < 2 ^ 29) (hF : s.fix.length < 2 ^ 26) :
-    ⊢ codeAt 0x410e50#64 xginsCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
+    ⊢ codeAt 0x411100#64 xginsCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
       xginsFr E Φ sp ra dq pm Gr (fun f' => iprop(⌜eaxRes R.1 f'⌝ ∗ xgW e n sp R.2)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW Hf
@@ -141,7 +141,7 @@ theorem xgins_tail {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Re
   have e2 : gpr32 f 2 = BitVec.ofNat 32 op := by unfold gpr32; xreg; exact h2
   xstep Hc
   rw [e2, xgins_zx op (by omega)] at hgpr
-  -- jmp *0x4197f8(,%r8,8)
+  -- jmp *0x419ab0(,%r8,8)
   ihave #Hjt := (gP_ctx.trans (xgins_jt (pm := e.pm) hop42)) $$ HP
   have r8 : (f .GPR)[8]! = BitVec.ofNat 64 op := by xreg
   xstep Hc with Hjt (v := BitVec.ofNat 64 (xginsJt.getD op 0))
@@ -160,7 +160,7 @@ spec_holds gen_insn_spec := by
   obtain ⟨k, rfl⟩ := Int.eq_ofNat_of_zero_le hd0
   unfold XGSpec XGSpecR
   have hcfg := hc.cfg
-  have hrip : f .RIP = 0x410e50#64 := hc.rip
+  have hrip : f .RIP = 0x411100#64 := hc.rip
   have hal := hc.al
   have h7 := hc.r7
   generalize hG : f .GPR = Gr at *
@@ -276,7 +276,7 @@ spec_holds gen_insn_spec := by
       simp [this]
     obtain ⟨-, -, hpop, hdm, hd', -⟩ := hi
     rw [xgins_eff hop] at hpop hd'
-    iapply (xgins_dpc (T := 0x410ebc#64) (c := 0x410ec0#64) (X := &gen_obj_op#64)
+    iapply (xgins_dpc (T := 0x41116c#64) (c := 0x411170#64) (X := &gen_obj_op#64)
       (m := Jit.genObjOp pc (k : Int)) (r := noRes) (R := Jit.jexec (Jit.genInsn pc op ↑k) e.i s)
       (by simp [xginsDpc]) (by omega) hcfg hrip (by xreg; bv_omega) hsp hn8 (by xreg) hpm
       (by xreg; exact xgins_w32 _) (by xreg; exact xgins_w32 _) (by xreg; exact h7)
@@ -336,7 +336,7 @@ spec_holds gen_insn_spec := by
   · rename_i hje
     have hz : e.i.fb.getD pc 0 = 0 := by rw [xgins_ob1, beq_iff_eq] at hje; exact hje
     have hfb0 : Jit.fbAt e.i pc = 0 := by unfold Jit.fbAt; rw [hz]; rfl
-    iapply (xgins_m1 (T := 0x410ed0#64) (c := 0x410ed5#64) (X := &deopt_if#64) (m := Jit.deoptIf none)
+    iapply (xgins_m1 (T := 0x411180#64) (c := 0x411185#64) (X := &deopt_if#64) (m := Jit.deoptIf none)
       (r := noRes) (R := Jit.jexec (Jit.genInsn pc op ↑k) e.i s)
       (by simp [xginsM1]) (by omega) hcfg hrip (by xreg; bv_omega) hsp hn8 (by xreg) hpm
       (by rw [Jit.xgins_m_fb pc op (k : Int) e.i s ⟨hcf1, hfb0⟩]) ?_) $$ Hc HP HW Hf
