@@ -626,6 +626,14 @@ import SafeJITX86.Jit.XG.UnopDblNeg
 import SafeJITX86.Jit.XG.UnopDblInc
 import SafeJITX86.Jit.XG.UnopDblSlow
 import SafeJITX86.Jit.XG.UnopDouble
+import SafeJITX86.Jit.XG.IcCheckCode
+import SafeJITX86.Jit.XG.IcCheckA
+import SafeJITX86.Jit.XG.IcCheckB
+import SafeJITX86.Jit.XG.IcCheckC
+import SafeJITX86.Jit.XG.IcCheckD
+import SafeJITX86.Jit.XG.IcCheckE
+import SafeJITX86.Jit.XG.Q5IcCheckRet
+import SafeJITX86.Jit.XG.Q5IcCheck
 -- q6 (objects/arrays/calls)
 import SafeJITX86.Jit.XG.Call
 import SafeJITX86.Jit.XG.Strat
