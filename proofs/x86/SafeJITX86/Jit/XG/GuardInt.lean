@@ -1,4 +1,5 @@
 import SafeJITX86.Jit.XG.GuardIntLoop
+import SafeJITX86.Jit.XG.ElemAddr
 
 /-! `guard_int` (`src/x86_64/jit.c`): proof of `guard_int_spec`. Unless the slot is known to be
 an integer: `tag_of`, an `emit` and the inlined `put32` loop (`GuardIntLoop`), `deopt_if` and
@@ -214,5 +215,89 @@ theorem xgi_fin {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs}
   isplitl [P15]
   · iexists _; iexact P15
   iapply slots_zero
+
+variable [SafeJIT.Holds deopt_if_spec.Stmt] [SafeJIT.Holds refine_spec.Stmt]
+variable [SafeJIT.Holds xrealloc_spec.Stmt]
+
+theorem xgi_refine_buf (k : Int) (t : Nat) (i : Jit.JIn) (s : Jit.JS) :
+    (Jit.jexec (Jit.refine k t) i s).2.buf = s.buf := by
+  simp only [Jit.refine, Jit.jexec_bind, xea_jexec_modify, Jit.jexec_get]; split <;> rfl
+
+set_option maxHeartbeats 32000000 in
+/-- After the loop (`0x40df0b`): `deopt_if(j, CC_NE)`, `refine(j, k, AT_INT)`, then `xgi_fin`. -/
+theorem xgi_after {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
+    {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {r : Nat} {k : Int} {w : BitVec 64}
+    (hn : 44 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40df0b#64) (h4 : (f .GPR)[4]! = sp - 56)
+    (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat) (h3 : (f .GPR)[3]! = e.j)
+    (h5 : (f .GPR)[5]! = BitVec.ofNat 64 r) (h12 : (f .GPR)[12]!.setWidth 32 = BitVec.ofInt 32 k)
+    (hr : r < 16) (hk0 : 0 ≤ k) (hk : k < e.fi.fc.maxStack) (hl : s.buf.length + 160 < 2 ^ 29)
+    (hpm : pm.r = true) :
+    ⊢ codeAt 0x40de60#64 xgiCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
+      ptsN (sp - 56) (.own 1) rwPerm 8 w -∗ xgiFr Gr sp -∗
+      bytesQ sp dq pm (qword ra) -∗
+      xgiRK e Φ E n sp ra dq pm Gr r
+        (Jit.jexec (Jit.refine k 1) e.i (Jit.jexec (Jit.deoptIf (some 5)) e.i s).2).2 -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #Hc #HP HW Pd Fr Hr Hk
+  generalize hG : f .GPR = G0 at *
+  -- mov %rbx,%rdi; mov $5,%esi; call deopt_if
+  xstep Hc
+  xstep Hc
+  rw [show n - 7 = n - 8 + 1 by omega]
+  ihave ⟨⟨%w0, Q0⟩, HW⟩ := xgW_call $$ HW
+  rw [ptsN_eq_bytes 8 (sp - 56 - 8) w0]
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40df18#64 := ⟨_, rfl⟩
+  xstep Hc with Q0 writes (bytesOf 8 ra1)
+  all_goals try (first | rw [h4] | (xreg; rw [h4]))
+  all_goals try (subst hra1; mside)
+  rw [bytesOf_qword ra1]
+  have h4d : (f .GPR)[4]! = sp - 56 - 8 := by xreg; rw [h4]
+  have hce : XGC e f &deopt_if#64 := ⟨hcfg, hrip, by rw [h4d]; bv_omega, by xreg; exact h3⟩
+  ihave HS := deopt_if_spec (e := e) (Φ := Φ) (E := E) (n := n - 8) (f := f) (s := s)
+    (cc := some 5) hce (by omega) (by xreg; rfl) (by intro c hc; cases hc; omega) (by omega)
+  iapply (xgspec_call (ra := ra1) h4d (by bv_omega)) $$ HS HP HW Q0
+  iintro %f2 %⟨⟨hcfg2, hrip2, h42, hk2⟩, -⟩ HW
+  have g3 : (f2 .GPR)[3]! = e.j := by rw [hk2 3 (by decide)]; xreg; exact h3
+  have g5 : (f2 .GPR)[5]! = BitVec.ofNat 64 r := by rw [hk2 5 (by decide)]; xreg; exact h5
+  have g12 : (f2 .GPR)[12]!.setWidth 32 = BitVec.ofInt 32 k := by rw [hk2 12 (by decide)]; xreg; exact h12
+  replace h42 : (f2 .GPR)[4]! = sp - 56 := by rw [h42]; (try rw [h4d]); bv_omega
+  clear hgpr hk2 hcfg hrip hce h4d
+  subst hra1
+  have hl1 : (Jit.jexec (Jit.deoptIf (some 5)) e.i s).2.buf.length + 32 < 2 ^ 29 := by
+    have := xea_deopt_len 5 e.i s; omega
+  generalize hs1 : (Jit.jexec (Jit.deoptIf (some 5)) e.i s).2 = s1 at *
+  generalize hG2 : f2 .GPR = G2 at *
+  rw [show n - 8 + 1 = n - 7 by omega]
+  -- mov $1,%edx; mov %r12d,%esi; mov %rbx,%rdi; call refine
+  xstep Hc
+  have e12 : gpr32 f2 12 = BitVec.ofInt 32 k := by unfold gpr32; xreg; exact g12
+  xstep Hc
+  rw [e12] at hgpr
+  xstep Hc
+  rw [show n - 7 = n - 8 + 1 by omega]
+  ihave ⟨⟨%w1, Q1⟩, HW⟩ := xgW_call $$ HW
+  rw [ptsN_eq_bytes 8 (sp - 56 - 8) w1]
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40df28#64 := ⟨_, rfl⟩
+  xstep Hc with Q1 writes (bytesOf 8 ra2)
+  all_goals try (first | rw [h42] | (xreg; rw [h42]))
+  all_goals try (subst hra2; mside)
+  rw [bytesOf_qword ra2]
+  have h4d : (f2 .GPR)[4]! = sp - 56 - 8 := by xreg; rw [h42]
+  have hce : XGC e f2 &refine#64 := ⟨hcfg, hrip, by rw [h4d]; bv_omega, by xreg; exact g3⟩
+  ihave HS := refine_spec (e := e) (Φ := Φ) (E := E) (n := n - 8) (f := f2) (s := s1) (k := k) (t := 1)
+    hce (by omega) (by xreg; generalize BitVec.ofInt 32 k = x; bv_omega) (by xreg; rfl) hk0 hk (by decide)
+  iapply (xgspec_call (ra := ra2) h4d (by bv_omega)) $$ HS HP HW Q1
+  iintro %f3 %⟨⟨hcfg3, hrip3, h43, hk3⟩, -⟩ HW
+  have q3 : (f3 .GPR)[3]! = e.j := by rw [hk3 3 (by decide)]; xreg; exact g3
+  have q5 : (f3 .GPR)[5]! = BitVec.ofNat 64 r := by rw [hk3 5 (by decide)]; xreg; exact g5
+  replace h43 : (f3 .GPR)[4]! = sp - 56 := by rw [h43]; (try rw [h4d]); bv_omega
+  clear hgpr hk3 hcfg hrip hce h4d
+  subst hra2
+  rw [show n - 8 + 1 = n - 7 by omega]
+  -- jmp 0x40de83
+  generalize hG3 : f3 .GPR = G3 at *
+  xstep Hc
+  iapply (xgi_fin (s := (Jit.jexec (Jit.refine k 1) e.i s1).2) hn hcfg hrip (by rw [hgpr]; exact h43) hsp hal hs8
+    (by rw [hgpr]; exact q3) (by rw [hgpr]; exact q5) hr (by rw [xgi_refine_buf]; omega) hpm) $$ Hc HP HW Pd Fr Hr Hk
 
 end SafeJIT.X86.Sep
