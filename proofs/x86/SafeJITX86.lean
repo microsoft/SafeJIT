@@ -731,6 +731,8 @@ import SafeJITX86.Jit.XLiSpec
 import SafeJITX86.Jit.XG.LoadConst
 import SafeJITX86.Jit.XG.VsBase
 import SafeJITX86.Jit.XG.LoadLocal
+import SafeJITX86.Jit.XG.SpillLocals
+import SafeJITX86.Jit.XG.FillLocals
 
 /- TEMPORARILY REMOVED (regalloc + virtual-operand-stack binary, branch v3).
 The following default targets are stale for the new image (hard-coded JIT addresses/bytes, or
