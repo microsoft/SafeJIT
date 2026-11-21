@@ -769,3 +769,9 @@ import SafeJITX86.Jit.XJcDbgRow
 import SafeJITX86.Jit.XJcDbgIns
 import SafeJITX86.Jit.XJcDbgLine
 import SafeJITX86.Jit.XJcDbg
+-- w2: gen_insn / gen_step / compile_pass / jit_compile (top level)
+import SafeJITX86.Jit.XG.InsnModel
+import SafeJITX86.Jit.XG.GenInsn
+import SafeJITX86.Jit.XG.GenInsnCases
+import SafeJITX86.Jit.XG.GenInsnBin
+import SafeJITX86.Jit.XG.GenInsnArith
