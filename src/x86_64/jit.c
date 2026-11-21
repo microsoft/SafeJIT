@@ -3,7 +3,8 @@
  *
  * This is a port of ../jit.c and keeps its design exactly: JIT code uses the
  * interpreter's frame layout, each bytecode instruction loads its operands
- * from the frame, computes and stores the result back, so OSR is a jump to
+ * from the frame (the first NLREG locals live in registers and are spilled
+ * before helper calls and deopt), computes and stores the result back, so OSR is a jump to
  * the native address of a loop header and deopt is "record pc and stack
  * depth, return". Type speculation, guard elimination and the deopt stubs
  * are the same; see ../jit.c for the full description. The bytecode-level
@@ -23,9 +24,11 @@
  *
  * Register conventions inside JIT code (all callee-saved in the SysV ABI, so
  * they survive calls into C helpers):
- *   rbx = frame slots   rbp = Frame*   r12 = globals   r13 = helper table
- *   r14 = INT_BOX (0xFFF9<<48)   r15 = V_FALSE (0xFFFA<<48)
- * rax, rcx, rdx, rsi, rdi, r10, r11, xmm0 and xmm1 are scratch.
+ *   rbx = frame slots   rbp = Frame*   r12..r15 = the first NLREG locals
+ * rax, rcx, rdx, rsi, rdi, r10, r11, xmm0 and xmm1 are scratch. The helper
+ * table and vm_globals are addressed absolutely (the binary is not PIE and the
+ * small code model keeps static data below 2^31, so a disp32 reaches them);
+ * INT_BOX and V_FALSE are loaded into a scratch register where needed.
  */
 #include "../js.h"
 
@@ -58,10 +61,6 @@ enum { SH_SHL = 4, SH_SHR = 5, SH_SAR = 7 };
 
 #define R_SLOTS RBX
 #define R_FRAME RBP
-#define R_GLOBALS R12
-#define R_HELPERS R13
-#define R_INTBOX R14
-#define R_FALSE R15
 #define T0 R11
 #define T1 R10
 
@@ -136,6 +135,17 @@ static void emit(J *j, int pfx, int w, int opc, int reg, bool mem, int rm, int32
   if (mod == 2) put32(j, (uint32_t)disp);
 }
 
+/* [REX] opcode ModRM SIB disp32 with the absolute address addr (below 2^31)
+ * as the r/m operand: mod 00, rm 100 and SIB 0x25 (no base, no index). */
+static void emit_abs(J *j, int w, int opc, int reg, uintptr_t addr) {
+  int rex = 0x40 | w << 3 | (reg >> 3 & 1) << 2;
+  if (rex != 0x40) put8(j, rex);
+  put8(j, opc);
+  put8(j, (reg & 7) << 3 | RSP);
+  put8(j, 0x25);
+  put32(j, (uint32_t)addr);
+}
+
 /* --- Integer ------------------------------------------------------------ */
 static void MOV(J *j, int d, int s) { emit(j, 0, 1, 0x89, s, false, d, 0); }
 static void MOV32(J *j, int d, int s) { emit(j, 0, 0, 0x89, s, false, d, 0); } /* zero-extends */
@@ -143,6 +153,8 @@ static void LOAD(J *j, int d, int base, int32_t off) { emit(j, 0, 1, 0x8b, d, tr
 static void LOAD32(J *j, int d, int base, int32_t off) { emit(j, 0, 0, 0x8b, d, true, base, off); }
 static void STORE(J *j, int base, int32_t off, int s) { emit(j, 0, 1, 0x89, s, true, base, off); }
 static void STORE32(J *j, int base, int32_t off, int s) { emit(j, 0, 0, 0x89, s, true, base, off); }
+static void LOAD_ABS(J *j, int d, uintptr_t addr) { emit_abs(j, 1, 0x8b, d, addr); }
+static void STORE_ABS(J *j, uintptr_t addr, int s) { emit_abs(j, 1, 0x89, s, addr); }
 static void LEA(J *j, int d, int base, int32_t off) { emit(j, 0, 1, 0x8d, d, true, base, off); }
 static void ALU(J *j, int op, int w, int d, int s) { emit(j, 0, w, op << 3 | 1, s, false, d, 0); }
 static void ALUI(J *j, int op, int w, int d, int32_t imm) {
@@ -197,7 +209,7 @@ static void POP(J *j, int r) {
 }
 static void RET(J *j) { put8(j, 0xc3); }
 static void JMP_R(J *j, int r) { emit(j, 0, 0, 0xff, 4, false, r, 0); }
-static void CALL_M(J *j, int base, int32_t off) { emit(j, 0, 0, 0xff, 2, true, base, off); }
+static void CALL_ABS(J *j, uintptr_t addr) { emit_abs(j, 0, 0xff, 2, addr); }
 
 /* --- SSE2 --------------------------------------------------------------- */
 static void MOVQ_XR(J *j, int x, int r) { emit(j, 0x66, 1, 0x0f6e, x, false, r, 0); }
@@ -298,14 +310,34 @@ static void *const helpers[] = {
     [H_NEW_OBJECT] = (void *)rt_new_object, [H_GET_PROP] = (void *)rt_get_prop,
     [H_SET_PROP] = (void *)rt_set_prop,
 };
+/* The first NLREG locals live in the callee-saved registers loc_regs. Their
+ * frame slots are stale except right after spill_locals, which runs before
+ * every helper call (helpers may collect garbage or inspect the frame) and at
+ * the deopt exit. */
+#define NLREG 4
+static const int loc_regs[NLREG] = {R12, R13, R14, R15};
+static int nlreg(J *j) { return j->fn->nlocals < NLREG ? j->fn->nlocals : NLREG; }
+static GEN void spill_locals(J *j) {
+  for (int l = 0; l < nlreg(j); l++) STORE(j, R_SLOTS, l * 8, loc_regs[l]);
+}
+static GEN void fill_locals(J *j) {
+  for (int l = 0; l < nlreg(j); l++) LOAD(j, loc_regs[l], R_SLOTS, l * 8);
+}
 /* Arguments in rdi, rsi, rdx; result in rax. */
-static GEN void call_helper(J *j, int h) { CALL_M(j, R_HELPERS, h * 8); }
+static GEN void call_helper(J *j, int h) {
+  spill_locals(j);
+  CALL_ABS(j, (uintptr_t)&helpers[h]);
+}
 
 /* ======================================================================
  * Frame access, boxing, guards
  * ==================================================================== */
 static int local_off(int i) { return i * 8; }
 static int stack_off(J *j, int k) { return (j->fn->nlocals + k) * 8; }
+static GEN void load_local(J *j, int rd, int l) {
+  if (l < NLREG) MOV(j, rd, loc_regs[l]);
+  else LOAD(j, rd, R_SLOTS, local_off(l));
+}
 static GEN void load_stack(J *j, int rd, int k) { LOAD(j, rd, R_SLOTS, stack_off(j, k)); }
 static GEN void store_stack(J *j, int rs, int k, int type) {
   STORE(j, R_SLOTS, stack_off(j, k), rs);
@@ -346,8 +378,8 @@ static GEN void guard_int(J *j, int r, int k) {
 
 static GEN void guard_bool(J *j, int r, int k) {
   if (j->stype[k] == AT_BOOL) return;
-  MOV(j, T0, r);
-  ALU(j, ALU_XOR, 1, T0, R_FALSE); /* 0 or 1 if r is a boolean */
+  LI(j, T0, (int64_t)V_FALSE);
+  ALU(j, ALU_XOR, 1, T0, r); /* 0 or 1 if r is a boolean */
   ALUI(j, ALU_CMP, 1, T0, 2);
   deopt_if(j, CC_AE);
   refine(j, k, AT_BOOL);
@@ -375,10 +407,10 @@ static GEN void check_facts(J *j, uint64_t f) {
   for (int l = 0; l < nfact(j); l++) {
     int t = fact(f, l);
     if (t == AT_UNKNOWN || t > AT_ARRAY) continue;
-    LOAD(j, T1, R_SLOTS, local_off(l));
+    load_local(j, T1, l);
     if (t == AT_BOOL) {
-      MOV(j, T0, T1);
-      ALU(j, ALU_XOR, 1, T0, R_FALSE);
+      LI(j, T0, (int64_t)V_FALSE);
+      ALU(j, ALU_XOR, 1, T0, T1);
       ALUI(j, ALU_CMP, 1, T0, 2);
       deopt_if(j, CC_AE);
     } else {
@@ -420,20 +452,26 @@ static GEN void load_double(J *j, int x, int k) {
   patch_here(j, done);
 }
 
-/* Replace r by the canonical NaN if its tag would not read back as a double. */
+/* Replace r by the canonical NaN if its tag would not read back as a double.
+ * Clobbers T0. */
 static GEN void canon_nan(J *j, int r) {
-  ALU(j, ALU_CMP, 1, r, R_INTBOX);
+  LI(j, T0, (int64_t)INT_BOX);
+  ALU(j, ALU_CMP, 1, r, T0);
   int ok = branch_fwd(j, CC_B);
   LI(j, r, (int64_t)CANON_NAN);
   patch_here(j, ok);
 }
 
-/* Box the int32 in the low half of r. */
+/* Box the int32 in the low half of r (clobbers T0). */
 static GEN void box_int(J *j, int r) {
   MOV32(j, r, r);
-  ALU(j, ALU_OR, 1, r, R_INTBOX);
+  LI(j, T0, (int64_t)INT_BOX);
+  ALU(j, ALU_OR, 1, r, T0);
 }
-static GEN void box_bool(J *j, int r) { ALU(j, ALU_OR, 1, r, R_FALSE); }
+static GEN void box_bool(J *j, int r) {
+  LI(j, T0, (int64_t)V_FALSE);
+  ALU(j, ALU_OR, 1, r, T0);
+}
 
 /* rax = boxed (cc ? true : false). */
 static void set_bool(J *j, int cc) {
@@ -631,7 +669,8 @@ static GEN void gen_binop_generic(J *j, int op, int d, int branch_op, int branch
   load_stack(j, RDX, kb);
   call_helper(j, H_BINOP);
   if (fused) {
-    ALU(j, ALU_CMP, 1, RAX, R_FALSE);
+    LI(j, T0, (int64_t)V_FALSE);
+    ALU(j, ALU_CMP, 1, RAX, T0);
     jump_to_pc_if(j, jump_when ? CC_NE : CC_E, branch_target);
     return;
   }
@@ -731,7 +770,8 @@ static GEN void gen_cond_jump(J *j, int pc, int op, int d, int target) {
   if (s == S_BOOL || j->stype[k] == AT_BOOL) {
     guard_bool(j, RDI, k);
     /* RDI == V_FALSE means false */
-    ALU(j, ALU_CMP, 1, RDI, R_FALSE);
+    LI(j, T0, (int64_t)V_FALSE);
+    ALU(j, ALU_CMP, 1, RDI, T0);
   } else if (s == S_INT) {
     guard_int(j, RDI, k);
     TEST(j, 0, RDI, RDI);
@@ -894,14 +934,12 @@ static GEN void gen_prologue(J *j) {
   ALUI(j, ALU_SUB, 1, RSP, 8);
   MOV(j, R_FRAME, RDI);
   LOAD(j, R_SLOTS, RDI, offsetof(Frame, slots));
-  LI(j, R_INTBOX, (int64_t)INT_BOX);
-  LI(j, R_FALSE, (int64_t)V_FALSE);
-  LI(j, R_HELPERS, (int64_t)(uintptr_t)helpers);
-  LI(j, R_GLOBALS, (int64_t)(uintptr_t)vm_globals);
+  fill_locals(j);
   JMP_R(j, RSI);
 
   /* deopt_exit: eax = bytecode pc, ecx = stack depth */
   j->deopt_exit = j->len;
+  spill_locals(j);
   STORE32(j, R_FRAME, offsetof(Frame, pc), RAX);
   STORE32(j, R_FRAME, offsetof(Frame, sp), RCX);
   LI(j, RAX, 1);
@@ -977,28 +1015,34 @@ static GEN void gen_dup2(J *j, int d) {
 }
 
 static GEN void gen_get_local(J *j, int l, int d) {
-  LOAD(j, T0, R_SLOTS, local_off(l));
-  STORE(j, R_SLOTS, stack_off(j, d), T0);
+  if (l < NLREG) STORE(j, R_SLOTS, stack_off(j, d), loc_regs[l]);
+  else {
+    LOAD(j, T0, R_SLOTS, local_off(l));
+    STORE(j, R_SLOTS, stack_off(j, d), T0);
+  }
   j->stype[d] = j->ltype[l];
   j->ssrc[d] = l;
 }
 
 static GEN void gen_set_local(J *j, int l, int d) {
-  load_stack(j, T0, d - 1);
-  STORE(j, R_SLOTS, local_off(l), T0);
+  if (l < NLREG) load_stack(j, loc_regs[l], d - 1);
+  else {
+    load_stack(j, T0, d - 1);
+    STORE(j, R_SLOTS, local_off(l), T0);
+  }
   for (int k = 0; k < d - 1; k++)
     if (j->ssrc[k] == l) j->ssrc[k] = -1;
   j->ltype[l] = j->stype[d - 1];
 }
 
 static GEN void gen_get_global(J *j, int g, int d) {
-  LOAD(j, T0, R_GLOBALS, g * 8);
+  LOAD_ABS(j, T0, (uintptr_t)&vm_globals[g]);
   store_stack(j, T0, d, AT_UNKNOWN);
 }
 
 static GEN void gen_set_global(J *j, int g, int d) {
   load_stack(j, T0, d - 1);
-  STORE(j, R_GLOBALS, g * 8, T0);
+  STORE_ABS(j, (uintptr_t)&vm_globals[g], T0);
 }
 
 static GEN void gen_call(J *j, int argc, int d) {
