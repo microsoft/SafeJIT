@@ -778,3 +778,4 @@ import SafeJITX86.Jit.XG.BinopDblT
 import SafeJITX86.Jit.XG.BinopDblF
 import SafeJITX86.Jit.XG.BinopDblP
 import SafeJITX86.Jit.XG.BinopDblN
+import SafeJITX86.Jit.XG.BinopDblM
