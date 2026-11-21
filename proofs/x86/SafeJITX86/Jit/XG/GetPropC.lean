@@ -180,4 +180,81 @@ theorem xgp_oit {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs}
   · intro i hi hi8
     rw [hgpr, vector_set!_getElem!_ne _ _ _ _ (Ne.symm hi8)]; exact hkk i hi hi8
 
+theorem xp_all_cons (g : Nat) (gs : List Nat) (i : Jit.JIn) (s : Jit.JS) :
+    (Jit.jexec (Jit.patchAll (g :: gs)) i s).2 =
+      (Jit.jexec (Jit.patchAll gs) i (Jit.jexec (Jit.patchHere g) i s).2).2 := rfl
+
+theorem xp_here_len (g : Nat) (i : Jit.JIn) (s : Jit.JS) :
+    (Jit.jexec (Jit.patchHere g) i s).2.buf.length = s.buf.length := by
+  rw [show (Jit.jexec (Jit.patchHere g) i s).2 =
+    { s with buf := xpPB s.buf g (Jit.relTo g s.buf.length) 4 } from rfl, xpPB_length]
+
+/-- The registers the miss-patching loop keeps. -/
+def xgpKeep : List Nat := [3, 4, 5, 12, 13, 14, 15]
+
+set_option maxHeartbeats 32000000 in
+/-- `0x40ecde`–`0x40ed14`: the loop patching the four miss branches. -/
+theorem xgp_loop {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
+    {c : Addr} {g0 g1 g2 g3 : Nat}
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40ecde#64) (h3 : (f .GPR)[3]! = e.j) (h4 : (f .GPR)[4]! = c)
+    (h13 : (f .GPR)[13]! = 3#64)
+    (hg : ∀ g ∈ [g0, g1, g2, g3], g + 4 ≤ s.buf.length) :
+    ⊢ codeAt 0x40eb40#64 xgpCode -∗
+      ptsN (c + BitVec.ofNat 64 (4 * 0)) (.own 1) rwPerm 4 (BitVec.ofNat 32 g0) -∗
+      ptsN (c + BitVec.ofNat 64 (4 * 1)) (.own 1) rwPerm 4 (BitVec.ofNat 32 g1) -∗
+      ptsN (c + BitVec.ofNat 64 (4 * 2)) (.own 1) rwPerm 4 (BitVec.ofNat 32 g2) -∗
+      ptsN (c + BitVec.ofNat 64 (4 * 3)) (.own 1) rwPerm 4 (BitVec.ofNat 32 g3) -∗
+      xgW e m c s -∗
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40ed14#64 ∧ ∀ i ∈ xgpKeep, (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
+        ptsN (c + BitVec.ofNat 64 (4 * 0)) (.own 1) rwPerm 4 (BitVec.ofNat 32 g0) -∗
+        ptsN (c + BitVec.ofNat 64 (4 * 1)) (.own 1) rwPerm 4 (BitVec.ofNat 32 g1) -∗
+        ptsN (c + BitVec.ofNat 64 (4 * 2)) (.own 1) rwPerm 4 (BitVec.ofNat 32 g2) -∗
+        ptsN (c + BitVec.ofNat 64 (4 * 3)) (.own 1) rwPerm 4 (BitVec.ofNat 32 g3) -∗
+        xgW e m c (Jit.jexec (Jit.patchAll [g0, g1, g2, g3]) e.i s).2 -∗
+        WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #Hc C0 C1 C2 C3 HW K
+  simp only [List.mem_cons, List.mem_nil_iff, _root_.or_false, forall_eq_or_imp, forall_eq] at hg
+  obtain ⟨hg0, hg1, hg2, hg3⟩ := hg
+  generalize hG : f .GPR = G0 at *
+  -- mov %rsp,%r8; lea 0x4(%rsp,%r13,4),%r9
+  xstep Hc
+  xstep Hc
+  have hK : ∀ i ∈ xpKeep, i ≠ 8 → i ≠ 9 → (f .GPR)[i]! = G0[i]! := by
+    intro i hi h8 h9
+    rw [hgpr, vector_set!_getElem!_ne _ _ _ _ (Ne.symm h9), vector_set!_getElem!_ne _ _ _ _ (Ne.symm h8)]
+  have h3f : (f .GPR)[3]! = e.j := by xreg; exact h3
+  have h9f : (f .GPR)[9]! = c + 16#64 := by xreg; rw [h4, h13, show (3#64 <<< 2#2 : BitVec 64) = 12#64 by decide]; bv_omega
+  iapply xgp_oit (k := 0) (by omega) hcfg hrip h3f (by xreg; rw [h4]; simp) h9f hg0 $$ Hc C0 HW
+  clear hgpr
+  iintro %f1 %⟨hcfg1, hrip1, h81, hk1⟩ C0 HW
+  have hl1 := xp_here_len g0 e.i s
+  iapply xgp_oit (k := 1) (by omega) hcfg1 hrip1 (by rw [hk1 3 (by decide) (by decide)];  exact h3f) h81
+    (by rw [hk1 9 (by decide) (by decide)]; exact h9f) (by omega) $$ Hc C1 HW
+  iintro %f2 %⟨hcfg2, hrip2, h82, hk2⟩ C1 HW
+  have hl2 := xp_here_len g1 e.i (Jit.jexec (Jit.patchHere g0) e.i s).2
+  iapply xgp_oit (k := 2) (by omega) hcfg2 hrip2
+    (by rw [hk2 3 (by decide) (by decide), hk1 3 (by decide) (by decide)];  exact h3f) h82
+    (by rw [hk2 9 (by decide) (by decide), hk1 9 (by decide) (by decide)]; exact h9f)
+    (by omega) $$ Hc C2 HW
+  iintro %f3 %⟨hcfg3, hrip3, h83, hk3⟩ C2 HW
+  have hl3 := xp_here_len g2 e.i (Jit.jexec (Jit.patchHere g1) e.i (Jit.jexec (Jit.patchHere g0) e.i s).2).2
+  iapply xgp_oit (k := 3) (by omega) hcfg3 hrip3
+    (by rw [hk3 3 (by decide) (by decide), hk2 3 (by decide) (by decide), hk1 3 (by decide) (by decide)];
+        exact h3f) h83
+    (by rw [hk3 9 (by decide) (by decide), hk2 9 (by decide) (by decide), hk1 9 (by decide) (by decide)];
+        exact h9f)
+    (by omega) $$ Hc C3 HW
+  iintro %f4 %⟨hcfg4, hrip4, h84, hk4⟩ C3 HW
+  rw [xp_all_cons, xp_all_cons, xp_all_cons, xp_all_cons,
+    show ∀ s', (Jit.jexec (Jit.patchAll []) e.i s').2 = s' from fun _ => rfl]
+  iapply K $$ %f4 %⟨hcfg4, by rw [hrip4]; rfl, ?_⟩ C0 C1 C2 C3 HW
+  intro i hi
+  have hi' : i ∈ xpKeep ∧ i ≠ 8 ∧ i ≠ 9 := by
+    simp only [xgpKeep, List.mem_cons, List.mem_nil_iff, _root_.or_false] at hi
+    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+  obtain ⟨hi', h8, h9⟩ := hi'
+  rw [hk4 i hi' h8, hk3 i hi' h8, hk2 i hi' h8, hk1 i hi' h8]
+  exact hK i hi' h8 h9
+
 end SafeJIT.X86.Sep
