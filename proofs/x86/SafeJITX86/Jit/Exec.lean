@@ -71,4 +71,47 @@ abbrev stB (base : Nat) (off : Int) (s : Nat) : List (BitVec 8) := emitB 0 1 0x8
     jexec (STORE base off r) i s = ((), { s with buf := s.buf ++ stB base off r }) :=
   jexec_emit ..
 
+/-- The bytes `emitAbs w opc reg addr` appends: the operand `[addr]` (absolute `disp32`). -/
+def absB (w opc reg : Nat) (addr : BitVec 64) : List (BitVec 8) :=
+  (if rexOf w reg 0 ≠ 0x40 then [BitVec.ofNat 8 (rexOf w reg 0)] else []) ++
+    [BitVec.ofNat 8 opc, BitVec.ofNat 8 ((reg % 8) <<< 3 ||| RSP), 0x25] ++ le32 (addr.setWidth 32)
+
+theorem jexec_emitAbs (w opc reg : Nat) (addr : BitVec 64) (i : JIn) (s : JS) :
+    jexec (emitAbs w opc reg addr) i s = ((), { s with buf := s.buf ++ absB w opc reg addr }) := by
+  unfold emitAbs absB
+  by_cases h : rexOf w reg 0 = 0x40 <;> simp [h, jexec_bind]
+
+/-- The bytes of `spillN l n`. -/
+def spillB : Nat → Nat → List (BitVec 8)
+  | _, 0 => []
+  | l, n + 1 => stB R_SLOTS (l * 8) (locReg l) ++ spillB (l + 1) n
+
+/-- The bytes of `fillN l n`. -/
+def fillB : Nat → Nat → List (BitVec 8)
+  | _, 0 => []
+  | l, n + 1 => ldB (locReg l) R_SLOTS (l * 8) ++ fillB (l + 1) n
+
+theorem jexec_spillN (l n : Nat) (i : JIn) (s : JS) :
+    jexec (spillN l n) i s = ((), { s with buf := s.buf ++ spillB l n }) := by
+  induction n generalizing l s with
+  | zero => simp [spillN, spillB]
+  | succ n ih => simp [spillN, spillB, jexec_bind, ih]
+
+theorem jexec_fillN (l n : Nat) (i : JIn) (s : JS) :
+    jexec (fillN l n) i s = ((), { s with buf := s.buf ++ fillB l n }) := by
+  induction n generalizing l s with
+  | zero => simp [fillN, fillB]
+  | succ n ih => simp [fillN, fillB, jexec_bind, ih]
+
+/-- The number of register locals of the function. -/
+abbrev xjNl (i : JIn) : Nat := min i.fc.nlocals NLREG
+
+theorem jexec_spillLocals (i : JIn) (s : JS) :
+    jexec spillLocals i s = ((), { s with buf := s.buf ++ spillB 0 (xjNl i) }) := by
+  simp [spillLocals, nlreg, jexec_bind, jexec_spillN]
+
+theorem jexec_fillLocals (i : JIn) (s : JS) :
+    jexec fillLocals i s = ((), { s with buf := s.buf ++ fillB 0 (xjNl i) }) := by
+  simp [fillLocals, nlreg, jexec_bind, jexec_fillN]
+
 end SafeJIT.X86.Jit
