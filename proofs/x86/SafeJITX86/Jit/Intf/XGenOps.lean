@@ -235,7 +235,7 @@ spec_theorem gen_const_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat
     (hc : XGC e f &gen_const#64) (hn : 44 ≤ n)
     (h6 : (f .GPR)[6]! = v) (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofInt 32 d)
     (hd0 : 0 ≤ d) (hd : d < e.fi.fc.maxStack)
-    (hl : s.buf.length + 128 < 2 ^ 29) :
+    (hl : s.buf.length + 256 < 2 ^ 29) :
     ⊢ XGSpec e Φ E n f s (Jit.genConst v d) noRes
 
 /-- **`gen_dup(j, d)`**: `Jit.genDup`. -/
