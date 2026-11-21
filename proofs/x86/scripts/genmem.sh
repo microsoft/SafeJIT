@@ -66,6 +66,7 @@ $G "$L, SIB without index." lea:none:sn8 > $O/BridgeMemLea32Sib.lean
 $G "$L $SX" lea:none:sx0 lea:rex:sx0 > $O/BridgeMemLea32X1.lean
 $G "$L $SX" lea:none:sx8 > $O/BridgeMemLea32X2.lean
 $G "$L $SX" lea:rex:sx8 > $O/BridgeMemLea32X3.lean
+$G "$L $SX" lea:rex:sx32 > $O/BridgeMemLea32X4.lean
 S="python3 scripts/genshift.py"
 for op in shl shr sar; do
   M=$(echo ${op^})
