@@ -80,6 +80,13 @@ theorem xg_emit_len (pfx w opc reg : Nat) (mem : Bool) (rm : Nat) (disp : Int) (
   have := xg_emitB_len pfx w opc reg mem rm disp
   simp only [List.length_append]; omega
 
+/-- `loadStack` is one `emit`. -/
+theorem xg_loadStack_len (rd : Nat) (k : Int) (i : Jit.JIn) (s : Jit.JS) :
+    (Jit.jexec (Jit.loadStack rd k) i s).2.buf.length ≤ s.buf.length + 10 := by
+  have h : Jit.jexec (Jit.loadStack rd k) i s =
+      Jit.jexec (Jit.emit 0 1 0x8b rd true 3 ((i.fc.nlocals + k) * 8)) i s := rfl
+  rw [h]; exact xg_emit_len ..
+
 variable [G : EngineGS]
 
 theorem xg_cv {P Q : IP} (h : P = Q) : P ⊢ Q := h ▸ .rfl
