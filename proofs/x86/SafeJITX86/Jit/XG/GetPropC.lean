@@ -25,6 +25,7 @@ theorem xp_rel (g L : Nat) (h : g + 4 ≤ L) (hL : L < 2 ^ 31) :
   simp only [BitVec.toNat_sub, BitVec.toNat_ofNat]
   omega
 
+section
 variable [SafeJIT.Holds SafeJIT.X86.Sep.branch_fwd_spec.Stmt]
 
 set_option maxHeartbeats 32000000 in
@@ -91,6 +92,8 @@ theorem xgp_j {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {
       simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
     all_goals first | exact hk _ (by decide) | skip
     apply BitVec.eq_of_toNat_eq; simp; omega
+
+end
 
 theorem xgW_len {e : XGEnv} {n : Nat} {sp : Addr} {s : Jit.JS} :
     xgW e n sp s ⊢ ⌜s.buf.length < 2 ^ 29⌝ ∗ ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) ∗
