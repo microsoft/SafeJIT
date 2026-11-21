@@ -41,9 +41,10 @@ theorem cp_step_res (i : JIn) (pc : Nat) (s : JS) (hop : i.fc.byte pc < 45) (hd 
         opSize (i.fc.byte pc) + opSize (i.fc.byte (pc + opSize (i.fc.byte pc)))) := by
   rw [xjexec_genStep, if_neg (by omega)]
   simp only [xjPostStub, xjPostStubG]
-  rcases xgs_insn_res pc (i.fc.byte pc) (i.fc.depthAt pc) i (xjPreBody pc i s) hop with h | ⟨h1, h2⟩
-  · left; rw [h]; rfl
-  · right; exact ⟨h1, by rw [h2]⟩
+  obtain ⟨t, ht⟩ := xgs_body_res pc (i.fc.byte pc) (i.fc.depthAt pc) i (xjPreBody pc i s)
+  rcases xgs_insn_res pc (i.fc.byte pc) (i.fc.depthAt pc) i t hop with h | ⟨h1, h2⟩
+  · left; rw [ht, h]; rfl
+  · right; exact ⟨h1, by rw [ht, h2]⟩
 
 /-- The pcs of the trajectory are points of the linear decoding, within the code. -/
 theorem cp_traj_walk (i : JIn) (hw : i.fc.WalkWF) :

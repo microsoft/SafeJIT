@@ -80,10 +80,8 @@ theorem xjag_genStep (pc : Nat) (i : JIn) (s : JS) {Q : List Int} (h : PAg pc s.
     have hpi : ∃ Q1, PAg (pc + 1) (xjPreInsn pc i s).pcMap Q1 ∧
         xjPreInsn pc i { s with pcMap := Q } = { xjPreInsn pc i s with pcMap := Q1 } := by
       unfold xjPreInsn xjFaState
-      by_cases ht : i.tgts.getD pc 0 ≠ 0
-      · simp only [if_pos ht]
-        exact ⟨_, ((h.set_succ (-1)).set _ _), rfl⟩
-      · simp only [if_neg ht]
+      by_cases hp : i.fc.depthAt pc < (s.pb : Int) <;> by_cases ht : i.tgts.getD pc 0 ≠ 0 <;>
+        simp only [hp, ht, if_true, if_false, ne_eq, not_false_eq_true, not_true_eq_false] <;>
         exact ⟨_, ((h.set_succ (-1)).set _ _), rfl⟩
     obtain ⟨Q1, h1, e1⟩ := hpi
     have hpb : ∃ Q2, PAg (pc + 1) (xjPreBody pc i s).pcMap Q2 ∧
@@ -98,11 +96,10 @@ theorem xjag_genStep (pc : Nat) (i : JIn) (s : JS) {Q : List Int} (h : PAg pc s.
       · simp only [if_neg ht]
         exact ⟨Q1, h1, rfl⟩
     obtain ⟨Q2, h2, e2⟩ := hpb
-    obtain ⟨Q3, h3, e3⟩ := (pobl_genInsn pc (i.fc.byte pc) (i.fc.depthAt pc)).ag i _ h2
-    obtain ⟨Q4, h4, e4⟩ := (pobl_genStub pc).ag i _ h3
+    obtain ⟨Q4, h4, e4⟩ := (pobl_genBody pc (i.fc.byte pc) (i.fc.depthAt pc)).ag i _ h2
     have hps : xjPostStub pc i { s with pcMap := Q } =
         ((xjPostStub pc i s).1, { (xjPostStub pc i s).2 with pcMap := Q4 }) := by
-      simp only [xjPostStub, xjPostStubG, e2, e3, e4]
+      simp only [xjPostStub, xjPostStubG, e2, e4]
     obtain ⟨a1, b1⟩ := xgs_m_reach pc i s hd
     obtain ⟨a2, b2⟩ := xgs_m_reach pc i { s with pcMap := Q } hd
     rw [hps] at a2 b2
@@ -132,19 +129,6 @@ theorem xjag_genFrom (L : Nat) (i : JIn) :
       exact e2
     · rw [xjexec_genFrom L pc i s, xjexec_genFrom L pc i { s with pcMap := Q }, if_neg hpc, if_neg hpc]
       exact ⟨Q, h.mono (by omega), rfl⟩
-
-theorem pobl_pushAll : ∀ rs, PObl (pushAll rs)
-  | [] => PObl.pure' _
-  | r :: rs => PObl.bind' (pobl_PUSH r) (fun _ => pobl_pushAll rs)
-
-theorem pobl_popAll : ∀ rs, PObl (popAll rs)
-  | [] => PObl.pure' _
-  | r :: rs => PObl.bind' (pobl_POP r) (fun _ => pobl_popAll rs)
-
-theorem pobl_genPrologue : PObl genPrologue := by
-  unfold genPrologue
-  pobl [pobl_pushAll, pobl_popAll, pobl_ALUI, pobl_MOV, pobl_LOAD, pobl_LI, pobl_JMP_R, pobl_len,
-    pobl_STORE32, pobl_RET]
 
 /-- `compileM` from any `pc_map` of length `len` and any type tables is `compile`. -/
 theorem xjc_compileM_garbage (i : JIn) (P : List Int) (A B : List Nat) (C : List Int)
