@@ -24,7 +24,7 @@ theorem xsp_e1 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} 
     (hk : ∀ i ∈ calleeSaved, i ≠ 14 → (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j)
     (h14 : G0[14]! = 3#64) (h0 : (f .GPR)[0]!.setWidth 32 = 3#32)
     (hl : s.buf.length + 32 < 2 ^ 29) :
-    ⊢ codeAt 0x40fc00#64 xspCode -∗ gP e Φ -∗ xgW e m c s -∗
+    ⊢ codeAt 0x40fc00#64 vsobj_xspCode -∗ gP e Φ -∗ xgW e m c s -∗
       xiccKP e Φ E m c G0 c 0x40fccd#64 (Jit.jexec (Jit.emit 0 1 0x8b 10 true 11 0x10) e.i
         (Jit.jexec (Jit.emit 0 0 0x8b 1 true 6 0x14) e.i s).2).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -188,7 +188,7 @@ theorem xsp_e2 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} 
     (hcfg : Cfg f) (hrip : f .RIP = 0x40fccd#64) (h4 : (f .GPR)[4]! = c) (hal : c.toNat % 16 = 0)
     (hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j)
     (hl : s.buf.length + 16 < 2 ^ 29) :
-    ⊢ codeAt 0x40fc00#64 xspCode -∗ gP e Φ -∗ xgW e m c s -∗
+    ⊢ codeAt 0x40fc00#64 vsobj_xspCode -∗ gP e Φ -∗ xgW e m c s -∗
       xiccKP e Φ E m c G0 (c - 8) 0x40fcef#64 (Jit.jexec (Jit.emit 0 1 0xc1 4 false 1 0) e.i s).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K
@@ -277,7 +277,7 @@ theorem xsp_e4 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} 
     (hcfg : Cfg f) (hrip : f .RIP = 0x40fd24#64) (h4 : (f .GPR)[4]! = c) (hal : c.toNat % 16 = 0)
     (hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j) (hR : xgpR e.j f)
     (hl : s.buf.length + 32 < 2 ^ 29) :
-    ⊢ codeAt 0x40fc00#64 xspCode -∗ gP e Φ -∗ xgW e m c s -∗
+    ⊢ codeAt 0x40fc00#64 vsobj_xspCode -∗ gP e Φ -∗ xgW e m c s -∗
       xiccKP e Φ E m c G0 c 0x40fd55#64 (Jit.jexec (Jit.emit 0 1 0x89 2 true 10 0) e.i
         (Jit.jexec (Jit.emit 0 1 1 1 false 10 0) e.i s).2).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
