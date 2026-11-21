@@ -280,6 +280,19 @@ theorem xslUpd_inv {st lt : List Nat} {ss : List Int} {l : Int} {m : Nat} (h : x
   · omega
   · exact t7 v hv
 
+theorem xsl_rcx (pq : BitVec 64) {D : Nat} (h1 : 1 ≤ D) (h2 : D < 2 ^ 28) :
+    pq + 4#64 + BitVec.setWidth 64 (BitVec.setWidth 32 (BitVec.ofNat 64 (D + 1) + 18446744073709551614#64)) <<< 2#2 =
+      pq + BitVec.ofNat 64 (4 * D) := by
+  obtain ⟨D, rfl⟩ : ∃ D', D = D' + 1 := ⟨D - 1, by omega⟩
+  have a : BitVec.ofNat 64 (D + 1 + 1) = BitVec.ofNat 64 D + 2#64 := by
+    apply BitVec.eq_of_toNat_eq; simp
+  have b : BitVec.ofNat 64 D + 2#64 + 18446744073709551614#64 = BitVec.ofNat 64 D := by bv_omega
+  have c : BitVec.setWidth 64 (BitVec.setWidth 32 (BitVec.ofNat 64 D)) = BitVec.ofNat 64 D := by
+    apply BitVec.eq_of_toNat_eq; simp; omega
+  have d : BitVec.ofNat 64 (4 * (D + 1)) = BitVec.ofNat 64 D <<< 2#2 + 4#64 := by
+    apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_shiftLeft, Nat.shiftLeft_eq]; omega
+  rw [a, b, c, d]; bv_omega
+
 /-- The state after `gen_set_local` (from the state `s2` after the `emit`). -/
 def xslPost (s2 : Jit.JS) (l D : Nat) : Jit.JS :=
   { s2 with ssrc := xslUpd s2.ssrc l D, ltype := s2.ltype.set l (s2.stype.getD D 0) }
@@ -754,7 +767,47 @@ spec_holds gen_set_local_spec := by
     all_goals try (rw [hgpr, a5])
     all_goals try (rw [a5])
     all_goals try pside
-    trace_state
-    sorry
+    xstep Hc
+    xstep Hc
+    xstep Hc
+    xstep Hc
+    have q : ∀ i, i ≠ 0 → i ≠ 1 → i ≠ 2 → (f3 .GPR)[i]! = G4[i]! := by
+      intro i i0 i1 i2; rw [hgpr]; simp (disch := omega) only [vector_set!_getElem!_ne]
+    have r2 : (f3 .GPR)[2]! = pq + BitVec.ofNat 64 (4 * 0) := by xreg; simp
+    have r0 : (f3 .GPR)[0]! = pq + BitVec.ofNat 64 (4 * 0 + 4) := by xreg
+    have r1 : (f3 .GPR)[1]! = pq + BitVec.ofNat 64 (4 * D) := by
+      xreg; rw [a12]; exact xsl_rcx pq hDp (by omega)
+    have r3 : (f3 .GPR)[3]! = BitVec.ofNat 64 l := by rw [q 3 (by decide) (by decide) (by decide)]; exact a3
+    obtain ⟨t1, t2, t3, t4, t5, t6, t7⟩ := hinv
+    have hMq : mblock pq (4 * s2.ssrc.length) (xjI32 (s2.ssrc.map (BitVec.ofInt 32))) =
+        mblock pq (4 * s2.ssrc.length) (xjI32 ((xslUpd s2.ssrc l 0).map (BitVec.ofInt 32))) := by
+      rw [xslUpd_zero]
+    ihave Mq := xg_cv hMq $$ Mq
+    iapply (xsl_loop (q := pq) (ss := s2.ssrc) (l := l) (D := D) (by omega)
+      (fun v hv => ⟨(t7 v hv).1, by have := (t7 v hv).2; omega⟩) hDs (by omega)
+      (D - 1) 0 f3 (by omega) hcfg hrip r2 r0 r1 r3) $$ Hc Mq
+    iintro %g' %⟨hcg, hrg, hfg⟩ Mq
+    have b : ∀ i, i ≠ 0 → i ≠ 1 → i ≠ 2 → (g' .GPR)[i]! = G4[i]! := fun i i0 i1 i2 => by
+      rw [hfg i i0 i2, q i i0 i1 i2]
+    rw [show xslPost s2 l D = { ({ s2 with ssrc := xslUpd s2.ssrc l D } : Jit.JS) with
+      ltype := s2.ltype.set l (s2.stype.getD D 0) } from rfl]
+    iapply (xsl_tail (D := D) (s2 := { s2 with ssrc := xslUpd s2.ssrc l D }) hn hcg hrg
+      (by rw [b 4 (by decide) (by decide) (by decide)]; exact a4) hsp hn8
+      (by rw [b 5 (by decide) (by decide) (by decide)]; exact a5)
+      (by rw [b 12 (by decide) (by decide) (by decide)]; exact a12)
+      (by rw [b 3 (by decide) (by decide) (by decide)]; exact a3)
+      (fun i hi i3 i5 i12 i13 => by
+        have hx : i ≠ 0 ∧ i ≠ 1 ∧ i ≠ 2 := by
+          refine ⟨?_, ?_, ?_⟩ <;> (rintro rfl; simp [calleeSaved] at hi)
+        rw [b i hx.1 hx.2.1 hx.2.2]; exact ak i hi i3 i5 i12 i13)
+      hpm (by omega) hlo) $$ Hc [HW Pps Ppq Ppl Ms Mq Ml] P1 P2 P3 P4 P5 Hr Hk
+    iapply HW
+    · ipureintro; simp [xslUpd_length]
+    iexists ps, pq, pl
+    isplitr
+    · ipureintro; exact xslUpd_inv ⟨t1, t2, t3, t4, t5, t6, t7⟩
+    ihave Ppq := ptsN_of_bytes $$ Ppq
+    rw [xslUpd_length]
+    iframe
 
 end SafeJIT.X86.Sep
