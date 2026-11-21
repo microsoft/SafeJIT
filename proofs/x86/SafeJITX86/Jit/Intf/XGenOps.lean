@@ -201,7 +201,7 @@ spec_theorem gen_obj_op_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Na
     {pc : Nat} {d : Int}
     (hc : XGC e f &gen_obj_op#64) (hn : 54 ≤ n)
     (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 pc) (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofInt 32 d)
-    (hpc : pc + 3 ≤ e.fi.fc.len)
+    (hpc : pc + opSize (e.fi.fc.byte pc) ≤ e.fi.fc.len)
     (hop : Op.NEW_OBJECT ≤ e.fi.fc.byte pc ∧ e.fi.fc.byte pc ≤ Op.SET_PROP)
     (hd : if e.fi.fc.byte pc = Op.NEW_OBJECT then 0 ≤ d ∧ d < e.fi.fc.maxStack
       else if e.fi.fc.byte pc = Op.GET_PROP then 1 ≤ d ∧ d ≤ e.fi.fc.maxStack
