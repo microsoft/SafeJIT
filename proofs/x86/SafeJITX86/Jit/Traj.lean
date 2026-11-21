@@ -18,9 +18,11 @@ def xjFaState (i : JIn) (s : JS) : JS :=
 
 /-- The state before `genInsn` in a reachable step at `pc` from `s`. -/
 def xjPreInsn (pc : Nat) (i : JIn) (s : JS) : JS :=
-  let s1 := { s with pcMap := s.pcMap.set pc (-1) }
-  let s2 := if i.tgts.getD pc 0 ≠ 0 then xjFaState i s1 else s1
-  { s2 with pcMap := s2.pcMap.set pc s2.buf.length, guards := [] }
+  let d := i.fc.depthAt pc
+  let s1 := { s with pcMap := s.pcMap.set pc (-1), guards := [] }
+  let s2 := if d < (s1.pb : Int) then { s1 with pb := d.toNat } else s1
+  let s3 := if i.tgts.getD pc 0 ≠ 0 then xjFaState i { s2 with pb := d.toNat } else s2
+  { s3 with pcMap := s3.pcMap.set pc s3.buf.length }
 
 /-- The state before `genInsn` in a reachable step at `pc` from `s`: after the checks of the loop
 facts (at a target) and the recording of the loop head (the start of the body). -/

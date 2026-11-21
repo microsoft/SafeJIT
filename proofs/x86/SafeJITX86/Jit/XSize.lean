@@ -105,13 +105,15 @@ theorem xg_emit (pfx w opc reg : Nat) (mem : Bool) (rm : Nat) (disp : Int) :
     XGrows (emit pfx w opc reg mem rm disp) 12 := by
   unfold emit; xgrows_le [xg_put32]
 theorem xg_ALUI (op w d : Nat) (imm : Int) : XGrows (ALUI op w d imm) 16 := by
-  unfold ALUI; xgrows_le [xg_emit, xg_put32]
+  unfold ALUI; xgrows_le [xg_callHelper, xg_convLocalm, xg_emitAbs, xg_LI, xg_emit, xg_put32]
 theorem xg_LI (d : Nat) (v : Int) : XGrows (LI d v) 16 := by
-  unfold LI; xgrows_le [xg_emit, xg_put32, xg_put64]
+  unfold LI; xgrows_le [xg_callHelper, xg_convLocalm, xg_emitAbs, xg_LI, xg_emit, xg_put32, xg_put64]
+theorem xg_emitAbs (w opc reg : Nat) (addr : BitVec 64) : XGrows (emitAbs w opc reg addr) 8 := by
+  unfold emitAbs; xgrows_le [xg_put32]
 theorem xg_PUSH (r : Nat) : XGrows (PUSH r) 2 := by unfold PUSH; xgrows_le
 theorem xg_POP (r : Nat) : XGrows (POP r) 2 := by unfold POP; xgrows_le
-theorem xg_SHIFTI (k w r sh : Nat) : XGrows (SHIFTI k w r sh) 16 := by unfold SHIFTI; xgrows_le [xg_emit]
-theorem xg_BTC (r b : Nat) : XGrows (BTC r b) 16 := by unfold BTC; xgrows_le [xg_emit]
+theorem xg_SHIFTI (k w r sh : Nat) : XGrows (SHIFTI k w r sh) 16 := by unfold SHIFTI; xgrows_le [xg_callHelper, xg_convLocalm, xg_emitAbs, xg_LI, xg_emit]
+theorem xg_BTC (r b : Nat) : XGrows (BTC r b) 16 := by unfold BTC; xgrows_le [xg_callHelper, xg_convLocalm, xg_emitAbs, xg_LI, xg_emit]
 theorem xg_CQO : XGrows CQO 2 := by unfold CQO; xgrows_le
 theorem xg_branchFwd (cc : Option Nat) : XGrows (branchFwd cc) 6 := by
   unfold branchFwd; cases cc <;> xgrows_le [xg_put32]
@@ -130,74 +132,116 @@ theorem xg_patchAll : ∀ gs : List Nat, XGrows (patchAll gs) 0
 
 /-- The one-instruction emitters, unfolded to `emit`. -/
 macro "xunfold_emit" : tactic => `(tactic| try simp only [MOV, MOV32, LOAD, LOAD32, STORE, STORE32,
-  LEA, ALU, TEST, IMUL, IDIV, NEG, NOT, SHIFT_CL, MOVSXD, SETCC, MOVZX8, «RET», JMP_R, CALL_M,
-  MOVQ_XR, MOVQ_RX, ADDSD, MULSD, SUBSD, DIVSD, CVTSI2SD32, UCOMISD, callHelper, jumpFwd,
+  LEA, ALU, TEST, IMUL, IDIV, NEG, NOT, SHIFT_CL, MOVSXD, SETCC, MOVZX8, «RET», JMP_R, CALL_ABS,
+  LOAD_ABS, STORE_ABS, loadLocal, loadConst, setPending,
+  MOVQ_XR, MOVQ_RX, ADDSD, MULSD, SUBSD, DIVSD, CVTSI2SD32, UCOMISD, jumpFwd,
   loadStack, stackOff, stypeAt, storeStack, refine, tagOf, boxInt, boxBool, setBool, genBinopInt,
   genBinopDouble, genBinopGeneric, genUnopInt, genUnopBool, genUnopDouble, genUnopGeneric, genConst,
   genDup, genDup2, genGetLocal, genSetLocal, genGetGlobal, genSetGlobal, genCall, genReturn,
   genNewArray])
 
+theorem xg_spillN : ∀ l n, XGrows (spillN l n) (12 * n)
+  | _, 0 => by unfold spillN; xgrows_le
+  | l, n + 1 => by unfold spillN; xunfold_emit; xgrows_le [xg_callHelper, xg_convLocalm, xg_emitAbs, xg_LI, xg_emit, xg_spillN (l + 1) n]
+theorem xg_fillN : ∀ l n, XGrows (fillN l n) (12 * n)
+  | _, 0 => by unfold fillN; xgrows_le
+  | l, n + 1 => by unfold fillN; xunfold_emit; xgrows_le [xg_callHelper, xg_convLocalm, xg_emitAbs, xg_LI, xg_emit, xg_fillN (l + 1) n]
+theorem xg_spillLocals : XGrows spillLocals 48 := ⟨fun i s => by
+  rw [show jexec spillLocals i s = jexec (spillN 0 (min i.fc.nlocals NLREG)) i s from rfl]
+  have := (xg_spillN 0 (min i.fc.nlocals NLREG)).le i s
+  have : min i.fc.nlocals NLREG ≤ 4 := Nat.min_le_right _ _
+  omega⟩
+theorem xg_fillLocals : XGrows fillLocals 48 := ⟨fun i s => by
+  rw [show jexec fillLocals i s = jexec (fillN 0 (min i.fc.nlocals NLREG)) i s from rfl]
+  have := (xg_fillN 0 (min i.fc.nlocals NLREG)).le i s
+  have : min i.fc.nlocals NLREG ≤ 4 := Nat.min_le_right _ _
+  omega⟩
+theorem xg_callHelper (h : Nat) : XGrows (callHelper h) 64 := by
+  unfold callHelper CALL_ABS; xgrows_le [xg_spillLocals, xg_emitAbs]
+theorem xg_materialize (k : Int) (kind : Nat) (a : BitVec 64) : XGrows (materialize k kind a) 32 := by
+  unfold materialize; xunfold_emit; xgrows_le [xg_callHelper, xg_convLocalm, xg_emitAbs, xg_LI, xg_emit, xg_LI]
+theorem xg_flushN : ∀ k c, XGrows (flushN k c) (32 * c)
+  | _, 0 => by unfold flushN; xgrows_le
+  | k, c + 1 => by unfold flushN; xgrows_le [xg_materialize, xg_flushN (k + 1) c]
+theorem xg_flushNm (k c : Nat) : XGrows (flushN k (min c NPOOL)) 128 :=
+  (xg_flushN k _).mono (by have : min c NPOOL ≤ 4 := Nat.min_le_right _ _; omega)
+theorem xg_flushBelow (n : Int) : XGrows (flushBelow n) 128 := by
+  unfold flushBelow; xgrows_le [xg_flushNm]
+theorem xg_stubN : ∀ k c, XGrows (stubN k c) (32 * c)
+  | _, 0 => by unfold stubN; xgrows_le
+  | k, c + 1 => by unfold stubN; xgrows_le [xg_materialize, xg_stubN (k + 1) c]
+theorem xg_convLocal (l : Nat) : ∀ k c, XGrows (convLocal l k c) (16 * c)
+  | _, 0 => by unfold convLocal; xgrows_le
+  | k, c + 1 => by unfold convLocal; xunfold_emit; xgrows_le [xg_callHelper, xg_convLocalm, xg_emitAbs, xg_LI, xg_emit, xg_convLocal l (k + 1) c]
+theorem xg_stubNm (k c : Nat) : XGrows (stubN k (min c NPOOL)) 128 :=
+  (xg_stubN k _).mono (by have : min c NPOOL ≤ 4 := Nat.min_le_right _ _; omega)
+theorem xg_convLocalm (l k c : Nat) : XGrows (convLocal l k (min c NPOOL)) 64 :=
+  (xg_convLocal l k _).mono (by have : min c NPOOL ≤ 4 := Nat.min_le_right _ _; omega)
+theorem xg_snapN : ∀ k c, XGrows (snapN k c) 0
+  | _, 0 => by unfold snapN; xgrows_le
+  | k, c + 1 => by unfold snapN; xgrows_le [xg_snapN (k + 1) c]
+
 theorem xg_guardInt (r : Nat) (k : Int) : XGrows (guardInt r k) 64 := by
-  unfold guardInt; xunfold_emit; xgrows_le [xg_emit, xg_SHIFTI, xg_ALUI, xg_deoptIf]
+  unfold guardInt; xunfold_emit; xgrows_le [xg_callHelper, xg_convLocalm, xg_emitAbs, xg_LI, xg_emit, xg_SHIFTI, xg_ALUI, xg_deoptIf]
 theorem xg_guardBool (r : Nat) (k : Int) : XGrows (guardBool r k) 64 := by
-  unfold guardBool; xunfold_emit; xgrows_le [xg_emit, xg_ALUI, xg_deoptIf]
+  unfold guardBool; xunfold_emit; xgrows_le [xg_callHelper, xg_convLocalm, xg_emitAbs, xg_LI, xg_emit, xg_ALUI, xg_deoptIf]
 theorem xg_guardArray (r : Nat) (k : Int) : XGrows (guardArray r k) 128 := by
-  unfold guardArray; xunfold_emit; xgrows_le [xg_emit, xg_SHIFTI, xg_ALUI, xg_deoptIf]
+  unfold guardArray; xunfold_emit; xgrows_le [xg_callHelper, xg_convLocalm, xg_emitAbs, xg_LI, xg_emit, xg_SHIFTI, xg_ALUI, xg_deoptIf]
 theorem xg_loadDouble (x : Nat) (k : Int) : XGrows (loadDouble x k) 128 := by
   unfold loadDouble; xunfold_emit
-  xgrows_le [xg_emit, xg_SHIFTI, xg_ALUI, xg_deoptIf, xg_branchFwd, xg_patchHere]
+  xgrows_le [xg_callHelper, xg_convLocalm, xg_emitAbs, xg_LI, xg_emit, xg_SHIFTI, xg_ALUI, xg_deoptIf, xg_branchFwd, xg_patchHere]
 theorem xg_canonNan (r : Nat) : XGrows (canonNan r) 64 := by
-  unfold canonNan; xunfold_emit; xgrows_le [xg_emit, xg_branchFwd, xg_LI, xg_patchHere]
+  unfold canonNan; xunfold_emit; xgrows_le [xg_callHelper, xg_convLocalm, xg_emitAbs, xg_LI, xg_emit, xg_branchFwd, xg_LI, xg_patchHere]
 theorem xg_genIntArith (op : Nat) : XGrows (genIntArith op) 256 := by
   unfold genIntArith; xunfold_emit
-  xgrows_le [xg_emit, xg_deoptIf, xg_branchFwd, xg_patchHere, xg_CQO]
+  xgrows_le [xg_callHelper, xg_convLocalm, xg_emitAbs, xg_LI, xg_emit, xg_deoptIf, xg_branchFwd, xg_patchHere, xg_CQO]
 theorem xg_genDblCompare (op : Nat) : XGrows (genDblCompare op) 64 := by
-  unfold genDblCompare; xunfold_emit; xgrows_le [xg_emit]
+  unfold genDblCompare; xunfold_emit; xgrows_le [xg_callHelper, xg_convLocalm, xg_emitAbs, xg_LI, xg_emit]
 
 set_option maxHeartbeats 2000000 in
 theorem xg_genBinop (pc op : Nat) (d : Int) (br : Option (Nat × Nat)) :
     XGrows (genBinop pc op d br) 1024 := by
   unfold genBinop; xunfold_emit
-  rcases br with _ | ⟨_, _⟩ <;> dsimp only <;> xgrows_le [xg_emit, xg_guardInt, xg_jumpToPcIf, xg_genIntArith, xg_loadDouble, xg_canonNan,
+  rcases br with _ | ⟨_, _⟩ <;> dsimp only <;> xgrows_le [xg_callHelper, xg_convLocalm, xg_emitAbs, xg_LI, xg_emit, xg_guardInt, xg_jumpToPcIf, xg_genIntArith, xg_loadDouble, xg_canonNan,
     xg_genDblCompare, xg_ALUI, xg_LI]
 
 set_option maxHeartbeats 2000000 in
 theorem xg_genUnop (pc op : Nat) (d : Int) : XGrows (genUnop pc op d) 1024 := by
   unfold genUnop; xunfold_emit
-  xgrows_le [xg_emit, xg_guardInt, xg_guardBool, xg_deoptIf, xg_ALUI, xg_SHIFTI, xg_loadDouble,
+  xgrows_le [xg_callHelper, xg_convLocalm, xg_emitAbs, xg_LI, xg_emit, xg_guardInt, xg_guardBool, xg_deoptIf, xg_ALUI, xg_SHIFTI, xg_loadDouble,
     xg_BTC, xg_LI, xg_canonNan]
 
 theorem xg_genCondJump (pc op : Nat) (d : Int) (t : Nat) : XGrows (genCondJump pc op d t) 256 := by
   unfold genCondJump; xunfold_emit
-  xgrows_le [xg_emit, xg_guardInt, xg_guardBool, xg_jumpToPcIf]
+  xgrows_le [xg_callHelper, xg_convLocalm, xg_emitAbs, xg_LI, xg_emit, xg_guardInt, xg_guardBool, xg_jumpToPcIf]
 
 theorem xg_elemAddr : XGrows elemAddr 128 := by
-  unfold elemAddr; xunfold_emit; xgrows_le [xg_emit, xg_deoptIf, xg_SHIFTI]
+  unfold elemAddr; xunfold_emit; xgrows_le [xg_callHelper, xg_convLocalm, xg_emitAbs, xg_LI, xg_emit, xg_deoptIf, xg_SHIFTI]
 
 theorem xg_genGetElem (pc : Nat) (d : Int) : XGrows (genGetElem pc d) 512 := by
   unfold genGetElem; xunfold_emit
-  xgrows_le [xg_emit, xg_guardInt, xg_guardArray, xg_elemAddr]
+  xgrows_le [xg_callHelper, xg_convLocalm, xg_emitAbs, xg_LI, xg_emit, xg_guardInt, xg_guardArray, xg_elemAddr]
 
 theorem xg_genSetElem (pc : Nat) (d : Int) : XGrows (genSetElem pc d) 512 := by
   unfold genSetElem; xunfold_emit
-  xgrows_le [xg_emit, xg_guardInt, xg_guardArray, xg_elemAddr]
+  xgrows_le [xg_callHelper, xg_convLocalm, xg_emitAbs, xg_LI, xg_emit, xg_guardInt, xg_guardArray, xg_elemAddr]
 
 theorem xg_genIcCheck (a b : Nat) : XGrows (genIcCheck a b) 256 := by
-  unfold genIcCheck; xunfold_emit; xgrows_le [xg_emit, xg_SHIFTI, xg_ALUI, xg_branchFwd]
+  unfold genIcCheck; xunfold_emit; xgrows_le [xg_callHelper, xg_convLocalm, xg_emitAbs, xg_LI, xg_emit, xg_SHIFTI, xg_ALUI, xg_branchFwd]
 
 theorem xg_genGetProp (pc : Nat) (d : Int) : XGrows (genGetProp pc d) 512 := by
   unfold genGetProp; xunfold_emit
-  xgrows_le [xg_emit, xg_LI, xg_genIcCheck, xg_branchFwd, xg_SHIFTI, xg_patchAll, xg_patchHere]
+  xgrows_le [xg_callHelper, xg_convLocalm, xg_emitAbs, xg_LI, xg_emit, xg_LI, xg_genIcCheck, xg_branchFwd, xg_SHIFTI, xg_patchAll, xg_patchHere]
 
 theorem xg_genSetProp (pc : Nat) (d : Int) : XGrows (genSetProp pc d) 512 := by
   unfold genSetProp; xunfold_emit
-  xgrows_le [xg_emit, xg_LI, xg_genIcCheck, xg_branchFwd, xg_SHIFTI, xg_patchAll, xg_patchHere]
+  xgrows_le [xg_callHelper, xg_convLocalm, xg_emitAbs, xg_LI, xg_emit, xg_LI, xg_genIcCheck, xg_branchFwd, xg_SHIFTI, xg_patchAll, xg_patchHere]
 
 theorem xg_genObjOp (pc : Nat) (d : Int) : XGrows (genObjOp pc d) 512 := by
-  unfold genObjOp; xunfold_emit; xgrows_le [xg_emit, xg_genGetProp, xg_genSetProp]
+  unfold genObjOp; xunfold_emit; xgrows_le [xg_callHelper, xg_convLocalm, xg_emitAbs, xg_LI, xg_emit, xg_genGetProp, xg_genSetProp]
 
 theorem xg_genGetLength (pc : Nat) (d : Int) : XGrows (genGetLength pc d) 512 := by
-  unfold genGetLength; xunfold_emit; xgrows_le [xg_emit, xg_guardArray]
+  unfold genGetLength; xunfold_emit; xgrows_le [xg_callHelper, xg_convLocalm, xg_emitAbs, xg_LI, xg_emit, xg_guardArray]
 
 theorem xg_setPcMap (pc : Nat) (v : Int) : XGrows (setPcMap pc v) 0 := by
   unfold setPcMap; xgrows_le
@@ -205,20 +249,28 @@ theorem xg_setPcMap (pc : Nat) (v : Int) : XGrows (setPcMap pc v) 0 := by
 set_option maxHeartbeats 4000000 in
 theorem xg_genInsn (pc op : Nat) (d : Int) : XGrows (genInsn pc op d) 1024 := by
   unfold genInsn; xunfold_emit
-  xgrows_le [xg_emit, xg_LI, xg_deoptIf, xg_jumpToPcIf, xg_genCondJump, xg_jumpBack, xg_ALUI,
+  xgrows_le [xg_callHelper, xg_convLocalm, xg_emitAbs, xg_LI, xg_emit, xg_LI, xg_deoptIf, xg_jumpToPcIf, xg_genCondJump, xg_jumpBack, xg_ALUI,
     xg_genGetElem, xg_genSetElem, xg_genGetLength, xg_genObjOp, xg_genBinop, xg_genUnop, xg_setPcMap]
 
 theorem xg_clearPcMap (a : Nat) : ∀ n, XGrows (clearPcMap a n) 0
   | 0 => by unfold clearPcMap; xgrows_le
   | n + 1 => by unfold clearPcMap; xgrows_le [xg_setPcMap, xg_clearPcMap (a + 1) n]
 
-theorem xg_genStub (pc : Nat) : XGrows (genStub pc) 64 := by
-  unfold genStub; xunfold_emit; xgrows_le [xg_branchFwd, xg_patchAll, xg_LI, xg_jumpBack, xg_patchHere]
+theorem xg_genStub (pc : Nat) : XGrows (genStub pc) 256 := by
+  unfold genStub; xunfold_emit
+  xgrows_le [xg_branchFwd, xg_patchAll, xg_stubNm, xg_LI, xg_jumpBack, xg_patchHere]
+
+theorem xg_virtKeep (pc op : Nat) (d : Int) : XGrows (virtKeep pc op d) 0 := by
+  unfold virtKeep stypeAt; xgrows_le
+
+theorem xg_genBody (pc op : Nat) (d : Int) : XGrows (genBody pc op d) 1536 := by
+  unfold genBody
+  xgrows_le [xg_virtKeep, xg_flushBelow, xg_snapN, xg_genInsn, xg_genStub]
 
 theorem xg_forgetAll : XGrows forgetAll 0 := by unfold forgetAll; xgrows_le
 
 theorem xg_checkOne (l t : Nat) : XGrows (checkOne l t) 128 := by
-  unfold checkOne; xunfold_emit; xgrows_le [xg_emit, xg_ALUI, xg_SHIFTI, xg_deoptIf]
+  unfold checkOne; xunfold_emit; xgrows_le [xg_callHelper, xg_convLocalm, xg_emitAbs, xg_LI, xg_emit, xg_ALUI, xg_SHIFTI, xg_deoptIf]
 
 theorem xg_checkN (f : BitVec 64) : ∀ n l, XGrows (checkN f l n) (128 * n)
   | 0, l => by unfold checkN; xgrows_le
@@ -236,8 +288,7 @@ theorem xg_setHead (pc : Nat) (v : Int) : XGrows (setHead pc v) 0 := by
 
 theorem xg_genStep (pc : Nat) : XGrows (genStep pc) 4096 := by
   unfold genStep
-  xgrows_le [xg_setPcMap, xg_clearPcMap, xg_forgetAll, xg_checkFacts, xg_setHead, xg_genInsn,
-    xg_genStub]
+  xgrows_le [xg_setPcMap, xg_clearPcMap, xg_forgetAll, xg_checkFacts, xg_setHead, xg_genBody]
 
 theorem xg_genFrom (L : Nat) : ∀ n pc, L - pc = n → XGrows (genFrom L pc) (4096 * n)
   | n, pc, hn => by
@@ -262,7 +313,7 @@ theorem xg_popAll : ∀ rs : List Nat, XGrows (popAll rs) (2 * rs.length)
 
 theorem xg_genPrologue : XGrows genPrologue 256 := by
   unfold genPrologue; xunfold_emit
-  xgrows_le [xg_pushAll, xg_popAll, xg_ALUI, xg_emit, xg_LI]
+  xgrows_le [xg_pushAll, xg_popAll, xg_ALUI, xg_fillLocals, xg_spillLocals, xg_emit, xg_LI]
 
 theorem xg_genFixups : ∀ fs : List (Nat × Nat), XGrows (genFixups fs) 0
   | [] => by unfold genFixups; xgrows_le

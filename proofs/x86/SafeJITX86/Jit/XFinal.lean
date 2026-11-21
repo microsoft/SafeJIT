@@ -40,9 +40,8 @@ theorem xjexec_clearPcMap (i : JIn) (a n : Nat) (s : JS) :
       · subst hja; rw [h3 j (by omega)]; simp [hj3]
       · exact h4 j (by omega) (by omega) (by simpa using hj3)
 
-/-- `genStep` with the instruction and stub generators abstracted (so that its unfolding does
-not unfold them). -/
-def xjGenStepG (gi : Nat → Nat → Int → JM Nat) (gs : Nat → JM Unit) (pc : Nat) :
+/-- `genStep` with the body generator abstracted (so that its unfolding does not unfold it). -/
+def xjGenStepG (gb : Nat → Nat → Int → JM Nat) (pc : Nat) :
     JM {k : Nat // 0 < k} := do
   let fc := (← read).fc
   let op := fc.byte pc
@@ -53,33 +52,33 @@ def xjGenStepG (gi : Nat → Nat → Int → JM Nat) (gs : Nat → JM Unit) (pc 
     return ⟨opSize op, by simp only [opSize]; omega⟩
   else
     modify fun s => { s with guards := [] }
-    if (← read).tgts.getD pc 0 ≠ 0 then forgetAll
+    if d < (← get).pb then modify fun s => { s with pb := d.toNat }
+    if (← read).tgts.getD pc 0 ≠ 0 then
+      modify fun s => { s with pb := d.toNat }
+      forgetAll
     setPcMap pc (← len)
     if (← read).tgts.getD pc 0 ≠ 0 then checkFacts ((← read).lf.getD pc 0)
     setHead pc (← len)
-    let extra ← gi pc op d
-    gs pc
+    let extra ← gb pc op d
     clearPcMap (pc + 1) (opSize op + extra - 1)
     return ⟨opSize op + extra, by simp only [opSize]; omega⟩
 
-theorem xj_genStep_G : genStep = xjGenStepG genInsn genStub := rfl
+theorem xj_genStep_G : genStep = xjGenStepG genBody := rfl
 
-/-- The state after the instruction's code and its stub in a reachable step. -/
-def xjPostStubG (gi : Nat → Nat → Int → JM Nat) (gs : Nat → JM Unit) (pc : Nat) (i : JIn) (s : JS) :
-    Nat × JS :=
-  let r := jexec (gi pc (i.fc.byte pc) (i.fc.depthAt pc)) i (xjPreBody pc i s)
-  (r.1, (jexec (gs pc) i r.2).2)
+/-- The state after the instruction's body (flushes, code and stub) in a reachable step. -/
+def xjPostStubG (gb : Nat → Nat → Int → JM Nat) (pc : Nat) (i : JIn) (s : JS) : Nat × JS :=
+  jexec (gb pc (i.fc.byte pc) (i.fc.depthAt pc)) i (xjPreBody pc i s)
 
-theorem xjexec_genStepG (gi : Nat → Nat → Int → JM Nat) (gs : Nat → JM Unit) (pc : Nat) (i : JIn) (s : JS) :
-    jexec (xjGenStepG gi gs pc) i s =
+theorem xjexec_genStepG (gb : Nat → Nat → Int → JM Nat) (pc : Nat) (i : JIn) (s : JS) :
+    jexec (xjGenStepG gb pc) i s =
       if i.fc.depthAt pc < 0 then
         (⟨opSize (i.fc.byte pc), by simp only [opSize]; omega⟩,
          (jexec (clearPcMap (pc + 1) (opSize (i.fc.byte pc) - 1)) i
             { s with pcMap := s.pcMap.set pc (-1) }).2)
       else
-        (⟨opSize (i.fc.byte pc) + (xjPostStubG gi gs pc i s).1, by simp only [opSize]; omega⟩,
-         (jexec (clearPcMap (pc + 1) (opSize (i.fc.byte pc) + (xjPostStubG gi gs pc i s).1 - 1)) i
-            (xjPostStubG gi gs pc i s).2).2) := by
+        (⟨opSize (i.fc.byte pc) + (xjPostStubG gb pc i s).1, by simp only [opSize]; omega⟩,
+         (jexec (clearPcMap (pc + 1) (opSize (i.fc.byte pc) + (xjPostStubG gb pc i s).1 - 1)) i
+            (xjPostStubG gb pc i s).2).2) := by
   rw [xjGenStepG, jexec_bind, jexec_read]
   by_cases hd : i.fc.depthAt pc < 0
   · rw [if_pos hd]
@@ -89,22 +88,15 @@ theorem xjexec_genStepG (gi : Nat → Nat → Int → JM Nat) (gs : Nat → JM U
   · rw [if_neg hd]
     dsimp only [jexec_bind, jexec_read, xjexec_setPcMap, jexec_pure]
     rw [xjexec_ite, if_neg hd]
-    by_cases ht : i.tgts.getD pc 0 ≠ 0
-    · dsimp only [jexec_bind, jexec_read, xjexec_setPcMap, jexec_pure, xjexec_len, jexec_modify']
-      rw [xjexec_ite, if_pos ht]
-      dsimp only [jexec_bind, jexec_read, xjexec_setPcMap, jexec_pure, xjexec_len, jexec_modify']
-      rw [xjexec_ite, if_pos ht]
+    by_cases hp : i.fc.depthAt pc < (s.pb : Int) <;> by_cases ht : i.tgts.getD pc 0 ≠ 0 <;>
+      simp only [jexec_bind, jexec_read, jexec_get, xjexec_setPcMap, jexec_pure, xjexec_len,
+        jexec_modify', hp, ht, if_true, if_false, ne_eq, not_false_eq_true,
+        jexec_forgetAll] <;>
       refine Prod.ext (Subtype.ext ?_) ?_ <;>
-        dsimp only [xjPostStubG, xjPreBody, xjPreInsn] <;> simp only [if_pos ht] <;> rfl
-    · dsimp only [jexec_bind, jexec_read, xjexec_setPcMap, jexec_pure, xjexec_len, jexec_modify']
-      rw [xjexec_ite, if_neg ht]
-      dsimp only [jexec_bind, jexec_read, xjexec_setPcMap, jexec_pure, xjexec_len, jexec_modify']
-      rw [xjexec_ite, if_neg ht]
-      refine Prod.ext (Subtype.ext ?_) ?_ <;>
-        dsimp only [xjPostStubG, xjPreBody, xjPreInsn] <;> simp only [if_neg ht] <;> rfl
+      simp only [xjPostStubG, xjPreBody, xjPreInsn, hp, ht, if_true, if_false, ne_eq, not_false_eq_true] <;> rfl
 
-/-- The state after `genInsn` and `genStub` in a reachable step. -/
-abbrev xjPostStub (pc : Nat) (i : JIn) (s : JS) : Nat × JS := xjPostStubG genInsn genStub pc i s
+/-- The state after `genBody` in a reachable step. -/
+abbrev xjPostStub (pc : Nat) (i : JIn) (s : JS) : Nat × JS := xjPostStubG genBody pc i s
 
 theorem xjexec_genStep (pc : Nat) (i : JIn) (s : JS) :
     jexec (genStep pc) i s =
@@ -116,7 +108,7 @@ theorem xjexec_genStep (pc : Nat) (i : JIn) (s : JS) :
         (⟨opSize (i.fc.byte pc) + (xjPostStub pc i s).1, by simp only [opSize]; omega⟩,
          (jexec (clearPcMap (pc + 1) (opSize (i.fc.byte pc) + (xjPostStub pc i s).1 - 1)) i
             (xjPostStub pc i s).2).2) := by
-  rw [xj_genStep_G]; exact xjexec_genStepG genInsn genStub pc i s
+  rw [xj_genStep_G]; exact xjexec_genStepG genBody pc i s
 
 theorem xjexec_genFrom (L pc : Nat) (i : JIn) (s : JS) :
     jexec (genFrom L pc) i s =

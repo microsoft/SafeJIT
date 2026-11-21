@@ -1,6 +1,7 @@
 import SafeJITX86.SpecParam
 import SafeJITX86.Jit.XFinal
 import SafeJITX86.Jit.XBinSeq
+import SafeJITX86.Jit.XCall
 
 /-! # Leaving x86 JIT code: the deopt exit and the epilogue
 
@@ -20,11 +21,14 @@ open SafeJIT.X86
 /-- The epilogue's bytes. -/
 def xjEpiL : List Byte :=
   [0x48, 0x83, 0xc4, 0x08, 0x41, 0x5f, 0x41, 0x5e, 0x41, 0x5d, 0x41, 0x5c, 0x5d, 0x5b, 0xc3]
-/-- The deopt exit's bytes. -/
+/-- The deopt exit's bytes after the spill of the register locals. -/
 def xjDeoptL : List Byte := [0x89, 0x45, 0x10, 0x89, 0x4d, 0x14, 0xb8, 0x01, 0x00, 0x00, 0x00]
 
 theorem xjEpiB_eq : xjEpiB = xjEpiL := by decide
-theorem xjDeoptB_eq : xjDeoptB = xjDeoptL := by decide
+theorem xjDeoptT_eq : emitB 0 0 0x89 RAX true R_FRAME F_PC ++ emitB 0 0 0x89 RCX true R_FRAME F_SP ++
+    xjLiB RAX 1 = xjDeoptL := by decide
+theorem xjDeoptB_eq (i : JIn) : xjDeoptB i = spillB 0 (xjNl i) ++ xjDeoptL := by
+  rw [← xjDeoptT_eq]; unfold xjDeoptB; simp only [List.append_assoc]
 
 /-- The final code starts with the prologue, deopt exit and epilogue. -/
 theorem xj_start_seg (i : JIn) (hf : (compile i).failed = false) :
@@ -36,18 +40,22 @@ theorem xj_start_seg (i : JIn) (hf : (compile i).failed = false) :
   simpa [xjTraj] using this
 
 theorem xj_seg_deopt (i : JIn) (hf : (compile i).failed = false) :
-    JSeg (compile i).buf (xjStart i).deoptExit (xjDeoptL ++ xjEpiL) := by
+    JSeg (compile i).buf (xjStart i).deoptExit (spillB 0 (xjNl i) ++ (xjDeoptL ++ xjEpiL)) := by
   have h := xj_start_seg i hf
   rw [xjStart_eq] at h ⊢
   simp only [xjDeoptB_eq, xjEpiB_eq] at h
-  have := JSeg.right (bs := xjProB i) (bs' := xjDeoptL ++ xjEpiL) (by simpa [List.append_assoc] using h)
+  have := JSeg.right (bs := xjProB i) (bs' := spillB 0 (xjNl i) ++ (xjDeoptL ++ xjEpiL))
+    (by simpa [List.append_assoc] using h)
   simpa using this
 
 theorem xj_seg_epi (i : JIn) (hf : (compile i).failed = false) :
     JSeg (compile i).buf (xjStart i).epilogue xjEpiL := by
-  have h := JSeg.right (xj_seg_deopt i hf)
+  have h := JSeg.right (JSeg.right (xj_seg_deopt i hf))
   rw [xjStart_eq] at h ⊢
-  simpa [xjDeoptB_eq, xjDeoptL] using h
+  simp only [xjDeoptB_eq, List.length_append] at h ⊢
+  rw [show (xjProB i).length + ((spillB 0 (xjNl i)).length + xjDeoptL.length) =
+    (xjProB i).length + (spillB 0 (xjNl i)).length + xjDeoptL.length by omega]
+  exact h
 
 set_option hygiene false in
 /-- Side goals of `xjstep` at a 4-byte store or load. -/
@@ -221,10 +229,25 @@ spec_holds xwp_return := by
 
 set_option maxHeartbeats 4000000 in
 spec_holds xwp_exit := by
-  unfold xjCtx xjRes xjRes0
-  iintro ⟨%hc, #Hc, #Hp, -, -, -⟩ ⟨⟨%hN, Hr, Hsv, Hpad, Hstk, F0, F8, F16, Hst, Hsl, HW, HK⟩, F24⟩
+  iintro #Hx HR
+  ihave %hc0 := (show xjCtx ε Φ ⊢ ⌜x86JitIn ε.fi ε.i⌝ by unfold xjCtx; iintro ⟨%hc, -⟩; ipureintro; exact hc.1) $$ Hx
+  have hs := xj_seg_deopt ε.i hc0.2.2.2.2.2.2.1
+  have hls' : ls.length = ε.i.fc.nlocals := by rw [hc0.1]; exact hls
+  iapply xwp_spill hr hls' hrip hs.left $$ Hx HR
+  iintro %f' %hf' HR -
+  have hs := hs.right
+  obtain ⟨hcfg', hrip', hG', -⟩ := hf'
+  obtain ⟨⟨-, h4, -, h5⟩, -⟩ := hr
+  rw [← hG'] at h4 h5 h0 h1
+  clear hrip
+  have hcfg := hcfg'
+  have hrip := hrip'
+  clear hcfg' hrip' hG'
+  generalize f' = f at *
+  unfold xjCtx xjResM xjRes0
+  icases Hx with ⟨%hc, #Hc, #Hp, -, -, -⟩
+  icases HR with ⟨⟨%hN, Hr, Hsv, Hpad, Hstk, F0, F8, F16, Hst, Hsl, HW, HK⟩, F24⟩
   obtain ⟨hin, hfit, -, -, -, hfr, -, hk, -, -, hpr⟩ := hc
-  obtain ⟨hcfg, h4, -, h5, -⟩ := hr
   ihave %hfn := objAt_fn $$ Hp
   have hms : st.length ≤ ε.fi.fc.maxStack := by
     have := (hfn.1.2.2.2.2.2 pc (by omega)).2.2.2.1
@@ -235,7 +258,6 @@ spec_holds xwp_exit := by
   icases F20 with ⟨%w2, F20⟩
   have e20 : ε.fr + 16 + 4 = ε.fr + 20 := by bv_omega
   rw [e20]
-  have hs := xj_seg_deopt ε.i hin.2.2.2.2.2.2.1
   simp only [xjDeoptL, List.cons_append, List.nil_append] at hs
   simp only [R_FRAME, RBP, RSP, RAX, RCX] at h5 h4 h0 h1
   generalize hG : f .GPR = G0 at *
