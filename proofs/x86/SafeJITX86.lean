@@ -616,6 +616,11 @@ import SafeJITX86.Jit.XG.CanonNanPut
 import SafeJITX86.Jit.XG.CanonNanZero
 import SafeJITX86.Jit.XG.CanonNanPatch
 import SafeJITX86.Jit.XG.CanonNan
+import SafeJITX86.Jit.XG.LoadDoubleLoop
+import SafeJITX86.Jit.XG.LoadDoublePatch
+import SafeJITX86.Jit.XG.LoadDoubleEpi
+import SafeJITX86.Jit.XG.LoadDoubleTail
+import SafeJITX86.Jit.XG.LoadDouble
 import SafeJITX86.BridgeX87Rip
 import SafeJITX86.Sep.ToInt32P
 import SafeJITX86.Jit.Model
