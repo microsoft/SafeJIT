@@ -27,48 +27,58 @@ def xbFused (i : JIn) (pc op : Nat) : Prop :=
 section
 variable [G : EngineGS] [HG : HeapGS]
 
-/-- **An instruction collecting feedback that has none** deoptimizes. -/
+/-- **An instruction collecting feedback that has none** deoptimizes (with everything
+flushed). -/
 spec_theorem xwp_NOFB {ε : XJEnv} {Φ : Byte → IP} {f : Regs} {ls st : List (BitVec 64)} {q pc op : Nat}
     {d : Int} {s : JS} (h : collectsFeedback op ∧ fbAt ε.i pc = 0) (hq : q < 2 ^ 31)
-    (hr : XRegsOk ε f) (hrip : f .RIP = jpc ε.B s.buf.length) (hs : XStW s)
+    (hr : XRegsOk ε f ls) (hrip : f .RIP = jpc ε.B s.buf.length) (hs : XStW s)
     (hc : XCF ε.i q s (jexec (genInsn pc op d) ε.i s).2) :
     ⊢ xjCtx ε Φ -∗ xjKD ε Φ q (jexec (genInsn pc op d) ε.i s).2 ls st -∗ xjRes ε Φ ls st -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; ε.msk {{ Φ }}
 
+/-- `genBinop`/`genUnop` at `pc` take their operands pending only with the `S_INT`/`S_DOUBLE`
+(or, for unary operators, `S_BOOL`) strategies. -/
+def xbVirtOk (i : JIn) (pc : Nat) (s : JS) : Prop :=
+  strategy i pc ≠ S_INT → strategy i pc ≠ S_DOUBLE → strategy i pc ≠ S_BOOL → s.virt = false
+
 /-- **A binary operator not fused with a conditional jump**, whatever the strategy. -/
 spec_theorem xwp_BinN {ε : XJEnv} {Φ : Byte → IP} {f : Regs} {ls st : List (BitVec 64)} {q pc op : Nat}
     {s : JS} (hb : isBinop op) (hfb : fbAt ε.i pc ≠ 0) (hn : ¬ xbFused ε.i pc op)
-    (h2 : 2 ≤ st.length) (hq : q < 2 ^ 31) (hr : XRegsOk ε f) (hrip : f .RIP = jpc ε.B s.buf.length)
-    (hls : ls.length = ε.i.fc.nlocals) (hs : XStW s)
+    (h2 : 2 ≤ st.length) (hms : st.length ≤ ε.i.fc.maxStack) (hq : q < 2 ^ 31) (hr : XRegsOk ε f ls)
+    (hrip : f .RIP = jpc ε.B s.buf.length) (hls : ls.length = ε.i.fc.nlocals) (hs : XStW s)
+    (hV : XVOk ε.i s st.length) (hvs : xbVirtOk ε.i pc s)
     (hc : XCF ε.i q s (jexec (genInsn pc op st.length) ε.i s).2) :
-    ⊢ xjCtx ε Φ -∗ xjKF ε Φ (jexec (genInsn pc op st.length) ε.i s).2 (st.length - 1) -∗
-      xjKD ε Φ q (jexec (genInsn pc op st.length) ε.i s).2 ls st -∗ xtyOk s ls st -∗
-      xjRes ε Φ ls st -∗ ▷ VC (G := G) (J := x86Jit) -∗
+    ⊢ xjCtx ε Φ -∗ xjKFP ε Φ (jexec (genInsn pc op st.length) ε.i s).2 (st.length - 1) -∗
+      xjKDP ε Φ q (jexec (genInsn pc op st.length) ε.i s).2 s ls st -∗ xtyOk s ls st -∗
+      xjResP ε Φ s.pkind s.parg s.pb f ls st -∗ ▷ VC (G := G) (J := x86Jit) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; ε.msk {{ Φ }}
 
 /-- **A comparison fused with the conditional jump after it** (to `u16 (pc + 2)`), whatever the
-strategy: falls through past the jump or jumps with the operands popped. -/
+strategy: falls through past the jump or jumps with the operands popped (the slots below them
+are in the frame). -/
 spec_theorem xwp_BinF {ε : XJEnv} {Φ : Byte → IP} {f : Regs} {ls st : List (BitVec 64)} {q pc op : Nat}
     {s : JS} (hb : isBinop op) (hfb : fbAt ε.i pc ≠ 0) (hu : xbFused ε.i pc op)
-    (h2 : 2 ≤ st.length) (hdep : ε.i.fc.depthAt (ε.i.fc.u16 (pc + 2)) = ((st.length - 2 : Nat) : Int))
-    (hq : q < 2 ^ 31) (hr : XRegsOk ε f) (hrip : f .RIP = jpc ε.B s.buf.length)
-    (hls : ls.length = ε.i.fc.nlocals) (hs : XStW s)
+    (h2 : 2 ≤ st.length) (hms : st.length ≤ ε.i.fc.maxStack)
+    (hdep : ε.i.fc.depthAt (ε.i.fc.u16 (pc + 2)) = ((st.length - 2 : Nat) : Int))
+    (hq : q < 2 ^ 31) (hr : XRegsOk ε f ls) (hrip : f .RIP = jpc ε.B s.buf.length)
+    (hls : ls.length = ε.i.fc.nlocals) (hs : XStW s) (hV : XVOk ε.i s st.length) (hvs : xbVirtOk ε.i pc s)
     (hc : XCF ε.i q s (jexec (genInsn pc op st.length) ε.i s).2) :
     ⊢ xjCtx ε Φ -∗ xjKF ε Φ (jexec (genInsn pc op st.length) ε.i s).2 (st.length - 2) -∗
       ▷ xjKJ ε Φ (ε.i.fc.u16 (pc + 2)) s.head -∗
-      xjKD ε Φ q (jexec (genInsn pc op st.length) ε.i s).2 ls st -∗ xtyOk s ls st -∗
-      xjRes ε Φ ls st -∗ ▷ VC (G := G) (J := x86Jit) -∗
+      xjKDP ε Φ q (jexec (genInsn pc op st.length) ε.i s).2 s ls st -∗ xtyOk s ls st -∗
+      xjResP ε Φ s.pkind s.parg s.pb f ls st -∗ ▷ VC (G := G) (J := x86Jit) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; ε.msk {{ Φ }}
 
 /-- **A unary operator**, whatever the strategy. -/
 spec_theorem xwp_Un {ε : XJEnv} {Φ : Byte → IP} {f : Regs} {ls st : List (BitVec 64)} {q pc op : Nat}
     {s : JS} (ho1 : Sep.Op.NEG ≤ op) (ho2 : op ≤ Sep.Op.DEC) (hfb : fbAt ε.i pc ≠ 0)
-    (h1 : 1 ≤ st.length) (hq : q < 2 ^ 31) (hr : XRegsOk ε f) (hrip : f .RIP = jpc ε.B s.buf.length)
-    (hls : ls.length = ε.i.fc.nlocals) (hs : XStW s)
+    (h1 : 1 ≤ st.length) (hms : st.length ≤ ε.i.fc.maxStack) (hq : q < 2 ^ 31) (hr : XRegsOk ε f ls)
+    (hrip : f .RIP = jpc ε.B s.buf.length) (hls : ls.length = ε.i.fc.nlocals) (hs : XStW s)
+    (hV : XVOk ε.i s st.length) (hvs : xbVirtOk ε.i pc s)
     (hc : XCF ε.i q s (jexec (genInsn pc op st.length) ε.i s).2) :
-    ⊢ xjCtx ε Φ -∗ xjKF ε Φ (jexec (genInsn pc op st.length) ε.i s).2 st.length -∗
-      xjKD ε Φ q (jexec (genInsn pc op st.length) ε.i s).2 ls st -∗ xtyOk s ls st -∗
-      xjRes ε Φ ls st -∗ ▷ VC (G := G) (J := x86Jit) -∗
+    ⊢ xjCtx ε Φ -∗ xjKFP ε Φ (jexec (genInsn pc op st.length) ε.i s).2 st.length -∗
+      xjKDP ε Φ q (jexec (genInsn pc op st.length) ε.i s).2 s ls st -∗ xtyOk s ls st -∗
+      xjResP ε Φ s.pkind s.parg s.pb f ls st -∗ ▷ VC (G := G) (J := x86Jit) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; ε.msk {{ Φ }}
 
 end

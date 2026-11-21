@@ -161,6 +161,15 @@ def XPendAt (pk : List Nat) (pa : List (BitVec 64)) (pb : Nat) (f : Regs)
     st[k]? = some (xpval f ls k (pk.getD k 0) (pa.getD k 0)) ∧
     (pk.getD k 0 = P_LOCAL → (pa.getD k 0).toNat < ls.length)
 
+/-- The pending state `s` at the start of an instruction's code with `d` stack entries: at most
+two of them pending (`genBody` flushes the others), none if the instruction is not virtual, and
+room for the pending kinds and arguments of every slot. -/
+structure XVOk (i : JIn) (s : JS) (d : Nat) : Prop where
+  pb : d ≤ s.pb + 2
+  nv : s.virt = false → d ≤ s.pb
+  pk : i.fc.maxStack ≤ s.pkind.length
+  pa : i.fc.maxStack ≤ s.parg.length
+
 section
 variable [G : EngineGS] [HG : HeapGS]
 
