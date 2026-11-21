@@ -24,20 +24,11 @@ def xlsCode : List Byte :=
    0xb9, 0x01, 0x00, 0x00, 0x00, 0x31, 0xf6, 0x03, 0x50, 0x14, 0xc1, 0xe2, 0x03, 0x52, 0xba, 0x01,
    0x00, 0x00, 0x00, 0x6a, 0x03, 0xe8, 0x66, 0xf1, 0xff, 0xff, 0x48, 0x83, 0xc4, 0x18, 0xc3]
 
-theorem xg_stackOff_bv (k : Int) (nl : Nat) :
-    BitVec.ofInt 32 (((nl : Int) + k) * 8) = (BitVec.ofInt 32 k + BitVec.ofNat 32 nl) <<< 3 := by
-  rw [BitVec.shiftLeft_eq_mul_twoPow, BitVec.ofInt_mul, BitVec.ofInt_add, BitVec.ofInt_natCast, BitVec.add_comm]
-  rfl
-
 variable [G : EngineGS]
 
 theorem xlsCode_code : textCode ⊢ codeAt 0x40d030#64 xlsCode := textCode_code (by decide +kernel)
 
 variable [SafeJIT.Holds emit_os_spec.Stmt]
-
-set_option hygiene false in
-macro "xreg" : tactic => `(tactic|
-  (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]))
 
 set_option maxHeartbeats 8000000 in
 spec_holds load_stack_spec := by

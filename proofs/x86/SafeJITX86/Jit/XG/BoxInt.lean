@@ -32,11 +32,6 @@ theorem xbiCode_code : textCode ⊢ codeAt 0x40cc10#64 xbiCode := textCode_code 
 
 variable [SafeJIT.Holds emit_os_spec.Stmt]
 
-set_option hygiene false in
-/-- A register of `f` after some steps (`hgpr` the `Vector.set!` chain). -/
-macro "xreg" : tactic => `(tactic|
-  (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]))
-
 set_option maxHeartbeats 16000000 in
 spec_holds box_int_spec := by
   have hm : Jit.jexec (Jit.boxInt r) e.i s =

@@ -61,6 +61,12 @@ theorem xg_refine_inv {st lt : List Nat} {ss : List Int} {k t : Nat} (h : xjTyIn
     · exact h6
   · intro x hx; rw [hl]; exact h7 x hx
 
+/-- The stack-slot displacement as computed by `shl $3`. -/
+theorem xg_stackOff_bv (k : Int) (nl : Nat) :
+    BitVec.ofInt 32 (((nl : Int) + k) * 8) = (BitVec.ofInt 32 k + BitVec.ofNat 32 nl) <<< 3 := by
+  rw [BitVec.shiftLeft_eq_mul_twoPow, BitVec.ofInt_mul, BitVec.ofInt_add, BitVec.ofInt_natCast, BitVec.add_comm]
+  rfl
+
 theorem xg_emitB_len (pfx w opc reg : Nat) (mem : Bool) (rm : Nat) (disp : Int) :
     (Jit.emitB pfx w opc reg mem rm disp).length ≤ 10 := by
   cases mem <;> simp only [Jit.emitB, Jit.memB, List.length_append,
@@ -77,6 +83,11 @@ theorem xg_emit_len (pfx w opc reg : Nat) (mem : Bool) (rm : Nat) (disp : Int) (
 variable [G : EngineGS]
 
 theorem xg_cv {P Q : IP} (h : P = Q) : P ⊢ Q := h ▸ .rfl
+
+set_option hygiene false in
+/-- A register of `f` after some steps (`hgpr` the `Vector.set!` chain). -/
+macro "xreg" : tactic => `(tactic|
+  (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]))
 
 set_option hygiene false in
 /-- Side goals of a 4-byte access. -/
