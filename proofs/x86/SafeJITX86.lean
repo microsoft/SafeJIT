@@ -789,3 +789,4 @@ import SafeJITX86.Jit.XG.GenStepE
 import SafeJITX86.Jit.XG.GenStep
 import SafeJITX86.Jit.XG.JitCompileA
 import SafeJITX86.Jit.XG.JitCompileB
+import SafeJITX86.Jit.XG.JitCompileC
