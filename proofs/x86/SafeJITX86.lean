@@ -731,6 +731,7 @@ import SafeJITX86.Jit.XLiSpec
 import SafeJITX86.Jit.XG.BoxBool
 import SafeJITX86.Jit.XG.BoxInt
 import SafeJITX86.Jit.XG.GenConst
+import SafeJITX86.Jit.XG.CanonNan
 
 /- TEMPORARILY REMOVED (regalloc + virtual-operand-stack binary, branch v3).
 The following default targets are stale for the new image (hard-coded JIT addresses/bytes, or
