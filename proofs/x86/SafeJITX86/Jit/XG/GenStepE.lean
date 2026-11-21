@@ -184,12 +184,12 @@ theorem xgs_body {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP Hs HW Hfr
   ihave #Hfn := gP_fn $$ HP
-  ihave #Hro := xgi_fnro $$ Hfn
+  ihave #Hro := xgins_fnro $$ Hfn
   ipure Hro
   obtain ⟨-, -, -, htl, -⟩ := Hro
   generalize hG : f .GPR = G0 at *
   -- mov 0x48(%r15),%rdx
-  have htp := xgi_fn_tgtP (p := e.fp) (fi := e.fi)
+  have htp := xgins_fn_tgtP (p := e.fp) (fi := e.fi)
   rw [ptsN_eq_bytes] at htp
   ihave #Htp := htp $$ Hfn
   xstep Hc with Htp (v := e.fi.tgtP)
@@ -239,7 +239,7 @@ theorem xgs_body {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
   clear hgpr
   generalize hG2 : f .GPR = G2 at b0 b1 b2 b3 b4 b5 b7 b8 b9 b12 b13 b15
   -- cmpb $0x0,(%rdx); je 0x41115d
-  ihave #Ht := xgi_tgt_1 (i := pc) (by omega) $$ Hfn
+  ihave #Ht := xgins_tgt_1 (i := pc) (by omega) $$ Hfn
   xstep Hc with Ht (v := e.fi.tgts.getD pc 0)
   all_goals try (rw [b2])
   all_goals try pside
@@ -251,7 +251,7 @@ theorem xgs_body {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
   split at hrip
   · rename_i hje
     have ht : ¬ e.i.tgts.getD pc 0 ≠ 0 := by
-      rw [xgi_ob1, beq_iff_eq] at hje
+      rw [xgins_ob1, beq_iff_eq] at hje
       rw [e.htgts]; intro h; exact h hje
     iapply (xgs_mid (s := { s with guards := [] }) hn hcfg hrip (by rw [hg2]; exact b4) hsp hs8 hal hpm
       (by rw [hg2]; exact b0) (by rw [hg2]; exact b2) (by rw [hg2]; exact b3) (by rw [hg2]; exact b5)

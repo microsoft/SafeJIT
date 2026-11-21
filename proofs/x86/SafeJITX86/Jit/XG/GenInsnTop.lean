@@ -17,7 +17,7 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : EngineGS]
 
 /-- The feedback bytes (`fn->feedback`) out of `xgW`. -/
-theorem xgW_fb {e : XGEnv} {n : Nat} {sp : Addr} {s : Jit.JS} :
+theorem xgins_W_fb {e : XGEnv} {n : Nat} {sp : Addr} {s : Jit.JS} :
     xgW e n sp s ⊢ bytesQ e.fi.fbP (.own 1) rwPerm e.i.fb ∗ (bytesQ e.fi.fbP (.own 1) rwPerm e.i.fb -∗ xgW e n sp s) := by
   unfold xgW xgR
   iintro ⟨%hk, Hs, Hos, HS, Hfn, HL, Hfb, %ht⟩
@@ -26,7 +26,7 @@ theorem xgW_fb {e : XGEnv} {n : Nat} {sp : Addr} {s : Jit.JS} :
   iframe Hs Hos HS Hfn HL Hfb
   isplitr <;> ipureintro <;> assumption
 
-theorem xgi_and63 (g : BitVec 64) (op : Nat) (h : g.setWidth 32 = BitVec.ofNat 32 op) (hop : op < 64) :
+theorem xgins_and63 (g : BitVec 64) (op : Nat) (h : g.setWidth 32 = BitVec.ofNat 32 op) (hop : op < 64) :
     g &&& 63#64 = BitVec.ofNat 64 op := by
   have h' := congrArg BitVec.toNat h
   simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat] at h'
@@ -36,14 +36,14 @@ theorem xgi_and63 (g : BitVec 64) (op : Nat) (h : g.setWidth 32 = BitVec.ofNat 3
   have : g.toNat % 2 ^ 6 = g.toNat % 2 ^ 32 % 2 ^ 6 := (Nat.mod_mod_of_dvd _ (by decide)).symm
   omega
 
-theorem xgi_bt (g : BitVec 64) (op : Nat) (h : g.setWidth 32 = BitVec.ofNat 32 op) (hop : op < 42) :
+theorem xgins_bt (g : BitVec 64) (op : Nat) (h : g.setWidth 32 = BitVec.ofNat 32 op) (hop : op < 42) :
     BitVec.setWidth 1 (3908420239104#64 >>> (g &&& 63#64)) = BitVec.ofBool (Jit.collectsFeedback op) := by
-  rw [xgi_and63 g op h (by omega)]
+  rw [xgins_and63 g op h (by omega)]
   have : ∀ op < 42, BitVec.setWidth 1 (3908420239104#64 >>> BitVec.ofNat 64 op) =
       BitVec.ofBool (Jit.collectsFeedback op) := by decide
   exact this op hop
 
-theorem xgi_jt_addr {k : Nat} (hk : k < 42) :
+theorem xgins_jt_addr {k : Nat} (hk : k < 42) :
     BitVec.ofNat 64 k <<< 3#2 + 4298744#64 = BitVec.ofNat 64 (0x4197f8 + 8 * k) := by
   rw [BitVec.shiftLeft_eq']
   apply BitVec.eq_of_toNat_eq
@@ -52,15 +52,15 @@ theorem xgi_jt_addr {k : Nat} (hk : k < 42) :
   have : 2 ^ (3 % 2 ^ 2) = 8 := rfl
   rw [this]; omega
 
-theorem xgi_zx (op : Nat) (h : op < 2 ^ 32) : BitVec.setWidth 64 (BitVec.ofNat 32 op) = BitVec.ofNat 64 op := by
+theorem xgins_zx (op : Nat) (h : op < 2 ^ 32) : BitVec.setWidth 64 (BitVec.ofNat 32 op) = BitVec.ofNat 64 op := by
   apply BitVec.eq_of_toNat_eq; simp; omega
 
 /-- The feedback byte at `pc`, out of `xgW`. -/
-theorem xgW_fbr {e : XGEnv} {n : Nat} {sp : Addr} {s : Jit.JS} {pc : Nat} (h : pc < e.fi.fc.len) :
+theorem xgins_W_fbr {e : XGEnv} {n : Nat} {sp : Addr} {s : Jit.JS} {pc : Nat} (h : pc < e.fi.fc.len) :
     xgW e n sp s ⊢ bytesQ (e.fi.fbP + BitVec.ofNat 64 pc) (.own 1) rwPerm (bytesOf 1 (e.i.fb.getD pc 0)) ∗
       (bytesQ (e.fi.fbP + BitVec.ofNat 64 pc) (.own 1) rwPerm (bytesOf 1 (e.i.fb.getD pc 0)) -∗ xgW e n sp s) := by
   iintro HW
-  ihave ⟨Hfb, Hw⟩ := xgW_fb $$ HW
+  ihave ⟨Hfb, Hw⟩ := xgins_W_fb $$ HW
   ihave ⟨Hb, Hbw⟩ := bytesQ_read _ pc _ (by rw [e.hfbl]; exact h) $$ Hfb
   ihave Hb := cell_ptsN1 $$ Hb
   rw [← ptsN_eq_bytes]
@@ -71,13 +71,13 @@ theorem xgW_fbr {e : XGEnv} {n : Nat} {sp : Addr} {s : Jit.JS} {pc : Nat} (h : p
   iapply Hbw
   iexact Hb
 
-theorem xgi_mkfr {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq : DFrac} {pm : Perm}
+theorem xgins_mkfr {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq : DFrac} {pm : Perm}
     {Gr : Vector (BitVec 64) 16} {Q : Regs → IP} :
     slots (sp - 56) 2 ∗ bytesAt (sp - 8 - 8 - 8 - 8 - 8) rwPerm (bytesOf 8 Gr[3]!) ∗
       bytesAt (sp - 8 - 8 - 8 - 8) rwPerm (bytesOf 8 Gr[5]!) ∗ bytesAt (sp - 8 - 8 - 8) rwPerm (bytesOf 8 Gr[12]!) ∗
       bytesAt (sp - 8 - 8) rwPerm (bytesOf 8 Gr[13]!) ∗ bytesAt (sp - 8) rwPerm (bytesOf 8 Gr[14]!) ∗
-      bytesQ sp dq pm (qword ra) ∗ retK E Φ sp ra dq pm Gr Q ⊢ xgiFr E Φ sp ra dq pm Gr Q := by
-  unfold xgiFr
+      bytesQ sp dq pm (qword ra) ∗ retK E Φ sp ra dq pm Gr Q ⊢ xginsFr E Φ sp ra dq pm Gr Q := by
+  unfold xginsFr
   rw [show sp - 8 - 8 - 8 - 8 - 8 = sp - 40 by bv_omega, show sp - 8 - 8 - 8 - 8 = sp - 32 by bv_omega,
     show sp - 8 - 8 - 8 = sp - 24 by bv_omega, show sp - 8 - 8 = sp - 16 by bv_omega]
   iintro ⟨Hs, P1, P2, P3, P4, P5, Hr, Hk⟩
@@ -101,7 +101,7 @@ variable [SafeJIT.Holds gen_obj_op_spec.Stmt] [SafeJIT.Holds deopt_if_spec.Stmt]
 
 set_option maxHeartbeats 32000000 in
 /-- From `0x410e94` (after the feedback check) to the jump table. -/
-theorem xgi_tail {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
+theorem xgins_tail {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {R : Nat × Jit.JS}
     {pc op k : Nat}
     (hn : 64 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x410e94#64)
@@ -119,8 +119,8 @@ theorem xgi_tail {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
     (hfb : ¬(Jit.collectsFeedback op ∧ Jit.fbAt e.i pc = 0))
     (ht : R = Jit.jexec (Jit.genInsn pc op k) e.i s)
     (hl : s.buf.length + 8192 < 2 ^ 29) (hF : s.fix.length < 2 ^ 26) :
-    ⊢ codeAt 0x410e50#64 xgiCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
-      xgiFr E Φ sp ra dq pm Gr (fun f' => iprop(⌜eaxRes R.1 f'⌝ ∗ xgW e n sp R.2)) -∗
+    ⊢ codeAt 0x410e50#64 xginsCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
+      xginsFr E Φ sp ra dq pm Gr (fun f' => iprop(⌜eaxRes R.1 f'⌝ ∗ xgW e n sp R.2)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW Hf
   have hpc31 : pc < 2 ^ 31 := by have := e.hlen; omega
@@ -136,21 +136,21 @@ theorem xgi_tail {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
   rw [e2] at hrip
   split at hrip
   · rename_i hja
-    rw [xgi_ja] at hja; simp at hja; omega
+    rw [xgins_ja] at hja; simp at hja; omega
   -- mov %edx,%r8d
   have e2 : gpr32 f 2 = BitVec.ofNat 32 op := by unfold gpr32; xreg; exact h2
   xstep Hc
-  rw [e2, xgi_zx op (by omega)] at hgpr
+  rw [e2, xgins_zx op (by omega)] at hgpr
   -- jmp *0x4197f8(,%r8,8)
-  ihave #Hjt := (gP_ctx.trans (xgi_jt (pm := e.pm) hop42)) $$ HP
+  ihave #Hjt := (gP_ctx.trans (xgins_jt (pm := e.pm) hop42)) $$ HP
   have r8 : (f .GPR)[8]! = BitVec.ofNat 64 op := by xreg
-  xstep Hc with Hjt (v := BitVec.ofNat 64 (xgiJt.getD op 0))
-  all_goals try (rw [r8, xgi_jt_addr hop42])
-  all_goals try (rw [xgi_jt_addr hop42])
+  xstep Hc with Hjt (v := BitVec.ofNat 64 (xginsJt.getD op 0))
+  all_goals try (rw [r8, xgins_jt_addr hop42])
+  all_goals try (rw [xgins_jt_addr hop42])
   all_goals try (exact hdat.load8 hfit)
   all_goals try (simpa using hdat.readable hfit e.hpm (n := 8) (off := 0) (by simp [qword]))
   all_goals try (simpa using (huser 0 (by simp [qword])).canonical)
-  iapply (xgi_disp hn hcfg hrip (by xreg; exact h4) hsp hs8 hal (by xreg; exact h15) hpm
+  iapply (xgins_disp hn hcfg hrip (by xreg; exact h4) hsp hs8 hal (by xreg; exact h15) hpm
     (by xreg; exact h0) (by xreg; rw [h9, h1]; bv_omega) (by xreg; exact h2) (by xreg; exact h3) (by xreg; exact h5)
     (by xreg; exact h6) (by xreg; exact h7) (by xreg; exact h9) hop42 hop hcw hi hpc hfb ht hl hF)
     $$ Hc HP HW Hf
@@ -167,10 +167,10 @@ spec_holds gen_insn_spec := by
   obtain ⟨sp, hsp⟩ : ∃ sp, Gr[4]! = sp := ⟨_, rfl⟩
   rw [hsp] at hal
   iintro %ra %dq %pm %hpm #HP HW - Hr Hk
-  ihave #Hc := (gP_text.trans xgi_code) $$ HP
+  ihave #Hc := (gP_text.trans xgins_code) $$ HP
   ihave #Hfn := gP_fn $$ HP
-  ihave %hro := xgi_fnro $$ Hfn
-  have hi := xgi_wf hro.1 hd
+  ihave %hro := xgins_fnro $$ Hfn
+  have hi := xgins_wf hro.1 hd
   have hi' := hi
   obtain ⟨hop45, hsz, -⟩ := hi'
   replace hop45 : e.fi.fc.byte pc < 45 := hop45
@@ -210,7 +210,7 @@ spec_holds gen_insn_spec := by
   xstep Hc with P1 writes (bytesOf 8 Gr[3]!)
   all_goals try (xreg; done)
   all_goals try mside
-  ihave Hf := (xgi_mkfr (E := E) (Φ := Φ) (Q := fun f' => iprop(⌜eaxRes (Jit.jexec (Jit.genInsn pc op ↑k) e.i s).1 f'⌝ ∗
+  ihave Hf := (xgins_mkfr (E := E) (Φ := Φ) (Q := fun f' => iprop(⌜eaxRes (Jit.jexec (Jit.genInsn pc op ↑k) e.i s).1 f'⌝ ∗
       xgW e n sp (Jit.jexec (Jit.genInsn pc op ↑k) e.i s).2))) $$ [Hs P1 P2 P3 P4 P5 Hr Hk]
   · iframe Hs P1 P2 P3 P4 P5 Hr Hk
   rw [hsp] at hn8
@@ -224,7 +224,7 @@ spec_holds gen_insn_spec := by
   rw [e1] at hgpr
   have e2 : gpr32 f 2 = BitVec.ofNat 32 op := by unfold gpr32; xreg; exact h2
   xstep Hc
-  rw [e2, xgi_sx op (by omega)] at hgpr
+  rw [e2, xgins_sx op (by omega)] at hgpr
   xstep Hc
   -- mov (%rdi),%rax
   have r7 : (f .GPR)[7]! = e.j := by xreg; exact h7
@@ -235,15 +235,15 @@ spec_holds gen_insn_spec := by
   all_goals try pside
   ihave HW := HWc $$ Hfj
   -- mov 0x4190a0(,%rcx,4),%ebp
-  ihave #Hob := (gP_ctx.trans (xgi_ob (pm := e.pm) hop45)) $$ HP
+  ihave #Hob := (gP_ctx.trans (xgins_ob (pm := e.pm) hop45)) $$ HP
   have r1 : (f .GPR)[1]! = BitVec.ofNat 64 op := by xreg
   xstep Hc with Hob (v := BitVec.ofNat 32 (opArgBytes op))
-  all_goals try (rw [r1, xgi_ob_addr hop45])
-  all_goals try (rw [xgi_ob_addr hop45])
+  all_goals try (rw [r1, xgins_ob_addr hop45])
+  all_goals try (rw [xgins_ob_addr hop45])
   all_goals try pside
   all_goals try (simpa using hdat.readable hfit e.hpm (n := 4) (off := 0) (by simp [bytesOf]))
   -- mov 0x20(%rax),%r9
-  have hcp := xgi_fn_codeP (p := e.fp) (fi := e.fi)
+  have hcp := xgins_fn_codeP (p := e.fp) (fi := e.fi)
   rw [ptsN_eq_bytes] at hcp
   ihave #Hcp := hcp $$ Hfn
   have r0 : (f .GPR)[0]! = e.fp := by xreg
@@ -257,16 +257,16 @@ spec_holds gen_insn_spec := by
   rw [e2] at hrip
   split at hrip
   · rename_i hja
-    have hgt : 41 < op := by rw [xgi_ja] at hja; simp at hja; omega
+    have hgt : 41 < op := by rw [xgins_ja] at hja; simp at hja; omega
     xstep Hc
     have e0 : gpr32 f 0 = BitVec.ofNat 32 op - BitVec.ofNat 32 42 := by
-      unfold gpr32; xreg; exact xgi_leaw _ _ _ _ h2 (by decide)
+      unfold gpr32; xreg; exact xgins_leaw _ _ _ _ h2 (by decide)
     xstep Hc
     xstep Hc
     rw [e0] at hrip
     split at hrip
     · rename_i hj2
-      rw [xgi_ja, xgi_jak _ _ _ (by omega) (by omega) (by omega)] at hj2
+      rw [xgins_ja, xgins_jak _ _ _ (by omega) (by omega) (by omega)] at hj2
       omega
     have hob : 42 ≤ op ∧ op ≤ 44 := by omega
     have hfb : ¬(Jit.collectsFeedback op ∧ Jit.fbAt e.i pc = 0) := by
@@ -275,27 +275,27 @@ spec_holds gen_insn_spec := by
         all_goals (subst h; decide)
       simp [this]
     obtain ⟨-, -, hpop, hdm, hd', -⟩ := hi
-    rw [xgi_eff hop] at hpop hd'
-    iapply (xgi_dpc (T := 0x410ebc#64) (c := 0x410ec0#64) (X := &gen_obj_op#64)
+    rw [xgins_eff hop] at hpop hd'
+    iapply (xgins_dpc (T := 0x410ebc#64) (c := 0x410ec0#64) (X := &gen_obj_op#64)
       (m := Jit.genObjOp pc (k : Int)) (r := noRes) (R := Jit.jexec (Jit.genInsn pc op ↑k) e.i s)
-      (by simp [xgiDpc]) (by omega) hcfg hrip (by xreg; bv_omega) hsp hn8 (by xreg) hpm
-      (by xreg; exact xgi_w32 _) (by xreg; exact xgi_w32 _) (by xreg; exact h7)
-      (by rw [Jit.xgi_m_obj pc (k : Int) e.i s op hob hfb]) ?_) $$ Hc HP HW Hf
+      (by simp [xginsDpc]) (by omega) hcfg hrip (by xreg; bv_omega) hsp hn8 (by xreg) hpm
+      (by xreg; exact xgins_w32 _) (by xreg; exact xgins_w32 _) (by xreg; exact h7)
+      (by rw [Jit.xgins_m_obj pc (k : Int) e.i s op hob hfb]) ?_) $$ Hc HP HW Hf
     intro f1 hc1 hr1 h41 h71 h61 h21
     refine gen_obj_op_spec (e := e) (Φ := Φ) (E := E) (n := n - 8) (f := f1) (s := s)
-      (xgi_xgc hc1 hr1 h41 hal (by omega) h71) (by omega) h61 h21 (by rw [← hop]; exact hsz)
+      (xgins_xgc hc1 hr1 h41 hal (by omega) h71) (by omega) h61 h21 (by rw [← hop]; exact hsz)
       (by rw [← hop]; simp only [Op.NEW_OBJECT, Op.SET_PROP]; omega) ?_ (by omega)
     rw [← hop]
     obtain h | h | h : op = 42 ∨ op = 43 ∨ op = 44 := by omega
     all_goals (subst h; simp at hpop hd' ⊢; simp [Op.NEW_OBJECT, Op.GET_PROP]; omega)
   rename_i hja
-  have hle : op ≤ 41 := by rw [xgi_ja] at hja; simp at hja; omega
+  have hle : op ≤ 41 := by rw [xgins_ja] at hja; simp at hja; omega
   xstep Hc
-  have e3 : gpr32 f 3 = BitVec.ofNat 32 pc := by unfold gpr32; xreg; exact xgi_w32 _
+  have e3 : gpr32 f 3 = BitVec.ofNat 32 pc := by unfold gpr32; xreg; exact xgins_w32 _
   xstep Hc
-  rw [e3, xgi_sx pc hpc31] at hgpr
+  rw [e3, xgins_sx pc hpc31] at hgpr
   xstep Hc
-  rw [xgi_bt _ _ h2 (by omega)] at hcf
+  rw [xgins_bt _ _ h2 (by omega)] at hcf
   xstep Hc
   try rw [hcf] at hrip
   split at hrip
@@ -305,9 +305,9 @@ spec_holds gen_insn_spec := by
       · rfl
       · rw [h] at hjae; exact absurd hjae (by decide)
     have hfb : ¬(Jit.collectsFeedback op ∧ Jit.fbAt e.i pc = 0) := by simp [hcf0]
-    iapply (xgi_tail (k := k) (R := Jit.jexec (Jit.genInsn pc op ↑k) e.i s) hn hcfg hrip (by xreg; bv_omega) hsp hn8 hal (by xreg) hpm
-      (by xreg) (by xreg) (by xreg; exact h2) (by xreg; exact xgi_w32 _) (by xreg; exact xgi_w32 _)
-      (by xreg; exact xgi_w32 _) (by xreg; exact h7) (by xreg) (by omega) hop hro.1 hi hpc hfb rfl hl hF)
+    iapply (xgins_tail (k := k) (R := Jit.jexec (Jit.genInsn pc op ↑k) e.i s) hn hcfg hrip (by xreg; bv_omega) hsp hn8 hal (by xreg) hpm
+      (by xreg) (by xreg) (by xreg; exact h2) (by xreg; exact xgins_w32 _) (by xreg; exact xgins_w32 _)
+      (by xreg; exact xgins_w32 _) (by xreg; exact h7) (by xreg) (by omega) hop hro.1 hi hpc hfb rfl hl hF)
       $$ Hc HP HW Hf
   rename_i hjae
   have hcf1 : Jit.collectsFeedback op = true := by
@@ -315,7 +315,7 @@ spec_holds gen_insn_spec := by
     · rw [h] at hjae; exact absurd rfl hjae
     · rfl
   -- mov 0x50(%rax),%r8
-  have hfp := xgi_fn_fbP (p := e.fp) (fi := e.fi)
+  have hfp := xgins_fn_fbP (p := e.fp) (fi := e.fi)
   rw [ptsN_eq_bytes] at hfp
   ihave #Hfp := hfp $$ Hfn
   have r0 : (f .GPR)[0]! = e.fp := by xreg
@@ -323,7 +323,7 @@ spec_holds gen_insn_spec := by
   all_goals try (rw [r0])
   all_goals try pside
   -- cmpb $0x0,(%r8,%rcx,1)
-  ihave ⟨Hb, HWb⟩ := xgW_fbr hpc $$ HW
+  ihave ⟨Hb, HWb⟩ := xgins_W_fbr hpc $$ HW
   have r8 : (f .GPR)[8]! = e.fi.fbP := by xreg
   have r1 : (f .GPR)[1]! = BitVec.ofNat 64 pc := by xreg
   xstep Hc with Hb (v := e.i.fb.getD pc 0)
@@ -334,28 +334,28 @@ spec_holds gen_insn_spec := by
   xstep Hc
   split at hrip
   · rename_i hje
-    have hz : e.i.fb.getD pc 0 = 0 := by rw [xgi_ob1, beq_iff_eq] at hje; exact hje
+    have hz : e.i.fb.getD pc 0 = 0 := by rw [xgins_ob1, beq_iff_eq] at hje; exact hje
     have hfb0 : Jit.fbAt e.i pc = 0 := by unfold Jit.fbAt; rw [hz]; rfl
-    iapply (xgi_m1 (T := 0x410ed0#64) (c := 0x410ed5#64) (X := &deopt_if#64) (m := Jit.deoptIf none)
+    iapply (xgins_m1 (T := 0x410ed0#64) (c := 0x410ed5#64) (X := &deopt_if#64) (m := Jit.deoptIf none)
       (r := noRes) (R := Jit.jexec (Jit.genInsn pc op ↑k) e.i s)
-      (by simp [xgiM1]) (by omega) hcfg hrip (by xreg; bv_omega) hsp hn8 (by xreg) hpm
-      (by rw [Jit.xgi_m_fb pc op (k : Int) e.i s ⟨hcf1, hfb0⟩]) ?_) $$ Hc HP HW Hf
+      (by simp [xginsM1]) (by omega) hcfg hrip (by xreg; bv_omega) hsp hn8 (by xreg) hpm
+      (by rw [Jit.xgins_m_fb pc op (k : Int) e.i s ⟨hcf1, hfb0⟩]) ?_) $$ Hc HP HW Hf
     intro f1 hc1 hr1 h41 hk1 h61
     exact deopt_if_spec (e := e) (Φ := Φ) (E := E) (n := n - 8) (f := f1) (s := s) (cc := none)
-      (xgi_xgc hc1 hr1 h41 hal (by omega) (by rw [hk1 7 (by decide) (by decide)]; xreg; exact h7))
+      (xgins_xgc hc1 hr1 h41 hal (by omega) (by rw [hk1 7 (by decide) (by decide)]; xreg; exact h7))
       (by omega) (by rw [h61]) (by simp) (by omega)
   rename_i hje
   have hfb : ¬(Jit.collectsFeedback op ∧ Jit.fbAt e.i pc = 0) := by
     intro ⟨_, h0⟩
     apply hje
     unfold Jit.fbAt at h0
-    rw [xgi_ob1, beq_iff_eq]
+    rw [xgins_ob1, beq_iff_eq]
     apply BitVec.eq_of_toNat_eq
     simpa using h0
-  iapply (xgi_tail (k := k) (R := Jit.jexec (Jit.genInsn pc op ↑k) e.i s) hn hcfg hrip (by xreg; bv_omega)
+  iapply (xgins_tail (k := k) (R := Jit.jexec (Jit.genInsn pc op ↑k) e.i s) hn hcfg hrip (by xreg; bv_omega)
     hsp hn8 hal (by xreg) hpm
-    (by xreg) (by xreg) (by xreg; exact h2) (by xreg; exact xgi_w32 _) (by xreg; exact xgi_w32 _)
-    (by xreg; exact xgi_w32 _) (by xreg; exact h7) (by xreg) (by omega) hop hro.1 hi hpc hfb rfl hl hF)
+    (by xreg) (by xreg) (by xreg; exact h2) (by xreg; exact xgins_w32 _) (by xreg; exact xgins_w32 _)
+    (by xreg; exact xgins_w32 _) (by xreg; exact h7) (by xreg) (by omega) hop hro.1 hi hpc hfb rfl hl hF)
     $$ Hc HP HW Hf
 
 end SafeJIT.X86.Sep

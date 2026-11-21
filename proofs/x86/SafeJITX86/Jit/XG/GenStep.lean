@@ -109,7 +109,7 @@ spec_holds gen_step_spec := by
   iintro %ra %dq %pm %hpm #HP HW - Hr Hk
   ihave #Hc := (gP_text.trans xgs_code) $$ HP
   ihave #Hfn := gP_fn $$ HP
-  ihave %hro := xgi_fnro $$ Hfn
+  ihave %hro := xgins_fnro $$ Hfn
   have hWW : e.fi.fc.WalkWF := hro.2.1
   obtain ⟨hop45, -, hd0⟩ := hWW pc hw hpc
   have hlen := e.hlen
@@ -190,7 +190,7 @@ spec_holds gen_step_spec := by
   all_goals try pside
   ihave HW := K24 $$ H24
   -- mov 0x20(%r15),%rax; mov 0x40(%r15),%rcx
-  have hcp := xgi_fn_codeP (p := e.fp) (fi := e.fi)
+  have hcp := xgins_fn_codeP (p := e.fp) (fi := e.fi)
   rw [ptsN_eq_bytes] at hcp
   ihave #Hcp := hcp $$ Hfn
   xstep Hc with Hcp (v := e.fi.codeP)
@@ -203,7 +203,7 @@ spec_holds gen_step_spec := by
   all_goals try (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self])
   all_goals try pside
   -- movzbl (%rax,%r12,1),%r9d
-  ihave #Hb := xgi_code_1 (p := e.fp) (fi := e.fi) hpc $$ Hfn
+  ihave #Hb := xgins_code_1 (p := e.fp) (fi := e.fi) hpc $$ Hfn
   xstep Hc with Hb (v := e.fi.fc.code.getD pc 0)
   all_goals try (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]; rw [q12])
   all_goals try (rw [q12])
@@ -239,10 +239,10 @@ spec_holds gen_step_spec := by
   clear hgpr q3 q4 q7 q8 q12 hG1
   generalize hG2 : f .GPR = G2 at q0 k1 k3 k4 k6 k7 k8 k9 k12 k15
   -- movslq 0x4190a0(,%rax,4),%rdx
-  ihave #Hob := (gP_ctx.trans (xgi_ob (pm := e.pm) hop45)) $$ HP
+  ihave #Hob := (gP_ctx.trans (xgins_ob (pm := e.pm) hop45)) $$ HP
   xstep Hc with Hob (v := BitVec.ofNat 32 (opArgBytes (e.fi.fc.byte pc)))
-  all_goals try (rw [q0, xgi_ob_addr hop45])
-  all_goals try (rw [xgi_ob_addr hop45])
+  all_goals try (rw [q0, xgins_ob_addr hop45])
+  all_goals try (rw [xgins_ob_addr hop45])
   all_goals try pside
   all_goals try (simpa using hdat.readable hfit e.hpm (n := 4) (off := 0) (by simp [bytesOf]))
   -- lea (%rsi,%r8,1),%rax

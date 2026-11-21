@@ -74,7 +74,7 @@ spec_theorem gen_step_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat}
 
 /-- **`apply_fixups(j)`**: `Jit.genFixups` of the state's fixups. -/
 spec_theorem apply_fixups_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
-    (hc : XGC e f &apply_fixups#64) (hn : 4 ≤ n) :
+    (hc : XGC e f &apply_fixups#64) (hn : 4 ≤ n) (hpv : ∀ v ∈ s.pcMap, -2 ^ 31 ≤ v ∧ v < 2 ^ 31) :
     ⊢ XGSpec e Φ E n f s (Jit.genFixups s.fix) noRes
 
 /-- `install_code`'s result `R`, for the dump (`opt.dump_jit`): `NULL`, or a `JitCode` whose

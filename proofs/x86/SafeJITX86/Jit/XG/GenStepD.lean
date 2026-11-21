@@ -291,7 +291,7 @@ theorem xgs_mid {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs}
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP Hs HW Hfr
   ihave #Hfn := gP_fn $$ HP
-  ihave #Hro := xgi_fnro $$ Hfn
+  ihave #Hro := xgins_fnro $$ Hfn
   ipure Hro
   obtain ⟨-, -, -, htl, -⟩ := Hro
   ihave ⟨%hb, H16, K16⟩ := xgs_len $$ HW
@@ -333,7 +333,7 @@ theorem xgs_mid {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs}
   clear hgpr
   generalize hG1 : f .GPR = G1 at k1 k2 k3 k4 k5 k9 k12 k13
   -- cmpb $0x0,(%rdx); jne 0x411218
-  ihave #Ht := xgi_tgt_1 (i := pc) (by omega) $$ Hfn
+  ihave #Ht := xgins_tgt_1 (i := pc) (by omega) $$ Hfn
   xstep Hc with Ht (v := e.fi.tgts.getD pc 0)
   all_goals try (rw [k2])
   all_goals try pside
@@ -450,7 +450,7 @@ theorem xgs_fa {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
   rw [Jit.jexec_forgetAll]
   generalize hG5 : f2 .GPR = G5 at c3 c5 c12 c13 c15 h42
   -- mov 0x48(%r15),%rdx
-  have htp := xgi_fn_tgtP (p := e.fp) (fi := e.fi)
+  have htp := xgins_fn_tgtP (p := e.fp) (fi := e.fi)
   rw [ptsN_eq_bytes] at htp
   ihave #Htp := htp $$ Hfn
   xstep Hc with Htp (v := e.fi.tgtP)

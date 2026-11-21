@@ -1,4 +1,6 @@
 import SafeJITX86.Jit.XG.CompilePassL
+import SafeJITX86.Jit.XPcMap
+import SafeJITX86.Jit.XSize
 
 /-! # `compile_pass`: the code generation (`0x41138a` → `0x4113b9`)
 
@@ -45,6 +47,22 @@ theorem xcp_fnlen {fp : Addr} {fi : FnInfo} :
   unfold fnRo
   iintro ⟨-, -, -, -, -, Hp, -⟩
   iexact Hp
+
+/-- The `pc_map` entries after the main loop are `int`s (`-1` or code offsets). -/
+theorem xcp_pcv (i : Jit.JIn) (hL : i.fc.len ≤ 65535) :
+    ∀ v ∈ (Jit.xjLoopEnd i).pcMap, -2 ^ 31 ≤ v ∧ v < 2 ^ 31 := by
+  intro v hv
+  obtain ⟨t, ht, rfl⟩ := List.getElem_of_mem hv
+  have hlen : (Jit.xjLoopEnd i).pcMap.length = i.fc.len := by
+    rw [Jit.xjLoopEnd_eq]; exact (Jit.xjtraj_pcMapOK i i.fc.len).1
+  obtain ⟨v, hv', h1, h2⟩ := Jit.xjLoopEnd_pcMap i (t := t) (by omega)
+  rw [List.getElem?_eq_getElem ht] at hv'
+  cases hv'
+  have hc := Jit.xjc_compile_size_lt i hL
+  by_cases h0 : 0 ≤ (Jit.xjLoopEnd i).pcMap[t]
+  · obtain ⟨m, -, -, he⟩ := h2 h0
+    have := Jit.xj_traj_buf_le i m; omega
+  · omega
 
 variable [SafeJIT.Holds gen_step_spec.Stmt]
 
@@ -292,7 +310,7 @@ theorem xcp_mid {E : CoPset} {Φ : Byte → IP} {e : XGEnv} {N : Nat} {S : Addr}
   have hce : XGC e f &apply_fixups#64 := ⟨hcfg, hrip, by rw [h4d]; bv_omega, by
     xreg; rw [hk2.2.2.1, h12]⟩
   ihave HS := apply_fixups_spec (e := e) (Φ := Φ) (E := E) (n := N - 1) (f := f)
-    (s := xjLoopEnd e.i) hce (by omega)
+    (s := xjLoopEnd e.i) hce (by omega) (xcp_pcv e.i (e.hfc ▸ hb.2))
   iapply (xgspec_call (ra := ra1) h4d (by bv_omega)) $$ HS HP HW P0
   iintro %f5 %⟨⟨hcfg5, hrip5, h45, hk5⟩, -⟩ HW
   rw [show N - 1 + 1 = N by omega, ← Jit.xj_compile_eq]

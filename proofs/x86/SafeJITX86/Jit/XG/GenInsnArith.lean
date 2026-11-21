@@ -12,21 +12,21 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-theorem xgi_leaw (g c : BitVec 64) (x k : BitVec 32) (h : g.setWidth 32 = x) (hc : c.setWidth 32 = -k) :
+theorem xgins_leaw (g c : BitVec 64) (x k : BitVec 32) (h : g.setWidth 32 = x) (hc : c.setWidth 32 = -k) :
     BitVec.setWidth 32 (BitVec.setWidth 64 (BitVec.setWidth 32 (g + c))) = x - k := by
   rw [BitVec.setWidth_setWidth_of_le _ (by omega), BitVec.setWidth_setWidth_of_le _ (by omega),
     BitVec.setWidth_add _ _ (by omega), h, hc, ← BitVec.sub_eq_add_neg]
 
-theorem xgi_leasub (g c : BitVec 64) (op k : Nat) (h : g.setWidth 32 = BitVec.ofNat 32 op)
+theorem xgins_leasub (g c : BitVec 64) (op k : Nat) (h : g.setWidth 32 = BitVec.ofNat 32 op)
     (hc : c.setWidth 32 = -(BitVec.ofNat 32 k)) (hk : k ≤ op) :
     BitVec.setWidth 32 (BitVec.setWidth 64 (BitVec.setWidth 32 (g + c))) = BitVec.ofNat 32 (op - k) := by
-  rw [xgi_leaw g c _ _ h hc]
+  rw [xgins_leaw g c _ _ h hc]
   have : BitVec.ofNat 32 op = BitVec.ofNat 32 (op - k) + BitVec.ofNat 32 k := by
     rw [← BitVec.ofNat_add]; congr 1; omega
   rw [this]
   exact BitVec.add_sub_cancel _ _
 
-theorem xgi_jlen (a b : Nat) (ha : a < 2 ^ 31) (hb : b < 2 ^ 31) :
+theorem xgins_jlen (a b : Nat) (ha : a < 2 ^ 31) (hb : b < 2 ^ 31) :
     (BitVec.ofBool (BitVec.ofNat 32 a - BitVec.ofNat 32 b == 0) = 1#1 ∨
       BitVec.ofBool (BitVec.ofNat 32 a - BitVec.ofNat 32 b).msb ≠
         BitVec.ofBool ((BitVec.ofNat 32 a).ssubOverflow (BitVec.ofNat 32 b))) ↔ a ≤ b := by
@@ -38,36 +38,36 @@ theorem xgi_jlen (a b : Nat) (ha : a < 2 ^ 31) (hb : b < 2 ^ 31) :
   simp [BitVec.toNat_sub]
   omega
 
-theorem xgi_jak (a k c : Nat) (ha : a < 2 ^ 31) (hk : k < 2 ^ 31) (hc : c < 2 ^ 31) :
+theorem xgins_jak (a k c : Nat) (ha : a < 2 ^ 31) (hk : k < 2 ^ 31) (hc : c < 2 ^ 31) :
     (BitVec.ofNat 32 c).toNat < (BitVec.ofNat 32 a - BitVec.ofNat 32 k).toNat ↔ a < k ∨ k + c < a := by
   rw [BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat,
     Nat.mod_eq_of_lt (by omega : a < 2 ^ 32), Nat.mod_eq_of_lt (by omega : k < 2 ^ 32),
     Nat.mod_eq_of_lt (by omega : c < 2 ^ 32)]
   omega
 
-theorem xgi_sx (a : Nat) (ha : a < 2 ^ 31) :
+theorem xgins_sx (a : Nat) (ha : a < 2 ^ 31) :
     BitVec.signExtend 64 (BitVec.ofNat 32 a) = BitVec.ofNat 64 a := by
   rw [BitVec.signExtend_eq_setWidth_of_msb_false]
   · apply BitVec.eq_of_toNat_eq; simp; omega
   · rw [BitVec.msb_eq_decide]; simp; omega
 
-theorem xgi_zx64 (b : BitVec (8 * 1)) :
+theorem xgins_zx64 (b : BitVec (8 * 1)) :
     BitVec.setWidth 64 (BitVec.setWidth 32 b) = BitVec.ofNat 64 b.toNat := by
   apply BitVec.eq_of_toNat_eq; simp
 
-theorem xgi_ob1 (c : Bool) : (BitVec.ofBool c = 1#1) ↔ c = true := by cases c <;> decide
+theorem xgins_ob1 (c : Bool) : (BitVec.ofBool c = 1#1) ↔ c = true := by cases c <;> decide
 
 variable [G : EngineGS]
 
-theorem xgi_tgt_1 {p : Addr} {fi : FnInfo} {i : Nat} (h : i < fi.tgts.length) :
+theorem xgins_tgt_1 {p : Addr} {fi : FnInfo} {i : Nat} (h : i < fi.tgts.length) :
     fnRo p fi ⊢ bytesQ (fi.tgtP + BitVec.ofNat 64 i) .discard rwPerm (bytesOf 1 (fi.tgts.getD i 0)) := by
   have hb : bytesOf 1 (fi.tgts.getD i 0) = [fi.tgts.getD i 0] := by
     simp only [bytesOf, List.cons.injEq, and_true]; apply BitVec.eq_of_toNat_eq; simp
-  rw [hb]; exact xgi_tgt_b h
+  rw [hb]; exact xgins_tgt_b h
 
 set_option maxHeartbeats 32000000 in
 /-- A binary operation without a fused branch. -/
-theorem xgi_binN' {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
+theorem xgins_binN' {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {R : Nat × Jit.JS}
     {pc op : Nat} {d : Int}
     (hn : 8 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x410f30#64) (h4 : (f .GPR)[4]! = sp - 56)
@@ -89,17 +89,17 @@ theorem xgi_binN' {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Reg
         e.fi.tgts.getD (pc + opSize op) 0 = 0 ∧
         br = some (e.fi.fc.byte (pc + opSize op), e.fi.fc.u16 (pc + opSize op + 1)))) →
       ⊢ XGSpec e Φ E (n - 8) f1 s (Jit.genBinop pc op d br) noRes) :
-    ⊢ codeAt 0x410e50#64 xgiCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
-      xgiFr E Φ sp ra dq pm Gr (fun f' => iprop(⌜eaxRes R.1 f'⌝ ∗ xgW e n sp R.2)) -∗
+    ⊢ codeAt 0x410e50#64 xginsCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
+      xginsFr E Φ sp ra dq pm Gr (fun f' => iprop(⌜eaxRes R.1 f'⌝ ∗ xgW e n sp R.2)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} :=
-  xgi_binN (m := Jit.genBinop pc op d none) (r := noRes) hn hcfg hrip h4 hsp hs8 h15 hpm h2 h3 h6 h7
-    (by rw [ht, Jit.xgi_m_binop pc d e.i s op hop hfb (by rw [e.hfc, e.htgts]; exact hf)])
+  xgins_binN (m := Jit.genBinop pc op d none) (r := noRes) hn hcfg hrip h4 hsp hs8 h15 hpm h2 h3 h6 h7
+    (by rw [ht, Jit.xgins_m_binop pc d e.i s op hop hfb (by rw [e.hfc, e.htgts]; exact hf)])
     (fun f1 hc1 hr1 h41 h71 h61 h21 h11 h81 =>
       hB none f1 hc1 hr1 h41 h71 h61 h21 h11 ⟨h81, fun _ hb => nomatch hb⟩ (Or.inl rfl))
 
 set_option maxHeartbeats 32000000 in
 /-- The binary operations (`0x410eff`): fused with a following conditional jump or not. -/
-theorem xgi_binB {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
+theorem xgins_binB {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {R : Nat × Jit.JS}
     {pc op : Nat} {d : Int}
     (hn : 8 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x410eff#64) (h4 : (f .GPR)[4]! = sp - 56)
@@ -126,15 +126,15 @@ theorem xgi_binB {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
       (e.fi.fc.byte (pc + opSize op) = 34 ∨ e.fi.fc.byte (pc + opSize op) = 35) →
       pc + opSize op + 2 < e.fi.fc.len)
     (hlen : e.fi.fc.len ≤ 65535) :
-    ⊢ codeAt 0x410e50#64 xgiCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
-      xgiFr E Φ sp ra dq pm Gr (fun f' => iprop(⌜eaxRes R.1 f'⌝ ∗ xgW e n sp R.2)) -∗
+    ⊢ codeAt 0x410e50#64 xginsCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
+      xginsFr E Φ sp ra dq pm Gr (fun f' => iprop(⌜eaxRes R.1 f'⌝ ∗ xgW e n sp R.2)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW Hf
   ihave #Hfn := gP_fn $$ HP
-  have hl := xgi_fn_len (p := e.fp) (fi := e.fi)
+  have hl := xgins_fn_len (p := e.fp) (fi := e.fi)
   rw [ptsN_eq_bytes] at hl
   ihave #Hl := hl $$ Hfn
-  ihave %hro := xgi_fnro $$ Hfn
+  ihave %hro := xgins_fnro $$ Hfn
   obtain ⟨-, -, -, htl, -⟩ := hro
   have hnx : pc + opSize op < 2 ^ 31 := by omega
   generalize hG : f .GPR = G0 at *
@@ -147,32 +147,32 @@ theorem xgi_binB {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
   rw [e12] at hrip
   split at hrip
   · rename_i hj
-    rw [xgi_jlen _ _ (by omega) hnx] at hj
-    iapply (xgi_binN' hn hcfg hrip (by rw [hgpr]; exact h4) hsp hs8 (by rw [hgpr]; exact h15) hpm
+    rw [xgins_jlen _ _ (by omega) hnx] at hj
+    iapply (xgins_binN' hn hcfg hrip (by rw [hgpr]; exact h4) hsp hs8 (by rw [hgpr]; exact h15) hpm
       (by rw [hgpr]; exact h2) (by rw [hgpr]; exact h3) (by rw [hgpr]; exact h6) (by rw [hgpr]; exact h7)
       hop hfb (by omega) ht hB) $$ Hc HP HW Hf
   rename_i hj
-  rw [xgi_jlen _ _ (by omega) hnx] at hj
+  rw [xgins_jlen _ _ (by omega) hnx] at hj
   xstep Hc
   have e1 : gpr32 f 1 = BitVec.ofNat 32 op - BitVec.ofNat 32 19 := by
-    unfold gpr32; xreg; exact xgi_leaw _ _ _ _ h2 (by decide)
+    unfold gpr32; xreg; exact xgins_leaw _ _ _ _ h2 (by decide)
   xstep Hc
   xstep Hc
   rw [e1] at hrip
   split at hrip
   · rename_i hja
-    rw [xgi_ja, xgi_jak _ _ _ (by omega) (by omega) (by omega)] at hja
-    iapply (xgi_binN' hn hcfg hrip (by xreg; exact h4) hsp hs8 (by xreg; exact h15) hpm (by xreg; exact h2)
+    rw [xgins_ja, xgins_jak _ _ _ (by omega) (by omega) (by omega)] at hja
+    iapply (xgins_binN' hn hcfg hrip (by xreg; exact h4) hsp hs8 (by xreg; exact h15) hpm (by xreg; exact h2)
       (by xreg; exact h3) (by xreg; exact h6) (by xreg; exact h7) hop hfb
       (by simp [Jit.isCompare, Jit.Op.LT, Op.SNE]; omega) ht hB) $$ Hc HP HW Hf
   rename_i hja
-  rw [xgi_ja, xgi_jak _ _ _ (by omega) (by omega) (by omega)] at hja
+  rw [xgins_ja, xgins_jak _ _ _ (by omega) (by omega) (by omega)] at hja
   have hcmp : Jit.isCompare op = true := by simp [Jit.isCompare, Jit.Op.LT, Op.SNE]; omega
   have e12 : gpr32 f 12 = BitVec.ofNat 32 (pc + opSize op) := by
     unfold gpr32; xreg; rw [h12]; apply BitVec.eq_of_toNat_eq; simp
   xstep Hc
-  rw [e12, xgi_sx _ hnx] at hgpr
-  ihave #Hu := xgi_code_1 (i := pc + opSize op) (by omega) $$ Hfn
+  rw [e12, xgins_sx _ hnx] at hgpr
+  ihave #Hu := xgins_code_1 (i := pc + opSize op) (by omega) $$ Hfn
   xstep Hc with Hu (v := e.fi.fc.code.getD (pc + opSize op) 0)
   all_goals try (rw [h9])
   all_goals try pside
@@ -185,22 +185,22 @@ theorem xgi_binB {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
     rw [g14]; apply BitVec.eq_of_toNat_eq; simp
   xstep Hc
   have e1 : gpr32 f 1 = BitVec.ofNat 32 (e.fi.fc.byte (pc + opSize op)) - BitVec.ofNat 32 34 := by
-    unfold gpr32; xreg; exact xgi_leaw _ _ _ _ e14 (by decide)
+    unfold gpr32; xreg; exact xgins_leaw _ _ _ _ e14 (by decide)
   xstep Hc
   xstep Hc
   rw [e1] at hrip
   have hb256 : e.fi.fc.byte (pc + opSize op) < 256 := by unfold FnCode.byte; omega
   split at hrip
   · rename_i hja
-    rw [xgi_ja, xgi_jak _ _ _ (by omega) (by omega) (by omega)] at hja
-    iapply (xgi_binN' hn hcfg hrip (by xreg; exact h4) hsp hs8 (by xreg; exact h15) hpm (by xreg; exact h2)
+    rw [xgins_ja, xgins_jak _ _ _ (by omega) (by omega) (by omega)] at hja
+    iapply (xgins_binN' hn hcfg hrip (by xreg; exact h4) hsp hs8 (by xreg; exact h15) hpm (by xreg; exact h2)
       (by xreg; exact h3) (by xreg; exact h6) (by xreg; exact h7) hop hfb (by omega) ht hB) $$ Hc HP HW Hf
   rename_i hja
-  rw [xgi_ja, xgi_jak _ _ _ (by omega) (by omega) (by omega)] at hja
-  have htp := xgi_fn_tgtP (p := e.fp) (fi := e.fi)
+  rw [xgins_ja, xgins_jak _ _ _ (by omega) (by omega) (by omega)] at hja
+  have htp := xgins_fn_tgtP (p := e.fp) (fi := e.fi)
   rw [ptsN_eq_bytes] at htp
   ihave #Htp := htp $$ Hfn
-  ihave #Ht := xgi_tgt_1 (i := pc + opSize op) (by omega) $$ Hfn
+  ihave #Ht := xgins_tgt_1 (i := pc + opSize op) (by omega) $$ Hfn
   xstep Hc with Htp (v := e.fi.tgtP)
   all_goals try (rw [h0])
   all_goals try pside
@@ -210,28 +210,28 @@ theorem xgi_binB {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
   xstep Hc
   split at hrip
   · rename_i hje
-    rw [xgi_ob1, beq_iff_eq] at hje
+    rw [xgins_ob1, beq_iff_eq] at hje
     have hnop : e.fi.fc.byte (pc + opSize op) = 34 ∨ e.fi.fc.byte (pc + opSize op) = 35 := by omega
     have hlt : pc + opSize op < e.fi.fc.len := by omega
-    iapply (xgi_fused (next := pc + opSize op) (nop := e.fi.fc.byte (pc + opSize op)) hn hcfg hrip
+    iapply (xgins_fused (next := pc + opSize op) (nop := e.fi.fc.byte (pc + opSize op)) hn hcfg hrip
       (by xreg; exact h4) hsp hs8 (by xreg; exact h15) hpm (by xreg; exact h9) (by xreg) (by xreg; exact h12)
       (by xreg; exact g14) (by xreg; exact h2) (by xreg; exact h3) (by xreg; exact h5) (by xreg; exact h6)
       (by xreg; exact h7) rfl hnop (hfz hcmp hlt hnop) hlen
-      (by rw [ht, Jit.xgi_m_fused pc d e.i s op hop hfb (by rw [e.hfc, e.htgts]; exact ⟨hcmp, hlt, hnop, hje⟩),
+      (by rw [ht, Jit.xgins_m_fused pc d e.i s op hop hfb (by rw [e.hfc, e.htgts]; exact ⟨hcmp, hlt, hnop, hje⟩),
         e.hfc]) ?_) $$ Hc HP HW Hf
     intro f1 hc1 hr1 h41 h71 h61 h21 h11 h81 h91
     exact hB _ f1 hc1 hr1 h41 h71 h61 h21 h11 ⟨h81, fun b hb => by cases hb; exact h91⟩
       (Or.inr ⟨hcmp, hlt, hnop, hje, rfl⟩)
   rename_i hje
-  rw [xgi_ob1, beq_iff_eq] at hje
+  rw [xgins_ob1, beq_iff_eq] at hje
   xstep Hc
-  iapply (xgi_binN' hn hcfg hrip (by xreg; exact h4) hsp hs8 (by xreg; exact h15) hpm (by xreg; exact h2)
+  iapply (xgins_binN' hn hcfg hrip (by xreg; exact h4) hsp hs8 (by xreg; exact h15) hpm (by xreg; exact h2)
     (by xreg; exact h3) (by xreg; exact h6) (by xreg; exact h7) hop hfb (fun h => hje h.2.2.2) ht hB) $$ Hc HP HW Hf
 
 set_option maxHeartbeats 32000000 in
 /-- The arithmetic operations (`0x410ef0`): unary (`gen_unop`), binary (`gen_binop`), or a
 comparison fused with the following conditional jump. -/
-theorem xgi_arith {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
+theorem xgins_arith {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {R : Nat × Jit.JS}
     {pc op : Nat} {d : Int}
     (hn : 8 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x410ef0#64) (h4 : (f .GPR)[4]! = sp - 56)
@@ -261,29 +261,29 @@ theorem xgi_arith {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Reg
       (e.fi.fc.byte (pc + opSize op) = 34 ∨ e.fi.fc.byte (pc + opSize op) = 35) →
       pc + opSize op + 2 < e.fi.fc.len)
     (hlen : e.fi.fc.len ≤ 65535) :
-    ⊢ codeAt 0x410e50#64 xgiCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
-      xgiFr E Φ sp ra dq pm Gr (fun f' => iprop(⌜eaxRes R.1 f'⌝ ∗ xgW e n sp R.2)) -∗
+    ⊢ codeAt 0x410e50#64 xginsCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
+      xginsFr E Φ sp ra dq pm Gr (fun f' => iprop(⌜eaxRes R.1 f'⌝ ∗ xgW e n sp R.2)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW Hf
   generalize hG : f .GPR = G0 at *
   xstep Hc
   have e1 : gpr32 f 1 = BitVec.ofNat 32 (op - 8) := by
-    unfold gpr32; xreg; exact xgi_leasub _ _ _ _ h2 (by decide) hop.1
+    unfold gpr32; xreg; exact xgins_leasub _ _ _ _ h2 (by decide) hop.1
   xstep Hc
   xstep Hc
   rw [e1] at hrip
   split at hrip
   · rename_i hja
-    rw [xgi_ja] at hja
+    rw [xgins_ja] at hja
     have hu : 27 ≤ op := by simp at hja; omega
-    iapply (xgi_ecx (T := 0x410f68#64) (c := 0x410f6c#64) (X := &gen_unop#64) (m := Jit.genUnop pc op d) (r := noRes) (by simp [xgiEcx]) hn hcfg hrip
+    iapply (xgins_ecx (T := 0x410f68#64) (c := 0x410f6c#64) (X := &gen_unop#64) (m := Jit.genUnop pc op d) (r := noRes) (by simp [xginsEcx]) hn hcfg hrip
       (by xreg; exact h4) hsp hs8 (by xreg; exact h15) hpm (by xreg; exact h3) (by xreg; exact h6)
-      (by rw [ht, Jit.xgi_m_unop pc d e.i s op ⟨hu, hop.2⟩ hfb]) ?_) $$ Hc HP HW Hf
+      (by rw [ht, Jit.xgins_m_unop pc d e.i s op ⟨hu, hop.2⟩ hfb]) ?_) $$ Hc HP HW Hf
     intro f1 hc1 hr1 h41 hk1 h61 h11
     exact hU hu f1 hc1 hr1 h41 (by rw [hk1 7 (by decide) (by decide) (by decide)]; xreg; exact h7) h61
       (by rw [hk1 2 (by decide) (by decide) (by decide)]; xreg; exact h2) h11
   · rename_i hja
-    rw [xgi_ja] at hja
+    rw [xgins_ja] at hja
     have hb : op ≤ 26 := by simp at hja; omega
     have hpn : pc + opSize op = pc + 1 + opArgBytes op := by rw [opSize]; omega
     have hob2 : opArgBytes op ≤ 2 := by unfold opArgBytes; (repeat' split) <;> omega
@@ -298,7 +298,7 @@ theorem xgi_arith {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Reg
       xreg; unfold opSize at *
       apply BitVec.eq_of_toNat_eq; have := congrArg BitVec.toNat h3; simp [BitVec.toNat_add] at this ⊢
       omega
-    iapply (xgi_binB hn hcfg hrip (by xreg; exact h4) hsp hs8 (by xreg; exact h15) hpm (by xreg; exact h0)
+    iapply (xgins_binB hn hcfg hrip (by xreg; exact h4) hsp hs8 (by xreg; exact h15) hpm (by xreg; exact h0)
       (by xreg; exact h9) (by xreg; exact h2) (by xreg; exact h3) (by xreg; apply BitVec.eq_of_toNat_eq; simp) (by xreg; exact h6)
       (by xreg; exact h7) e12 ⟨hop.1, hb⟩ hpcl hfb ht (hB hb) hfz hlen) $$ Hc HP HW Hf
 

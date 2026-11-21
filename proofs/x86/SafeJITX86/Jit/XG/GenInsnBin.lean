@@ -12,17 +12,17 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-theorem xgi_ob0 (b : Bool) : BitVec.ofBool b = 0#1 ↔ b = false := by cases b <;> decide
-theorem xgi_subz {w : Nat} (x k : BitVec w) : (x - k == (0 : BitVec w)) = true ↔ x = k := by
+theorem xgins_ob0 (b : Bool) : BitVec.ofBool b = 0#1 ↔ b = false := by cases b <;> decide
+theorem xgins_subz {w : Nat} (x k : BitVec w) : (x - k == (0 : BitVec w)) = true ↔ x = k := by
   rw [beq_iff_eq]; constructor
   · intro h; have := congrArg (· + k) h; simp only [BitVec.sub_add_cancel] at this; rw [this]; simp
   · intro h; subst h; simp
-theorem xgi_ja (x k : BitVec 32) :
+theorem xgins_ja (x k : BitVec 32) :
     (BitVec.ofBool (x.usubOverflow k) = 0#1 ∧ BitVec.ofBool (x - k == 0) = 0#1) ↔ k.toNat < x.toNat := by
   have h1 : (BitVec.ofBool (x.usubOverflow k) = 0#1) ↔ ¬ x.toNat < k.toNat := by
-    rw [xgi_ob0]; simp [BitVec.usubOverflow]
+    rw [xgins_ob0]; simp [BitVec.usubOverflow]
   have h2 : (BitVec.ofBool (x - k == 0) = 0#1) ↔ x.toNat ≠ k.toNat := by
-    rw [xgi_ob0, Bool.eq_false_iff, ne_eq, xgi_subz, BitVec.toNat_eq]
+    rw [xgins_ob0, Bool.eq_false_iff, ne_eq, xgins_subz, BitVec.toNat_eq]
   rw [h1, h2]; omega
 
 variable [G : EngineGS]
@@ -46,7 +46,7 @@ theorem xgW_pcMap {e : XGEnv} {n : Nat} {sp : Addr} {s : Jit.JS} :
   isplitr; · ipureintro; exact hfx
   ipureintro; refine ⟨t1, t2, t3, ?_, t5, t6⟩; show P.length = _; rw [hP]; exact t4
 
-theorem xgi_ob_addr {k : Nat} (hk : k < 45) :
+theorem xgins_ob_addr {k : Nat} (hk : k < 45) :
     BitVec.ofNat 64 k <<< 2#2 + 4296864#64 = BitVec.ofNat 64 (0x4190a0 + 4 * k) := by
   rw [BitVec.shiftLeft_eq']
   apply BitVec.eq_of_toNat_eq
@@ -58,7 +58,7 @@ theorem xgi_ob_addr {k : Nat} (hk : k < 45) :
 set_option maxHeartbeats 32000000 in
 /-- The fused case (`0x41106e`): `gen_binop(j, pc, op, d, nop, t)`, `pc_map[next] = -1`, and
 the size of the conditional jump in `eax`. -/
-theorem xgi_fused {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
+theorem xgins_fused {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {R : Nat × Jit.JS}
     {pc op next nop : Nat} {d : Int}
     (hn : 8 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x41106e#64) (h4 : (f .GPR)[4]! = sp - 56)
@@ -79,14 +79,14 @@ theorem xgi_fused {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Reg
       (f1 .GPR)[1]!.setWidth 32 = BitVec.ofInt 32 d → (f1 .GPR)[8]!.setWidth 32 = BitVec.ofNat 32 nop →
       (f1 .GPR)[9]!.setWidth 32 = BitVec.ofNat 32 (e.fi.fc.u16 (next + 1)) →
       ⊢ XGSpec e Φ E (n - 8) f1 s (Jit.genBinop pc op d (some (nop, e.fi.fc.u16 (next + 1)))) noRes) :
-    ⊢ codeAt 0x410e50#64 xgiCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
-      xgiFr E Φ sp ra dq pm Gr (fun f' => iprop(⌜eaxRes R.1 f'⌝ ∗ xgW e n sp R.2)) -∗
+    ⊢ codeAt 0x410e50#64 xginsCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
+      xginsFr E Φ sp ra dq pm Gr (fun f' => iprop(⌜eaxRes R.1 f'⌝ ∗ xgW e n sp R.2)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   subst ht
-  unfold xgiFr
+  unfold xginsFr
   iintro #Hc #HP HW ⟨Hs, P3, P5, P12, P13, P14, Hr, Hk⟩
   ihave #Hfn := gP_fn $$ HP
-  ihave #Hu := xgi_code_u16 (i := next + 1) (by omega) $$ Hfn
+  ihave #Hu := xgins_code_u16 (i := next + 1) (by omega) $$ Hfn
   have hu : e.fi.fc.u16 (next + 1) < 2 ^ 16 := by
     unfold FnCode.u16 FnCode.byte
     have := (e.fi.fc.code.getD (next + 1) 0).isLt; have := (e.fi.fc.code.getD (next + 1 + 1) 0).isLt; omega
@@ -116,10 +116,10 @@ theorem xgi_fused {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Reg
   all_goals try mside
   have a4 : (f .GPR)[4]! = sp - 56 := by xreg; exact h4
   have a7 : (f .GPR)[7]! = e.j := by xreg; exact h7
-  have a6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 pc := by xreg; exact xgi_w32 _
+  have a6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 pc := by xreg; exact xgins_w32 _
   have a2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofNat 32 op := by xreg; exact h2
-  have a1 : (f .GPR)[1]!.setWidth 32 = BitVec.ofInt 32 d := by xreg; exact xgi_w32 _
-  have a8 : (f .GPR)[8]!.setWidth 32 = BitVec.ofNat 32 nop := by xreg; exact xgi_w32 _
+  have a1 : (f .GPR)[1]!.setWidth 32 = BitVec.ofInt 32 d := by xreg; exact xgins_w32 _
+  have a8 : (f .GPR)[8]!.setWidth 32 = BitVec.ofNat 32 nop := by xreg; exact xgins_w32 _
   have a9 : (f .GPR)[9]!.setWidth 32 = BitVec.ofNat 32 (e.fi.fc.u16 (next + 1)) := by
     xreg; exact (by apply BitVec.eq_of_toNat_eq; simp; omega)
   have ak : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]! := by
@@ -208,7 +208,7 @@ theorem xgi_fused {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Reg
   ihave Pq := ptsN_of_bytes $$ Pq
   ihave Mq := Mq $$ Pq
   have hnop45 : nop < 45 := by omega
-  ihave #Hob := (gP_ctx.trans (xgi_ob (pm := e.pm) hnop45)) $$ HP
+  ihave #Hob := (gP_ctx.trans (xgins_ob (pm := e.pm) hnop45)) $$ HP
   have c14 : (f3 .GPR)[14]! = BitVec.ofNat 64 nop := by rw [hgpr]; exact d14
   have c12 : (f3 .GPR)[12]! = BitVec.ofNat 64 next := by rw [hgpr]; exact d12
   have c3 : (f3 .GPR)[3]!.setWidth 32 = BitVec.ofNat 32 pc := by rw [hgpr]; exact d3
@@ -218,7 +218,7 @@ theorem xgi_fused {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Reg
   clear hgpr
   generalize hG4 : f3 .GPR = G4 at *
   xstep Hc with Hob (v := BitVec.ofNat 32 (opArgBytes nop))
-  all_goals try (rw [c14, xgi_ob_addr hnop45])
+  all_goals try (rw [c14, xgins_ob_addr hnop45])
   all_goals try pside
   all_goals try (simpa using hdat.readable hfit e.hpm (n := 4) (off := 0) (by simp [bytesOf]))
   have hob : opArgBytes nop ≤ 2 := by unfold opArgBytes; (repeat' split) <;> omega
@@ -244,9 +244,9 @@ theorem xgi_fused {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Reg
   rw [hmap]
   ihave HW := Hcl $$ %(s2.pcMap.set next (-1)) %(by simp) Pp Mq
   ihave S1 := ptsN_of_bytes $$ S1
-  iapply (xgi_epi (n := n) (r := opSize nop) (by omega) hcfg hrip (by xreg; exact c4) hsp hs8
+  iapply (xgins_epi (n := n) (r := opSize nop) (by omega) hcfg hrip (by xreg; exact c4) hsp hs8
     h0 (by xreg; exact c15) hpm) $$ Hc HW
-  unfold xgiFr
+  unfold xginsFr
   iframe P3 P5 P12 P13 P14 Hr Hk
   iapply slots_succ.2
   isplitl [S0]

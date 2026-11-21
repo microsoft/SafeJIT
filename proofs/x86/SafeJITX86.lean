@@ -795,3 +795,21 @@ import SafeJITX86.Jit.XG.JitCompileE
 import SafeJITX86.Jit.XJcSpec
 import SafeJITX86.Jit.XG.PcObl
 import SafeJITX86.Jit.XG.PcAg
+import SafeJITX86.Jit.XG.CpModel
+import SafeJITX86.BridgeMemAluSib6
+import SafeJITX86.Jit.XG.CompilePassL
+import SafeJITX86.Jit.XG.CompilePassJ
+import SafeJITX86.Jit.XG.CompilePassF
+import SafeJITX86.Jit.XG.CompilePassB
+import SafeJITX86.Jit.XG.CompilePassD
+import SafeJITX86.Jit.XG.CompilePassC
+import SafeJITX86.Jit.XG.CompilePassE
+import SafeJITX86.Jit.XG.CompilePassG
+import SafeJITX86.Jit.XG.CompilePassH
+import SafeJITX86.Jit.XG.CompilePassI
+import SafeJITX86.Jit.XG.CompilePassA
+import SafeJITX86.Jit.Intf.XCpDbg
+import SafeJITX86.Jit.XCpDbgBase
+import SafeJITX86.Jit.XCpDbgFtr
+-- w2: enable after merging all branches and providing li_spec, branch_fwd_spec, emit_os_spec, xcp_dbg:
+-- import SafeJITX86.Sep.SafeFinal

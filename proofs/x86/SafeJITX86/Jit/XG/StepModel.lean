@@ -59,33 +59,33 @@ theorem xgs_insn_res (pc op : Nat) (d : Int) (i : JIn) (s : JS) (hop : op < 45) 
     (jexec (genInsn pc op d) i s).1 = 0 ∨
       (pc + opSize op < i.fc.len ∧ (jexec (genInsn pc op d) i s).1 = opSize (i.fc.byte (pc + opSize op))) := by
   by_cases hfb : collectsFeedback op ∧ fbAt i pc = 0
-  · left; rw [xgi_m_fb pc op d i s hfb]
+  · left; rw [xgins_m_fb pc op d i s hfb]
   have : op = 0 ∨ op = 1 ∨ op = 2 ∨ op = 3 ∨ op = 4 ∨ op = 5 ∨ op = 6 ∨ op = 7 ∨ (8 ≤ op ∧ op ≤ 26) ∨
       (27 ≤ op ∧ op ≤ 32) ∨ op = 33 ∨ (op = 34 ∨ op = 35) ∨ op = 36 ∨ op = 37 ∨ op = 38 ∨ op = 39 ∨
       op = 40 ∨ op = 41 ∨ (42 ≤ op ∧ op ≤ 44) := by omega
   rcases this with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | hb | hu | rfl | hc | rfl | rfl | rfl | rfl |
     rfl | rfl | ho
-  · left; rw [xgi_m_const pc d i s hfb]
-  · left; rw [xgi_m_pop pc d i s hfb]
-  · left; rw [xgi_m_dup pc d i s hfb]
-  · left; rw [xgi_m_dup2 pc d i s hfb]
-  · left; rw [xgi_m_getLocal pc d i s hfb]
-  · left; rw [xgi_m_setLocal pc d i s hfb]
-  · left; rw [xgi_m_getGlobal pc d i s hfb]
-  · left; rw [xgi_m_setGlobal pc d i s hfb]
+  · left; rw [xgins_m_const pc d i s hfb]
+  · left; rw [xgins_m_pop pc d i s hfb]
+  · left; rw [xgins_m_dup pc d i s hfb]
+  · left; rw [xgins_m_dup2 pc d i s hfb]
+  · left; rw [xgins_m_getLocal pc d i s hfb]
+  · left; rw [xgins_m_setLocal pc d i s hfb]
+  · left; rw [xgins_m_getGlobal pc d i s hfb]
+  · left; rw [xgins_m_setGlobal pc d i s hfb]
   · by_cases hf : isCompare op ∧ pc + opSize op < i.fc.len ∧
         (i.fc.byte (pc + opSize op) = 34 ∨ i.fc.byte (pc + opSize op) = 35) ∧ i.tgts.getD (pc + opSize op) 0 = 0
-    · right; rw [xgi_m_fused pc d i s op hb hfb hf]; exact ⟨hf.2.1, rfl⟩
-    · left; rw [xgi_m_binop pc d i s op hb hfb hf]
-  · left; rw [xgi_m_unop pc d i s op hu hfb]
-  · left; rw [xgi_m_jmp pc d i s hfb]
-  · left; rw [xgi_m_cond pc d i s op hc hfb]
-  · left; rw [xgi_m_call pc d i s hfb]
-  · left; rw [xgi_m_return pc d i s hfb]
-  · left; rw [xgi_m_newArray pc d i s hfb]
-  · left; rw [xgi_m_getElem pc d i s hfb]
-  · left; rw [xgi_m_setElem pc d i s hfb]
-  · left; rw [xgi_m_getLength pc d i s hfb]
-  · left; rw [xgi_m_obj pc d i s op ho hfb]
+    · right; rw [xgins_m_fused pc d i s op hb hfb hf]; exact ⟨hf.2.1, rfl⟩
+    · left; rw [xgins_m_binop pc d i s op hb hfb hf]
+  · left; rw [xgins_m_unop pc d i s op hu hfb]
+  · left; rw [xgins_m_jmp pc d i s hfb]
+  · left; rw [xgins_m_cond pc d i s op hc hfb]
+  · left; rw [xgins_m_call pc d i s hfb]
+  · left; rw [xgins_m_return pc d i s hfb]
+  · left; rw [xgins_m_newArray pc d i s hfb]
+  · left; rw [xgins_m_getElem pc d i s hfb]
+  · left; rw [xgins_m_setElem pc d i s hfb]
+  · left; rw [xgins_m_getLength pc d i s hfb]
+  · left; rw [xgins_m_obj pc d i s op ho hfb]
 
 end SafeJIT.X86.Jit
