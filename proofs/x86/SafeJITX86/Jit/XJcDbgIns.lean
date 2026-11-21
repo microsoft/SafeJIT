@@ -28,7 +28,7 @@ theorem xjd_ne5 (j : Nat) (hj : j < 5) :
 
 omit G HG in
 theorem xjd_sep (c : Prop) [Decidable c] : ∃ (A : Addr) (s : List Byte),
-    (if c then (0x4197f9#64 : Addr) else 0x4197f8#64) = A ∧ RoHas A (s ++ [0]) ∧ 0 ∉ s ∧ A ≠ 0 ∧
+    (if c then (0x418119#64 : Addr) else 0x418399#64) = A ∧ RoHas A (s ++ [0]) ∧ 0 ∉ s ∧ A ≠ 0 ∧
       s.length ≤ 1 := by
   split
   · exact ⟨_, _, rfl, xjd_ro_com, by decide, by decide, by decide⟩
