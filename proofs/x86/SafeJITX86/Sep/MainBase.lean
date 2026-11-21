@@ -63,7 +63,7 @@ def mnCode : List Byte :=
    0xcc, 0x92, 0x00, 0x00, 0xbf, 0x01, 0x00, 0x00, 0x00, 0xe8, 0x82, 0xa5, 0x00, 0x00, 0x4c, 0x89,
    0xef, 0xe8, 0x1a, 0x99, 0x00, 0x00, 0xbf, 0x01, 0x00, 0x00, 0x00, 0xe8, 0x70, 0xa5, 0x00, 0x00]
 
-/-- The bytes of `jit_supported` (`0x40e770`): `mov $1,%eax; ret`. -/
+/-- The bytes of `jit_supported` (`0x411770`): `mov $1,%eax; ret`. -/
 def mnJsCode : List Byte := [0xb8, 0x01, 0x00, 0x00, 0x00, 0xc3]
 
 def mnNoJit : List Byte := sb "--no-jit"
@@ -137,7 +137,7 @@ theorem mn_outFd {os os' : OS} {fd g : BitVec 32} (h : OnlyFd os os' fd) (hn : �
 variable [G : EngineGS]
 
 theorem mn_code : textCode ⊢ codeAt 0x401030#64 mnCode := textCode_code (by decide +kernel)
-theorem mn_js_code : textCode ⊢ codeAt 0x40e770#64 mnJsCode := textCode_code (by decide +kernel)
+theorem mn_js_code : textCode ⊢ codeAt 0x411770#64 mnJsCode := textCode_code (by decide +kernel)
 
 /-- Rebuild `stdStreams` after a change to a descriptor that is not an output stream. -/
 theorem mn_streams {os os' : OS} {fd : BitVec 32} (h : OnlyFd os os' fd) (hn : ¬ OutFd os fd) :
