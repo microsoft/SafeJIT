@@ -830,3 +830,7 @@ import SafeJITX86.Jit.XG.BinopIntR
 import SafeJITX86.Jit.XG.BinopIntAr
 import SafeJITX86.Jit.XG.BinopIntDisp
 import SafeJITX86.Jit.XG.BinopIntS
+import SafeJITX86.Jit.XG.Q4CheckFactsBool
+import SafeJITX86.Jit.XG.Q4CheckFactsJoin
+import SafeJITX86.Jit.XG.Q4CheckFactsBody
+import SafeJITX86.Jit.XG.Q4CheckFactsSpec
