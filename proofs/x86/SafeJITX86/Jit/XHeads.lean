@@ -22,7 +22,7 @@ theorem xjPreBody_eq (pc : Nat) (i : JIn) (s : JS) :
       head := (xjPreChk pc i s).head.set pc (xjPreChk pc i s).buf.length } := rfl
 
 theorem xjPreInsn_head (pc : Nat) (i : JIn) (s : JS) : (xjPreInsn pc i s).head = s.head := by
-  simp only [xjPreInsn]; split <;> rfl
+  simp only [xjPreInsn]; split <;> split <;> rfl
 
 theorem xjPreChk_head (pc : Nat) (i : JIn) (s : JS) : (xjPreChk pc i s).head = s.head := by
   unfold xjPreChk; split
@@ -51,8 +51,7 @@ theorem xjtraj_succ_head (i : JIn) (m : Nat) :
         (xjPostStub (xjTraj i m).1 i (xjTraj i m).2).2
       dsimp only; rw [hP]; dsimp only
       simp only [xjPostStubG]
-      rw [xhk_exec (fun hd => XHK.genStub_spec (hd := hd) _),
-        xhk_exec (fun hd => XHK.genInsn_spec (hd := hd) _ _ _)]
+      rw [xhk_exec (fun hd => XHK.genBody_spec (hd := hd) _ _ _)]
   · simp only [xjTraj, if_neg hp]; rw [if_neg (fun h => hp h.1)]
 
 /-- Every recorded loop head is where the body of a (reachable) step of the main loop starts. -/

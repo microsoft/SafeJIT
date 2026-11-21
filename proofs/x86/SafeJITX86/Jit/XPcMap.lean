@@ -31,7 +31,7 @@ theorem xjPreInsn_facts (pc : Nat) (i : JIn) (s : JS) :
     (xjPreInsn pc i s).failed = s.failed ∧ (xjPreInsn pc i s).guards = [] ∧
     (xjPreInsn pc i s).pcMap.length = s.pcMap.length ∧
     (xjPreInsn pc i s).deoptExit = s.deoptExit ∧ (xjPreInsn pc i s).epilogue = s.epilogue := by
-  simp only [xjPreInsn]; split <;> simp [xjFaState]
+  simp only [xjPreInsn]; split <;> split <;> simp [xjFaState]
 
 /-- The instruction's code and its stub extend the code and fixups, and leave the pc map up to
 `pc` as `xjPreInsn` set it. -/
@@ -49,9 +49,8 @@ theorem xjPostStub_spec (pc : Nat) (i : JIn) (s : JS) (hw : XFixOK s) :
     · exact h0
   have hB : XPre (xjSnap (xjPreInsn pc i s) (pc + 1)) (xjPreBody pc i s) :=
     xj_triple_jexec (xsetHead_spec pc _ _) i _ hC
-  have h1 := xj_triple_jexec (xgenInsn_spec pc (i.fc.byte pc) (i.fc.depthAt pc) _
-    (by simp [xjSnap]; omega)) i _ hB
-  have h2 := xj_triple_jexec (xgenStub_spec pc _ rfl) i _ h1
+  have h2 := xj_triple_jexec (xgenBody_spec pc (i.fc.byte pc) (i.fc.depthAt pc) _
+    (by simp [xjSnap]; omega) rfl) i _ hB
   have hp := h2.1
   have he := XStepExt.of_pfx hp
   unfold XStepExt at he
@@ -83,7 +82,7 @@ theorem xjgenStep_pcMap (pc : Nat) (i : JIn) (s : JS) (hw : XFixOK s) :
     obtain ⟨pe, pl, pt⟩ := xjPostStub_spec pc i s hw
     have hbuf : (xjPreInsn pc i s).pcMap.take (pc + 1) =
         (s.pcMap.set pc (s.buf.length : Int)).take (pc + 1) := by
-      simp only [xjPreInsn]; split <;> simp [xjFaState]
+      simp only [xjPreInsn]; split <;> split <;> simp [xjFaState]
     rw [hbuf] at pt
     have key : ∀ j ≤ pc, (xjPostStub pc i s).2.pcMap[j]? = (s.pcMap.set pc (s.buf.length : Int))[j]? := by
       intro j hj

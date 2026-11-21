@@ -11,15 +11,17 @@ per-opcode proofs share, and the specifications of the code's exits.
 # The invariant of x86 JIT code
 
 As on RV64 (`SafeJIT.Jit.Intf.Inv`): while the JIT code of a call runs, the registers hold the
-pinned values the prologue set up (`XRegsOk`), and the VM frame in memory is a consistent
-interpreter state; the code keeps no values in registers across bytecode instructions. The
+pinned values the prologue set up (`XPin`), the locals 0–3 live in `r12`–`r15` (`XLocOk`; their
+frame slots are stale), and the top stack slots from the pending base `pb` on may be pending:
+held in a pool register, a copy of a local or a constant (`XPendAt`, `xjResP`); the frame in
+memory holds the other slots. The
 compiler's type facts hold of the values (`xtyOk`); the code relies on the `AT_ARRAY` and
 `AT_BOOL` facts to omit guards.
 
 The JIT code runs on `jit_enter`'s stack: `jit_enter` tail-jumps into the prologue with `rsp = sp`
 pointing at its caller's return address `ra`. The prologue pushes the six callee-saved
 registers it pins (`rbx rbp r12 r13 r14 r15`, at `sp - 8` … `sp - 48`) and pads by one word, so
-`rsp = sp - 56` (16-byte aligned) while the code runs; helpers are called with `call [r13 + 8h]`
+`rsp = sp - 56` (16-byte aligned) while the code runs; helpers are called with `call [disp32]`
 on the native stack below (`xjStk`). The epilogue pops them and `ret`s to `ra`.
 
 **Code facts.** Branch offsets are `rel32` fields patched after emission (`patchTo`), so the
@@ -32,7 +34,7 @@ deopt stub `q`). `XCF i q s s'` says what the final code holds in the code emitt
 code of an instruction (`genInsn`, from the state `s`) is specified by lemmas of the shape
 
 ```
-(hr : XRegsOk ε f) (hrip : f .RIP = jpc ε.B s.buf.length) (hls : ls.length = ε.i.fc.nlocals)
+(hr : XRegsOk ε f ls) (hrip : f .RIP = jpc ε.B s.buf.length) (hls : ls.length = ε.i.fc.nlocals)
 (hs : XStW s) (hc : XCF ε.i q s (jexec (genInsn pc op d) ε.i s).2) :
 ⊢ xjCtx ε Φ -∗ xjKF ε Φ (jexec (genInsn pc op d) ε.i s).2 n' -∗ [▷ xjKJ ε Φ t s.head -∗]
   [xjKD ε Φ q (jexec (genInsn pc op d) ε.i s).2 ls st -∗] xtyOk s ls st -∗ xjRes ε Φ ls st -∗
@@ -41,7 +43,10 @@ code of an instruction (`genInsn`, from the state `s`) is specified by lemmas of
 
 (falling through to the end of the instruction's code with `n'` stack entries, jumping to the
 code of bytecode `t`, or deoptimizing through the stub `q`; instructions calling back into the
-VM take `∀ HG1, xjCtx (HG := HG1) ε Φ -∗ xjKF (HG := HG1) …` instead of `xjKF …`). -/
+VM take `∀ HG1, xjCtx (HG := HG1) ε Φ -∗ xjKF (HG := HG1) …` instead of `xjKF …`). Virtual
+instructions (which may keep their operands and results pending) take `xjResP ε Φ s.pkind s.parg
+s.pb f ls st`, `xjKFP` and `xjKDP … s …` instead (the stub materializes the slots pending at the
+start `s`). -/
 
 namespace SafeJIT.X86.Jit
 open SafeJIT.Sep SafeJIT.X86.Sep
@@ -118,12 +123,43 @@ structure XJEnv where
 /-- The native stack of the activation below `sp`: `jit_enter`'s budget. -/
 abbrev xjW (ε : XJEnv) : Nat := jeW + vcW ε.nj (ε.d + 1)
 
-/-- The registers while JIT code runs: the pinned registers, and `rsp` below the saved
-registers. -/
-def XRegsOk (ε : XJEnv) (f : Regs) : Prop :=
-  Cfg f ∧ (f .GPR)[RSP]! = ε.sp - 56#64 ∧ (f .GPR)[R_SLOTS]! = ε.a ∧ (f .GPR)[R_FRAME]! = ε.fr ∧
-    (f .GPR)[R_GLOBALS]! = ε.i.globals ∧ (f .GPR)[R_HELPERS]! = ε.i.helpers ∧
-    (f .GPR)[R_INTBOX]! = INT_BOX ∧ (f .GPR)[R_FALSE]! = V_FALSE
+/-- The pinned registers while JIT code runs: `rsp` below the saved registers, `rbx` the VM
+stack, `rbp` the frame. -/
+def XPin (ε : XJEnv) (f : Regs) : Prop :=
+  Cfg f ∧ (f .GPR)[RSP]! = ε.sp - 56#64 ∧ (f .GPR)[R_SLOTS]! = ε.a ∧ (f .GPR)[R_FRAME]! = ε.fr
+
+/-- The register locals `r12`–`r15` hold the first `NLREG` locals `ls`. -/
+def XLocOk (f : Regs) (ls : List (BitVec 64)) : Prop :=
+  ∀ j v, j < NLREG → ls[j]? = some v → (f .GPR)[locReg j]! = v
+
+/-- The registers while JIT code runs with the locals `ls`. -/
+def XRegsOk (ε : XJEnv) (f : Regs) (ls : List (BitVec 64)) : Prop := XPin ε f ∧ XLocOk f ls
+
+theorem xlocReg_cases {j : Nat} (h : j < NLREG) :
+    locReg j = R12 ∨ locReg j = R13 ∨ locReg j = R14 ∨ locReg j = R15 := by
+  unfold NLREG at h
+  rcases j with _ | _ | _ | _ | j
+  all_goals first | (simp [locReg, locRegs]; done) | omega
+
+theorem xlocReg_ge {j : Nat} (h : j < NLREG) : 12 ≤ locReg j ∧ locReg j < 16 := by
+  rcases xlocReg_cases h with e | e | e | e <;> rw [e] <;> decide
+
+theorem XLocOk.agree {f g : Regs} {ls : List (BitVec 64)} (h : XLocOk f ls)
+    (hg : ∀ r, 12 ≤ r → r < 16 → (g .GPR)[r]! = (f .GPR)[r]!) : XLocOk g ls :=
+  fun j v hj hv => by rw [hg _ (xlocReg_ge hj).1 (xlocReg_ge hj).2]; exact h j v hj hv
+
+/-! ## The pending stack slots -/
+
+/-- The value of the pending slot `k` of the given kind. -/
+def xpval (f : Regs) (ls : List (BitVec 64)) (k kind : Nat) (a : BitVec 64) : BitVec 64 :=
+  if kind = P_REG then (f .GPR)[preg k]! else if kind = P_LOCAL then ls.getD a.toNat 0 else constVal a
+
+/-- The slots `[pb, st.length)` of the stack `st` are pending, as `pk`/`pa` say. -/
+def XPendAt (pk : List Nat) (pa : List (BitVec 64)) (pb : Nat) (f : Regs)
+    (ls st : List (BitVec 64)) : Prop :=
+  st.length ≤ pb + NPOOL ∧ ∀ k, pb ≤ k → k < st.length →
+    st[k]? = some (xpval f ls k (pk.getD k 0) (pa.getD k 0)) ∧
+    (pk.getD k 0 = P_LOCAL → (pa.getD k 0).toNat < ls.length)
 
 section
 variable [G : EngineGS] [HG : HeapGS]
@@ -209,17 +245,40 @@ def xjRes0 (ε : XJEnv) (Φ : Byte → IP) (ls st : List (BitVec 64)) : IP := ip
   slots (ε.a + BitVec.ofNat 64 (8 * (ls.length + st.length))) (ε.N - (ls.length + st.length)) ∗
   vmWorld ε.nj (ε.d + 1) ∗ xjKontR ε Φ)
 
-/-- The resources of running JIT code with the locals `ls` and the stack `st`. -/
-def xjRes (ε : XJEnv) (Φ : Byte → IP) (ls st : List (BitVec 64)) : IP :=
+/-- The resources of running JIT code with the frame `ls ++ st` in memory. -/
+def xjResM (ε : XJEnv) (Φ : Byte → IP) (ls st : List (BitVec 64)) : IP :=
   iprop(xjRes0 ε Φ ls st ∗ anyBytes (ε.fr + 24) 8)
+
+/-- The resources of running JIT code with the locals `ls` and the stack `st`: the frame in
+memory agrees with them except for the (stale) slots of the register locals. -/
+def xjRes (ε : XJEnv) (Φ : Byte → IP) (ls st : List (BitVec 64)) : IP := iprop(
+  ∃ lm : List (BitVec 64), ⌜lm.length = ls.length ∧ ∀ j, NLREG ≤ j → lm[j]? = ls[j]?⌝ ∗
+    xjResM ε Φ lm st ∗ □ (∀ (j : Nat) (v : BitVec 64), ⌜ls[j]? = some v⌝ → valOk v))
+
+/-- The resources of running JIT code with the locals `ls` and the stack `st` whose slots
+`[pb, st.length)` are pending (as `pk`/`pa` say, in the registers `f`): the frame holds the
+others. -/
+def xjResP (ε : XJEnv) (Φ : Byte → IP) (pk : List Nat) (pa : List (BitVec 64)) (pb : Nat)
+    (f : Regs) (ls st : List (BitVec 64)) : IP := iprop(
+  ⌜XPendAt pk pa pb f ls st⌝ ∗ xjRes ε Φ ls (st.take pb) ∗
+    □ (∀ (k : Nat) (v : BitVec 64), ⌜pb ≤ k ∧ st[k]? = some v⌝ → valOk v))
 
 /-! ## Continuations of an instruction's code -/
 
-/-- Falling through to the end `s` of the instruction's code with `n` stack entries. -/
+/-- Falling through to the end `s` of the instruction's code with `n` stack entries (nothing
+pending). -/
 def xjKF (ε : XJEnv) (Φ : Byte → IP) (s : JS) (n : Nat) : IP := iprop(
   ∀ (f : Regs) (ls st : List (BitVec 64)),
-    ⌜XRegsOk ε f ∧ f .RIP = jpc ε.B s.buf.length ∧ ls.length = ε.i.fc.nlocals ∧ st.length = n⌝ -∗
+    ⌜XRegsOk ε f ls ∧ f .RIP = jpc ε.B s.buf.length ∧ ls.length = ε.i.fc.nlocals ∧ st.length = n⌝ -∗
     xtyOk s ls st -∗ xjRes ε Φ ls st -∗ ▷ VC (G := G) (J := x86Jit) -∗
+    WP (AExpr.run f) @ Stuckness.NotStuck; ε.msk {{ Φ }})
+
+/-- Falling through to the end `s` of a virtual instruction's code with `n` stack entries, the
+slots from `s.pb` on pending. -/
+def xjKFP (ε : XJEnv) (Φ : Byte → IP) (s : JS) (n : Nat) : IP := iprop(
+  ∀ (f : Regs) (ls st : List (BitVec 64)),
+    ⌜XRegsOk ε f ls ∧ f .RIP = jpc ε.B s.buf.length ∧ ls.length = ε.i.fc.nlocals ∧ st.length = n⌝ -∗
+    xtyOk s ls st -∗ xjResP ε Φ s.pkind s.parg s.pb f ls st -∗ ▷ VC (G := G) (J := x86Jit) -∗
     WP (AExpr.run f) @ Stuckness.NotStuck; ε.msk {{ Φ }})
 
 /-- A jump from a state `s` with the loop heads `hd` to the bytecode `t` (a jump target): to the
@@ -227,7 +286,7 @@ head of `t` if `s`'s local types imply its loop facts (`xjHead`), else to its en
 of the locals are needed. -/
 def xjKJ (ε : XJEnv) (Φ : Byte → IP) (t : Nat) (hd : List Int) : IP := iprop(
   ∀ (s : JS) (f : Regs) (ls st : List (BitVec 64)),
-    ⌜s.head = hd ∧ XRegsOk ε f ∧ f .RIP = jpc ε.B (xjDest ε.i s t) ∧ ls.length = ε.i.fc.nlocals ∧
+    ⌜s.head = hd ∧ XRegsOk ε f ls ∧ f .RIP = jpc ε.B (xjDest ε.i s t) ∧ ls.length = ε.i.fc.nlocals ∧
       ε.i.fc.depthAt t = st.length ∧ (¬ xjHead ε.i s t → 0 ≤ (xjLoopEnd ε.i).pcMap.getD t (-1))⌝ -∗
     xltV s.ltype ls -∗ xjRes ε Φ ls st -∗ ▷ VC (G := G) (J := x86Jit) -∗
     WP (AExpr.run f) @ Stuckness.NotStuck; ε.msk {{ Φ }})
@@ -235,25 +294,35 @@ def xjKJ (ε : XJEnv) (Φ : Byte → IP) (t : Nat) (hd : List Int) : IP := iprop
 /-- The deopt stub `q` of the current instruction (it exists if the instruction has guards):
 it deoptimizes with the locals `ls` and the stack `st`. -/
 def xjKD (ε : XJEnv) (Φ : Byte → IP) (q : Nat) (s : JS) (ls st : List (BitVec 64)) : IP := iprop(
-  ⌜s.guards ≠ []⌝ -∗ ∀ f : Regs, ⌜XRegsOk ε f ∧ f .RIP = jpc ε.B q⌝ -∗ xjRes ε Φ ls st -∗
+  ⌜s.guards ≠ []⌝ -∗ ∀ f : Regs, ⌜XRegsOk ε f ls ∧ f .RIP = jpc ε.B q⌝ -∗ xjRes ε Φ ls st -∗
     WP (AExpr.run f) @ Stuckness.NotStuck; ε.msk {{ Φ }})
 
+/-- The deopt stub `q` of a virtual instruction starting in the state `p` (whose code ends in
+`s`): it materializes the slots pending at the start (`p`'s pending state) and deoptimizes. -/
+def xjKDP (ε : XJEnv) (Φ : Byte → IP) (q : Nat) (s p : JS) (ls st : List (BitVec 64)) : IP := iprop(
+  ⌜s.guards ≠ []⌝ -∗ ∀ f : Regs, ⌜XRegsOk ε f ls ∧ f .RIP = jpc ε.B q⌝ -∗
+    xjResP ε Φ p.pkind p.parg p.pb f ls st -∗ WP (AExpr.run f) @ Stuckness.NotStuck; ε.msk {{ Φ }})
+
 /-- **The specification of the code of step `m` of the main loop** (at a reachable
-instruction). -/
+instruction): the stack slots from the pending base on are pending as the compiler's state
+says. -/
 def XSS (ε : XJEnv) (Φ : Byte → IP) (m : Nat) : IP := iprop(
   □ ∀ (f : Regs) (ls st : List (BitVec 64)),
-    ⌜(xjTraj ε.i m).1 < ε.i.fc.len ∧ ε.i.fc.depthAt (xjTraj ε.i m).1 = st.length ∧ XRegsOk ε f ∧
+    ⌜(xjTraj ε.i m).1 < ε.i.fc.len ∧ ε.i.fc.depthAt (xjTraj ε.i m).1 = st.length ∧ XRegsOk ε f ls ∧
       f .RIP = jpc ε.B (xjTraj ε.i m).2.buf.length ∧ ls.length = ε.i.fc.nlocals⌝ -∗
-    xtyOk (xjPreInsn (xjTraj ε.i m).1 ε.i (xjTraj ε.i m).2) ls st -∗ xjRes ε Φ ls st -∗
+    xtyOk (xjPreInsn (xjTraj ε.i m).1 ε.i (xjTraj ε.i m).2) ls st -∗
+    xjResP ε Φ (xjPreInsn (xjTraj ε.i m).1 ε.i (xjTraj ε.i m).2).pkind
+      (xjPreInsn (xjTraj ε.i m).1 ε.i (xjTraj ε.i m).2).parg
+      (xjPreInsn (xjTraj ε.i m).1 ε.i (xjTraj ε.i m).2).pb f ls st -∗
     ▷ VC (G := G) (J := x86Jit) -∗ WP (AExpr.run f) @ Stuckness.NotStuck; ε.msk {{ Φ }})
 instance {ε Φ m} : Persistent (XSS (G := G) (HG := HG) ε Φ m) := by unfold XSS; infer_instance
 
 /-! ## Leaving JIT code -/
 
 /-- **Deoptimization**: the deopt exit, with `eax`/`ecx` holding a pc and the depth of the
-operand stack in memory, returns to `jit_enter`'s caller with the corresponding frame. -/
+operand stack, spills the register locals and returns to `jit_enter`'s caller with the corresponding frame. -/
 spec_theorem xwp_exit {ε : XJEnv} {Φ : Byte → IP} {f : Regs} {ls st : List (BitVec 64)} {pc : Nat}
-    (hr : XRegsOk ε f) (hrip : f .RIP = jpc ε.B (xjStart ε.i).deoptExit) (hpc : pc < ε.fi.fc.len)
+    (hr : XRegsOk ε f ls) (hrip : f .RIP = jpc ε.B (xjStart ε.i).deoptExit) (hpc : pc < ε.fi.fc.len)
     (hd : ε.fi.fc.depthAt pc = st.length) (hls : ls.length = ε.fi.fc.nlocals)
     (h0 : (f .GPR)[RAX]!.setWidth 32 = BitVec.ofNat 32 pc)
     (h1 : (f .GPR)[RCX]!.setWidth 32 = BitVec.ofNat 32 st.length) :
@@ -262,7 +331,7 @@ spec_theorem xwp_exit {ε : XJEnv} {Φ : Byte → IP} {f : Regs} {ls st : List (
 /-- **Returning**: the epilogue, with `eax = 0` and a valid value in `fr->ret`, returns to
 `jit_enter`'s caller. -/
 spec_theorem xwp_return {ε : XJEnv} {Φ : Byte → IP} {f : Regs} {ls st : List (BitVec 64)}
-    {r : BitVec 64} (hr : XRegsOk ε f) (hrip : f .RIP = jpc ε.B (xjStart ε.i).epilogue)
+    {r : BitVec 64} (hr : XPin ε f) (hrip : f .RIP = jpc ε.B (xjStart ε.i).epilogue)
     (h0 : (f .GPR)[RAX]!.setWidth 32 = 0) :
     ⊢ xjCtx ε Φ -∗ ptsN (ε.fr + 24) (.own 1) rwPerm 8 r -∗ □ valOk r -∗ xjRes0 ε Φ ls st -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; ε.msk {{ Φ }}
