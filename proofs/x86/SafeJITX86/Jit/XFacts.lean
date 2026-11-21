@@ -165,6 +165,33 @@ theorem xf_tr_boolcmp {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {A : Regs → Pro
   rw [show ∀ b : Bool, (BitVec.ofBool b = 1#1 ↔ b = true) from by decide]
   simp [BitVec.usubOverflow]
 
+theorem xf_tag48 (x : BitVec 64) :
+    BitVec.ofBool (BitVec.setWidth 32 (x >>> (48#8 &&& 63#8)) - 65532#32 == 0) = 1#1 →
+      x >>> 48 = 65532#64 := by
+  have h8 : (48#8 &&& 63#8) = 48#8 := by decide
+  rw [h8]
+  intro h
+  have h2 : BitVec.setWidth 32 (x >>> 48#8) - 65532#32 = 0 := by
+    revert h; cases hb : (BitVec.setWidth 32 (x >>> 48#8) - 65532#32 == 0#32)
+    · simp
+    · intro; simpa using hb
+  apply BitVec.eq_of_toNat_eq
+  have := congrArg BitVec.toNat h2
+  have hx := x.isLt
+  simp [BitVec.toNat_sub, BitVec.toNat_setWidth, BitVec.toNat_ushiftRight] at this ⊢
+  omega
+
+theorem xf_untag_eq (v : BitVec 64) :
+    v <<< (16#8 &&& 63#8) >>> (16#8 &&& 63#8) = v &&& 281474976710655#64 := by
+  have h8 : (16#8 &&& 63#8) = 16#8 := by decide
+  rw [h8]
+  apply BitVec.eq_of_toNat_eq
+  simp [BitVec.toNat_shiftLeft, BitVec.toNat_ushiftRight, BitVec.toNat_and]
+  rw [show (281474976710655 : Nat) = 2^48 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod,
+    Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow]
+  rw [show (18446744073709551616:Nat) = 2^48 * 2^16 from rfl, Nat.mul_mod_mul_right,
+    Nat.mul_div_cancel _ (by decide)]
+
 theorem xf_tr_tagObj {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {A : Regs → Prop} (hA : XFr [T0] A) :
     XTr ε q s (do tagOf T1; ALUI ALU_CMP 0 T0 TAG_OBJ : JM Unit) R A
       (fun g => A g ∧ (g .ZF = 1#1 → (g .GPR)[T1]! >>> 48 = 0xFFFC#64)) := by
@@ -174,7 +201,7 @@ theorem xf_tr_tagObj {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {A : Regs → Prop
   iapply HK $$ %f %⟨hr', by rw [hrip]; exact xb_jpc_eq _ (by simp), hA _ _ F hAf, ?_⟩ HR
   expose_names
   simp only [hzf, gpr32, hgpr_2, hgpr]; xjget
-  generalize (f_1 .GPR)[10]! = x; intro h; revert h; bv_decide
+  generalize (f_1 .GPR)[10]! = x; intro h; revert h; exact xf_tag48 x
 
 theorem xf_tr_untag {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {A : Regs → Prop} {v : BitVec 64}
     (hA : XFr [T1] A) :
@@ -184,7 +211,7 @@ theorem xf_tr_untag {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {A : Regs → Prop}
   obtain ⟨hr', F⟩ := xb_fin (rs := [T1]) hr hcfg hgpr (by xjfr) (by decide)
   iapply HK $$ %f %⟨hr', by rw [hrip]; exact xb_jpc_eq _ (by simp), hA _ _ F hAf.1, ?_⟩ HR
   simp only [hgpr]; xjget
-  rw [show (10:Nat) = T1 from rfl, hAf.2]; unfold ptrMask; bv_decide
+  rw [show (10:Nat) = T1 from rfl, hAf.2]; unfold ptrMask; exact xf_untag_eq v
 
 theorem xf_ptr_ldTy {ε : XJEnv} {s : JS} {R0 : IP} {A : Regs → Prop} {v : BitVec 64} {kd : Kind}
     (hR : R0 ⊢ rtWorld ∗ (rtWorld -∗ R0)) (hA : XFr [T0] A) :
@@ -240,7 +267,7 @@ theorem xf_tr_arr {ε : XJEnv} {q : Nat} {s : JS} {R0 : IP} {A : Regs → Prop} 
       ¬ ccHolds g ((128#8 ||| BitVec.ofNat 8 CC_NE).extractLsb' 0 4) → v >>> 48 = 0xFFFC#64 := by
     rintro g ⟨⟨⟨_, hv⟩, hz⟩, hn⟩
     rw [show (128#8 ||| BitVec.ofNat 8 CC_NE).extractLsb' 0 4 = 5#4 by decide, ccHolds_ne] at hn
-    rw [← hv]; apply hz; revert hn; generalize g .ZF = c; bv_decide
+    rw [← hv]; apply hz; revert hn; generalize g .ZF = c; bv_omega
   refine XTr.bind (by xap) (fun _ => by (try unfold LOAD32); xap) (XTr.conseq (xf_tr_untag (v := v)
     (A := fun g => A g ∧ v >>> 48 = 0xFFFC#64) (XFr.and_const (hA.mono (by simp)))) (fun g hg =>
       ⟨⟨hg.1.1.1, hvt g hg⟩, hg.1.1.2⟩) (fun g hg => hg)) ?_
@@ -260,7 +287,7 @@ theorem xf_tr_arr {ε : XJEnv} {q : Nat} {s : JS} {R0 : IP} {A : Regs → Prop} 
   rintro g ⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, hz⟩, hn⟩
   rw [show (128#8 ||| BitVec.ofNat 8 CC_NE).extractLsb' 0 4 = 5#4 by decide, ccHolds_ne] at hn
   refine ⟨h1, h2, xo_kind_arr ?_⟩
-  rw [← h4]; apply hz; revert hn; generalize g .ZF = c; bv_decide
+  rw [← h4]; apply hz; revert hn; generalize g .ZF = c; bv_omega
 
 theorem xf_tr_chk {ε : XJEnv} {Φ0 : Byte → IP} {ls st : List (BitVec 64)} {q : Nat} {s : JS}
     {A : Regs → Prop} {l t : Nat} {kd : Kind} (hA : XFr [T0, T1] A) (hl : l < ls.length)
