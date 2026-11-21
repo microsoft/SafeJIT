@@ -615,6 +615,8 @@ import SafeJITX86.Jit.XG.NoteJump
 import SafeJITX86.Jit.XG.JumpToPcIf
 import SafeJITX86.Jit.XG.CallHelper
 import SafeJITX86.Jit.XG.CallHelperTop
+-- group w1 (gen_prologue)
+import SafeJITX86.Jit.XG.GenPrologue
 import SafeJITX86.BridgeX87Rip
 import SafeJITX86.Sep.ToInt32P
 import SafeJITX86.Jit.Model

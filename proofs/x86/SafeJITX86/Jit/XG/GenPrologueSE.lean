@@ -35,13 +35,16 @@ theorem xpr_segE {e : XGEnv} {N : Nat} {f : Regs} {S : Addr} {s : Jit.JS} {Gr : 
     ⊢ gP e Φ -∗ xgW e N S s -∗
       (∀ f', ⌜xgpPost (Gr.set! 13 0x419aa4#64) S (fun r => r = 0x40eff6#64) f'⌝ -∗
         xgW e N S
-          (let s14 := (Jit.jexec (Jit.LI 0 1) e.i (Jit.jexec (Jit.emit 0 0 0x89 1 true 5 20) e.i s).2).2
-           let s16 := (Jit.jexec (Jit.emit 0 1 0x83 0 false 4 0) e.i { s14 with epilogue := s14.buf.length }).2
-           { s16 with buf := s16.buf ++ [8#8] }) -∗
+          { (Jit.jexec (Jit.emit 0 1 0x83 0 false 4 0) e.i
+              { (Jit.jexec (Jit.LI 0 1) e.i (Jit.jexec (Jit.emit 0 0 0x89 1 true 5 20) e.i s).2).2 with
+                epilogue := (Jit.jexec (Jit.LI 0 1) e.i (Jit.jexec (Jit.emit 0 0 0x89 1 true 5 20) e.i s).2).2.buf.length }).2 with
+            buf := (Jit.jexec (Jit.emit 0 1 0x83 0 false 4 0) e.i
+              { (Jit.jexec (Jit.LI 0 1) e.i (Jit.jexec (Jit.emit 0 0 0x89 1 true 5 20) e.i s).2).2 with
+                epilogue := (Jit.jexec (Jit.LI 0 1) e.i (Jit.jexec (Jit.emit 0 0 0x89 1 true 5 20) e.i s).2).2.buf.length }).2.buf
+              ++ [8#8] } -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   obtain ⟨hcfg, hrip, h4, hk⟩ := hp
-  dsimp only
   have h3 : (f .GPR)[3]! = e.j := (hk 3 (by decide)).trans hj
   unfold xgpK at hk
   generalize hG : f .GPR = G0 at *
