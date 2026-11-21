@@ -19,7 +19,7 @@ variable [G : EngineGS]
 
 set_option hygiene false in
 /-- A register after a run of moves. -/
-macro "xreg" : tactic =>
+macro (name := compIncXreg) "xreg" : tactic =>
   `(tactic| (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]))
 
 section

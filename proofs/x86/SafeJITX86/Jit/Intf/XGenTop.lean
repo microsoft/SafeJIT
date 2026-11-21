@@ -25,8 +25,10 @@ ics := fi.icsP, lf := lf }` (`xjcInL fi fb lf`) for the feedback `fb` in the fun
 and the facts `lf` it is given; every `lf` is sound (`Jit.compile`'s docstring; the model-level
 proofs are for all `JIn`).
 
-The proof of `jit_compile_spec` (`Jit/XJcSpec`'s `xjit_compile`, to be redone) composes
-`compile_pass_spec` (three calls), `xmalloc`, `memset` and `free`. -/
+The proof of `jit_compile_spec` (`Jit/XG/JitCompile*`, `xjt_main`) composes
+`compile_pass_spec` (three calls), `xmalloc`, `memset` and `free`. `compile_pass_spec` is proved
+in `Jit/XG/CompilePass*`; its debugging output (`opt.trace_jit`, `opt.dump_jit`) is the separate
+interface `Jit/Intf/XCpDbg`. -/
 
 namespace SafeJIT.X86.Sep
 open SafeJIT.Sep
@@ -75,11 +77,19 @@ spec_theorem apply_fixups_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : 
     (hc : XGC e f &apply_fixups#64) (hn : 4 ≤ n) (hpv : ∀ v ∈ s.pcMap, -2 ^ 31 ≤ v ∧ v < 2 ^ 31) :
     ⊢ XGSpec e Φ E n f s (Jit.genFixups s.fix) noRes
 
+/-- `install_code`'s result `R`, for the dump (`opt.dump_jit`): `NULL`, or a `JitCode` whose
+`code` field (at `R`) points to the code `C`. -/
+def xicOut (R : Addr) (C : List Byte) : IP :=
+  iprop(⌜R = 0⌝ ∨ ∃ v : Addr, □ ptsN R .discard rwPerm 8 v ∗ □ codeAt v C)
+
+instance {R : Addr} {C : List Byte} : Persistent (xicOut R C) := by unfold xicOut; infer_instance
+
 section
 variable [HG : HeapGS]
 
 /-- **`install_code(j)`**: for the final state `s` of a successful compilation of `e.i`, the
-JIT code (`jitOk`, of the x86 JIT model), or `NULL`; the world changes (`os'`). -/
+JIT code (`jitOk`, of the x86 JIT model), or `NULL`; the world changes (`os'`). `xicOut` gives
+the code's address for the dump. -/
 spec_theorem install_code_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm}
     {e : XGEnv} {n : Nat} {f : Regs} {s : Jit.JS}
     (hc : XGC e f &install_code#64) (hn : 26 ≤ n) (hpr' : pm'.r = true)
@@ -87,7 +97,7 @@ spec_theorem install_code_spec {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' 
     (hfl : (Jit.compile e.i).failed = false) (hb : s.buf.length < 2 ^ 31) :
     ⊢ gP e Φ -∗ xgW e n (f .GPR)[4]! s -∗ bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun f' => iprop(
-        jitOk (J := x86Jit) e.fp e.fi (f' .GPR)[0]! ∗
+        jitOk (J := x86Jit) e.fp e.fi (f' .GPR)[0]! ∗ xicOut (f' .GPR)[0]! (Jit.compile e.i).buf ∗
         ∃ os' : OS, xgW { e with os := os' } n (f .GPR)[4]! s)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
