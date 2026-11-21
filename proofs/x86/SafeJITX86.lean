@@ -727,6 +727,12 @@ import SafeJITX86.Jit.AluI8
 import SafeJITX86.Jit.EmitOs
 import SafeJITX86.Jit.XBranchFwdSpec
 import SafeJITX86.Jit.XLiSpec
+-- VSCORE (virtual-stack / regalloc core GEN functions)
+import SafeJITX86.Jit.XG.LoadConst
+import SafeJITX86.Jit.XG.VsBase
+import SafeJITX86.Jit.XG.LoadLocal
+import SafeJITX86.Jit.XG.SpillLocals
+import SafeJITX86.Jit.XG.FillLocals
 
 -- group VSOBJ (call / prop / obj_op / ic_check / new_array / return / elem)
 import SafeJITX86.Jit.XG.ElemAddrPut
