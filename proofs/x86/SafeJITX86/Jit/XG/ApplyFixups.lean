@@ -447,3 +447,89 @@ theorem xaf_iter {E : CoPset} {Φ : Byte → IP} {g : Regs} {A R : List (Nat × 
         (a + 3) (BitVec.extractLsb' (8 * 3) 8 D)) = xafSet4 bs a D from fun _ => rfl]
     iapply K $$ %f %⟨hcfg, hr', by rw [hgpr]; exact r7, by rw [hgpr]; exact r6,
       fun i a0 a1 a2 a6 a8 a9 => by rw [hgpr]; exact rk i a0 a1 a2 a6 a8 a9⟩ Hfx Hpm Hb8 Hn Hf Hp Hb Hfl
+omit G in
+theorem xaf_set4_length (bs : List Byte) (a : Nat) (w : BitVec 32) : (xafSet4 bs a w).length = bs.length := by
+  simp [xafSet4]
+
+/-- The fixup loop from the fixup `(a, t)` (`i = A.length`) to its exit `0x40bc64`. -/
+theorem xaf_loop {E : CoPset} {Φ : Byte → IP} {i : Jit.JIn} {cap : Nat} {P : List Int} {b pmp fx j : Addr}
+    (hP : ∀ v ∈ P, -2 ^ 31 ≤ v ∧ v < 2 ^ 31) :
+    ∀ (R A : List (Nat × Nat)) (a t : Nat) (s : Jit.JS) (g : Regs),
+    (A ++ (a, t) :: R).length < 2 ^ 27 → s.pcMap = P →
+    (∀ x ∈ (a, t) :: R, x.1 + 4 ≤ s.buf.length ∧ x.2 < P.length ∧ x.1 < 2 ^ 31 ∧ x.2 < 2 ^ 31) →
+    s.buf.length < 2 ^ 31 → s.buf.length ≤ cap →
+    Cfg g → g .RIP = 0x40bc20#64 → (g .GPR)[7]! = j → (g .GPR)[6]! = BitVec.ofNat 64 A.length →
+    ⊢ codeAt 0x40bc00#64 xafCode -∗ ptsN (j + 32#64) (.own 1) rwPerm 8 fx -∗
+      ptsN (j + 24#64) (.own 1) rwPerm 8 pmp -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗
+      ptsN (j + 40#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 (A ++ (a, t) :: R).length) -∗
+      bytesAt fx rwPerm (xjI32 (xjFixW (A ++ (a, t) :: R))) -∗
+      bytesAt pmp rwPerm (xjI32 (P.map (BitVec.ofInt 32))) -∗ gbuf b cap s.buf -∗ xjFailed j s.failed -∗
+      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40bc64#64 ∧
+          ∀ i, i ≠ 0 → i ≠ 1 → i ≠ 2 → i ≠ 6 → i ≠ 8 → i ≠ 9 → (g' .GPR)[i]! = (g .GPR)[i]!⌝ -∗
+        ptsN (j + 32#64) (.own 1) rwPerm 8 fx -∗
+        ptsN (j + 24#64) (.own 1) rwPerm 8 pmp -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗
+        ptsN (j + 40#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 (A ++ (a, t) :: R).length) -∗
+        bytesAt fx rwPerm (xjI32 (xjFixW (A ++ (a, t) :: R))) -∗
+        bytesAt pmp rwPerm (xjI32 (P.map (BitVec.ofInt 32))) -∗
+        gbuf b cap (Jit.jexec (Jit.genFixups ((a, t) :: R)) i s).2.buf -∗
+        xjFailed j (Jit.jexec (Jit.genFixups ((a, t) :: R)) i s).2.failed -∗
+        WP (AExpr.run g') @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }} := by
+  intro R
+  induction R with
+  | nil =>
+    intro A a t s g hFl hsP hR hbl hcap hcfg hrip h7 h6
+    iintro #Hc Hfx Hpm Hb8 Hn Hf Hp Hb Hfl K
+    obtain ⟨ha4, htl, hat, ht⟩ := hR (a, t) List.mem_cons_self
+    obtain ⟨v, htv⟩ : ∃ v, P[t]? = some v := ⟨_, List.getElem?_eq_getElem htl⟩
+    have hv : -2 ^ 31 ≤ v ∧ v < 2 ^ 31 := by
+      obtain ⟨h, e⟩ := List.getElem?_eq_some_iff.1 htv; exact hP v (e ▸ List.getElem_mem h)
+    have hgetD : s.pcMap.getD t (-1) = v := by simp [hsP, List.getD_eq_getElem?_getD, htv]
+    rw [xaf_gen_cons i s a t _ hgetD]
+    iapply (xaf_iter (R := []) (fl := s.failed) hcfg hrip h7 h6 hFl ha4 hbl htv hv hat ht hcap) $$
+      Hc Hfx Hpm Hb8 Hn Hf Hp Hb Hfl
+    iintro %g' %⟨c', p', -, -, k'⟩ Hfx Hpm Hb8 Hn Hf Hp Hb Hfl
+    simp only [if_pos rfl] at p'
+    have hg : ∀ s : Jit.JS, (Jit.jexec (Jit.genFixups []) i s).2 = s := fun _ => rfl
+    rw [hg]
+    by_cases hneg : v < 0
+    · simp only [if_pos hneg]
+      iapply K $$ %g' %⟨c', p', k'⟩ Hfx Hpm Hb8 Hn Hf Hp Hb Hfl
+    · simp only [if_neg hneg]
+      iapply K $$ %g' %⟨c', p', k'⟩ Hfx Hpm Hb8 Hn Hf Hp Hb Hfl
+  | cons y R ih =>
+    intro A a t s g hFl hsP hR hbl hcap hcfg hrip h7 h6
+    iintro #Hc Hfx Hpm Hb8 Hn Hf Hp Hb Hfl K
+    obtain ⟨ha4, htl, hat, ht⟩ := hR (a, t) List.mem_cons_self
+    obtain ⟨v, htv⟩ : ∃ v, P[t]? = some v := ⟨_, List.getElem?_eq_getElem htl⟩
+    have hv : -2 ^ 31 ≤ v ∧ v < 2 ^ 31 := by
+      obtain ⟨h, e⟩ := List.getElem?_eq_some_iff.1 htv; exact hP v (e ▸ List.getElem_mem h)
+    have hgetD : s.pcMap.getD t (-1) = v := by simp [hsP, List.getD_eq_getElem?_getD, htv]
+    rw [xaf_gen_cons i s a t _ hgetD]
+    generalize hs1 : (if v < 0 then { s with failed := true } else
+      { s with buf := xafSet4 s.buf a (Jit.relTo a v.toNat) } : Jit.JS) = s1
+    have hs1p : s1.pcMap = P := by subst hs1; split <;> exact hsP
+    have hs1b : s1.buf = if v < 0 then s.buf else xafSet4 s.buf a (Jit.relTo a v.toNat) := by
+      subst hs1; split <;> rfl
+    have hs1f : s1.failed = if v < 0 then true else s.failed := by
+      subst hs1; split <;> rfl
+    have hs1l : s1.buf.length = s.buf.length := by
+      rw [hs1b]; split
+      · rfl
+      · exact xaf_set4_length _ _ _
+    iapply (xaf_iter (R := y :: R) (fl := s.failed) hcfg hrip h7 h6 hFl ha4 hbl htv hv hat ht hcap) $$
+      Hc Hfx Hpm Hb8 Hn Hf Hp Hb Hfl
+    iintro %g1 %⟨c1, p1, q7, q6, qk⟩ Hfx Hpm Hb8 Hn Hf Hp Hb Hfl
+    rw [if_neg (List.cons_ne_nil _ _)] at p1
+    rw [← hs1b, ← hs1f]
+    obtain ⟨a2, t2⟩ := y
+    have hA : A ++ (a, t) :: (a2, t2) :: R = (A ++ [(a, t)]) ++ (a2, t2) :: R := by simp
+    rw [hA]
+    rw [hA] at hFl
+    have := ih (A ++ [(a, t)]) a2 t2 s1 g1 hFl hs1p
+      (fun x hx => by rw [hs1l]; exact hR x (List.mem_cons_of_mem _ hx)) (by rw [hs1l]; exact hbl)
+      (by rw [hs1l]; exact hcap) c1 p1 q7 (by rw [q6]; simp)
+    iapply this $$ Hc Hfx Hpm Hb8 Hn Hf Hp Hb Hfl
+    iintro %g' %⟨c', p', qk'⟩ Hfx Hpm Hb8 Hn Hf Hp Hb Hfl
+    iapply K $$ %g' %⟨c', p', fun k h0 h1 h2 h6 h8 h9 => by
+      rw [qk' k h0 h1 h2 h6 h8 h9, qk k h0 h1 h2 h6 h8 h9]⟩ Hfx Hpm Hb8 Hn Hf Hp Hb Hfl
