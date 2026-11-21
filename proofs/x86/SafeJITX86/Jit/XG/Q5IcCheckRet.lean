@@ -27,7 +27,7 @@ theorem q5ic_ret {Φ : Byte → IP} {E : CoPset} {f : Regs}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm}
     (hcfg : Cfg f) (hrip : f .RIP = 0x40ea31#64) (h4 : (f .GPR)[4]! = sp - 88)
     (hsp : Gr[4]! = sp) (hpm : pm.r = true) :
-    ⊢ codeAt 0x40e820#64 xicCode -∗ q5icFr Gr sp -∗ bytesQ sp dq pm (qword ra) -∗
+    ⊢ codeAt 0x40e820#64 xiccCode -∗ q5icFr Gr sp -∗ bytesQ sp dq pm (qword ra) -∗
       (∀ f', ⌜XRet Gr sp ra f' ∧ eaxRes 3 f'⌝ -∗ q5icFr Gr sp -∗ bytesQ sp dq pm (qword ra) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by

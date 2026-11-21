@@ -56,7 +56,7 @@ spec_holds gen_binop_int_spec := by
   obtain ⟨sp, hsp⟩ : ∃ sp, Gr[4]! = sp := ⟨_, rfl⟩
   rw [hsp] at hal
   iintro %ra %dq %pm %hpm #HP HW - Hr Hk
-  ihave #Hc := (gP_text.trans xbiCode_code) $$ HP
+  ihave #Hc := (gP_text.trans xbinCode_code) $$ HP
   ihave ⟨%hn8, HW⟩ := xgW_sp $$ HW
   rw [hsp]
   ihave ⟨Hf, HW⟩ := xgW_push 7 (by omega) $$ HW

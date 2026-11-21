@@ -53,7 +53,7 @@ theorem xbi_fu {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
     (h12 : (f .GPR)[12]!.setWidth 32 = BitVec.ofNat 32 b1) (h14 : (f .GPR)[14]!.setWidth 32 = BitVec.ofNat 32 b2)
     (hb1 : b1 = Op.JMP_IF_FALSE ∨ b1 = Op.JMP_IF_TRUE) (hb2 : b2 < e.fi.fc.len)
     (hl : s.buf.length + 128 < 2 ^ 29) (hF : s.fix.length < 2 ^ 26) (hpm : pm.r = true) :
-    ⊢ codeAt 0x410650#64 xbiCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗ xbiFr Gr sp w7 -∗
+    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗ xbiFr Gr sp w7 -∗
       xbiRet E Φ e n sp ra dq pm Gr
         (Jit.jexec (Jit.jumpToPcIf (some (if b1 = Op.JMP_IF_TRUE then cc else cc ^^^ 1)) b2) e.i s).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -180,7 +180,7 @@ theorem xbi_nf {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
     (hR : XbiR e d (f .GPR)) (h5 : (f .GPR)[5]!.setWidth 32 = BitVec.ofNat 32 cc) (hcc : cc < 16)
     (hd0 : 2 ≤ d) (hd : d ≤ e.fi.fc.maxStack)
     (hl : s.buf.length + 512 < 2 ^ 29) (hpm : pm.r = true) :
-    ⊢ codeAt 0x410650#64 xbiCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗ xbiFr Gr sp w7 -∗
+    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗ xbiFr Gr sp w7 -∗
       xbiRet E Φ e n sp ra dq pm Gr
         (Jit.jexec (do Jit.setBool cc; Jit.storeStack Jit.RAX (d - 2) Jit.AT_BOOL) e.i s).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -356,7 +356,7 @@ theorem xbi_cmp {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs}
     (hbr : XBr f 12 14 br) (hbr' : XBrOk e.fi.fc.len br)
     (hd0 : 2 ≤ d) (hd : d ≤ e.fi.fc.maxStack)
     (hl : s.buf.length + 1024 < 2 ^ 29) (hF : s.fix.length < 2 ^ 26) (hpm : pm.r = true) :
-    ⊢ codeAt 0x410650#64 xbiCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗ xbiFr Gr sp w7 -∗
+    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗ xbiFr Gr sp w7 -∗
       xbiRet E Φ e n sp ra dq pm Gr (Jit.jexec (xbiCmp br cc d) e.i s).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW Fr Ret

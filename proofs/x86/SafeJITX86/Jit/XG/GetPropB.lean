@@ -26,7 +26,7 @@ theorem xgp_e1 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} 
     (h13 : G0[13]! = 3#64) (h14 : G0[14]! = 3#64) (h0 : (f .GPR)[0]!.setWidth 32 = 3#32)
     (hl : s.buf.length + 32 < 2 ^ 29) :
     ⊢ codeAt 0x40eb40#64 xgpCode -∗ gP e Φ -∗ xgW e m c s -∗
-      xicKP e Φ E m c G0 c 0x40ebeb#64 (Jit.jexec (Jit.emit 0 1 0x85 1 false 1 0) e.i
+      xiccKP e Φ E m c G0 c 0x40ebeb#64 (Jit.jexec (Jit.emit 0 1 0x85 1 false 1 0) e.i
         (Jit.jexec (Jit.emit 0 1 0x8b 1 true 6 8) e.i s).2).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K
@@ -192,7 +192,7 @@ theorem xgp_e2 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} 
     (hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j) (h13 : G0[13]! = 3#64)
     (hl : s.buf.length + 48 < 2 ^ 29) :
     ⊢ codeAt 0x40eb40#64 xgpCode -∗ gP e Φ -∗ xgW e m c s -∗ ptsN (c + 12#64) (.own 1) rwPerm 4 wm -∗
-      (∀ f', ⌜xicP G0 c 0x40ec45#64 f'⌝ -∗
+      (∀ f', ⌜xiccP G0 c 0x40ec45#64 f'⌝ -∗
         ptsN (c + 12#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 (Jit.jexec (Jit.branchFwd (some 5)) e.i s).1) -∗
         xgW e m c (Jit.jexec (Jit.emit 0 1 0x8b 11 true 11 0x10) e.i
           (Jit.jexec (Jit.emit 0 0 0x8b 1 true 6 0x14) e.i (Jit.jexec (Jit.branchFwd (some 5)) e.i s).2).2).2 -∗
@@ -387,7 +387,7 @@ theorem xgp_e3 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} 
     (hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j)
     (hl : s.buf.length + 16 < 2 ^ 29) :
     ⊢ codeAt 0x40eb40#64 xgpCode -∗ gP e Φ -∗ xgW e m c s -∗
-      xicKP e Φ E m c G0 (c - 8) 0x40ec67#64 (Jit.jexec (Jit.emit 0 1 0xc1 4 false 1 0) e.i s).2 -∗
+      xiccKP e Φ E m c G0 (c - 8) 0x40ec67#64 (Jit.jexec (Jit.emit 0 1 0xc1 4 false 1 0) e.i s).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K
   have h3' : (f .GPR)[3]! = e.j := by rw [hk 3 (by decide), h3]
@@ -464,7 +464,7 @@ theorem xgp_e3 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} 
     isplitl [Q2]
     · iexists _; iexact Q2
     iapply slots_zero
-  have hP : xicP G0 (c - 8) 0x40ec67#64 f5 := ⟨hcfg, hrip, by xreg; rw [h45]; bv_omega, by xq6_ck⟩
+  have hP : xiccP G0 (c - 8) 0x40ec67#64 f5 := ⟨hcfg, hrip, by xreg; rw [h45]; bv_omega, by xq6_ck⟩
   iapply K $$ %f5 %hP HW
 
 /-- The `emit` arguments set by the inlined `put8` of `gen_get_prop` (at `0x40ec9b`). -/
@@ -481,7 +481,7 @@ theorem xgp_e4 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} 
     (hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j) (hR : xgpR e.j f)
     (hl : s.buf.length + 32 < 2 ^ 29) :
     ⊢ codeAt 0x40eb40#64 xgpCode -∗ gP e Φ -∗ xgW e m c s -∗
-      xicKP e Φ E m c G0 c 0x40ecc9#64 (Jit.jexec (Jit.emit 0 1 0x8b 0 true 11 0) e.i
+      xiccKP e Φ E m c G0 c 0x40ecc9#64 (Jit.jexec (Jit.emit 0 1 0x8b 0 true 11 0) e.i
         (Jit.jexec (Jit.emit 0 1 1 1 false 11 0) e.i s).2).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K

@@ -46,7 +46,7 @@ theorem xbi_st {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
     (hR : XbiR e d (f .GPR)) (h1 : (f .GPR)[1]!.setWidth 32 = BitVec.ofNat 32 t) (ht : t < 256)
     (hd0 : 2 ≤ d) (hd : d ≤ e.fi.fc.maxStack)
     (hl : s.buf.length + 128 < 2 ^ 29) (hpm : pm.r = true) :
-    ⊢ codeAt 0x410650#64 xbiCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗ xbiFr Gr sp w7 -∗
+    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗ xbiFr Gr sp w7 -∗
       xbiRet E Φ e n sp ra dq pm Gr (Jit.jexec (Jit.storeStack 0 (d - 2) t) e.i s).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW ⟨P7, P6, P5, P4, P3, P2, P1⟩ ⟨Hr, Hk⟩
@@ -132,7 +132,7 @@ theorem xbi_bi {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
     (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat)
     (hR : XbiR e d (f .GPR)) (hd0 : 2 ≤ d) (hd : d ≤ e.fi.fc.maxStack)
     (hl : s.buf.length + 256 < 2 ^ 29) (hpm : pm.r = true) :
-    ⊢ codeAt 0x410650#64 xbiCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗ xbiFr Gr sp w7 -∗
+    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗ xbiFr Gr sp w7 -∗
       xbiRet E Φ e n sp ra dq pm Gr
         (Jit.jexec (do Jit.boxInt Jit.RAX; Jit.storeStack Jit.RAX (d - 2) Jit.AT_INT) e.i s).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by

@@ -21,7 +21,7 @@ theorem xbq_div {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs}
     {c : Addr} {d : Int}
     (hcfg : Cfg f) (hrip : f .RIP = 0x410a56#64) (h4 : (f .GPR)[4]! = c) (hR : XbiR e d (f .GPR))
     (hN : 19 ≤ N) (hl : s.buf.length + 161 < 2 ^ 29) :
-    ⊢ codeAt 0x410650#64 xbiCode -∗ gP e Φ -∗ xgW e N c s -∗
+    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ xgW e N c s -∗
       xbqK E Φ e N c d 0x410aa4#64 (xbqX e) (Jit.jexec Jit.CQO e.i s).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K
@@ -43,7 +43,7 @@ theorem xbi_divC1 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Reg
     (hN : 33 ≤ N) (hcfg : Cfg f) (hrip : f .RIP = 0x410aa4#64) (h4 : (f .GPR)[4]! = c)
     (hal : c.toNat % 16 = 0) (hs8 : 8 * N ≤ c.toNat) (hR : XbiR e d (f .GPR)) (hX : xbqX e f)
     (hl : s.buf.length + 160 < 2 ^ 29) :
-    ⊢ codeAt 0x410650#64 xbiCode -∗ gP e Φ -∗ xgW e N c s -∗
+    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ xgW e N c s -∗
       xbiK E Φ e N c d 0x410adf#64 (Jit.jexec xbiDivC1 e.i s).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K
@@ -167,7 +167,7 @@ theorem xbi_divC2 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Reg
     (hN : 33 ≤ N) (hcfg : Cfg f) (hrip : f .RIP = 0x410adf#64) (h4 : (f .GPR)[4]! = c)
     (hal : c.toNat % 16 = 0) (hs8 : 8 * N ≤ c.toNat) (hR : XbiR e d (f .GPR))
     (hl : s.buf.length + 160 < 2 ^ 29) :
-    ⊢ codeAt 0x410650#64 xbiCode -∗ gP e Φ -∗ xgW e N c s -∗
+    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ xgW e N c s -∗
       xbiK E Φ e N c d 0x410758#64 (Jit.jexec xbiDivC2 e.i s).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K
@@ -303,7 +303,7 @@ theorem xbi_div {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs}
     (hN : 33 ≤ N) (hcfg : Cfg f) (hrip : f .RIP = 0x4109a0#64) (h4 : (f .GPR)[4]! = c)
     (hal : c.toNat % 16 = 0) (hs8 : 8 * N ≤ c.toNat) (hR : XbiR e d (f .GPR))
     (hl : s.buf.length + 256 < 2 ^ 29) :
-    ⊢ codeAt 0x410650#64 xbiCode -∗ gP e Φ -∗ xgW e N c s -∗
+    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ xgW e N c s -∗
       xbiK E Φ e N c d 0x410758#64 (Jit.jexec (Jit.genIntArith Jit.Op.DIV) e.i s).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K

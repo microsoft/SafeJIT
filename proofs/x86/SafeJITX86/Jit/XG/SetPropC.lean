@@ -26,7 +26,7 @@ theorem xsp_e5 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} 
     (hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j)
     (hl : s.buf.length + 32 < 2 ^ 29) :
     ⊢ codeAt 0x40f1c0#64 xspCode -∗ gP e Φ -∗ xgW e m c s -∗
-      xicKP e Φ E m c G0 c 0x40f35e#64 (Jit.jexec (Jit.emit 0 1 0x85 1 false 1 0) e.i
+      xiccKP e Φ E m c G0 c 0x40f35e#64 (Jit.jexec (Jit.emit 0 1 0x85 1 false 1 0) e.i
         (Jit.jexec (Jit.emit 0 1 0x8b 1 true 6 8) e.i s).2).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K
@@ -177,7 +177,7 @@ theorem xsp_e6 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} 
     (hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j)
     (hl : s.buf.length + 48 < 2 ^ 29) :
     ⊢ codeAt 0x40f1c0#64 xspCode -∗ gP e Φ -∗ xgW e m c s -∗
-      xicKP e Φ E m c (G0.set! 13 (BitVec.ofNat 64 (Jit.jexec (Jit.branchFwd (some 4)) e.i s).1)) c 0x40f3ba#64
+      xiccKP e Φ E m c (G0.set! 13 (BitVec.ofNat 64 (Jit.jexec (Jit.branchFwd (some 4)) e.i s).1)) c 0x40f3ba#64
         (Jit.jexec (Jit.patchHere (Jit.jexec (Jit.branchFwd (some 4)) e.i s).1) e.i
           (Jit.jexec (Jit.emit 0 1 0x89 1 true 11 8) e.i (Jit.jexec (Jit.branchFwd (some 4)) e.i s).2).2).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by

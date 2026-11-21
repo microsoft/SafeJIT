@@ -115,6 +115,8 @@ spec_holds install_code_spec := by
     simp only [h0]
     isplitr
     · unfold jitOk; ileft; ipureintro; rfl
+    isplitr
+    · unfold xicOut; ileft; ipureintro; rfl
     iexists e.os
     ihave HW := KW $$ Hos Hss Her HA Hj H8 Hbs H16 H24 Hpm
     ihave Hs := xic_fr_close rfl rfl $$ Hs16 Hr Hpad Hs4
@@ -131,6 +133,8 @@ spec_holds install_code_spec := by
     simp only [h0]
     isplitr
     · unfold jitOk; ileft; ipureintro; rfl
+    isplitr
+    · unfold xicOut; ileft; ipureintro; rfl
     iexists e.os
     ihave HW := KW $$ Hos Hss Her HA Hj H8 Hbs H16 H24 Hpm
     ihave Hs := xic_fr_close rfl (by bv_omega) $$ Hs16 Hr Hpad Hs4
@@ -145,15 +149,15 @@ spec_holds install_code_spec := by
     $$ Hc Ht Hrt HΦ Hl Hj H16 H24 Hpm Hs16 Hr Hos Hss Her HA
   iintro %g3 %R %PA %⟨hc3, hr3, h43, h133, h143, h153, hR8, hPA⟩ HR0 HR16 HPA Hj H16 H24 Hpm Hs16 Hr Hos
     Hss Her HA
-  imod ptsN_persist 8 R _ _ $$ HR0 with HR0
+  imod ptsN_persist 8 R _ _ $$ HR0 with #HR0
   imod ptsN_persist 8 (R + 16#64) _ _ $$ HR16 with HR16
   imod bytesQ_persist _ PA _ $$ HPA with HPA
   ihave ⟨Hcode, -⟩ := (bytesQ_append _ _ v).1 $$ Hcode
-  imod bytesQ_persist _ v _ $$ Hcode with Hcode
+  imod bytesQ_persist _ v _ $$ Hcode with #Hcode
   iapply xic_end_ok (sp := sp) hc3 hr3 h43 h133 (h143.trans (h142.trans h141)) (h153.trans (h152.trans h151))
     hpr' $$ Hc Hfr Hra
   iintro %f' %⟨hx, h0⟩ Hs4 Hra
-  iapply K $$ %f' %hx [Hs16 Hr Hpad Hs4 Hos Hss Her HA Hj H8 Hbs H16 H24 Hpm KW HR0 HR16 HPA Hcode] Hra
+  iapply K $$ %f' %hx [Hs16 Hr Hpad Hs4 Hos Hss Her HA Hj H8 Hbs H16 H24 Hpm KW HR16 HPA] Hra
   simp only [h0]
   have hin : x86JitIn e.fi e.i :=
     ⟨e.hfc, e.hconsts, e.htgts, e.hhelpers, e.hglobals, e.hics, hfl, hbuf ▸ hb⟩
@@ -164,8 +168,12 @@ spec_holds install_code_spec := by
     fun x hx => (xic_pcMap_bound e.i (by rw [← hbuf]; omega) x hx).1
   have hj := xic_jit (p := e.fp) hin hR8 hPA hfit hb1
   rw [← hbuf, ← hpm] at hj
-  isplitl [HR0 HR16 HPA Hcode]
+  isplitl [HR16 HPA]
   · iapply hj $$ HR0 HR16 Hcode HPA
+  isplitr
+  · unfold xicOut; iright; iexists v; rw [← hbuf]; isplit
+    · iexact HR0
+    · iexact Hcode
   iexists e.os
   ihave HW := KW $$ Hos Hss Her HA Hj H8 Hbs H16 H24 Hpm
   ihave Hs := xic_fr_close (by bv_omega) (by bv_omega) $$ Hs16 Hr Hpad Hs4

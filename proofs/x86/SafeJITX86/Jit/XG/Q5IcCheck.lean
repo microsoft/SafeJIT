@@ -4,7 +4,7 @@ import SafeJITX86.Sep.PrintfBase
 
 /-! `gen_ic_check` (`src/x86_64/jit.c`): proof of `gen_ic_check_spec`. The prologue saves the
 callee-saved registers and spills `ic` to the frame, then `tag_of` is called and the segments
-`xic_c1` … `xic_c7` (with the inlined `put32` loop and `put8` sites) run; the epilogue stores the
+`xicc_c1` … `xicc_c7` (with the inlined `put32` loop and `put8` sites) run; the epilogue stores the
 third miss branch and returns `3`. -/
 
 set_option linter.unusedSectionVars false
@@ -18,7 +18,7 @@ open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 /-- `Jit.genIcCheck` after `tagOf`, in the form produced by the segments. -/
-def xicRest (obj ic : Nat) (i : Jit.JIn) (T1 : Jit.JS) : List Nat × Jit.JS :=
+def xiccRest (obj ic : Nat) (i : Jit.JIn) (T1 : Jit.JS) : List Nat × Jit.JS :=
   let T2 := (Jit.jexec (Jit.emit 0 0 0x81 7 false 11 0) i T1).2
   let T3 : Jit.JS := { T2 with buf := T2.buf ++ Jit.le32 0xfffc#32 }
   let B1 := Jit.jexec (Jit.branchFwd (some 5)) i T3
@@ -34,8 +34,8 @@ def xicRest (obj ic : Nat) (i : Jit.JIn) (T1 : Jit.JS) : List Nat × Jit.JS :=
   let B3 := Jit.jexec (Jit.branchFwd (some 5)) i (Jit.jexec (Jit.emit 0 1 0x39 1 false 10 0) i T13).2
   ([B1.1, B2.1, B3.1], B3.2)
 
-theorem xic_hm (obj ic : Nat) (i : Jit.JIn) (s : Jit.JS) :
-    Jit.jexec (Jit.genIcCheck obj ic) i s = xicRest obj ic i (Jit.jexec (Jit.tagOf obj) i s).2 := by
+theorem xicc_hm (obj ic : Nat) (i : Jit.JIn) (s : Jit.JS) :
+    Jit.jexec (Jit.genIcCheck obj ic) i s = xiccRest obj ic i (Jit.jexec (Jit.tagOf obj) i s).2 := by
   have hA : Jit.ALUI 7 0 11 Jit.TAG_OBJ =
       (do Jit.emit 0 0 0x81 7 false 11 0; Jit.put32 0xfffc#32) := by
     simp [Jit.ALUI, Jit.TAG_OBJ]
@@ -43,14 +43,14 @@ theorem xic_hm (obj ic : Nat) (i : Jit.JIn) (s : Jit.JS) :
       (do Jit.emit 0 0 0x83 7 false 10 0; Jit.put8 0x04#8) := by
     simp [Jit.ALUI, Jit.OBJ_OBJECT]
   simp only [Jit.genIcCheck, hA, hB, Jit.jexec_bind, Jit.SHIFTI, Jit.LOAD32, Jit.LOAD, Jit.ALU, Jit.MOV,
-    Jit.jexec_put8, Jit.jexec_put32, Jit.jexec_pure, xicRest, Jit.CC_NE, Jit.T0, Jit.T1, Jit.R10, Jit.R11, Jit.RCX,
+    Jit.jexec_put8, Jit.jexec_put32, Jit.jexec_pure, xiccRest, Jit.CC_NE, Jit.T0, Jit.T1, Jit.R10, Jit.R11, Jit.RCX,
     Jit.SH_SHL, Jit.SH_SHR, Jit.AR_TYPE, Jit.OB_SHAPE, Jit.IC_SHAPE, Jit.ALU_CMP]
   rfl
 
 
 variable [G : EngineGS]
 
-theorem xic_miss_open {miss : Addr} :
+theorem xicc_miss_open {miss : Addr} :
     anyBytes miss 12 ⊢ ∃ w0 w1 w2 : BitVec 32, ptsN miss (.own 1) rwPerm 4 w0 ∗
       ptsN (miss + 4#64) (.own 1) rwPerm 4 w1 ∗ ptsN (miss + 8#64) (.own 1) rwPerm 4 w2 := by
   unfold anyBytes
@@ -70,7 +70,7 @@ theorem xic_miss_open {miss : Addr} :
   rw [show miss + 4#64 + 4#64 = miss + 8#64 by bv_omega]
   iframe
 
-theorem xic_miss_close {miss : Addr} {a b c : BitVec 32} :
+theorem xicc_miss_close {miss : Addr} {a b c : BitVec 32} :
     ptsN miss (.own 1) rwPerm 4 a ∗ ptsN (miss + 4#64) (.own 1) rwPerm 4 b ∗
       ptsN (miss + 8#64) (.own 1) rwPerm 4 c ⊢ bytesAt miss rwPerm (xjI32 [a, b, c]) := by
   iintro ⟨H0, H1, H2⟩
@@ -103,8 +103,8 @@ theorem q5ic_o10 (x : BitVec 64) : x - 56 + 8 = x - 48 := by bv_omega
 set_option maxHeartbeats 32000000 in
 spec_holds gen_ic_check_spec := by
   unfold XGSpecR
-  rw [xic_hm]
-  dsimp only [xicRest]
+  rw [xicc_hm]
+  dsimp only [xiccRest]
   have hcfg := hc.cfg
   have hrip : f .RIP = 0x40e820#64 := hc.rip
   have hal := hc.al
@@ -113,7 +113,7 @@ spec_holds gen_ic_check_spec := by
   obtain ⟨sp, hsp⟩ : ∃ sp, Gr[4]! = sp := ⟨_, rfl⟩
   rw [hsp] at hal
   iintro %ra %dq %pm %hpm #HP HW Hmiss Hr Hk
-  ihave #Hc := (gP_text.trans xicCode_code) $$ HP
+  ihave #Hc := (gP_text.trans xiccCode_code) $$ HP
   ihave ⟨%hn8, HW⟩ := xgW_sp $$ HW
   rw [hsp]
   rw [hsp] at hn8
@@ -212,16 +212,16 @@ spec_holds gen_ic_check_spec := by
   generalize hT1 : (Jit.jexec (Jit.tagOf obj) e.i s).2 = T1 at *
   have hc0 : (sp - 72).toNat % 16 = 0 := by bv_omega
   -- the `ALUI` emit
-  iapply (xic_c1 (e := e) (Φ := Φ) (E := E) (m := n - 9) (G0 := f .GPR) (by omega) hcfg1 hrip1
+  iapply (xicc_c1 (e := e) (Φ := Φ) (E := E) (m := n - 9) (G0 := f .GPR) (by omega) hcfg1 hrip1
     (by rw [h41]; bv_omega) hc0 hk1 g3 (by omega)) $$ Hc HP HW
   iintro %f2 %⟨hcfg2, hrip2, h42, hk2⟩ HW
   have hl2 := xg_emit_len 0 0 0x81 7 false 11 0 e.i T1
   generalize hT2 : (Jit.jexec (Jit.emit 0 0 0x81 7 false 11 0) e.i T1).2 = T2 at *
   -- the `put32` loop
-  have hL : xicL (sp - 72) e.j miss (f .GPR)[12]! 0xfffc#32 0 f2 :=
+  have hL : xiccL (sp - 72) e.j miss (f .GPR)[12]! 0xfffc#32 0 f2 :=
     ⟨hcfg2, by rw [hrip2]; rfl, h42, by rw [hk2 3 (by decide), g3], by rw [hk2 5 (by decide), g5],
       hk2 12 (by decide), by rw [hk2 14 (by decide), g14], by rw [hk2 15 (by decide), g15]⟩
-  iapply (xic_loop (e := e) (Φ := Φ) (E := E) (m := n - 9) (c := sp - 72) (a5 := miss)
+  iapply (xicc_loop (e := e) (Φ := Φ) (E := E) (m := n - 9) (c := sp - 72) (a5 := miss)
     (a12 := (f .GPR)[12]!) (v := 0xfffc#32) (by omega) 4 0 T2 f2 rfl hL (by omega)) $$ Hc HP HW
   iintro %f3 %⟨hcfg3, hrip3, h43, h33, h53, h123, -, -⟩ HW
   rw [xnaBs_zero]
@@ -230,9 +230,9 @@ spec_holds gen_ic_check_spec := by
   generalize hT3 : ({ T2 with buf := T2.buf ++ Jit.le32 0xfffc#32 } : Jit.JS) = T3 at *
   have o12 : (f3 .GPR)[12]!.setWidth 32 = BitVec.ofNat 32 obj := by
     rw [h123, g12]; generalize BitVec.ofNat 32 obj = x; bv_omega
-  ihave ⟨%m0, %m1, %m2, Hm0, Hm1, Hm2⟩ := xic_miss_open $$ Hmiss
+  ihave ⟨%m0, %m1, %m2, Hm0, Hm1, Hm2⟩ := xicc_miss_open $$ Hmiss
   -- `branch_fwd`, `MOV`, `SHIFTI`
-  iapply (xic_c2 (e := e) (Φ := Φ) (E := E) (m := n - 9) (G0 := f3 .GPR) (by omega) hcfg3
+  iapply (xicc_c2 (e := e) (Φ := Φ) (E := E) (m := n - 9) (G0 := f3 .GPR) (by omega) hcfg3
     (by rw [hrip3]; rfl) h43 hc0 (fun _ _ => rfl) h33 h53 o12 hobj (by omega)) $$ Hc HP HW Hm0
   iintro %f4 %⟨hcfg4, hrip4, h44, hk4⟩ Hm0 HW
   have hb1 := Jit.xgrow_branchFwd (some 5) e.i T3
@@ -241,35 +241,35 @@ spec_holds gen_ic_check_spec := by
   have hl5 := xg_emit_len 0 1 0xc1 4 false 11 0 e.i (Jit.jexec (Jit.emit 0 1 0x89 obj false 11 0) e.i B1.2).2
   generalize hT5 : (Jit.jexec (Jit.emit 0 1 0xc1 4 false 11 0) e.i
     (Jit.jexec (Jit.emit 0 1 0x89 obj false 11 0) e.i B1.2).2).2 = T5 at *
-  iapply (xic_s1 (e := e) (Φ := Φ) (E := E) (m := n - 9) (G0 := f3 .GPR) (by omega) hcfg4 hrip4 h44 hk4 h33
+  iapply (xicc_s1 (e := e) (Φ := Φ) (E := E) (m := n - 9) (G0 := f3 .GPR) (by omega) hcfg4 hrip4 h44 hk4 h33
     (by omega)) $$ Hc HP HW
   iintro %f5 %⟨⟨hcfg5, hrip5, h45, hk5⟩, hR5⟩ HW
   have hl6 : ({ T5 with buf := T5.buf ++ [0x10#8] } : Jit.JS).buf.length = T5.buf.length + 1 := by simp
   generalize hT6 : ({ T5 with buf := T5.buf ++ [0x10#8] } : Jit.JS) = T6 at *
-  iapply (xic_c3 (e := e) (Φ := Φ) (E := E) (m := n - 9) (G0 := f3 .GPR) (by omega) hcfg5 hrip5 h45 hc0 hk5 h33
+  iapply (xicc_c3 (e := e) (Φ := Φ) (E := E) (m := n - 9) (G0 := f3 .GPR) (by omega) hcfg5 hrip5 h45 hc0 hk5 h33
     hR5 (by omega)) $$ Hc HP HW
   iintro %f6 %⟨hcfg6, hrip6, h46, hk6⟩ HW
   have hl7 := xg_emit_len 0 1 0xc1 5 false 11 0 e.i T6
   generalize hT7 : (Jit.jexec (Jit.emit 0 1 0xc1 5 false 11 0) e.i T6).2 = T7 at *
-  iapply (xic_s2 (e := e) (Φ := Φ) (E := E) (m := n - 9) (G0 := f3 .GPR) (by omega) hcfg6 hrip6 h46 hk6 h33
+  iapply (xicc_s2 (e := e) (Φ := Φ) (E := E) (m := n - 9) (G0 := f3 .GPR) (by omega) hcfg6 hrip6 h46 hk6 h33
     (by omega)) $$ Hc HP HW
   iintro %f7 %⟨⟨hcfg7, hrip7, h47, hk7⟩, hR7⟩ HW
   have hl8 : ({ T7 with buf := T7.buf ++ [0x10#8] } : Jit.JS).buf.length = T7.buf.length + 1 := by simp
   generalize hT8 : ({ T7 with buf := T7.buf ++ [0x10#8] } : Jit.JS) = T8 at *
-  iapply (xic_c4 (e := e) (Φ := Φ) (E := E) (m := n - 9) (G0 := f3 .GPR) (by omega) hcfg7 hrip7 h47 hc0 hk7 h33
+  iapply (xicc_c4 (e := e) (Φ := Φ) (E := E) (m := n - 9) (G0 := f3 .GPR) (by omega) hcfg7 hrip7 h47 hc0 hk7 h33
     hR7 (by omega)) $$ Hc HP HW
   iintro %f8 %⟨hcfg8, hrip8, h48, hk8⟩ HW
   have hl9 := xg_emit_len 0 0 0x8b 10 true 11 0 e.i T8
   have hl10 := xg_emit_len 0 0 0x83 7 false 10 0 e.i (Jit.jexec (Jit.emit 0 0 0x8b 10 true 11 0) e.i T8).2
   generalize hT10 : (Jit.jexec (Jit.emit 0 0 0x83 7 false 10 0) e.i
     (Jit.jexec (Jit.emit 0 0 0x8b 10 true 11 0) e.i T8).2).2 = T10 at *
-  iapply (xic_s3 (e := e) (Φ := Φ) (E := E) (m := n - 9) (G0 := f3 .GPR) (by omega) hcfg8 hrip8 h48 hk8 h33
+  iapply (xicc_s3 (e := e) (Φ := Φ) (E := E) (m := n - 9) (G0 := f3 .GPR) (by omega) hcfg8 hrip8 h48 hk8 h33
     (by omega)) $$ Hc HP HW
   iintro %f9 %⟨⟨hcfg9, hrip9, h49, hk9⟩, hR9⟩ HW
   have hl11 : ({ T10 with buf := T10.buf ++ [0x04#8] } : Jit.JS).buf.length = T10.buf.length + 1 := by simp
   generalize hT11 : ({ T10 with buf := T10.buf ++ [0x04#8] } : Jit.JS) = T11 at *
   -- `branch_fwd`, `LOAD`
-  iapply (xic_c5 (e := e) (Φ := Φ) (E := E) (m := n - 9) (G0 := f3 .GPR) (by omega) hcfg9 hrip9 h49 hc0 hk9 h33
+  iapply (xicc_c5 (e := e) (Φ := Φ) (E := E) (m := n - 9) (G0 := f3 .GPR) (by omega) hcfg9 hrip9 h49 hc0 hk9 h33
     h53 hR9 (by omega)) $$ Hc HP HW Hm1
   iintro %f10 %⟨hcfg10, hrip10, h410, hk10⟩ Hm1 HW
   have hb2 := Jit.xgrow_branchFwd (some 5) e.i T11
@@ -277,13 +277,13 @@ spec_holds gen_ic_check_spec := by
   have hl12 := xg_emit_len 0 1 0x8b 10 true 11 8 e.i B2.2
   generalize hT12 : (Jit.jexec (Jit.emit 0 1 0x8b 10 true 11 8) e.i B2.2).2 = T12 at *
   -- `LOAD RCX ic`
-  iapply (xic_c6 (e := e) (Φ := Φ) (E := E) (m := n - 9) (G0 := f3 .GPR) (ic := ic) (by omega) hcfg10 hrip10 h410
+  iapply (xicc_c6 (e := e) (Φ := Φ) (E := E) (m := n - 9) (G0 := f3 .GPR) (ic := ic) (by omega) hcfg10 hrip10 h410
     hc0 hk10 h33 hic (by omega)) $$ Hc HP HW P1b
   iintro %f11 %⟨hcfg11, hrip11, h411, hk11⟩ P1b HW
   have hl13 := xg_emit_len 0 1 0x8b 1 true ic 0 e.i T12
   generalize hT13 : (Jit.jexec (Jit.emit 0 1 0x8b 1 true ic 0) e.i T12).2 = T13 at *
   -- `ALU CMP`, `branch_fwd`
-  iapply (xic_c7 (e := e) (Φ := Φ) (E := E) (m := n - 9) (G0 := f3 .GPR) (by omega) hcfg11 hrip11 h411
+  iapply (xicc_c7 (e := e) (Φ := Φ) (E := E) (m := n - 9) (G0 := f3 .GPR) (by omega) hcfg11 hrip11 h411
     hc0 hk11 h33 (by omega)) $$ Hc HP HW
   iintro %f12 %⟨⟨hcfg12, hrip12, h412, hk12⟩, hr12⟩ HW
   generalize hB3 : Jit.jexec (Jit.branchFwd (some 5)) e.i (Jit.jexec (Jit.emit 0 1 0x39 1 false 10 0) e.i T13).2 = B3 at *
@@ -326,7 +326,7 @@ spec_holds gen_ic_check_spec := by
   · isplitr
     · ipureintro; exact hres
     simp only [List.map]
-    iapply xic_miss_close
+    iapply xicc_miss_close
     iframe
   iapply (xgW_pop (e := e) (sp := sp) (n := n) 9 (by omega) (by omega))
   rw [show sp - BitVec.ofNat 64 (8 * 9) = sp - 72 from rfl]

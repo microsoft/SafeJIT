@@ -42,7 +42,7 @@ theorem xbq_d1t {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs}
     (hcfg : Cfg f) (hrip : f .RIP = 0x410a67#64) (h4 : (f .GPR)[4]! = c) (hR : XbiR e d (f .GPR))
     (h7 : (f .GPR)[7]! = b) (h2 : (f .GPR)[2]! = BitVec.ofNat 64 s.buf.length)
     (hlt : s.buf.length < cap) (hcap : cap ≤ max 4096 (2 * s.buf.length)) (hl : s.buf.length + 160 < 2 ^ 29) :
-    ⊢ codeAt 0x410650#64 xbiCode -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
+    ⊢ codeAt 0x410650#64 xbinCode -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
       ptsN (e.j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
       ptsN (e.j + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf b cap s.buf -∗
@@ -93,7 +93,7 @@ theorem xbq_d1m {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs}
     (h7 : (f .GPR)[7]! = b)
     (hx2 : gpr32 f 2 = BitVec.ofNat 32 nc) (h6 : (f .GPR)[6]! = BitVec.ofNat 64 nc)
     (hlt : s.buf.length < nc) (hcap : nc ≤ max 4096 (2 * s.buf.length)) (hl : s.buf.length + 160 < 2 ^ 29) :
-    ⊢ codeAt 0x410650#64 xbiCode -∗ gP e Φ -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
+    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
       ptsN (e.j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
       ptsN (e.j + 20#64) (.own 1) rwPerm 4 wc -∗ gbuf b s.buf.length s.buf -∗
@@ -180,7 +180,7 @@ theorem xbq_d1s {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs}
     {c : Addr} {d : Int}
     (hcfg : Cfg f) (hrip : f .RIP = 0x410a56#64) (h4 : (f .GPR)[4]! = c) (hR : XbiR e d (f .GPR))
     (hN : 19 ≤ N) (hl : s.buf.length + 160 < 2 ^ 29) :
-    ⊢ codeAt 0x410650#64 xbiCode -∗ gP e Φ -∗ xgW e N c s -∗
+    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ xgW e N c s -∗
       xbqK E Φ e N c d 0x410a71#64 (fun _ => True) (xbqP s 0x48#8) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K
@@ -277,7 +277,7 @@ theorem xbq_d2t {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs}
     (hcfg : Cfg f) (hrip : f .RIP = 0x410a82#64) (h4 : (f .GPR)[4]! = c) (hR : XbiR e d (f .GPR))
     (h0 : (f .GPR)[0]! = b) (h2 : (f .GPR)[2]! = BitVec.ofNat 64 s.buf.length)
     (hlt : s.buf.length < cap) (hcap : cap ≤ max 4096 (2 * s.buf.length)) (hl : s.buf.length + 160 < 2 ^ 29) :
-    ⊢ codeAt 0x410650#64 xbiCode -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
+    ⊢ codeAt 0x410650#64 xbinCode -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
       ptsN (e.j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
       ptsN (e.j + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf b cap s.buf -∗
@@ -333,7 +333,7 @@ theorem xbq_r1t {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs}
     (hcfg : Cfg f) (hrip : f .RIP = 0x410b99#64) (h4 : (f .GPR)[4]! = c) (hR : XbiR e d (f .GPR))
     (h0 : (f .GPR)[0]! = b) (h2 : (f .GPR)[2]! = BitVec.ofNat 64 s.buf.length)
     (hlt : s.buf.length < cap) (hcap : cap ≤ max 4096 (2 * s.buf.length)) (hl : s.buf.length + 160 < 2 ^ 29) :
-    ⊢ codeAt 0x410650#64 xbiCode -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
+    ⊢ codeAt 0x410650#64 xbinCode -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
       ptsN (e.j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
       ptsN (e.j + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf b cap s.buf -∗
@@ -381,7 +381,7 @@ theorem xbq_r2t {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs}
     (hcfg : Cfg f) (hrip : f .RIP = 0x410bb4#64) (h4 : (f .GPR)[4]! = c) (hR : XbiR e d (f .GPR))
     (h0 : (f .GPR)[0]! = b) (h2 : (f .GPR)[2]! = BitVec.ofNat 64 s.buf.length)
     (hlt : s.buf.length < cap) (hcap : cap ≤ max 4096 (2 * s.buf.length)) (hl : s.buf.length + 160 < 2 ^ 29) :
-    ⊢ codeAt 0x410650#64 xbiCode -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
+    ⊢ codeAt 0x410650#64 xbinCode -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
       ptsN (e.j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
       ptsN (e.j + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf b cap s.buf -∗
@@ -437,7 +437,7 @@ theorem xbq_d2m {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs}
     (hcfg : Cfg f) (hrip : f .RIP = 0x410d49#64) (h4 : (f .GPR)[4]! = c) (hR : XbiR e d (f .GPR))
     (hx2 : gpr32 f 2 = BitVec.ofNat 32 nc) (h6 : (f .GPR)[6]! = BitVec.ofNat 64 nc)
     (hlt : s.buf.length < nc) (hcap : nc ≤ max 4096 (2 * s.buf.length)) (hl : s.buf.length + 160 < 2 ^ 29) :
-    ⊢ codeAt 0x410650#64 xbiCode -∗ gP e Φ -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
+    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
       ptsN (e.j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
       ptsN (e.j + 20#64) (.own 1) rwPerm 4 wc -∗ gbuf b s.buf.length s.buf -∗
@@ -526,7 +526,7 @@ theorem xbq_r1m {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs}
     (hcfg : Cfg f) (hrip : f .RIP = 0x410d1d#64) (h4 : (f .GPR)[4]! = c) (hR : XbiR e d (f .GPR))
     (hx2 : gpr32 f 2 = BitVec.ofNat 32 nc) (h6 : (f .GPR)[6]! = BitVec.ofNat 64 nc)
     (hlt : s.buf.length < nc) (hcap : nc ≤ max 4096 (2 * s.buf.length)) (hl : s.buf.length + 160 < 2 ^ 29) :
-    ⊢ codeAt 0x410650#64 xbiCode -∗ gP e Φ -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
+    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
       ptsN (e.j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
       ptsN (e.j + 20#64) (.own 1) rwPerm 4 wc -∗ gbuf b s.buf.length s.buf -∗
@@ -615,7 +615,7 @@ theorem xbq_r2m {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs}
     (hcfg : Cfg f) (hrip : f .RIP = 0x410cf5#64) (h4 : (f .GPR)[4]! = c) (hR : XbiR e d (f .GPR))
     (hx2 : gpr32 f 2 = BitVec.ofNat 32 nc) (h6 : (f .GPR)[6]! = BitVec.ofNat 64 nc)
     (hlt : s.buf.length < nc) (hcap : nc ≤ max 4096 (2 * s.buf.length)) (hl : s.buf.length + 160 < 2 ^ 29) :
-    ⊢ codeAt 0x410650#64 xbiCode -∗ gP e Φ -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
+    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
       ptsN (e.j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
       ptsN (e.j + 20#64) (.own 1) rwPerm 4 wc -∗ gbuf b s.buf.length s.buf -∗
@@ -703,7 +703,7 @@ theorem xbq_d2s {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs}
     {c : Addr} {d : Int}
     (hcfg : Cfg f) (hrip : f .RIP = 0x410a71#64) (h4 : (f .GPR)[4]! = c) (hR : XbiR e d (f .GPR))
     (hN : 19 ≤ N) (hl : s.buf.length + 160 < 2 ^ 29) :
-    ⊢ codeAt 0x410650#64 xbiCode -∗ gP e Φ -∗ xgW e N c s -∗
+    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ xgW e N c s -∗
       xbqK E Φ e N c d 0x410aa4#64 (xbqX e) (xbqP s 0x99#8) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K
@@ -799,7 +799,7 @@ theorem xbq_r1s {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs}
     {c : Addr} {d : Int}
     (hcfg : Cfg f) (hrip : f .RIP = 0x410b84#64) (h4 : (f .GPR)[4]! = c - 32) (hR : XbiR e d (f .GPR))
     (hN : 19 ≤ N) (hl : s.buf.length + 160 < 2 ^ 29) :
-    ⊢ codeAt 0x410650#64 xbiCode -∗ gP e Φ -∗ xgW e N c s -∗
+    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ xgW e N c s -∗
       xbqK E Φ e N c d 0x410ba3#64 (fun _ => True) (xbqP s 0x48#8) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K
@@ -896,7 +896,7 @@ theorem xbq_r2s {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs}
     {c : Addr} {d : Int}
     (hcfg : Cfg f) (hrip : f .RIP = 0x410ba3#64) (h4 : (f .GPR)[4]! = c) (hR : XbiR e d (f .GPR))
     (hN : 19 ≤ N) (hl : s.buf.length + 160 < 2 ^ 29) :
-    ⊢ codeAt 0x410650#64 xbiCode -∗ gP e Φ -∗ xgW e N c s -∗
+    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ xgW e N c s -∗
       xbqK E Φ e N c d 0x410bd6#64 (xbqX e) (xbqP s 0x99#8) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K

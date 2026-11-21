@@ -15,21 +15,21 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : EngineGS]
 
 /-- The continuation of a segment ending at `rip` with stack pointer `sp` (frame at `c`). -/
-abbrev xicKP (e : XGEnv) (Φ : Byte → IP) (E : CoPset) (m : Nat) (c : Addr) (G0 : Vector (BitVec 64) 16)
+abbrev xiccKP (e : XGEnv) (Φ : Byte → IP) (E : CoPset) (m : Nat) (c : Addr) (G0 : Vector (BitVec 64) 16)
     (sp rip : BitVec 64) (s : Jit.JS) : IP :=
-  iprop(∀ f', ⌜xicP G0 sp rip f'⌝ -∗ xgW e m c s -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }})
+  iprop(∀ f', ⌜xiccP G0 sp rip f'⌝ -∗ xgW e m c s -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }})
 
 variable [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
 /-- `0x40e918`–`0x40e927`: the `emit` of the second `SHIFTI`, then `pop %rax`. -/
-theorem xic_c3 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
+theorem xicc_c3 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
     {c : Addr} {G0 : Vector (BitVec 64) 16} (hm : 31 ≤ m)
     (hcfg : Cfg f) (hrip : f .RIP = 0x40e918#64) (h4 : (f .GPR)[4]! = c) (hal : c.toNat % 16 = 0)
-    (hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j) (hR : xicR1 e.j f)
+    (hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j) (hR : xiccR1 e.j f)
     (hl : s.buf.length + 16 < 2 ^ 29) :
-    ⊢ codeAt 0x40e820#64 xicCode -∗ gP e Φ -∗ xgW e m c s -∗
-      xicKP e Φ E m c G0 (c - 8) 0x40e927#64 (Jit.jexec (Jit.emit 0 1 0xc1 5 false 11 0) e.i s).2 -∗
+    ⊢ codeAt 0x40e820#64 xiccCode -∗ gP e Φ -∗ xgW e m c s -∗
+      xiccKP e Φ E m c G0 (c - 8) 0x40e927#64 (Jit.jexec (Jit.emit 0 1 0xc1 5 false 11 0) e.i s).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K
   obtain ⟨r7, r6, r1, r8, r9⟩ := hR
@@ -102,18 +102,18 @@ theorem xic_c3 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} 
     isplitl [Q2]
     · iexists _; iexact Q2
     iapply slots_zero
-  have hP : xicP G0 (c - 8) 0x40e927#64 f5 := ⟨hcfg, hrip, by xreg; rw [h45]; bv_omega, by xq6_ck⟩
+  have hP : xiccP G0 (c - 8) 0x40e927#64 f5 := ⟨hcfg, hrip, by xreg; rw [h45]; bv_omega, by xq6_ck⟩
   iapply K $$ %f5 %hP HW
 
 set_option maxHeartbeats 16000000 in
 /-- `0x40e959`–`0x40e982`: the `emit`s of `LOAD32` and of `ALUI`. -/
-theorem xic_c4 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
+theorem xicc_c4 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
     {c : Addr} {G0 : Vector (BitVec 64) 16} (hm : 33 ≤ m)
     (hcfg : Cfg f) (hrip : f .RIP = 0x40e959#64) (h4 : (f .GPR)[4]! = c) (hal : c.toNat % 16 = 0)
-    (hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j) (hR : xicR2 e.j f)
+    (hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j) (hR : xiccR2 e.j f)
     (hl : s.buf.length + 32 < 2 ^ 29) :
-    ⊢ codeAt 0x40e820#64 xicCode -∗ gP e Φ -∗ xgW e m c s -∗
-      xicKP e Φ E m c G0 (c - 32) 0x40e982#64 (Jit.jexec (Jit.emit 0 0 0x83 7 false 10 0) e.i
+    ⊢ codeAt 0x40e820#64 xiccCode -∗ gP e Φ -∗ xgW e m c s -∗
+      xiccKP e Φ E m c G0 (c - 32) 0x40e982#64 (Jit.jexec (Jit.emit 0 0 0x83 7 false 10 0) e.i
         (Jit.jexec (Jit.emit 0 0 0x8b 10 true 11 0) e.i s).2).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K

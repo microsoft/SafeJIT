@@ -28,7 +28,7 @@ theorem xsp_e7 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} 
     (hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j) (h14 : G0[14]! = 3#64)
     (hl : s.buf.length + 32 < 2 ^ 29) :
     ⊢ codeAt 0x40f1c0#64 xspCode -∗ gP e Φ -∗ xgW e m c s -∗
-      xicKP e Φ E m c (G0.set! 13 (BitVec.ofNat 64 (Jit.jexec (Jit.branchFwd none) e.i
+      xiccKP e Φ E m c (G0.set! 13 (BitVec.ofNat 64 (Jit.jexec (Jit.branchFwd none) e.i
           (Jit.jexec (Jit.emit 0 1 0x89 2 false 0 0) e.i s).2).1)) c 0x40f3f2#64
         (Jit.jexec (Jit.branchFwd none) e.i (Jit.jexec (Jit.emit 0 1 0x89 2 false 0 0) e.i s).2).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by

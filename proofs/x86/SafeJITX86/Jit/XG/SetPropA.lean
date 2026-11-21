@@ -28,7 +28,7 @@ theorem xsp_st {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} 
       ptsN (e.j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
       ptsN (e.j + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf b cap s.buf -∗
-      xq6Cl e m c s -∗ xicK e Φ E m c G0 0x40f2e4#64 (xgpR e.j) { s with buf := s.buf ++ [3#8] } -∗
+      xq6Cl e m c s -∗ xiccK e Φ E m c G0 0x40f2e4#64 (xgpR e.j) { s with buf := s.buf ++ [3#8] } -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc Hs Hos Hpb Hlen Hcap Bc Cl K
   have h3' : (f .GPR)[3]! = e.j := by rw [hk 3 (by decide), h3]
@@ -83,7 +83,7 @@ theorem xsp_g {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {
       ptsN (e.j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
       ptsN (e.j + 20#64) (.own 1) rwPerm 4 wc -∗ gbuf b s.buf.length s.buf -∗
-      xq6Cl e m c s -∗ xicK e Φ E m c G0 0x40f2e4#64 (xgpR e.j) { s with buf := s.buf ++ [3#8] } -∗
+      xq6Cl e m c s -∗ xiccK e Φ E m c G0 0x40f2e4#64 (xgpR e.j) { s with buf := s.buf ++ [3#8] } -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP Hs Hos Hpb Hlen Hcap Bc Cl K
   ihave #HR := gP_ctx $$ HP
@@ -158,7 +158,7 @@ theorem xsp_s {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {
     (hcfg : Cfg f) (hrip : f .RIP = 0x40f2af#64) (h4 : (f .GPR)[4]! = c - 8)
     (hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j)
     (hl : s.buf.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x40f1c0#64 xspCode -∗ gP e Φ -∗ xgW e m c s -∗ xicK e Φ E m c G0 0x40f2e4#64 (xgpR e.j) { s with buf := s.buf ++ [3#8] } -∗
+    ⊢ codeAt 0x40f1c0#64 xspCode -∗ gP e Φ -∗ xgW e m c s -∗ xiccK e Φ E m c G0 0x40f2e4#64 (xgpR e.j) { s with buf := s.buf ++ [3#8] } -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K
   have h3' : (f .GPR)[3]! = e.j := by rw [hk 3 (by decide), h3]

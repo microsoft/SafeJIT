@@ -49,7 +49,7 @@ theorem xbi_ar {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs} 
     (hal : c.toNat % 16 = 0) (hs8 : 8 * N ≤ c.toNat) (hR : XbiR e d (f .GPR))
     (h15 : (f .GPR)[15]!.setWidth 32 = BitVec.ofNat 32 op) (hop : op < 256) (hnc : op < 19 ∨ 26 < op)
     (hl : s.buf.length + 256 < 2 ^ 29) :
-    ⊢ codeAt 0x410650#64 xbiCode -∗ gP e Φ -∗ xgW e N c s -∗
+    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ xgW e N c s -∗
       xbiK E Φ e N c d 0x410758#64 (Jit.jexec (Jit.genIntArith op) e.i s).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K

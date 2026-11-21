@@ -44,7 +44,7 @@ set_option maxHeartbeats 32000000 in
 theorem xbi_pi {h : Addr} {f : Regs} {j b : Addr} {cap : Nat} {bs : List Byte} {V : Vector (BitVec 64) 16}
     {v : BitVec 32} {a i : Nat} {E : CoPset} {Φ : Byte → IP} (hh : h ∈ xbiPH)
     (hi : i < 4) (hn : a + i < bs.length) (hc : bs.length ≤ cap) (hL : xbiPL h V v a i f) (h3 : V[3]! = j) :
-    ⊢ codeAt 0x410650#64 xbiCode -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗ gbuf b cap bs -∗
+    ⊢ codeAt 0x410650#64 xbinCode -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗ gbuf b cap bs -∗
       (∀ f', ⌜xbiPL h V v a (i + 1) f'⌝ -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗
         gbuf b cap (bs.set (a + i) (v.extractLsb' (8 * i) 8)) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -125,7 +125,7 @@ theorem xbi_ploop {h : Addr} {j b : Addr} {cap : Nat} {bs : List Byte} {V : Vect
     {v : BitVec 32} {a : Nat} {E : CoPset} {Φ : Byte → IP} (hh : h ∈ xbiPH)
     (hn : a + 4 ≤ bs.length) (hc : bs.length ≤ cap) (h3 : V[3]! = j) :
     ∀ (k i : Nat) (f : Regs), i + k = 4 → xbiPL h V v a i f →
-      ⊢ codeAt 0x410650#64 xbiCode -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗ gbuf b cap (xbiPB bs a v i) -∗
+      ⊢ codeAt 0x410650#64 xbinCode -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗ gbuf b cap (xbiPB bs a v i) -∗
         (∀ f', ⌜xbiPL h V v a 4 f'⌝ -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗ gbuf b cap (xbiPB bs a v 4) -∗
           WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
         WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -155,7 +155,7 @@ theorem xbi_csR {α} {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {f : Regs} {k :
     {m : Jit.JM α} {r : α → Regs → Prop} {a t c : Addr} (ha : (a, t) ∈ xbiCS) (hcfg : Cfg f)
     (hrip : f .RIP = a) (h4 : (f .GPR)[4]! = c) (h8 : 8 ≤ c.toNat)
     (S : ∀ f', Cfg f' → f' .RIP = t → f' .GPR = (f .GPR).set! 4 (c - 8) → ⊢ XGSpec e Φ E k f' s m r) :
-    ⊢ codeAt 0x410650#64 xbiCode -∗ gP e Φ -∗ xgW e (k + 1) c s -∗
+    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ xgW e (k + 1) c s -∗
       (∀ f', ⌜Cfg f' ∧ f' .RIP = a + 5#64 ∧ (f' .GPR)[4]! = c ∧ (∀ i ∈ calleeSaved, (f' .GPR)[i]! = (f .GPR)[i]!) ∧
           r (Jit.jexec m e.i s).1 f'⌝ -∗
         xgW e (k + 1) c (Jit.jexec m e.i s).2 -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -183,7 +183,7 @@ theorem xbi_patch {h : Addr} {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Na
     (hcfg : Cfg f) (hrip : f .RIP = h) (h4 : (f .GPR)[4]! = c) (hR : XbiR e d (f .GPR))
     (h1 : (f .GPR)[1]! = BitVec.ofNat 64 (8 * 0)) (h0 : (f .GPR)[0]! = BitVec.ofNat 64 (nz + 0))
     (h7 : gpr32 f 7 = Jit.relTo nz s.buf.length) (hnz : nz + 4 ≤ s.buf.length) :
-    ⊢ codeAt 0x410650#64 xbiCode -∗ xgW e N c s -∗
+    ⊢ codeAt 0x410650#64 xbinCode -∗ xgW e N c s -∗
       (∀ f', ⌜Cfg f' ∧ f' .RIP = h + 24#64 ∧ (f' .GPR)[4]! = c ∧ XbiR e d (f' .GPR)⌝ -∗
         xgW e N c (Jit.jexec (Jit.patchHere nz) e.i s).2 -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by

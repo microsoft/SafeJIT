@@ -36,7 +36,7 @@ theorem xgp_j {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {
     (hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j) (h14 : G0[14]! = 3#64)
     (hl : s.buf.length + 16 < 2 ^ 29) :
     ⊢ codeAt 0x40eb40#64 xgpCode -∗ gP e Φ -∗ xgW e m c s -∗
-      xicKP e Φ E m c (G0.set! 12 (BitVec.ofNat 64 (Jit.jexec (Jit.branchFwd none) e.i s).1)) c 0x40ecde#64
+      xiccKP e Φ E m c (G0.set! 12 (BitVec.ofNat 64 (Jit.jexec (Jit.branchFwd none) e.i s).1)) c 0x40ecde#64
         (Jit.jexec (Jit.branchFwd none) e.i s).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K

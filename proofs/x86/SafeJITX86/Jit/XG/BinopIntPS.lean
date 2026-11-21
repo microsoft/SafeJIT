@@ -62,7 +62,7 @@ theorem xbi_psM {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs}
     (hN : 2 ≤ N) (hcfg : Cfg f) (hrip : f .RIP = 0x410944#64) (h4 : (f .GPR)[4]! = c - 16)
     (hc16 : 16 ≤ c.toNat) (hR : XbiR e d (f .GPR)) (h5 : (f .GPR)[5]! = BitVec.ofNat 64 nz)
     (hnz : nz + 4 ≤ s.buf.length) :
-    ⊢ codeAt 0x410650#64 xbiCode -∗ xgW e (N - 2) (c - 16) s -∗
+    ⊢ codeAt 0x410650#64 xbinCode -∗ xgW e (N - 2) (c - 16) s -∗
       ptsN (c - 16) (.own 1) rwPerm 8 v0 -∗ ptsN (c - 8) (.own 1) rwPerm 8 v1 -∗
       (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x41096c#64 ∧ (f' .GPR)[4]! = c ∧ XbiR e d (f' .GPR)⌝ -∗
         xgW e N c (Jit.jexec (Jit.patchHere nz) e.i s).2 -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -125,7 +125,7 @@ theorem xbi_psD {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs}
     (hN : 2 ≤ N) (hcfg : Cfg f) (hrip : f .RIP = 0x410a2d#64) (h4 : (f .GPR)[4]! = c - 16)
     (hc16 : 16 ≤ c.toNat) (hR : XbiR e d (f .GPR)) (h5 : (f .GPR)[5]! = BitVec.ofNat 64 nz)
     (hnz : nz + 4 ≤ s.buf.length) :
-    ⊢ codeAt 0x410650#64 xbiCode -∗ xgW e (N - 2) (c - 16) s -∗
+    ⊢ codeAt 0x410650#64 xbinCode -∗ xgW e (N - 2) (c - 16) s -∗
       ptsN (c - 16) (.own 1) rwPerm 8 v0 -∗ ptsN (c - 8) (.own 1) rwPerm 8 v1 -∗
       (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x410a56#64 ∧ (f' .GPR)[4]! = c ∧ XbiR e d (f' .GPR)⌝ -∗
         xgW e N c (Jit.jexec (Jit.patchHere nz) e.i s).2 -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -187,7 +187,7 @@ theorem xbi_psR {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs}
     (hN : 2 ≤ N) (hcfg : Cfg f) (hrip : f .RIP = 0x410c41#64) (h4 : (f .GPR)[4]! = c - 16)
     (hc16 : 16 ≤ c.toNat) (hR : XbiR e d (f .GPR)) (h5 : (f .GPR)[5]! = BitVec.ofNat 64 nz)
     (hnz : nz + 4 ≤ s.buf.length) :
-    ⊢ codeAt 0x410650#64 xbiCode -∗ xgW e (N - 2) (c - 16) s -∗
+    ⊢ codeAt 0x410650#64 xbinCode -∗ xgW e (N - 2) (c - 16) s -∗
       ptsN (c - 16) (.own 1) rwPerm 8 v0 -∗ ptsN (c - 8) (.own 1) rwPerm 8 v1 -∗
       (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x410c68#64 ∧ (f' .GPR)[4]! = c ∧ XbiR e d (f' .GPR)⌝ -∗
         xgW e N c (Jit.jexec (Jit.patchHere nz) e.i s).2 -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗

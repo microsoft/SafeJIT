@@ -20,7 +20,7 @@ variable {E : CoPset} {Φ : Byte → IP}
 
 set_option hygiene false in
 /-- Side goals of a 4-byte access. -/
-macro "mside4" : tactic => `(tactic| first
+macro (name := gpsdMside4) "mside4" : tactic => `(tactic| first
   | (simpa using (huser 0 (by simp [bytesOf])).canonical)
   | (simpa using hdat.readable hfit rfl (n := 4) (off := 0) (by simp [bytesOf]))
   | (simpa using hdat.writable hfit rfl (n := 4) (off := 0) (by simp [bytesOf]))

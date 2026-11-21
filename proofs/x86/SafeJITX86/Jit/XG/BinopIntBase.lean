@@ -22,7 +22,7 @@ open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 /-- The bytes of `gen_binop_int`, `0x410650`–`0x410dc2`. -/
-def xbiCode : List Byte :=
+def xbinCode : List Byte :=
   [0x41, 0x57, 0x41, 0x89, 0xf7, 0x31, 0xf6, 0x41, 0x56, 0x45, 0x89, 0xc6, 0x41, 0x55, 0x44, 0x8d,
    0x6a, 0xfe, 0x41, 0x54, 0x41, 0x89, 0xcc, 0x55, 0x8d, 0x6a, 0xff, 0x44, 0x89, 0xea, 0x53, 0x48,
    0x89, 0xfb, 0x48, 0x83, 0xec, 0x08, 0xe8, 0xb5, 0xc9, 0xff, 0xff, 0x89, 0xea, 0xbe, 0x01, 0x00,
@@ -160,13 +160,13 @@ def xbiCS : List (Addr × Addr) :=
 
 variable [G : EngineGS]
 
-theorem xbiCode_code : textCode ⊢ codeAt 0x410650#64 xbiCode := textCode_code (by decide +kernel)
+theorem xbinCode_code : textCode ⊢ codeAt 0x410650#64 xbinCode := textCode_code (by decide +kernel)
 
 set_option maxHeartbeats 16000000 in
 /-- A `call` of `gen_binop_int`: the return address pushed below `c`. -/
 theorem xbi_call {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {f : Regs} {k : Nat} {s : Jit.JS}
     {a t c : Addr} (ha : (a, t) ∈ xbiCS) (hcfg : Cfg f) (hrip : f .RIP = a) (h4 : (f .GPR)[4]! = c) :
-    ⊢ codeAt 0x410650#64 xbiCode -∗ xgW e (k + 1) c s -∗
+    ⊢ codeAt 0x410650#64 xbinCode -∗ xgW e (k + 1) c s -∗
       (∀ f', ⌜Cfg f' ∧ f' .RIP = t ∧ f' .GPR = (f .GPR).set! 4 (c - 8)⌝ -∗ xgW e k (c - 8) s -∗
         bytesQ (c - 8) (.own 1) rwPerm (qword (a + 5#64)) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -192,7 +192,7 @@ theorem xbi_cs {α} {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {f : Regs} {k : 
     {m : Jit.JM α} {r : α → Regs → Prop} {a t c : Addr} (ha : (a, t) ∈ xbiCS) (hcfg : Cfg f)
     (hrip : f .RIP = a) (h4 : (f .GPR)[4]! = c) (h8 : 8 ≤ c.toNat)
     (S : ∀ f', Cfg f' → f' .RIP = t → f' .GPR = (f .GPR).set! 4 (c - 8) → ⊢ XGSpec e Φ E k f' s m r) :
-    ⊢ codeAt 0x410650#64 xbiCode -∗ gP e Φ -∗ xgW e (k + 1) c s -∗
+    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ xgW e (k + 1) c s -∗
       (∀ f', ⌜Cfg f' ∧ f' .RIP = a + 5#64 ∧ (f' .GPR)[4]! = c ∧ ∀ i ∈ calleeSaved, (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
         xgW e (k + 1) c (Jit.jexec m e.i s).2 -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -222,7 +222,7 @@ theorem xbi_ecs {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {f : Regs} {k : Nat}
     (hva : va.setWidth 32 = BitVec.ofNat 32 rm) (hvd : vd.setWidth 32 = BitVec.ofInt 32 disp)
     (hpfx : pfx < 256) (hw : w < 2) (hopc : opc < 65536) (hreg : reg < 16) (hrm : rm < 16)
     (hd1 : -2 ^ 31 ≤ disp) (hd2 : disp < 2 ^ 31) (hl : s.buf.length + 16 < 2 ^ 29) :
-    ⊢ codeAt 0x410650#64 xbiCode -∗ gP e Φ -∗ xgW e (k + 1) c s -∗
+    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ xgW e (k + 1) c s -∗
       ptsN c (.own 1) rwPerm 8 va -∗ ptsN (c + 8#64) (.own 1) rwPerm 8 vd -∗
       (∀ f', ⌜Cfg f' ∧ f' .RIP = a + 5#64 ∧ (f' .GPR)[4]! = c ∧ ∀ i ∈ calleeSaved, (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
         xgW e (k + 1) c (Jit.jexec (Jit.emit pfx w opc reg mem rm disp) e.i s).2 -∗

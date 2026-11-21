@@ -305,7 +305,7 @@ theorem xsl_a1 (ps : BitVec 64) (D : Nat) :
 
 set_option maxHeartbeats 16000000 in
 /-- From `0x40d6a6` (after the `ssrc` loop): the `ltype` update and the epilogue. -/
-theorem xsl_tail {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s2 : Jit.JS}
+theorem xslc_tail {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s2 : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {w1 : BitVec 64} {l D : Nat}
     (hn : 42 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40d6a6#64) (h4 : (f .GPR)[4]! = sp - 40)
     (hsp : Gr[4]! = sp) (hs8 : 8 * n ≤ sp.toNat) (h5 : (f .GPR)[5]! = e.j)
@@ -749,7 +749,7 @@ spec_holds gen_set_local_spec := by
     rw [show xslPost s2 l 0 = { s2 with ltype := s2.ltype.set l (s2.stype.getD 0 0) } by
       unfold xslPost; rw [xslUpd_zero]]
     have hR : f3 .GPR = G4 := by assumption
-    iapply (xsl_tail (D := 0) (s2 := s2) hn hcfg hrip (by rw [hR]; exact a4) hsp hn8 (by rw [hR]; exact a5)
+    iapply (xslc_tail (D := 0) (s2 := s2) hn hcfg hrip (by rw [hR]; exact a4) hsp hn8 (by rw [hR]; exact a5)
       (by rw [hR]; exact a12) (by rw [hR]; exact a3) (fun i hi i3 i5 i12 i13 => by rw [hR]; exact ak i hi i3 i5 i12 i13)
       hpm (by omega) hlo) $$ Hc HW P1 P2 P3 P4 P5 Hr Hk
   · rw [if_neg (by
@@ -791,7 +791,7 @@ spec_holds gen_set_local_spec := by
       rw [hfg i i0 i2, q i i0 i1 i2]
     rw [show xslPost s2 l D = { ({ s2 with ssrc := xslUpd s2.ssrc l D } : Jit.JS) with
       ltype := s2.ltype.set l (s2.stype.getD D 0) } from rfl]
-    iapply (xsl_tail (D := D) (s2 := { s2 with ssrc := xslUpd s2.ssrc l D }) hn hcg hrg
+    iapply (xslc_tail (D := D) (s2 := { s2 with ssrc := xslUpd s2.ssrc l D }) hn hcg hrg
       (by rw [b 4 (by decide) (by decide) (by decide)]; exact a4) hsp hn8
       (by rw [b 5 (by decide) (by decide) (by decide)]; exact a5)
       (by rw [b 12 (by decide) (by decide) (by decide)]; exact a12)

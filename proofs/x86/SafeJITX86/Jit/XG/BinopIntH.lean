@@ -60,7 +60,7 @@ theorem xbi_em {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {f : Regs} {k : Nat} 
     (hva : va.setWidth 32 = BitVec.ofNat 32 rm) (hvd : vd.setWidth 32 = BitVec.ofInt 32 disp)
     (hpfx : pfx < 256) (hw : w < 2) (hopc : opc < 65536) (hreg : reg < 16) (hrm : rm < 16)
     (hd1 : -2 ^ 31 ≤ disp) (hd2 : disp < 2 ^ 31) (hl : s.buf.length + 16 < 2 ^ 29) :
-    ⊢ codeAt 0x410650#64 xbiCode -∗ gP e Φ -∗ xgW e (k + 1) c s -∗
+    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ xgW e (k + 1) c s -∗
       ptsN c (.own 1) rwPerm 8 va -∗ ptsN (c + 8#64) (.own 1) rwPerm 8 vd -∗
       (∀ f', ⌜Cfg f' ∧ f' .RIP = a + 5#64 ∧ (f' .GPR)[4]! = c ∧ XbiR e d (f' .GPR)⌝ -∗
         xgW e (k + 1) c (Jit.jexec (Jit.emit pfx w opc reg mem rm disp) e.i s).2 -∗
@@ -85,7 +85,7 @@ theorem xbi_em5 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {f : Regs} {k : Nat}
     (hva : va.setWidth 32 = BitVec.ofNat 32 rm) (hvd : vd.setWidth 32 = BitVec.ofInt 32 disp)
     (hpfx : pfx < 256) (hw : w < 2) (hopc : opc < 65536) (hreg : reg < 16) (hrm : rm < 16)
     (hd1 : -2 ^ 31 ≤ disp) (hd2 : disp < 2 ^ 31) (hl : s.buf.length + 16 < 2 ^ 29) :
-    ⊢ codeAt 0x410650#64 xbiCode -∗ gP e Φ -∗ xgW e (k + 1) c s -∗
+    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ xgW e (k + 1) c s -∗
       ptsN c (.own 1) rwPerm 8 va -∗ ptsN (c + 8#64) (.own 1) rwPerm 8 vd -∗
       (∀ f', ⌜Cfg f' ∧ f' .RIP = a + 5#64 ∧ (f' .GPR)[4]! = c ∧ XbiR e d (f' .GPR) ∧ (f' .GPR)[5]! = (f .GPR)[5]!⌝ -∗
         xgW e (k + 1) c (Jit.jexec (Jit.emit pfx w opc reg mem rm disp) e.i s).2 -∗
@@ -107,7 +107,7 @@ theorem xbi_dp {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {f : Regs} {k : Nat} 
     (h8c : 8 ≤ c.toNat) (hal : c.toNat % 16 = 0) (hR : XbiR e d (f .GPR)) (hk : 30 ≤ k)
     (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 cc) (h7 : (f .GPR)[7]! = e.j) (hcc : cc < 16)
     (hl : s.buf.length + 128 < 2 ^ 29) :
-    ⊢ codeAt 0x410650#64 xbiCode -∗ gP e Φ -∗ xgW e (k + 1) c s -∗
+    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ xgW e (k + 1) c s -∗
       (∀ f', ⌜Cfg f' ∧ f' .RIP = a + 5#64 ∧ (f' .GPR)[4]! = c ∧ XbiR e d (f' .GPR)⌝ -∗
         xgW e (k + 1) c (Jit.jexec (Jit.deoptIf (some cc)) e.i s).2 -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -131,7 +131,7 @@ theorem xbi_dp5 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {f : Regs} {k : Nat}
     (h8c : 8 ≤ c.toNat) (hal : c.toNat % 16 = 0) (hR : XbiR e d (f .GPR)) (hk : 30 ≤ k)
     (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 cc) (h7 : (f .GPR)[7]! = e.j) (hcc : cc < 16)
     (hl : s.buf.length + 128 < 2 ^ 29) :
-    ⊢ codeAt 0x410650#64 xbiCode -∗ gP e Φ -∗ xgW e (k + 1) c s -∗
+    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ xgW e (k + 1) c s -∗
       (∀ f', ⌜Cfg f' ∧ f' .RIP = a + 5#64 ∧ (f' .GPR)[4]! = c ∧ XbiR e d (f' .GPR) ∧ (f' .GPR)[5]! = (f .GPR)[5]!⌝ -∗
         xgW e (k + 1) c (Jit.jexec (Jit.deoptIf (some cc)) e.i s).2 -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -157,7 +157,7 @@ theorem xbi_bf {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {f : Regs} {k : Nat} 
     (h8c : 8 ≤ c.toNat) (hal : c.toNat % 16 = 0) (hR : XbiR e d (f .GPR)) (hk : 24 ≤ k)
     (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 cc) (h7 : (f .GPR)[7]! = e.j) (hcc : cc < 16)
     (hl : s.buf.length + 16 < 2 ^ 29) :
-    ⊢ codeAt 0x410650#64 xbiCode -∗ gP e Φ -∗ xgW e (k + 1) c s -∗
+    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ xgW e (k + 1) c s -∗
       (∀ f', ⌜Cfg f' ∧ f' .RIP = a + 5#64 ∧ (f' .GPR)[4]! = c ∧ XbiR e d (f' .GPR) ∧
           (f' .GPR)[0]!.setWidth 32 = BitVec.ofNat 32 (Jit.jexec (Jit.branchFwd (some cc)) e.i s).1⌝ -∗
         xgW e (k + 1) c (Jit.jexec (Jit.branchFwd (some cc)) e.i s).2 -∗

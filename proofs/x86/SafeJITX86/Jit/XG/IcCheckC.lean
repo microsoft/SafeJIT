@@ -16,7 +16,7 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 set_option hygiene false in
 /-- Callee-saved registers after register-only steps from a call return. -/
-macro "xic_cs" : tactic => `(tactic|
+macro "xicc_cs" : tactic => `(tactic|
   (intro i hi
    rw [hgpr]
    simp only [calleeSaved, List.mem_cons, List.mem_nil_iff, _root_.or_false] at hi
@@ -24,7 +24,7 @@ macro "xic_cs" : tactic => `(tactic|
      first | contradiction | simp (disch := decide) only [vector_set!_getElem!_ne]))
 
 /-- The registers at `rip` with stack pointer `sp`, callee-saved as in `G0`. -/
-def xicP (G0 : Vector (BitVec 64) 16) (sp rip : BitVec 64) (f : Regs) : Prop :=
+def xiccP (G0 : Vector (BitVec 64) 16) (sp rip : BitVec 64) (f : Regs) : Prop :=
   Cfg f ∧ f .RIP = rip ∧ (f .GPR)[4]! = sp ∧ ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!
 
 variable [G : EngineGS]
@@ -32,12 +32,12 @@ variable [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt] [SafeJIT.Holds SafeJI
 
 set_option maxHeartbeats 16000000 in
 /-- `0x40e849`–`0x40e869`: `emit(j, 0, 0, 0x81, 7, 0, T0, 0)` and popping its arguments. -/
-theorem xic_c1 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
+theorem xicc_c1 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
     {c : Addr} {G0 : Vector (BitVec 64) 16} (hm : 31 ≤ m)
     (hcfg : Cfg f) (hrip : f .RIP = 0x40e849#64) (h4 : (f .GPR)[4]! = c) (hal : c.toNat % 16 = 0)
     (hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j)
     (hl : s.buf.length + 16 < 2 ^ 29) :
-    ⊢ codeAt 0x40e820#64 xicCode -∗ gP e Φ -∗ xgW e m c s -∗
+    ⊢ codeAt 0x40e820#64 xiccCode -∗ gP e Φ -∗ xgW e m c s -∗
       xq6K e Φ E m c G0 0x40e869#64 (Jit.jexec (Jit.emit 0 0 0x81 7 false 11 0) e.i s).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K
@@ -92,7 +92,7 @@ theorem xic_c1 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} 
     iframe Q1 Q2
   iintro %f5 %⟨hcfg5, hrip5, h45, hk5⟩ ⟨Q1, Q2⟩ HW
   rw [h4d, show c - 16 - 8 + 8#64 = c - 16 by bv_omega, show c - 16 - 8 + 16#64 = c - 8 by bv_omega]
-  have hfk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = Gi[i]! := by xic_cs
+  have hfk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = Gi[i]! := by xicc_cs
   have hk5' : ∀ i ∈ calleeSaved, (f5 .GPR)[i]! = G0[i]! := fun i hi => by
     rw [hk5 i hi, hfk i hi, hk i hi]
   clear hgpr hcfg hrip hce hfk hk5 h4d M hk
@@ -135,14 +135,14 @@ theorem xic_c1 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} 
 set_option maxHeartbeats 16000000 in
 /-- `0x40e897`–`0x40e8e6`: `branch_fwd` (stored to `miss[0]`), the `emit` of `MOV` and the
 `emit` of the first `SHIFTI`. -/
-theorem xic_c2 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
+theorem xicc_c2 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
     {c miss : Addr} {obj : Nat} {wm : BitVec 32} {G0 : Vector (BitVec 64) 16} (hm : 33 ≤ m)
     (hcfg : Cfg f) (hrip : f .RIP = 0x40e897#64) (h4 : (f .GPR)[4]! = c) (hal : c.toNat % 16 = 0)
     (hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j) (h5 : G0[5]! = miss)
     (h12 : G0[12]!.setWidth 32 = BitVec.ofNat 32 obj) (hobj : obj < 16)
     (hl : s.buf.length + 64 < 2 ^ 29) :
-    ⊢ codeAt 0x40e820#64 xicCode -∗ gP e Φ -∗ xgW e m c s -∗ ptsN miss (.own 1) rwPerm 4 wm -∗
-      (∀ f', ⌜xicP G0 (c - 32) 0x40e8e6#64 f'⌝ -∗
+    ⊢ codeAt 0x40e820#64 xiccCode -∗ gP e Φ -∗ xgW e m c s -∗ ptsN miss (.own 1) rwPerm 4 wm -∗
+      (∀ f', ⌜xiccP G0 (c - 32) 0x40e8e6#64 f'⌝ -∗
         ptsN miss (.own 1) rwPerm 4 (BitVec.ofNat 32 (Jit.jexec (Jit.branchFwd (some 5)) e.i s).1) -∗
         xgW e m c (Jit.jexec (Jit.emit 0 1 0xc1 4 false 11 0) e.i
           (Jit.jexec (Jit.emit 0 1 0x89 obj false 11 0) e.i (Jit.jexec (Jit.branchFwd (some 5)) e.i s).2).2).2 -∗
