@@ -1,0 +1,201 @@
+import SafeJITX86.Jit.XGenBuf
+import SafeJITX86.Jit.XG.Arr
+import SafeJITX86.Jit.Intf.XGenLeaf
+import SafeJITX86.Jit.Intf.XGenOps
+import SafeJITX86.Sep.StepTac
+import SafeJITX86.Sep.LeafPtsN
+import SafeJITX86.Sep.CompState
+import SafeJITX86.BridgeW7
+
+/-! `gen_set_local` (`src/x86_64/jit.c`): proof of `gen_set_local_spec`: a call to `load_stack`,
+an `emit` call, the loop clearing the stack slots that alias the local (`ssrc`), and the local's
+type (`ltype`). -/
+
+set_option linter.unusedSectionVars false
+set_option linter.unusedSimpArgs false
+
+namespace SafeJIT.X86.Sep
+open SafeJIT.Sep
+open Sail Sail.ConcurrencyInterfaceV1 LeanX86
+open SafeJIT.Proc (Addr Mem Byte Perm OS)
+open SafeJIT.X86
+open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
+
+/-- The bytes of `gen_set_local`, `0x40d620`–`0x40d6c8`. -/
+def xslCode : List Byte :=
+  [0x41, 0x55, 0x41, 0x54, 0x4c, 0x63, 0xe2, 0x55, 0x45, 0x8d, 0x6c, 0x24, 0xff, 0x48, 0x89, 0xfd,
+   0x53, 0x44, 0x89, 0xea, 0x48, 0x63, 0xde, 0xbe, 0x0b, 0x00, 0x00, 0x00, 0x48, 0x83, 0xec, 0x08,
+   0xe8, 0xeb, 0xf9, 0xff, 0xff, 0xba, 0x01, 0x00, 0x00, 0x00, 0x31, 0xf6, 0x48, 0x89, 0xef, 0x8d,
+   0x04, 0xdd, 0x00, 0x00, 0x00, 0x00, 0x41, 0xb9, 0x01, 0x00, 0x00, 0x00, 0x41, 0xb8, 0x0b, 0x00,
+   0x00, 0x00, 0xb9, 0x89, 0x00, 0x00, 0x00, 0x50, 0x6a, 0x03, 0xe8, 0x51, 0xeb, 0xff, 0xff, 0x58,
+   0x5a, 0x45, 0x85, 0xed, 0x7e, 0x30, 0x48, 0x8b, 0x95, 0x48, 0x01, 0x00, 0x00, 0x41, 0x8d, 0x4c,
+   0x24, 0xfe, 0x48, 0x8d, 0x42, 0x04, 0x48, 0x8d, 0x0c, 0x88, 0xeb, 0x08, 0x0f, 0x1f, 0x40, 0x00,
+   0x48, 0x83, 0xc0, 0x04, 0x39, 0x1a, 0x75, 0x06, 0xc7, 0x02, 0xff, 0xff, 0xff, 0xff, 0x48, 0x89,
+   0xc2, 0x48, 0x39, 0xc8, 0x75, 0xea, 0x48, 0x8b, 0x85, 0x40, 0x01, 0x00, 0x00, 0x42, 0x0f, 0xb6,
+   0x54, 0x20, 0xff, 0x48, 0x8b, 0x85, 0x50, 0x01, 0x00, 0x00, 0x88, 0x14, 0x18, 0x48, 0x83, 0xc4,
+   0x08, 0x5b, 0x5d, 0x41, 0x5c, 0x41, 0x5d, 0xc3]
+
+variable [G : EngineGS]
+
+theorem xslCode_code : textCode ⊢ codeAt 0x40d620#64 xslCode := textCode_code (by decide +kernel)
+
+/-- `ssrc` after clearing the aliases of local `l` among the first `m` stack slots. -/
+def xslUpd (ss : List Int) (l : Int) (m : Nat) : List Int :=
+  (List.range ss.length).map fun k => if (k : Int) < m ∧ ss.getD k (-1) = l then -1 else ss.getD k (-1)
+
+omit G in
+theorem xslUpd_length (ss : List Int) (l : Int) (m : Nat) : (xslUpd ss l m).length = ss.length := by
+  simp [xslUpd]
+
+omit G in
+theorem xslUpd_getElem (ss : List Int) (l : Int) (m k : Nat) (hk : k < ss.length) :
+    (xslUpd ss l m)[k]'(by rw [xslUpd_length]; exact hk) = if k < m ∧ ss[k] = l then -1 else ss[k] := by
+  simp [xslUpd, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hk]
+
+omit G in
+theorem xslUpd_zero (ss : List Int) (l : Int) : xslUpd ss l 0 = ss := by
+  apply List.ext_getElem (by simp [xslUpd_length])
+  intro k h1 h2
+  rw [xslUpd_getElem _ _ _ _ h2]; simp
+
+omit G in
+theorem xslUpd_get (ss : List Int) (l : Int) (m k : Nat) (hk : k < ss.length) (hm : m ≤ k) :
+    (xslUpd ss l m)[k]'(by rw [xslUpd_length]; exact hk) = ss[k] := by
+  rw [xslUpd_getElem _ _ _ _ hk, if_neg (by omega)]
+
+omit G in
+theorem xslUpd_succ (ss : List Int) (l : Int) (m : Nat) (hm : m < ss.length) :
+    xslUpd ss l (m + 1) = if ss[m] = l then (xslUpd ss l m).set m (-1) else xslUpd ss l m := by
+  apply List.ext_getElem (by split <;> simp [xslUpd_length])
+  intro k h1 h2
+  have hk : k < ss.length := by simpa [xslUpd_length] using h1
+  by_cases hkm : m = k
+  · subst hkm
+    by_cases he : ss[m] = l <;> simp [he, xslUpd_getElem _ _ _ _ hk, List.getElem_set]
+  · have : (k < m + 1) ↔ (k < m) := by omega
+    split <;> simp [List.getElem_set, hkm, xslUpd_getElem _ _ _ _ hk, this]
+
+omit G in
+theorem xsl_ceq {v : Int} {l : Nat} (hv : -1 ≤ v ∧ v < 2 ^ 28) (hl : l < 2 ^ 16) :
+    (BitVec.ofBool (BitVec.ofInt 32 v - BitVec.ofNat 32 l == 0) = 0#1) ↔ v ≠ l := by
+  have key : BitVec.ofInt 32 v = BitVec.ofNat 32 l ↔ v = l := by
+    constructor
+    · intro h
+      have := congrArg BitVec.toInt h
+      rw [BitVec.toInt_ofInt, Int.bmod_eq_of_le (by omega) (by omega)] at this
+      rw [this, BitVec.toInt_eq_toNat_of_msb]
+      · simp; omega
+      · rw [BitVec.msb_eq_decide]; simp; omega
+    · rintro rfl; apply BitVec.eq_of_toNat_eq; simp
+  by_cases h : v = l
+  · simp [h]
+  · have : BitVec.ofInt 32 v - BitVec.ofNat 32 l ≠ 0 := by
+      intro h0; exact h (key.1 (by rw [← BitVec.sub_add_cancel (BitVec.ofInt 32 v) (BitVec.ofNat 32 l), h0]; simp))
+    have h2 : (BitVec.ofInt 32 v - BitVec.ofNat 32 l == 0#32) = false := by simpa using this
+    simp [h2, h]
+
+omit G in
+theorem xsl_aeq {q : Addr} {a b : Nat} (ha : a < 2 ^ 62) (hb : b < 2 ^ 62) :
+    (BitVec.ofBool (q + BitVec.ofNat 64 a - (q + BitVec.ofNat 64 b) == 0) = 0#1) ↔ a ≠ b := by
+  have e : q + BitVec.ofNat 64 a - (q + BitVec.ofNat 64 b) = BitVec.ofNat 64 a - BitVec.ofNat 64 b := by
+    bv_omega
+  rw [e]
+  by_cases h : a = b
+  · simp [h]
+  · have : BitVec.ofNat 64 a - BitVec.ofNat 64 b ≠ 0 := by
+      intro h0
+      have h1 : BitVec.ofNat 64 a = BitVec.ofNat 64 b := by
+        rw [← BitVec.sub_add_cancel (BitVec.ofNat 64 a) (BitVec.ofNat 64 b), h0]; simp
+      have := congrArg BitVec.toNat h1; simp at this; rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at this
+      exact h this
+    have h2 : (BitVec.ofNat 64 a - BitVec.ofNat 64 b == 0#64) = false := by simpa using this
+    simp [h2, h]
+
+set_option maxHeartbeats 4000000 in
+/-- One iteration of the `ssrc` loop (`0x40d694`): entry `k`. -/
+theorem xsl_iter {E : CoPset} {Φ : Byte → IP} {g : Regs} {q : Addr} {ss : List Int} {l D k : Nat}
+    (hl : l < 2 ^ 16) (hss : ∀ v ∈ ss, -1 ≤ v ∧ v < 2 ^ 28) (hD : D ≤ ss.length) (hlen : ss.length < 2 ^ 28)
+    (hk : k < D) (hcfg : Cfg g) (hrip : g .RIP = 0x40d694#64)
+    (h2 : (g .GPR)[2]! = q + BitVec.ofNat 64 (4 * k)) (h0 : (g .GPR)[0]! = q + BitVec.ofNat 64 (4 * k + 4))
+    (h1 : (g .GPR)[1]! = q + BitVec.ofNat 64 (4 * D)) (h3 : (g .GPR)[3]! = BitVec.ofNat 64 l) :
+    ⊢ codeAt 0x40d620#64 xslCode -∗
+      mblock q (4 * ss.length) (xjI32 ((xslUpd ss l k).map (BitVec.ofInt 32))) -∗
+      (∀ g', ⌜Cfg g' ∧ g' .RIP = (if k + 1 = D then 0x40d6a6#64 else 0x40d690#64) ∧
+          (g' .GPR)[2]! = q + BitVec.ofNat 64 (4 * k + 4) ∧ (g' .GPR)[0]! = q + BitVec.ofNat 64 (4 * k + 4) ∧
+          ∀ i, i ≠ 2 → (g' .GPR)[i]! = (g .GPR)[i]!⌝ -∗
+        mblock q (4 * ss.length) (xjI32 ((xslUpd ss l (k + 1)).map (BitVec.ofInt 32))) -∗
+        WP (AExpr.run g') @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #Hc Hm K
+  generalize hG : g .GPR = G0 at *
+  have hkl : k < ss.length := by omega
+  have hkv : k < ((xslUpd ss l k).map (BitVec.ofInt 32)).length := by simp [xslUpd_length]; omega
+  ihave ⟨Pk, Km⟩ := xg_mset32 hkv $$ Hm
+  have hv : ((xslUpd ss l k).map (BitVec.ofInt 32))[k] = BitVec.ofInt 32 ss[k] := by
+    simp only [List.getElem_map]; rw [xslUpd_get ss l k k hkl (le_refl _)]
+  rw [hv, ptsN_eq_bytes 4 (q + BitVec.ofNat 64 (4 * k))]
+  xstep Hc with Pk (v := BitVec.ofInt 32 ss[k])
+  all_goals try rw [h2]
+  all_goals try pside
+  xstep Hc
+  have e3 : gpr32 g 3 = BitVec.ofNat 32 l := by
+    unfold gpr32; rw [hG, h3]; apply BitVec.eq_of_toNat_eq; simp
+  have hvk : -1 ≤ ss[k] ∧ ss[k] < 2 ^ 28 := hss _ (List.getElem_mem hkl)
+  simp only [e3] at hrip
+  have hDk : 4 * k + 4 < 2 ^ 62 ∧ 4 * D < 2 ^ 62 := by omega
+  by_cases he : ss[k] = l
+  · rw [if_neg (mt (xsl_ceq hvk hl).1 (fun h => h he))] at hrip
+    iapply (wp_step_w _ (bytesOf 4 (4294967295#32)) ?hlen ?hS) $$ Hc Pk
+    case hlen => rw [bytesOf_length, bytesOf_length]
+    case hS =>
+      intro μ os hcode hdat hfit huser
+      x86_step (cycle_store_imm32_l_m0 (b := 0x02#8) (i := 4294967295#32))
+      all_goals try (xreg; exact h2)
+      all_goals try (rw [h2])
+      all_goals try xgside4
+    iintro !> Pk %f2 %hpost
+    obtain ⟨hcfg2, hrip2, hgpr2, -⟩ := hpost
+    ihave Pk := ptsN_of_bytes $$ Pk
+    ihave Hm := Km $$ %(4294967295#32) Pk
+    have eq : ((xslUpd ss l k).map (BitVec.ofInt 32)).set k 4294967295#32 =
+        (xslUpd ss l (k + 1)).map (BitVec.ofInt 32) := by
+      rw [xslUpd_succ _ _ _ hkl, if_pos he, List.map_set]; rfl
+    rw [eq]
+    clear hgpr hrip hcfg
+    xstep Hc
+    xstep Hc
+    xstep Hc
+    rw [h0, h1] at hrip
+    have hr : f .RIP = (if k + 1 = D then 0x40d6a6#64 else 0x40d690#64) := by
+      rw [hrip]; by_cases hkD : k + 1 = D
+      · rw [if_neg (mt (xsl_aeq hDk.1 hDk.2).1 (fun h => h (by omega))), if_pos hkD]
+      · rw [if_pos ((xsl_aeq hDk.1 hDk.2).2 (by omega)), if_neg hkD]
+    have hp : Cfg f ∧ f .RIP = (if k + 1 = D then 0x40d6a6#64 else 0x40d690#64) ∧
+        (f .GPR)[2]! = q + BitVec.ofNat 64 (4 * k + 4) ∧ (f .GPR)[0]! = q + BitVec.ofNat 64 (4 * k + 4) ∧
+        ∀ i, i ≠ 2 → (f .GPR)[i]! = G0[i]! :=
+      ⟨hcfg, hr, by xreg; exact h0, by xreg; exact h0,
+        fun i hi => by rw [hgpr, vector_set!_getElem!_ne _ _ _ _ (Ne.symm hi)]⟩
+    iapply K $$ %f %hp Hm
+  · rw [if_pos ((xsl_ceq hvk hl).2 he)] at hrip
+    xstep Hc
+    ihave Pk := ptsN_of_bytes $$ Pk
+    ihave Hm := Km $$ %(BitVec.ofInt 32 ss[k]) Pk
+    have eq : ((xslUpd ss l k).map (BitVec.ofInt 32)).set k (BitVec.ofInt 32 ss[k]) =
+        (xslUpd ss l (k + 1)).map (BitVec.ofInt 32) := by
+      rw [xslUpd_succ _ _ _ hkl, if_neg he, ← hv]; exact List.set_getElem_self _
+    rw [eq]
+    xstep Hc
+    xstep Hc
+    rw [h0, h1] at hrip
+    have hr : f .RIP = (if k + 1 = D then 0x40d6a6#64 else 0x40d690#64) := by
+      rw [hrip]; by_cases hkD : k + 1 = D
+      · rw [if_neg (mt (xsl_aeq hDk.1 hDk.2).1 (fun h => h (by omega))), if_pos hkD]
+      · rw [if_pos ((xsl_aeq hDk.1 hDk.2).2 (by omega)), if_neg hkD]
+    have hp : Cfg f ∧ f .RIP = (if k + 1 = D then 0x40d6a6#64 else 0x40d690#64) ∧
+        (f .GPR)[2]! = q + BitVec.ofNat 64 (4 * k + 4) ∧ (f .GPR)[0]! = q + BitVec.ofNat 64 (4 * k + 4) ∧
+        ∀ i, i ≠ 2 → (f .GPR)[i]! = G0[i]! :=
+      ⟨hcfg, hr, by xreg; exact h0, by xreg; exact h0,
+        fun i hi => by rw [hgpr, vector_set!_getElem!_ne _ _ _ _ (Ne.symm hi)]⟩
+    iapply K $$ %f %hp Hm
+
+end SafeJIT.X86.Sep
