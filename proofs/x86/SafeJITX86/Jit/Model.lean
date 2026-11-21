@@ -75,16 +75,13 @@ def SH_SAR := 7
 def R_SLOTS := RBX
 /-- `Frame *`. -/
 def R_FRAME := RBP
-/-- `vm_globals`. -/
-def R_GLOBALS := R12
-/-- The helper table. -/
-def R_HELPERS := R13
-/-- `INT_BOX`. -/
-def R_INTBOX := R14
-/-- `V_FALSE`. -/
-def R_FALSE := R15
 def T0 := R11
 def T1 := R10
+
+/-- The first `NLREG` locals live in these callee-saved registers. -/
+def NLREG := 4
+def locRegs : List Nat := [R12, R13, R14, R15]
+def locReg (l : Nat) : Nat := locRegs.getD l 0
 
 /-! ## Bytecode-level constants (as in `SafeJIT.Jit`) -/
 
@@ -272,6 +269,16 @@ def emit (pfx w opc reg : Nat) (mem : Bool) (rm : Nat) (disp : Int) : JM Unit :=
     if md = 1 then put8 (BitVec.ofInt 8 disp)
     if md = 2 then put32 (BitVec.ofInt 32 disp)
 
+/-- `emit_abs(j, w, opc, reg, addr)`: `[REX] opcode ModRM SIB disp32` with the absolute address
+`addr` (below `2^31`) as the r/m operand (`mod` 00, `rm` 100, SIB `0x25`: no base, no index). -/
+def emitAbs (w opc reg : Nat) (addr : BitVec 64) : JM Unit := do
+  let rex := rexOf w reg 0
+  if rex ≠ 0x40 then put8 (BitVec.ofNat 8 rex)
+  put8 (BitVec.ofNat 8 opc)
+  put8 (BitVec.ofNat 8 ((reg % 8) <<< 3 ||| RSP))
+  put8 0x25
+  put32 (addr.setWidth 32)
+
 /-! ### Integer instructions -/
 
 def MOV (d s : Nat) : JM Unit := emit 0 1 0x89 s false d 0
@@ -281,6 +288,8 @@ def LOAD (d base : Nat) (off : Int) : JM Unit := emit 0 1 0x8b d true base off
 def LOAD32 (d base : Nat) (off : Int) : JM Unit := emit 0 0 0x8b d true base off
 def STORE (base : Nat) (off : Int) (s : Nat) : JM Unit := emit 0 1 0x89 s true base off
 def STORE32 (base : Nat) (off : Int) (s : Nat) : JM Unit := emit 0 0 0x89 s true base off
+def LOAD_ABS (d : Nat) (addr : BitVec 64) : JM Unit := emitAbs 1 0x8b d addr
+def STORE_ABS (addr : BitVec 64) (s : Nat) : JM Unit := emitAbs 1 0x89 s addr
 def LEA (d base : Nat) (off : Int) : JM Unit := emit 0 1 0x8d d true base off
 def ALU (op w d s : Nat) : JM Unit := emit 0 w (op <<< 3 ||| 1) s false d 0
 def ALUI (op w d : Nat) (imm : Int) : JM Unit :=
@@ -334,7 +343,7 @@ def POP (r : Nat) : JM Unit := do
   put8 (BitVec.ofNat 8 (0x58 ||| r % 8))
 def RET : JM Unit := put8 0xc3
 def JMP_R (r : Nat) : JM Unit := emit 0 0 0xff 4 false r 0
-def CALL_M (base : Nat) (off : Int) : JM Unit := emit 0 0 0xff 2 true base off
+def CALL_ABS (addr : BitVec 64) : JM Unit := emitAbs 0 0xff 2 addr
 
 /-! ### SSE2 -/
 
@@ -404,13 +413,34 @@ def deoptIf (cc : Option Nat) : JM Unit := do
     let g ← branchFwd cc
     modify fun s => { s with guards := s.guards ++ [g], nguardsTotal := s.nguardsTotal + 1 }
 
+/-- The number of register locals of the function. -/
+def nlreg : JM Nat := return min (← read).fc.nlocals NLREG
+
+/-- `mov [rbx + 8l], R(l)` for the `n` register locals from `l` on. -/
+def spillN : Nat → Nat → JM Unit
+  | _, 0 => pure ()
+  | l, n + 1 => do STORE R_SLOTS (l * 8) (locReg l); spillN (l + 1) n
+
+/-- `mov R(l), [rbx + 8l]` for the `n` register locals from `l` on. -/
+def fillN : Nat → Nat → JM Unit
+  | _, 0 => pure ()
+  | l, n + 1 => do LOAD (locReg l) R_SLOTS (l * 8); fillN (l + 1) n
+
+def spillLocals : JM Unit := do spillN 0 (← nlreg)
+def fillLocals : JM Unit := do fillN 0 (← nlreg)
+
 /-- Arguments in `rdi`, `rsi`, `rdx`; result in `rax`. -/
-def callHelper (h : Nat) : JM Unit := CALL_M R_HELPERS (h * 8)
+def callHelper (h : Nat) : JM Unit := do
+  spillLocals
+  CALL_ABS ((← read).helpers + BitVec.ofNat 64 (h * 8))
 
 /-! ## Frame access, boxing, guards -/
 
 def localOff (i : Int) : Int := i * 8
 def stackOff (k : Int) : JM Int := return ((← read).fc.nlocals + k) * 8
+
+def loadLocal (rd l : Nat) : JM Unit :=
+  if l < NLREG then MOV rd (locReg l) else LOAD rd R_SLOTS (localOff l)
 
 def loadStack (rd : Nat) (k : Int) : JM Unit := do LOAD rd R_SLOTS (← stackOff k)
 
@@ -447,8 +477,8 @@ def guardInt (r : Nat) (k : Int) : JM Unit := do
 
 def guardBool (r : Nat) (k : Int) : JM Unit := do
   if (← stypeAt k) = AT_BOOL then return
-  MOV T0 r
-  ALU ALU_XOR 1 T0 R_FALSE
+  LI T0 V_FALSE.toInt
+  ALU ALU_XOR 1 T0 r
   ALUI ALU_CMP 1 T0 2
   deoptIf (some CC_AE)
   refine k AT_BOOL
@@ -468,10 +498,10 @@ def guardArray (r : Nat) (k : Int) : JM Unit := do
 
 /-- The check of fact `t` (`AT_INT` … `AT_ARRAY`) about local `l` (`check_facts`). -/
 def checkOne (l t : Nat) : JM Unit := do
-  LOAD T1 R_SLOTS (localOff l)
+  loadLocal T1 l
   if t = AT_BOOL then
-    MOV T0 T1
-    ALU ALU_XOR 1 T0 R_FALSE
+    LI T0 V_FALSE.toInt
+    ALU ALU_XOR 1 T0 T1
     ALUI ALU_CMP 1 T0 2
     deoptIf (some CC_AE)
   else
@@ -514,16 +544,20 @@ def loadDouble (x : Nat) (k : Int) : JM Unit := do
     patchHere done
 
 def canonNan (r : Nat) : JM Unit := do
-  ALU ALU_CMP 1 r R_INTBOX
+  LI T0 INT_BOX.toInt
+  ALU ALU_CMP 1 r T0
   let ok ← branchFwd (some CC_B)
   LI r CANON_NAN.toInt
   patchHere ok
 
 def boxInt (r : Nat) : JM Unit := do
   MOV32 r r
-  ALU ALU_OR 1 r R_INTBOX
+  LI T0 INT_BOX.toInt
+  ALU ALU_OR 1 r T0
 
-def boxBool (r : Nat) : JM Unit := ALU ALU_OR 1 r R_FALSE
+def boxBool (r : Nat) : JM Unit := do
+  LI T0 V_FALSE.toInt
+  ALU ALU_OR 1 r T0
 
 /-- `rax` = boxed `cc ? true : false`. -/
 def setBool (cc : Nat) : JM Unit := do
@@ -705,7 +739,8 @@ def genBinopGeneric (op : Nat) (d : Int) (branch : Option (Nat × Nat)) : JM Uni
   callHelper H_BINOP
   match branch with
   | some (_, target) =>
-    ALU ALU_CMP 1 RAX R_FALSE
+    LI T0 V_FALSE.toInt
+    ALU ALU_CMP 1 RAX T0
     jumpToPcIf (some (if jumpWhen then CC_NE else CC_E)) target
   | none => storeStack RAX ka (if isCompare op then AT_BOOL else AT_UNKNOWN)
 
@@ -788,7 +823,8 @@ def genCondJump (pc op : Nat) (d : Int) (target : Nat) : JM Unit := do
   loadStack RDI k
   if s = S_BOOL ∨ (← stypeAt k) = AT_BOOL then
     guardBool RDI k
-    ALU ALU_CMP 1 RDI R_FALSE
+    LI T0 V_FALSE.toInt
+    ALU ALU_CMP 1 RDI T0
   else if s = S_INT then
     guardInt RDI k
     TEST 0 RDI RDI
@@ -950,13 +986,11 @@ def genPrologue : JM Unit := do
   ALUI ALU_SUB 1 RSP 8
   MOV R_FRAME RDI
   LOAD R_SLOTS RDI F_SLOTS
-  LI R_INTBOX INT_BOX.toInt
-  LI R_FALSE V_FALSE.toInt
-  LI R_HELPERS (← read).helpers.toInt
-  LI R_GLOBALS (← read).globals.toInt
+  fillLocals
   JMP_R RSI
   let de ← len
   modify fun s => { s with deoptExit := de }
+  spillLocals
   STORE32 R_FRAME F_PC RAX
   STORE32 R_FRAME F_SP RCX
   LI RAX 1
@@ -1004,26 +1038,30 @@ def genDup2 (d : Int) : JM Unit := do
     ssrc := s.ssrc.set (d + 1).toNat (s.ssrc.getD (d - 1).toNat (-1)) }
 
 def genGetLocal (l : Nat) (d : Int) : JM Unit := do
-  LOAD T0 R_SLOTS (localOff l)
-  STORE R_SLOTS (← stackOff d) T0
+  if l < NLREG then STORE R_SLOTS (← stackOff d) (locReg l)
+  else
+    LOAD T0 R_SLOTS (localOff l)
+    STORE R_SLOTS (← stackOff d) T0
   modify fun s => { s with stype := s.stype.set d.toNat (s.ltype.getD l 0),
                            ssrc := s.ssrc.set d.toNat l }
 
 def genSetLocal (l : Nat) (d : Int) : JM Unit := do
-  loadStack T0 (d - 1)
-  STORE R_SLOTS (localOff l) T0
+  if l < NLREG then loadStack (locReg l) (d - 1)
+  else
+    loadStack T0 (d - 1)
+    STORE R_SLOTS (localOff l) T0
   modify fun s => { s with
     ssrc := (List.range s.ssrc.length).map fun (k : Nat) =>
       if (k : Int) < d - 1 ∧ s.ssrc.getD k (-1) = (l : Int) then -1 else s.ssrc.getD k (-1)
     ltype := s.ltype.set l (s.stype.getD (d - 1).toNat 0) }
 
 def genGetGlobal (g : Nat) (d : Int) : JM Unit := do
-  LOAD T0 R_GLOBALS (g * 8)
+  LOAD_ABS T0 ((← read).globals + BitVec.ofNat 64 (g * 8))
   storeStack T0 d AT_UNKNOWN
 
 def genSetGlobal (g : Nat) (d : Int) : JM Unit := do
   loadStack T0 (d - 1)
-  STORE R_GLOBALS (g * 8) T0
+  STORE_ABS ((← read).globals + BitVec.ofNat 64 (g * 8)) T0
 
 def genCall (argc : Nat) (d : Int) : JM Unit := do
   let k := d - 1 - argc
