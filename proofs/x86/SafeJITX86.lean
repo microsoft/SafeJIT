@@ -88,6 +88,7 @@ import SafeJITX86.BridgeNot
 import SafeJITX86.BridgeTest8
 import SafeJITX86.BridgeCcBase
 import SafeJITX86.BridgeCc
+import SafeJITX86.BridgeSetccMem
 import SafeJITX86.BridgeMulBase
 import SafeJITX86.BridgeMul
 import SafeJITX86.BridgeDiv
@@ -782,3 +783,4 @@ import SafeJITX86.Jit.XG.StepKeep
 import SafeJITX86.Jit.XG.StepModel
 import SafeJITX86.Jit.XG.GenStepA
 import SafeJITX86.Jit.XG.GenStepB
+import SafeJITX86.Jit.XG.GenStepC
