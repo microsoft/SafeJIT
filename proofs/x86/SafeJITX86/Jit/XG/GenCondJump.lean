@@ -415,4 +415,318 @@ theorem xcj_gen {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs}
     (by xreg; rw [gk4 14 (by decide)]; exact h14) (by xreg; rw [gk4 15 (by decide)]; exact h15) hop ht
     (by omega) (by rw [hF3, hF2, hl1.2]; exact hF) hpm) $$ Hc HP HW P1 P2 P3 P4 P5 Hr Hk
 
+set_option maxHeartbeats 16000000 in
+/-- The bool path `0x40ff40`: `guard_bool`, then ``cmp edi, r15d``. -/
+theorem xcj_bool {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
+    {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {op t : Nat} {k : Int}
+    (hn : 50 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40ff40#64) (h4 : (f .GPR)[4]! = sp - 40)
+    (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat) (h3 : (f .GPR)[3]! = e.j)
+    (h5 : (f .GPR)[5]!.setWidth 32 = BitVec.ofInt 32 k)
+    (h13 : (f .GPR)[13]!.setWidth 32 = BitVec.ofNat 32 t) (h14 : (f .GPR)[14]!.setWidth 32 = BitVec.ofNat 32 op)
+    (h15 : (f .GPR)[15]! = Gr[15]!) (hop : op < 256) (ht : t < e.fi.fc.len)
+    (hk0 : 0 ≤ k) (hk : k < e.fi.fc.maxStack)
+    (hl : s.buf.length + 512 < 2 ^ 29) (hF : s.fix.length < 2 ^ 26) (hpm : pm.r = true) :
+    ⊢ codeAt 0x40fe70#64 xcjCode -∗ gP e Φ -∗ xgW e (n - 5) (sp - 40) s -∗
+      ptsN (sp - 40) (.own 1) rwPerm 8 Gr[3]! -∗ ptsN (sp - 32) (.own 1) rwPerm 8 Gr[5]! -∗
+      ptsN (sp - 24) (.own 1) rwPerm 8 Gr[12]! -∗ ptsN (sp - 16) (.own 1) rwPerm 8 Gr[13]! -∗
+      ptsN (sp - 8) (.own 1) rwPerm 8 Gr[14]! -∗ bytesQ sp dq pm (qword ra) -∗
+      retK E Φ sp ra dq pm Gr (fun f' => iprop(⌜noRes () f'⌝ ∗ xgW e n sp
+        (Jit.jexec (Jit.jumpToPcIf (xcjCC op) t) e.i (Jit.jexec (do
+          Jit.guardBool Jit.RDI k
+          Jit.ALU Jit.ALU_CMP 1 Jit.RDI Jit.R_FALSE) e.i s).2).2)) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #Hc #HP HW P1 P2 P3 P4 P5 Hr Hk
+  simp only [Jit.jexec_bind]
+  rw [show Jit.ALU Jit.ALU_CMP 1 Jit.RDI Jit.R_FALSE = Jit.emit 0 1 0x39 15 false 7 0 from rfl]
+  generalize hG : f .GPR = G0 at *
+  -- mov %ebp,%edx; mov $7,%esi; mov %rbx,%rdi; call guard_bool
+  have e5 : gpr32 f 5 = BitVec.ofInt 32 k := by unfold gpr32; rw [hG]; exact h5
+  xstep Hc
+  rw [e5] at hgpr
+  xstep Hc
+  xstep Hc
+  rw [show n - 5 = n - 6 + 1 by omega]
+  ihave ⟨⟨%w0, P0⟩, HW⟩ := xgW_call $$ HW
+  rw [ptsN_eq_bytes 8 (sp - 40 - 8) w0]
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40ff4f#64 := ⟨_, rfl⟩
+  xstep Hc with P0 writes (bytesOf 8 ra1)
+  all_goals try (xreg; rw [h4]; done)
+  all_goals try (rw [h4])
+  all_goals try (subst hra1; mside)
+  rw [bytesOf_qword ra1]
+  have h4d : (f .GPR)[4]! = sp - 40 - 8 := by xreg; rw [h4]
+  have hce : XGC e f &guard_bool#64 := ⟨hcfg, hrip, by rw [h4d]; bv_omega, by xreg; exact h3⟩
+  ihave HS := guard_bool_spec (e := e) (Φ := Φ) (E := E) (n := n - 6) (f := f) (s := s) (r := Jit.RDI) (k := k)
+    hce (by omega) (by xreg; rfl) (by xreg; generalize BitVec.ofInt 32 k = x; bv_omega) (by decide) hk0 hk
+    (by omega)
+  iapply (xgspec_call (ra := ra1) h4d (by bv_omega)) $$ HS HP HW P0
+  iintro %f2 %⟨⟨hcfg2, hrip2, h42, hk2⟩, -⟩ HW
+  have gk : ∀ i ∈ calleeSaved, (f2 .GPR)[i]! = G0[i]! := by
+    intro i hi
+    have hx : i ≠ 4 ∧ i ≠ 6 ∧ i ≠ 7 ∧ i ≠ 2 := by simp [calleeSaved] at hi; omega
+    rw [hk2 i hi, hgpr]; simp (disch := omega) only [vector_set!_getElem!_ne]
+  replace h42 : (f2 .GPR)[4]! = sp - 40 := by rw [h42]; bv_omega
+  clear hgpr hk2 hcfg hrip hce h4d
+  subst hra1
+  generalize hs1 : (Jit.jexec (Jit.guardBool Jit.RDI k) e.i s).2 = s1 at *
+  have hl1 : s1.buf.length ≤ s.buf.length + 51 ∧ s1.fix = s.fix := by
+    have := (Jit.qgr_guardBool Jit.RDI k).h e.i s; rw [hs1] at this; exact ⟨by omega, this.2⟩
+  clear hs1
+  generalize hG2 : f2 .GPR = G2 at *
+  rw [show n - 6 + 1 = n - 7 + 2 by omega]
+  ihave ⟨Hg, HW⟩ := xgW_push 2 (by omega) $$ HW
+  rw [show n - 7 + 2 - 2 = n - 8 + 1 by omega]
+  ihave ⟨⟨%v0, Q0⟩, HW⟩ := xgW_call $$ HW
+  ihave ⟨⟨%v1, Q1⟩, Hg⟩ := slots_succ.1 $$ Hg
+  ihave ⟨⟨%v2, Q2⟩, -⟩ := slots_succ.1 $$ Hg
+  rw [show sp - 40 - BitVec.ofNat 64 (8 * 2) = sp - 56 by bv_omega, show sp - 56 - 8 = sp - 64 by bv_omega,
+    show sp - 56 + 8 = sp - 48 by bv_omega]
+  rw [ptsN_eq_bytes 8 (sp - 48) v2, show sp - 48 = sp - 40 - 8 by bv_omega]
+  xstep Hc with Q2 writes (bytesOf 8 (0 : BitVec 64))
+  all_goals try (rw [h42])
+  all_goals try mside
+  rw [h42] at hgpr
+  xstep Hc
+  xstep Hc
+  rw [ptsN_eq_bytes 8 (sp - 56) v1, show sp - 56 = sp - 40 - 8 - 8 by bv_omega]
+  xstep Hc with Q1 writes (bytesOf 8 (7 : BitVec 64))
+  all_goals try mside
+  xstep Hc
+  xstep Hc
+  xstep Hc
+  xstep Hc
+  rw [ptsN_eq_bytes 8 (sp - 64) v0, show sp - 64 = sp - 40 - 8 - 8 - 8 by bv_omega]
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40ff70#64 := ⟨_, rfl⟩
+  xstep Hc with Q0 writes (bytesOf 8 ra2)
+  all_goals try (subst hra2; mside)
+  rw [bytesOf_qword ra2]
+  have h4d : (f2 .GPR)[4]! = sp - 56 - 8 := by xreg; bv_omega
+  have hfk : ∀ i ∈ calleeSaved, (f2 .GPR)[i]! = G0[i]! := by
+    intro i hi
+    rw [hgpr, ← gk i hi]
+    simp only [calleeSaved, List.mem_cons, List.mem_nil_iff, _root_.or_false] at hi
+    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp (disch := decide) only [vector_set!_getElem!_ne]
+  have hce : XGC e f2 &emit#64 := ⟨hcfg, hrip, by rw [h4d]; bv_omega, by xreg; rw [gk 3 (by decide)]; exact h3⟩
+  have M := (emit_g (e := e) (Φ := Φ) (E := E) (n := n - 8) (s := s1) (va := 7#64) (vd := 0)
+    (pfx := 0) (w := 1) (opc := 0x39) (reg := 15) (rm := 7) (mem := false) (disp := 0) hce (by omega)
+    (by xreg; rfl) (by xreg; rfl) (by xreg; rfl) (by xreg; rfl) (by xreg; rfl)
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by omega))
+  ihave HM := M
+  rw [show sp - 40 - 8 - 8 - 8 = sp - 56 - 8 by bv_omega,
+    show sp - 40 - 8 - 8 = sp - 56 by bv_omega, show sp - 40 - 8 = sp - 48 by bv_omega]
+  iapply (xgspecR_call (ra := ra2) h4d (by bv_omega)) $$ HM HP HW [Q1 Q2] Q0
+  · unfold emitArgs
+    rw [h4d, show sp - 56 - 8 + 8#64 = sp - 56 by bv_omega, show sp - 56 - 8 + 16#64 = sp - 48 by bv_omega]
+    ihave Q1 := ptsN_of_bytes $$ Q1
+    ihave Q2 := ptsN_of_bytes $$ Q2
+    iframe Q1 Q2
+  iintro %f3 %⟨hcfg3, hrip3, h43, hk3⟩ ⟨Q1, Q2⟩ HW
+  rw [h4d, show sp - 56 - 8 + 8#64 = sp - 56 by bv_omega, show sp - 56 - 8 + 16#64 = sp - 48 by bv_omega]
+  replace h43 : (f3 .GPR)[4]! = sp - 56 := by rw [h43]; bv_omega
+  have gk3 : ∀ i ∈ calleeSaved, (f3 .GPR)[i]! = G0[i]! := fun i hi => by rw [hk3 i hi, hfk i hi]
+  clear hgpr hcfg hrip M hce hfk hk3 gk
+  subst hra2
+  generalize hs2 : (Jit.jexec (Jit.emit 0 1 0x39 15 false 7 0) e.i s1).2 = s2 at *
+  have hl2 : s2.buf.length ≤ s1.buf.length + 10 ∧ s2.fix = s1.fix := by
+    have := (Jit.qgr_emit 0 1 0x39 15 false 7 0).h e.i s1; rw [← hs2]; exact this
+  clear hs2
+  generalize hG3 : f3 .GPR = G3 at *
+  -- pop; pop
+  rw [ptsN_eq_bytes 8 (sp - 56) (7#64), ptsN_eq_bytes 8 (sp - 48) (0 : BitVec 64)]
+  xstep Hc with Q1 (v := 7#64)
+  all_goals try (xreg; rw [h43]; done)
+  all_goals try (rw [h43])
+  all_goals try mside
+  have hpa : sp - 56 + 8 = sp - 48 := by bv_omega
+  xstep Hc with Q2 (v := (0 : BitVec 64))
+  all_goals try (xreg; rw [h43, hpa]; done)
+  all_goals try (simp only [h43, hpa])
+  all_goals try mside
+  -- jmp join
+  xstep Hc
+  ihave Q1 := ptsN_of_bytes $$ Q1
+  ihave Q2 := ptsN_of_bytes $$ Q2
+  rw [show n - 8 + 1 = n - 7 by omega]
+  ihave HW := xgW_pop (e := e) (sp := sp - 40) (n := n - 5) (s := s2) 2 (by omega) (by bv_omega) $$ [HW Q1 Q2]
+  · rw [show sp - 40 - BitVec.ofNat 64 (8 * 2) = sp - 56 by bv_omega, show n - 5 - 2 = n - 7 by omega]
+    iframe HW
+    iapply slots_succ.2
+    isplitl [Q1]
+    · iexists _; iexact Q1
+    rw [hpa]
+    iapply slots_succ.2
+    isplitl [Q2]
+    · iexists _; iexact Q2
+    iapply slots_zero
+  have hk3 : ∀ i ∈ calleeSaved, (f3 .GPR)[i]! = G0[i]! := by
+    intro i hi
+    rw [hgpr, ← gk3 i hi]
+    simp only [calleeSaved, List.mem_cons, List.mem_nil_iff, _root_.or_false] at hi
+    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp (disch := decide) only [vector_set!_getElem!_ne]
+  iapply (xcj_join (e := e) (Φ := Φ) (E := E) (n := n) (f := f3) (s := s2) (Gr := Gr) (sp := sp) (ra := ra)
+    (dq := dq) (pm := pm) (op := op) (t := t) hn hcfg hrip (by xreg; rw [h43]; bv_omega) hsp hal hs8
+    (by rw [hk3 3 (by decide)]; exact h3) (by rw [hk3 13 (by decide)]; exact h13)
+    (by rw [hk3 14 (by decide)]; exact h14) (by rw [hk3 15 (by decide)]; exact h15) hop ht
+    (by omega) (by rw [hl2.2, hl1.2]; exact hF) hpm) $$ Hc HP HW P1 P2 P3 P4 P5 Hr Hk
+
+set_option maxHeartbeats 16000000 in
+/-- The int path `0x40ff78`: `guard_int`, then ``test edi, edi``. -/
+theorem xcj_int {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
+    {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {op t : Nat} {k : Int}
+    (hn : 50 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40ff78#64) (h4 : (f .GPR)[4]! = sp - 40)
+    (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat) (h3 : (f .GPR)[3]! = e.j)
+    (h5 : (f .GPR)[5]!.setWidth 32 = BitVec.ofInt 32 k)
+    (h13 : (f .GPR)[13]!.setWidth 32 = BitVec.ofNat 32 t) (h14 : (f .GPR)[14]!.setWidth 32 = BitVec.ofNat 32 op)
+    (h15 : (f .GPR)[15]! = Gr[15]!) (hop : op < 256) (ht : t < e.fi.fc.len)
+    (hk0 : 0 ≤ k) (hk : k < e.fi.fc.maxStack)
+    (hl : s.buf.length + 512 < 2 ^ 29) (hF : s.fix.length < 2 ^ 26) (hpm : pm.r = true) :
+    ⊢ codeAt 0x40fe70#64 xcjCode -∗ gP e Φ -∗ xgW e (n - 5) (sp - 40) s -∗
+      ptsN (sp - 40) (.own 1) rwPerm 8 Gr[3]! -∗ ptsN (sp - 32) (.own 1) rwPerm 8 Gr[5]! -∗
+      ptsN (sp - 24) (.own 1) rwPerm 8 Gr[12]! -∗ ptsN (sp - 16) (.own 1) rwPerm 8 Gr[13]! -∗
+      ptsN (sp - 8) (.own 1) rwPerm 8 Gr[14]! -∗ bytesQ sp dq pm (qword ra) -∗
+      retK E Φ sp ra dq pm Gr (fun f' => iprop(⌜noRes () f'⌝ ∗ xgW e n sp
+        (Jit.jexec (Jit.jumpToPcIf (xcjCC op) t) e.i (Jit.jexec (do
+          Jit.guardInt Jit.RDI k
+          Jit.TEST 0 Jit.RDI Jit.RDI) e.i s).2).2)) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #Hc #HP HW P1 P2 P3 P4 P5 Hr Hk
+  simp only [Jit.jexec_bind]
+  rw [show Jit.TEST 0 Jit.RDI Jit.RDI = Jit.emit 0 0 0x85 7 false 7 0 from rfl]
+  generalize hG : f .GPR = G0 at *
+  -- mov %ebp,%edx; mov $7,%esi; mov %rbx,%rdi; call guard_int
+  have e5 : gpr32 f 5 = BitVec.ofInt 32 k := by unfold gpr32; rw [hG]; exact h5
+  xstep Hc
+  rw [e5] at hgpr
+  xstep Hc
+  xstep Hc
+  rw [show n - 5 = n - 6 + 1 by omega]
+  ihave ⟨⟨%w0, P0⟩, HW⟩ := xgW_call $$ HW
+  rw [ptsN_eq_bytes 8 (sp - 40 - 8) w0]
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40ff87#64 := ⟨_, rfl⟩
+  xstep Hc with P0 writes (bytesOf 8 ra1)
+  all_goals try (xreg; rw [h4]; done)
+  all_goals try (rw [h4])
+  all_goals try (subst hra1; mside)
+  rw [bytesOf_qword ra1]
+  have h4d : (f .GPR)[4]! = sp - 40 - 8 := by xreg; rw [h4]
+  have hce : XGC e f &guard_int#64 := ⟨hcfg, hrip, by rw [h4d]; bv_omega, by xreg; exact h3⟩
+  ihave HS := guard_int_spec (e := e) (Φ := Φ) (E := E) (n := n - 6) (f := f) (s := s) (r := Jit.RDI) (k := k)
+    hce (by omega) (by xreg; rfl) (by xreg; generalize BitVec.ofInt 32 k = x; bv_omega) (by decide) hk0 hk
+    (by omega)
+  iapply (xgspec_call (ra := ra1) h4d (by bv_omega)) $$ HS HP HW P0
+  iintro %f2 %⟨⟨hcfg2, hrip2, h42, hk2⟩, -⟩ HW
+  have gk : ∀ i ∈ calleeSaved, (f2 .GPR)[i]! = G0[i]! := by
+    intro i hi
+    have hx : i ≠ 4 ∧ i ≠ 6 ∧ i ≠ 7 ∧ i ≠ 2 := by simp [calleeSaved] at hi; omega
+    rw [hk2 i hi, hgpr]; simp (disch := omega) only [vector_set!_getElem!_ne]
+  replace h42 : (f2 .GPR)[4]! = sp - 40 := by rw [h42]; bv_omega
+  clear hgpr hk2 hcfg hrip hce h4d
+  subst hra1
+  generalize hs1 : (Jit.jexec (Jit.guardInt Jit.RDI k) e.i s).2 = s1 at *
+  have hl1 : s1.buf.length ≤ s.buf.length + 51 ∧ s1.fix = s.fix := by
+    have := (Jit.qgr_guardInt Jit.RDI k).h e.i s; rw [hs1] at this; exact ⟨by omega, this.2⟩
+  clear hs1
+  generalize hG2 : f2 .GPR = G2 at *
+  rw [show n - 6 + 1 = n - 7 + 2 by omega]
+  ihave ⟨Hg, HW⟩ := xgW_push 2 (by omega) $$ HW
+  rw [show n - 7 + 2 - 2 = n - 8 + 1 by omega]
+  ihave ⟨⟨%v0, Q0⟩, HW⟩ := xgW_call $$ HW
+  ihave ⟨⟨%v1, Q1⟩, Hg⟩ := slots_succ.1 $$ Hg
+  ihave ⟨⟨%v2, Q2⟩, -⟩ := slots_succ.1 $$ Hg
+  rw [show sp - 40 - BitVec.ofNat 64 (8 * 2) = sp - 56 by bv_omega, show sp - 56 - 8 = sp - 64 by bv_omega,
+    show sp - 56 + 8 = sp - 48 by bv_omega]
+  rw [ptsN_eq_bytes 8 (sp - 48) v2, show sp - 48 = sp - 40 - 8 by bv_omega]
+  xstep Hc with Q2 writes (bytesOf 8 (0 : BitVec 64))
+  all_goals try (rw [h42])
+  all_goals try mside
+  rw [h42] at hgpr
+  xstep Hc
+  xstep Hc
+  rw [ptsN_eq_bytes 8 (sp - 56) v1, show sp - 56 = sp - 40 - 8 - 8 by bv_omega]
+  xstep Hc with Q1 writes (bytesOf 8 (7 : BitVec 64))
+  all_goals try mside
+  xstep Hc
+  xstep Hc
+  xstep Hc
+  xstep Hc
+  rw [ptsN_eq_bytes 8 (sp - 64) v0, show sp - 64 = sp - 40 - 8 - 8 - 8 by bv_omega]
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40ffa5#64 := ⟨_, rfl⟩
+  xstep Hc with Q0 writes (bytesOf 8 ra2)
+  all_goals try (subst hra2; mside)
+  rw [bytesOf_qword ra2]
+  have h4d : (f2 .GPR)[4]! = sp - 56 - 8 := by xreg; bv_omega
+  have hfk : ∀ i ∈ calleeSaved, (f2 .GPR)[i]! = G0[i]! := by
+    intro i hi
+    rw [hgpr, ← gk i hi]
+    simp only [calleeSaved, List.mem_cons, List.mem_nil_iff, _root_.or_false] at hi
+    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp (disch := decide) only [vector_set!_getElem!_ne]
+  have hce : XGC e f2 &emit#64 := ⟨hcfg, hrip, by rw [h4d]; bv_omega, by xreg; rw [gk 3 (by decide)]; exact h3⟩
+  have M := (emit_g (e := e) (Φ := Φ) (E := E) (n := n - 8) (s := s1) (va := 7#64) (vd := 0)
+    (pfx := 0) (w := 0) (opc := 0x85) (reg := 7) (rm := 7) (mem := false) (disp := 0) hce (by omega)
+    (by xreg; rfl) (by xreg; rfl) (by xreg; rfl) (by xreg; rfl) (by xreg; rfl)
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by omega))
+  ihave HM := M
+  rw [show sp - 40 - 8 - 8 - 8 = sp - 56 - 8 by bv_omega,
+    show sp - 40 - 8 - 8 = sp - 56 by bv_omega, show sp - 40 - 8 = sp - 48 by bv_omega]
+  iapply (xgspecR_call (ra := ra2) h4d (by bv_omega)) $$ HM HP HW [Q1 Q2] Q0
+  · unfold emitArgs
+    rw [h4d, show sp - 56 - 8 + 8#64 = sp - 56 by bv_omega, show sp - 56 - 8 + 16#64 = sp - 48 by bv_omega]
+    ihave Q1 := ptsN_of_bytes $$ Q1
+    ihave Q2 := ptsN_of_bytes $$ Q2
+    iframe Q1 Q2
+  iintro %f3 %⟨hcfg3, hrip3, h43, hk3⟩ ⟨Q1, Q2⟩ HW
+  rw [h4d, show sp - 56 - 8 + 8#64 = sp - 56 by bv_omega, show sp - 56 - 8 + 16#64 = sp - 48 by bv_omega]
+  replace h43 : (f3 .GPR)[4]! = sp - 56 := by rw [h43]; bv_omega
+  have gk3 : ∀ i ∈ calleeSaved, (f3 .GPR)[i]! = G0[i]! := fun i hi => by rw [hk3 i hi, hfk i hi]
+  clear hgpr hcfg hrip M hce hfk hk3 gk
+  subst hra2
+  generalize hs2 : (Jit.jexec (Jit.emit 0 0 0x85 7 false 7 0) e.i s1).2 = s2 at *
+  have hl2 : s2.buf.length ≤ s1.buf.length + 10 ∧ s2.fix = s1.fix := by
+    have := (Jit.qgr_emit 0 0 0x85 7 false 7 0).h e.i s1; rw [← hs2]; exact this
+  clear hs2
+  generalize hG3 : f3 .GPR = G3 at *
+  -- pop; pop
+  rw [ptsN_eq_bytes 8 (sp - 56) (7#64), ptsN_eq_bytes 8 (sp - 48) (0 : BitVec 64)]
+  xstep Hc with Q1 (v := 7#64)
+  all_goals try (xreg; rw [h43]; done)
+  all_goals try (rw [h43])
+  all_goals try mside
+  have hpa : sp - 56 + 8 = sp - 48 := by bv_omega
+  xstep Hc with Q2 (v := (0 : BitVec 64))
+  all_goals try (xreg; rw [h43, hpa]; done)
+  all_goals try (simp only [h43, hpa])
+  all_goals try mside
+  -- jmp join
+  xstep Hc
+  ihave Q1 := ptsN_of_bytes $$ Q1
+  ihave Q2 := ptsN_of_bytes $$ Q2
+  rw [show n - 8 + 1 = n - 7 by omega]
+  ihave HW := xgW_pop (e := e) (sp := sp - 40) (n := n - 5) (s := s2) 2 (by omega) (by bv_omega) $$ [HW Q1 Q2]
+  · rw [show sp - 40 - BitVec.ofNat 64 (8 * 2) = sp - 56 by bv_omega, show n - 5 - 2 = n - 7 by omega]
+    iframe HW
+    iapply slots_succ.2
+    isplitl [Q1]
+    · iexists _; iexact Q1
+    rw [hpa]
+    iapply slots_succ.2
+    isplitl [Q2]
+    · iexists _; iexact Q2
+    iapply slots_zero
+  have hk3 : ∀ i ∈ calleeSaved, (f3 .GPR)[i]! = G0[i]! := by
+    intro i hi
+    rw [hgpr, ← gk3 i hi]
+    simp only [calleeSaved, List.mem_cons, List.mem_nil_iff, _root_.or_false] at hi
+    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp (disch := decide) only [vector_set!_getElem!_ne]
+  iapply (xcj_join (e := e) (Φ := Φ) (E := E) (n := n) (f := f3) (s := s2) (Gr := Gr) (sp := sp) (ra := ra)
+    (dq := dq) (pm := pm) (op := op) (t := t) hn hcfg hrip (by xreg; rw [h43]; bv_omega) hsp hal hs8
+    (by rw [hk3 3 (by decide)]; exact h3) (by rw [hk3 13 (by decide)]; exact h13)
+    (by rw [hk3 14 (by decide)]; exact h14) (by rw [hk3 15 (by decide)]; exact h15) hop ht
+    (by omega) (by rw [hl2.2, hl1.2]; exact hF) hpm) $$ Hc HP HW P1 P2 P3 P4 P5 Hr Hk
+
 end SafeJIT.X86.Sep
