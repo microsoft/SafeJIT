@@ -32,6 +32,7 @@
  */
 #include "../js.h"
 
+#include <limits.h>
 #include <stdlib.h>
 #include <sys/mman.h>
 
@@ -99,6 +100,14 @@ typedef struct J {
   uint64_t *nf;       /* per pc: the facts of the jumps seen to pc */
   int *head;          /* per pc: offset of the code after the fact checks, or -1 */
   bool falls;         /* the previous op may fall through */
+  /* the virtual operand stack (see load_stack) */
+  bool virt;      /* the current op may leave its results pending */
+  int pb;         /* the slots in [pb, depth) are pending */
+  uint8_t *pkind; /* per stack slot: P_* */
+  int64_t *parg;  /* per stack slot: the local (P_LOCAL) or the value (P_CONST) */
+  int spb;        /* snapshot of pb, pkind and parg at the start of the op (for its stub) */
+  uint8_t spk[4]; /* NPOOL */
+  int64_t spa[4];
 } J;
 
 static void put8(J *j, int b) {
@@ -334,15 +343,66 @@ static GEN void call_helper(J *j, int h) {
  * ==================================================================== */
 static int local_off(int i) { return i * 8; }
 static int stack_off(J *j, int k) { return (j->fn->nlocals + k) * 8; }
+
+/* The virtual operand stack. Within straight-line code, the top entries of
+ * the operand stack need not be in the frame: slot k in [pb, depth) is
+ * "pending" and its value is in register preg(k) (P_REG), in a local
+ * (P_LOCAL) or a constant (P_CONST). Pending slots are flushed to the frame
+ * before every op that may read the frame (helper calls) or leave the
+ * straight-line code (jumps, jump targets), and the deopt stub of an op
+ * materializes the pending slots of the op's start. There are at most NPOOL
+ * pending slots, so their registers are distinct. The pool registers are
+ * caller-saved (nothing is pending across a helper call) and no op that
+ * runs with pending slots uses them as scratch registers. */
+enum { P_MEM, P_REG, P_LOCAL, P_CONST };
+#define NPOOL 4
+static const int pool[NPOOL] = {RSI, RDI, R8, R9};
+static int preg(int k) { return pool[k % NPOOL]; }
+
 static GEN void load_local(J *j, int rd, int l) {
   if (l < NLREG) MOV(j, rd, loc_regs[l]);
   else LOAD(j, rd, R_SLOTS, local_off(l));
 }
-static GEN void load_stack(J *j, int rd, int k) { LOAD(j, rd, R_SLOTS, stack_off(j, k)); }
+static GEN void load_const(J *j, int rd, Value v) {
+  LI(j, rd, (int64_t)(is_int(v) ? mk_int(as_int(v)) : v));
+}
+static GEN void load_stack(J *j, int rd, int k) {
+  /* without virt, every slot of the op is in the frame */
+  if (k < j->pb || !j->virt) LOAD(j, rd, R_SLOTS, stack_off(j, k));
+  else if (j->pkind[k] == P_REG) MOV(j, rd, preg(k));
+  else if (j->pkind[k] == P_LOCAL) load_local(j, rd, (int)j->parg[k]);
+  else load_const(j, rd, (Value)j->parg[k]);
+}
+static void set_pending(J *j, int k, int kind, int64_t arg) {
+  j->pkind[k] = (uint8_t)kind;
+  j->parg[k] = arg;
+  if (k < j->pb) j->pb = k;
+}
 static GEN void store_stack(J *j, int rs, int k, int type) {
-  STORE(j, R_SLOTS, stack_off(j, k), rs);
+  if (j->virt) {
+    MOV(j, preg(k), rs);
+    set_pending(j, k, P_REG, 0);
+  } else { /* nothing is pending (gen_step resets pb after the op) */
+    STORE(j, R_SLOTS, stack_off(j, k), rs);
+  }
   j->stype[k] = (uint8_t)type;
   j->ssrc[k] = -1;
+}
+/* Write the pending slot k (of the given kind) to the frame. */
+static GEN void materialize(J *j, int k, int kind, int64_t arg) {
+  int r = T1;
+  if (kind == P_REG) r = preg(k);
+  else if (kind == P_LOCAL && arg < NLREG) r = loc_regs[arg];
+  else if (kind == P_LOCAL) LOAD(j, T1, R_SLOTS, local_off((int)arg));
+  else load_const(j, T1, (Value)arg);
+  STORE(j, R_SLOTS, stack_off(j, k), r);
+}
+/* Flush the pending slots below n (there are at most NPOOL). */
+static GEN void flush_below(J *j, int n) {
+  int c = n - j->pb;
+  if (c > NPOOL) c = NPOOL;
+  for (int i = 0; i < c; i++) materialize(j, j->pb + i, j->pkind[j->pb + i], j->parg[j->pb + i]);
+  if (j->pb < n) j->pb = n;
 }
 
 /* We learned that stack slot k has type t; if it was loaded from a local
@@ -766,16 +826,18 @@ static GEN void gen_cond_jump(J *j, int pc, int op, int d, int target) {
   int k = d - 1;
   int s = strategy(j->fn, pc);
   bool jump_when = op == OP_JMP_IF_TRUE;
-  load_stack(j, RDI, k);
   if (s == S_BOOL || j->stype[k] == AT_BOOL) {
-    guard_bool(j, RDI, k);
-    /* RDI == V_FALSE means false */
+    load_stack(j, RAX, k);
+    guard_bool(j, RAX, k);
+    /* RAX == V_FALSE means false */
     LI(j, T0, (int64_t)V_FALSE);
-    ALU(j, ALU_CMP, 1, RDI, T0);
+    ALU(j, ALU_CMP, 1, RAX, T0);
   } else if (s == S_INT) {
-    guard_int(j, RDI, k);
-    TEST(j, 0, RDI, RDI);
+    load_stack(j, RAX, k);
+    guard_int(j, RAX, k);
+    TEST(j, 0, RAX, RAX);
   } else {
+    load_stack(j, RDI, k);
     call_helper(j, H_TRUTHY);
     MOVZX8(j, RAX, RAX);
     TEST(j, 0, RAX, RAX);
@@ -783,29 +845,32 @@ static GEN void gen_cond_jump(J *j, int pc, int op, int d, int target) {
   jump_to_pc_if(j, jump_when ? CC_NE : CC_E, target);
 }
 
-/* Bounds-check the int32 index in RSI against the Array in RDI and leave
- * the address of the element in T0. */
+/* Bounds-check the int32 index in RCX against the Array in RAX and leave
+ * the address of the element in T0. (The fast paths of the array ops run
+ * with pending slots, so they keep off the pool registers.) */
 static void elem_addr(J *j) {
-  LOAD32(j, T0, RDI, offsetof(Array, len));
-  MOV32(j, RSI, RSI); /* zero-extend: negative indices become huge */
-  ALU(j, ALU_CMP, 1, RSI, T0);
+  LOAD32(j, T0, RAX, offsetof(Array, len));
+  MOV32(j, RCX, RCX); /* zero-extend: negative indices become huge */
+  ALU(j, ALU_CMP, 1, RCX, T0);
   deopt_if(j, CC_AE); /* bounds check */
-  LOAD(j, T0, RDI, offsetof(Array, data));
-  SHIFTI(j, SH_SHL, 1, RSI, 3);
-  ALU(j, ALU_ADD, 1, T0, RSI);
+  LOAD(j, T0, RAX, offsetof(Array, data));
+  SHIFTI(j, SH_SHL, 1, RCX, 3);
+  ALU(j, ALU_ADD, 1, T0, RCX);
 }
 
 static GEN void gen_get_elem(J *j, int pc, int d) {
   int ka = d - 2, ki = d - 1;
-  load_stack(j, RDI, ka);
-  load_stack(j, RSI, ki);
   if (strategy(j->fn, pc) != S_ARRAY) {
+    load_stack(j, RDI, ka);
+    load_stack(j, RSI, ki);
     call_helper(j, H_GET_ELEM);
     store_stack(j, RAX, ka, AT_UNKNOWN);
     return;
   }
-  guard_array(j, RDI, ka);
-  guard_int(j, RSI, ki);
+  load_stack(j, RAX, ka);
+  load_stack(j, RCX, ki);
+  guard_array(j, RAX, ka);
+  guard_int(j, RCX, ki);
   elem_addr(j);
   LOAD(j, RAX, T0, 0);
   store_stack(j, RAX, ka, AT_UNKNOWN);
@@ -813,17 +878,20 @@ static GEN void gen_get_elem(J *j, int pc, int d) {
 
 static GEN void gen_set_elem(J *j, int pc, int d) {
   int ka = d - 3, ki = d - 2, kv = d - 1;
-  load_stack(j, RDI, ka);
-  load_stack(j, RSI, ki);
-  load_stack(j, RDX, kv);
   int vtype = j->stype[kv];
   if (strategy(j->fn, pc) != S_ARRAY) {
+    load_stack(j, RDI, ka);
+    load_stack(j, RSI, ki);
+    load_stack(j, RDX, kv);
     call_helper(j, H_SET_ELEM);
     store_stack(j, RAX, ka, vtype);
     return;
   }
-  guard_array(j, RDI, ka);
-  guard_int(j, RSI, ki);
+  load_stack(j, RAX, ka);
+  load_stack(j, RCX, ki);
+  load_stack(j, RDX, kv);
+  guard_array(j, RAX, ka);
+  guard_int(j, RCX, ki);
   elem_addr(j);
   STORE(j, T0, 0, RDX);
   store_stack(j, RDX, ka, vtype);
@@ -911,14 +979,15 @@ static GEN void gen_obj_op(J *j, int pc, int d) {
 
 static GEN void gen_get_length(J *j, int pc, int d) {
   int k = d - 1;
-  load_stack(j, RDI, k);
   if (strategy(j->fn, pc) != S_ARRAY) {
+    load_stack(j, RDI, k);
     call_helper(j, H_GET_LENGTH);
     store_stack(j, RAX, k, AT_UNKNOWN);
     return;
   }
-  guard_array(j, RDI, k);
-  LOAD32(j, RAX, RDI, offsetof(Array, len));
+  load_stack(j, RAX, k);
+  guard_array(j, RAX, k);
+  LOAD32(j, RAX, RAX, offsetof(Array, len));
   box_int(j, RAX);
   store_stack(j, RAX, k, AT_INT);
 }
@@ -993,38 +1062,44 @@ static void dump(J *j, JitCode *jc) {
 }
 
 static GEN void gen_const(J *j, Value v, int d) {
-  int t = is_int(v) ? AT_INT : is_double(v) ? AT_DOUBLE : is_bool(v) ? AT_BOOL : AT_UNKNOWN;
-  LI(j, T0, (int64_t)(is_int(v) ? mk_int(as_int(v)) : v));
-  store_stack(j, T0, d, t);
+  set_pending(j, d, P_CONST, (int64_t)v);
+  j->stype[d] = is_int(v) ? AT_INT : is_double(v) ? AT_DOUBLE : is_bool(v) ? AT_BOOL : AT_UNKNOWN;
+  j->ssrc[d] = -1;
 }
 
 static GEN void gen_dup(J *j, int d) {
-  load_stack(j, T0, d - 1);
-  STORE(j, R_SLOTS, stack_off(j, d), T0);
+  load_stack(j, preg(d), d - 1);
+  set_pending(j, d, P_REG, 0);
   j->stype[d] = j->stype[d - 1];
   j->ssrc[d] = j->ssrc[d - 1];
 }
 
 static GEN void gen_dup2(J *j, int d) {
   for (int i = 0; i < 2; i++) {
-    load_stack(j, T0, d - 2 + i);
-    STORE(j, R_SLOTS, stack_off(j, d + i), T0);
+    load_stack(j, preg(d + i), d - 2 + i);
+    set_pending(j, d + i, P_REG, 0);
     j->stype[d + i] = j->stype[d - 2 + i];
     j->ssrc[d + i] = j->ssrc[d - 2 + i];
   }
 }
 
 static GEN void gen_get_local(J *j, int l, int d) {
-  if (l < NLREG) STORE(j, R_SLOTS, stack_off(j, d), loc_regs[l]);
-  else {
-    LOAD(j, T0, R_SLOTS, local_off(l));
-    STORE(j, R_SLOTS, stack_off(j, d), T0);
-  }
+  set_pending(j, d, P_LOCAL, l);
   j->stype[d] = j->ltype[l];
   j->ssrc[d] = l;
 }
 
 static GEN void gen_set_local(J *j, int l, int d) {
+  /* pending copies of the old value of l get their own register */
+  int c = d - 1 - j->pb;
+  if (c > NPOOL) c = NPOOL;
+  for (int i = 0; i < c; i++) {
+    int k = j->pb + i;
+    if (j->pkind[k] == P_LOCAL && j->parg[k] == l) {
+      load_local(j, preg(k), l);
+      j->pkind[k] = P_REG;
+    }
+  }
   if (l < NLREG) load_stack(j, loc_regs[l], d - 1);
   else {
     load_stack(j, T0, d - 1);
@@ -1121,16 +1196,49 @@ static GEN int gen_insn(J *j, int pc, int op, int d) {
 }
 
 /* Deopt stub shared by the guards of the instruction at guard_pc:
- *   jmp over; stub: eax = pc; ecx = depth; jmp deopt_exit; over: */
+ *   jmp over; stub: (materialize pending slots); eax = pc; ecx = depth;
+ *   jmp deopt_exit; over: */
 static GEN void gen_stub(J *j, int guard_pc) {
-  if (j->nguards) {
-    int over = jump_fwd(j);
-    for (int i = 0; i < j->nguards; i++) patch_here(j, j->guards[i]);
-    LI(j, RAX, guard_pc);
-    LI(j, RCX, j->fn->depth[guard_pc]);
-    jump_back(j, j->deopt_exit);
-    patch_here(j, over);
+  if (!j->nguards) return;
+  int over = jump_fwd(j);
+  for (int i = 0; i < j->nguards; i++) patch_here(j, j->guards[i]);
+  int c = j->fn->depth[guard_pc] - j->spb;
+  if (c > NPOOL) c = NPOOL;
+  for (int i = 0; i < c; i++) materialize(j, j->spb + i, j->spk[i], j->spa[i]);
+  LI(j, RAX, guard_pc);
+  LI(j, RCX, j->fn->depth[guard_pc]);
+  jump_back(j, j->deopt_exit);
+  patch_here(j, over);
+}
+
+/* How many of the top stack slots the op at pc (depth d) can take pending,
+ * or -1 if it may read the frame (calls a helper) or leaves the
+ * straight-line code, so that it needs all slots flushed. */
+static GEN int virt_keep(J *j, int pc, int op, int d) {
+  Function *fn = j->fn;
+  if (collects_feedback(op) && !fn->feedback[pc]) return -1;
+  int s = strategy(fn, pc);
+  switch (op) {
+  case OP_CONST: case OP_POP: case OP_DUP: case OP_DUP2: case OP_GET_LOCAL: case OP_SET_LOCAL:
+  case OP_GET_GLOBAL: case OP_SET_GLOBAL:
+    return d;
+  case OP_JMP_IF_FALSE: case OP_JMP_IF_TRUE:
+    return s == S_BOOL || s == S_INT || j->stype[d - 1] == AT_BOOL ? 1 : -1;
+  case OP_GET_ELEM: case OP_SET_ELEM: case OP_GET_LENGTH:
+    return s == S_ARRAY ? d : -1;
+  case OP_JMP: case OP_CALL: case OP_RETURN: case OP_NEW_ARRAY: case OP_NEW_OBJECT:
+  case OP_GET_PROP: case OP_SET_PROP:
+    return -1;
   }
+  if (is_binop(op)) {
+    if (s != S_INT && s != S_DOUBLE) return -1;
+    int next = pc + op_size(op), nop = next < fn->code_len ? fn->code[next] : -1;
+    if (is_compare(op) && (nop == OP_JMP_IF_FALSE || nop == OP_JMP_IF_TRUE) &&
+        !fn->is_target[next])
+      return 2;
+    return d;
+  }
+  return s == S_INT || s == S_BOOL || s == S_DOUBLE ? d : -1;
 }
 
 /* One iteration of the main loop: the code of the instruction at pc (if
@@ -1146,15 +1254,32 @@ static GEN int gen_step(J *j, int pc) {
     return size;
   }
   j->nguards = 0;
-  if (fn->is_target[pc]) { /* control-flow merge point */
+  if (j->pb > d) j->pb = d;
+  if (fn->is_target[pc]) { /* control-flow merge point: the code before it flushed */
     if (j->falls) note_jump(j, pc);
+    j->pb = d;
     forget_all(j);
   }
   j->pc_map[pc] = j->len;
   if (fn->is_target[pc]) check_facts(j, j->lf[pc]);
   j->head[pc] = j->len;
+  int keep = virt_keep(j, pc, op, d);
+  j->virt = keep >= 0;
+  if (keep < 0) keep = 0;
+  if (keep > NPOOL - 2) keep = NPOOL - 2; /* the op pushes at most 2 */
+  flush_below(j, d - keep);
+  j->spb = j->pb;
+  int c = d - j->pb;
+  if (c > NPOOL) c = NPOOL;
+  for (int i = 0; i < c; i++) {
+    j->spk[i] = j->pkind[j->pb + i];
+    j->spa[i] = j->parg[j->pb + i];
+  }
   size += gen_insn(j, pc, op, d);
   j->falls = op != OP_JMP && op != OP_RETURN;
+  if (!j->virt) j->pb = INT_MAX; /* the op left nothing pending */
+  int next = pc + size;
+  if (next < fn->code_len && fn->is_target[next]) flush_below(j, fn->depth[next]);
   gen_stub(j, pc);
   for (int i = pc + 1; i < pc + size; i++) j->pc_map[i] = -1;
   return size;
@@ -1208,6 +1333,10 @@ static GEN JitCode *compile_pass(Function *fn, const uint64_t *lf, uint64_t *nf,
   j->stype = xmalloc(fn->max_stack);
   j->ssrc = xmalloc(fn->max_stack * sizeof(int));
   j->ltype = xmalloc(fn->nlocals ? fn->nlocals : 1);
+  j->pkind = xmalloc(fn->max_stack ? fn->max_stack : 1);
+  j->parg = xmalloc((fn->max_stack ? fn->max_stack : 1) * sizeof(int64_t));
+  memset(j->pkind, P_MEM, fn->max_stack ? fn->max_stack : 1);
+  memset(j->parg, 0, (fn->max_stack ? fn->max_stack : 1) * sizeof(int64_t));
   forget_all(j);
   gen_prologue(j);
 
@@ -1229,6 +1358,8 @@ static GEN JitCode *compile_pass(Function *fn, const uint64_t *lf, uint64_t *nf,
   free(j->stype);
   free(j->ssrc);
   free(j->ltype);
+  free(j->pkind);
+  free(j->parg);
   return jc;
 }
 
