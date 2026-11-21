@@ -12,6 +12,19 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
+theorem xgi_ob0 (b : Bool) : BitVec.ofBool b = 0#1 ↔ b = false := by cases b <;> decide
+theorem xgi_subz {w : Nat} (x k : BitVec w) : (x - k == (0 : BitVec w)) = true ↔ x = k := by
+  rw [beq_iff_eq]; constructor
+  · intro h; have := congrArg (· + k) h; simp only [BitVec.sub_add_cancel] at this; rw [this]; simp
+  · intro h; subst h; simp
+theorem xgi_ja (x k : BitVec 32) :
+    (BitVec.ofBool (x.usubOverflow k) = 0#1 ∧ BitVec.ofBool (x - k == 0) = 0#1) ↔ k.toNat < x.toNat := by
+  have h1 : (BitVec.ofBool (x.usubOverflow k) = 0#1) ↔ ¬ x.toNat < k.toNat := by
+    rw [xgi_ob0]; simp [BitVec.usubOverflow]
+  have h2 : (BitVec.ofBool (x - k == 0) = 0#1) ↔ x.toNat ≠ k.toNat := by
+    rw [xgi_ob0, Bool.eq_false_iff, ne_eq, xgi_subz, BitVec.toNat_eq]
+  rw [h1, h2]; omega
+
 variable [G : EngineGS] [HG : HeapGS]
 
 /-- `pc_map` (and the pointer to it) out of `xgW`. -/
