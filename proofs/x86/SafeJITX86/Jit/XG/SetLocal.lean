@@ -198,4 +198,55 @@ theorem xsl_iter {E : CoPset} {Φ : Byte → IP} {g : Regs} {q : Addr} {ss : Lis
         fun i hi => by rw [hgpr, vector_set!_getElem!_ne _ _ _ _ (Ne.symm hi)]⟩
     iapply K $$ %f %hp Hm
 
+set_option maxHeartbeats 4000000 in
+/-- The whole `ssrc` loop from `0x40d694` with `m + 1` iterations left. -/
+theorem xsl_loop {E : CoPset} {Φ : Byte → IP} {q : Addr} {ss : List Int} {l D : Nat}
+    (hl : l < 2 ^ 16) (hss : ∀ v ∈ ss, -1 ≤ v ∧ v < 2 ^ 28) (hD : D ≤ ss.length) (hlen : ss.length < 2 ^ 28) :
+    ∀ m k (g : Regs), k + m + 1 = D → Cfg g → g .RIP = 0x40d694#64 →
+    (g .GPR)[2]! = q + BitVec.ofNat 64 (4 * k) → (g .GPR)[0]! = q + BitVec.ofNat 64 (4 * k + 4) →
+    (g .GPR)[1]! = q + BitVec.ofNat 64 (4 * D) → (g .GPR)[3]! = BitVec.ofNat 64 l →
+    ⊢ codeAt 0x40d620#64 xslCode -∗
+      mblock q (4 * ss.length) (xjI32 ((xslUpd ss l k).map (BitVec.ofInt 32))) -∗
+      (∀ g', ⌜Cfg g' ∧ g' .RIP = 0x40d6a6#64 ∧ ∀ i, i ≠ 0 → i ≠ 2 → (g' .GPR)[i]! = (g .GPR)[i]!⌝ -∗
+        mblock q (4 * ss.length) (xjI32 ((xslUpd ss l D).map (BitVec.ofInt 32))) -∗
+        WP (AExpr.run g') @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }} := by
+  intro m
+  induction m with
+  | zero =>
+    intro k g hk hcfg hrip h2 h0 h1 h3
+    iintro #Hc Hm K
+    iapply (xsl_iter hl hss hD hlen (by omega) hcfg hrip h2 h0 h1 h3) $$ Hc Hm
+    iintro %g' %hp Hm
+    obtain ⟨hc', hr', -, -, hfr⟩ := hp
+    rw [if_pos (by omega)] at hr'
+    have hk' : k + 1 = D := by omega
+    rw [hk']
+    iapply K $$ %g' %⟨hc', hr', fun i _ hi => hfr i hi⟩ Hm
+  | succ m ih =>
+    intro k g hk hcfg hrip h2 h0 h1 h3
+    iintro #Hc Hm K
+    iapply (xsl_iter hl hss hD hlen (by omega) hcfg hrip h2 h0 h1 h3) $$ Hc Hm
+    iintro %f %hp Hm
+    obtain ⟨hcfg', hrip', g2, g0, hfr⟩ := hp
+    rw [if_neg (by omega)] at hrip'
+    clear hcfg hrip
+    have hcfg := hcfg'
+    have hrip := hrip'
+    clear hcfg' hrip'
+    generalize hG1 : f .GPR = G1 at *
+    xstep Hc
+    have e0 : (f .GPR)[0]! = q + BitVec.ofNat 64 (4 * (k + 1) + 4) := by
+      xreg; rw [g0, BitVec.add_assoc]; congr 1; apply BitVec.eq_of_toNat_eq; simp; omega
+    have e2 : (f .GPR)[2]! = q + BitVec.ofNat 64 (4 * (k + 1)) := by
+      xreg; rw [g2, show 4 * (k + 1) = 4 * k + 4 by omega]
+    have e1 : (f .GPR)[1]! = q + BitVec.ofNat 64 (4 * D) := by
+      xreg; rw [hfr 1 (by decide), h1]
+    have e3 : (f .GPR)[3]! = BitVec.ofNat 64 l := by
+      xreg; rw [hfr 3 (by decide), h3]
+    iapply (ih (k + 1) f (by omega) hcfg hrip e2 e0 e1 e3) $$ Hc Hm
+    iintro %g' %hp Hm
+    iapply K $$ %g' %⟨hp.1, hp.2.1, fun i i0 i2 => by
+      rw [hp.2.2 i i0 i2, hgpr, vector_set!_getElem!_ne _ _ _ _ (Ne.symm i0), hfr i i2]⟩ Hm
+
 end SafeJIT.X86.Sep
