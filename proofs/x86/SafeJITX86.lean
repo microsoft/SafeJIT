@@ -775,3 +775,4 @@ import SafeJITX86.Jit.XG.GenInsn
 import SafeJITX86.Jit.XG.GenInsnCases
 import SafeJITX86.Jit.XG.GenInsnBin
 import SafeJITX86.Jit.XG.GenInsnArith
+import SafeJITX86.Jit.XG.GenInsnMain
