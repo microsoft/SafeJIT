@@ -622,6 +622,11 @@ import SafeJITX86.Jit.XG.LoadDoubleEpi
 import SafeJITX86.Jit.XG.LoadDoubleTail
 import SafeJITX86.Jit.XG.LoadDouble
 import SafeJITX86.Jit.XG.GuardArrayLoop
+import SafeJITX86.Jit.XG.GuardArrayPut
+import SafeJITX86.Jit.XG.GuardArrayChk
+import SafeJITX86.Jit.XG.GuardArrayEnd
+import SafeJITX86.Jit.XG.GuardArrayHead
+import SafeJITX86.Jit.XG.GuardArray
 import SafeJITX86.BridgeX87Rip
 import SafeJITX86.Sep.ToInt32P
 import SafeJITX86.Jit.Model
