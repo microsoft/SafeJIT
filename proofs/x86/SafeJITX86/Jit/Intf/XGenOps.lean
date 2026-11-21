@@ -278,7 +278,7 @@ spec_theorem gen_get_global_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n 
     (hc : XGC e f &gen_get_global#64) (hn : 38 ≤ n)
     (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 g) (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofInt 32 d)
     (hg : g < 2 ^ 16) (hd0 : 0 ≤ d) (hd : d < e.fi.fc.maxStack)
-    (hl : s.buf.length + 128 < 2 ^ 29) :
+    (hl : s.buf.length + 256 < 2 ^ 29) :
     ⊢ XGSpec e Φ E n f s (Jit.genGetGlobal g d) noRes
 
 /-- **`gen_set_global(j, g, d)`**: `Jit.genSetGlobal`. -/
@@ -287,7 +287,7 @@ spec_theorem gen_set_global_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n 
     (hc : XGC e f &gen_set_global#64) (hn : 40 ≤ n)
     (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 g) (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofInt 32 d)
     (hg : g < 2 ^ 16) (hd0 : 1 ≤ d) (hd : d ≤ e.fi.fc.maxStack)
-    (hl : s.buf.length + 128 < 2 ^ 29) :
+    (hl : s.buf.length + 256 < 2 ^ 29) :
     ⊢ XGSpec e Φ E n f s (Jit.genSetGlobal g d) noRes
 
 /-- **`gen_prologue(j)`**: `Jit.genPrologue` (entry, deopt exit, epilogue). -/

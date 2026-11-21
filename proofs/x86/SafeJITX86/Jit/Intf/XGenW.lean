@@ -367,15 +367,15 @@ theorem xgspec_call {α} {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {
   iapply Hk $$ %f' %⟨h1, h2⟩ HW
 
 /-- Tail-call a generator (`jmp` after restoring the callee-saved registers and `rsp`): the
-caller's own continuation, for the entry registers `f0`, serves the callee at `f`. -/
-theorem xgspecR_tail {α} {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f f0 : Regs} {s : Jit.JS}
+caller's own continuation, for the entry registers `G0`, serves the callee at `f`. -/
+theorem xgspecR_tail {α} {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {G0 : Vector (BitVec 64) 16} {s : Jit.JS}
     {m : Jit.JM α} {P : IP} {Q : α → Regs → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm} {R : Regs → IP}
-    (hsp : (f .GPR)[4]! = (f0 .GPR)[4]!) (hcs : ∀ i ∈ calleeSaved, (f .GPR)[i]! = (f0 .GPR)[i]!)
+    (hsp : (f .GPR)[4]! = G0[4]!) (hcs : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!)
     (hpm : pm'.r = true) :
-    XGSpecR e Φ E n f s m P Q ⊢ gP e Φ -∗ xgW e n (f0 .GPR)[4]! s -∗ P -∗
-      bytesQ (f0 .GPR)[4]! dq' pm' (qword ra) -∗
-      retK E Φ (f0 .GPR)[4]! ra dq' pm' (f0 .GPR) R -∗
-      (∀ f', Q (Jit.jexec m e.i s).1 f' ∗ xgW e n (f0 .GPR)[4]! (Jit.jexec m e.i s).2 -∗ R f') -∗
+    XGSpecR e Φ E n f s m P Q ⊢ gP e Φ -∗ xgW e n G0[4]! s -∗ P -∗
+      bytesQ G0[4]! dq' pm' (qword ra) -∗
+      retK E Φ G0[4]! ra dq' pm' G0 R -∗
+      (∀ f', Q (Jit.jexec m e.i s).1 f' ∗ xgW e n G0[4]! (Jit.jexec m e.i s).2 -∗ R f') -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro Hs #HP HW HPr Hr Hk Himp
   unfold XGSpecR
@@ -386,14 +386,14 @@ theorem xgspecR_tail {α} {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} 
   iapply Himp $$ HQ
 
 /-- `xgspecR_tail` for `XGSpec` and a caller's `XGSpec` continuation. -/
-theorem xgspec_tail {α} {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f f0 : Regs} {s : Jit.JS}
+theorem xgspec_tail {α} {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {G0 : Vector (BitVec 64) 16} {s : Jit.JS}
     {m : Jit.JM α} {r : α → Regs → Prop} {ra : Addr} {dq' : DFrac} {pm' : Perm} {R : Regs → IP}
-    (hsp : (f .GPR)[4]! = (f0 .GPR)[4]!) (hcs : ∀ i ∈ calleeSaved, (f .GPR)[i]! = (f0 .GPR)[i]!)
+    (hsp : (f .GPR)[4]! = G0[4]!) (hcs : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!)
     (hpm : pm'.r = true) :
-    XGSpec e Φ E n f s m r ⊢ gP e Φ -∗ xgW e n (f0 .GPR)[4]! s -∗
-      bytesQ (f0 .GPR)[4]! dq' pm' (qword ra) -∗
-      retK E Φ (f0 .GPR)[4]! ra dq' pm' (f0 .GPR) R -∗
-      (∀ f', ⌜r (Jit.jexec m e.i s).1 f'⌝ -∗ xgW e n (f0 .GPR)[4]! (Jit.jexec m e.i s).2 -∗ R f') -∗
+    XGSpec e Φ E n f s m r ⊢ gP e Φ -∗ xgW e n G0[4]! s -∗
+      bytesQ G0[4]! dq' pm' (qword ra) -∗
+      retK E Φ G0[4]! ra dq' pm' G0 R -∗
+      (∀ f', ⌜r (Jit.jexec m e.i s).1 f'⌝ -∗ xgW e n G0[4]! (Jit.jexec m e.i s).2 -∗ R f') -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   unfold XGSpec
   iintro Hs #HP HW Hr Hk Himp
