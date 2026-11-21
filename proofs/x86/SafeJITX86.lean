@@ -778,3 +778,5 @@ import SafeJITX86.Jit.XG.GenInsnArith
 import SafeJITX86.Jit.XG.GenInsnMain
 import SafeJITX86.BridgeJmpIndRex
 import SafeJITX86.Jit.XG.GenInsnTop
+import SafeJITX86.Jit.XG.StepKeep
+import SafeJITX86.Jit.XG.StepModel
