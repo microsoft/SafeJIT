@@ -1,6 +1,6 @@
 import SafeJITX86.Jit.XGenBuf
 import SafeJITX86.Jit.XG.Arr
-import SafeJITX86.Jit.XG.GenConst
+import SafeJITX86.Jit.XG.Grow
 import SafeJITX86.Jit.Intf.XGenLeaf
 import SafeJITX86.Jit.Intf.XGenOps
 import SafeJITX86.Sep.StepTac
@@ -20,21 +20,21 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-/-- The bytes of `gen_call`, `0x40e3e0`–`0x40e456`. -/
+/-- The bytes of `gen_call`, `0x40d960`–`0x40d9d6`. -/
 def xgcallCode : List Byte :=
   [0x41, 0x54, 0xb9, 0x89, 0x00, 0x00, 0x00, 0x45, 0x31, 0xc9, 0x41, 0xb8, 0x05, 0x00, 0x00, 0x00,
    0x55, 0x8d, 0x6a, 0xff, 0x41, 0x89, 0xf4, 0xba, 0x01, 0x00, 0x00, 0x00, 0x53, 0x29, 0xf5, 0x48,
-   0x89, 0xfb, 0x31, 0xf6, 0x6a, 0x00, 0x6a, 0x07, 0xe8, 0xb3, 0xdd, 0xff, 0xff, 0x48, 0x8b, 0x03,
+   0x89, 0xfb, 0x31, 0xf6, 0x6a, 0x00, 0x6a, 0x07, 0xe8, 0x93, 0xe9, 0xff, 0xff, 0x48, 0x8b, 0x03,
    0x48, 0x89, 0xdf, 0xbe, 0x06, 0x00, 0x00, 0x00, 0x8b, 0x50, 0x14, 0x01, 0xea, 0x48, 0x63, 0xd2,
-   0xe8, 0x5b, 0xe2, 0xff, 0xff, 0x49, 0x63, 0xd4, 0x48, 0x89, 0xdf, 0xbe, 0x02, 0x00, 0x00, 0x00,
-   0xe8, 0x4b, 0xe2, 0xff, 0xff, 0x48, 0x89, 0xdf, 0xbe, 0x07, 0x00, 0x00, 0x00, 0xe8, 0x2e, 0xdb,
+   0xe8, 0x0b, 0xee, 0xff, 0xff, 0x49, 0x63, 0xd4, 0x48, 0x89, 0xdf, 0xbe, 0x02, 0x00, 0x00, 0x00,
+   0xe8, 0xfb, 0xed, 0xff, 0xff, 0x48, 0x89, 0xdf, 0xbe, 0x07, 0x00, 0x00, 0x00, 0xe8, 0xee, 0xf2,
    0xff, 0xff, 0x58, 0x48, 0x89, 0xdf, 0x5a, 0x31, 0xc9, 0x5b, 0x89, 0xea, 0x31, 0xf6, 0x5d, 0x41,
-   0x5c, 0xe9, 0x0a, 0xe8, 0xff, 0xff]
+   0x5c, 0xe9, 0xaa, 0xfc, 0xff, 0xff]
 
 /-- `callHelper` is one `emit`. -/
 theorem xq6_callHelper_len (h : Nat) (i : Jit.JIn) (s : Jit.JS) :
-    (Jit.jexec (Jit.callHelper h) i s).2.buf.length ≤ s.buf.length + 10 :=
-  xg_emit_len 0 0 0xff 2 true 13 (h * 8) i s
+    (Jit.jexec (Jit.callHelper h) i s).2.buf.length ≤ s.buf.length + 48 :=
+  Jit.xgrow_callHelper h i s
 
 theorem xq6_sext (v : Int) (h1 : -2 ^ 31 ≤ v) (h2 : v < 2 ^ 31) :
     (BitVec.ofInt 32 v).signExtend 64 = BitVec.ofInt 64 v := by
@@ -56,7 +56,7 @@ theorem xq6_k2 (argc : Nat) (d : Int) :
 
 variable [G : EngineGS]
 
-theorem xgcallCode_code : textCode ⊢ codeAt 0x40e3e0#64 xgcallCode := textCode_code (by decide +kernel)
+theorem xgcallCode_code : textCode ⊢ codeAt 0x40d960#64 xgcallCode := textCode_code (by decide +kernel)
 
 variable [SafeJIT.Holds emit_os_spec.Stmt] [SafeJIT.Holds li_spec.Stmt]
   [SafeJIT.Holds call_helper_spec.Stmt] [SafeJIT.Holds store_stack_spec.Stmt]
@@ -73,7 +73,7 @@ spec_holds gen_call_spec := by
   unfold XGSpec XGSpecR
   rw [hm]
   have hcfg := hc.cfg
-  have hrip : f .RIP = 0x40e3e0#64 := hc.rip
+  have hrip : f .RIP = 0x40d960#64 := hc.rip
   have hal := hc.al
   have h7 := hc.r7
   generalize hG : f .GPR = Gr at *
@@ -138,7 +138,7 @@ spec_holds gen_call_spec := by
   xstep Hc with P1 writes (bytesOf 8 (7 : BitVec 64))
   all_goals try mside
   rw [ptsN_eq_bytes 8 (sp - 48) w0, show sp - 48 = sp - 8 - 8 - 8 - 8 - 8 - 8 by bv_omega]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40e40d#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40d98d#64 := ⟨_, rfl⟩
   xstep Hc with P0 writes (bytesOf 8 ra1)
   all_goals try (subst hra1; mside)
   rw [bytesOf_qword ra1]
@@ -215,7 +215,7 @@ spec_holds gen_call_spec := by
   rw [show n - 6 + 1 = n - 6 + 1 from rfl]
   ihave ⟨⟨%w0, P0⟩, HW⟩ := xgW_call $$ HW
   rw [ptsN_eq_bytes 8 (sp - 40 - 8) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40e425#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40d9a5#64 := ⟨_, rfl⟩
   xstep Hc with P0 writes (bytesOf 8 ra1)
   all_goals try (rw [h42])
   all_goals try (subst hra1; mside)
@@ -255,7 +255,7 @@ spec_holds gen_call_spec := by
   -- call LI
   ihave ⟨⟨%w0, P0⟩, HW⟩ := xgW_call $$ HW
   rw [ptsN_eq_bytes 8 (sp - 40 - 8) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40e435#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40d9b5#64 := ⟨_, rfl⟩
   xstep Hc with P0 writes (bytesOf 8 ra1)
   all_goals try (rw [h43])
   all_goals try (subst hra1; mside)
@@ -263,7 +263,7 @@ spec_holds gen_call_spec := by
   have h4d : (f3 .GPR)[4]! = sp - 40 - 8 := by xreg; rw [h43]
   have hce : XGC e f3 &LI#64 := ⟨hcfg, hrip, by rw [h4d]; bv_omega, by xreg; exact g3⟩
   have hl1 := xg_emit_len 0 1 0x89 5 false 7 0 e.i s
-  have hl2 := xg_li_len 6 (e.fi.fc.nlocals + (d - 1 - argc)) e.i s1
+  have hl2 := Jit.xgrow_LI 6 (e.fi.fc.nlocals + (d - 1 - argc)) e.i s1
   rw [hs1] at hl1
   rw [hs2] at hl2
   ihave HS := li_g (e := e) (Φ := Φ) (E := E) (n := n - 6) (f := f3) (s := s2) (d := 2)
@@ -294,14 +294,14 @@ spec_holds gen_call_spec := by
   xstep Hc
   ihave ⟨⟨%w0, P0⟩, HW⟩ := xgW_call $$ HW
   rw [ptsN_eq_bytes 8 (sp - 40 - 8) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40e442#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40d9c2#64 := ⟨_, rfl⟩
   xstep Hc with P0 writes (bytesOf 8 ra1)
   all_goals try (rw [h44])
   all_goals try (subst hra1; mside)
   rw [bytesOf_qword ra1]
   have h4d : (f4 .GPR)[4]! = sp - 40 - 8 := by xreg; rw [h44]
   have hce : XGC e f4 &call_helper#64 := ⟨hcfg, hrip, by rw [h4d]; bv_omega, by xreg; exact g3⟩
-  have hl3 := xg_li_len 2 argc e.i s2
+  have hl3 := Jit.xgrow_LI 2 argc e.i s2
   rw [hs3] at hl3
   ihave HS := call_helper_spec (e := e) (Φ := Φ) (E := E) (n := n - 6) (f := f4) (s := s3)
     hce (by omega) (show (f4 .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 7 by xreg; rfl) (by decide) (by omega)

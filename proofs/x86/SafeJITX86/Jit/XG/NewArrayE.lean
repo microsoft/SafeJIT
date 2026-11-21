@@ -1,6 +1,6 @@
 import SafeJITX86.Jit.XG.NewArrayCode
 
-/-! `gen_new_array` (`src/x86_64/jit.c`), part E: the inlined `put32(j, off)` loop (`0x40ce38`),
+/-! `gen_new_array` (`src/x86_64/jit.c`), part E: the inlined `put32(j, off)` loop (`0x40dac8`),
 one iteration per byte with an inlined `put8` (fast path `xna_lst`, grow path `xna_lgrow`). -/
 
 set_option linter.unusedSectionVars false
@@ -16,9 +16,9 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 /-- Byte `i` of `le32 v`. -/
 def xnaB (v : BitVec 32) (i : Nat) : Byte := v.extractLsb' (8 * i) 8
 
-/-- The registers at the head of iteration `i` of the loop (after the loop: `0x40ce66`). -/
+/-- The registers at the head of iteration `i` of the loop (after the loop: `0x40daf6`). -/
 def xnaL (c j a5 a12 : Addr) (v : BitVec 32) (i : Nat) (f : Regs) : Prop :=
-  Cfg f ∧ f .RIP = (if i < 4 then 0x40ce38#64 else 0x40ce66#64) ∧ (f .GPR)[4]! = c ∧
+  Cfg f ∧ f .RIP = (if i < 4 then 0x40dac8#64 else 0x40daf6#64) ∧ (f .GPR)[4]! = c ∧
     (f .GPR)[3]! = j ∧ (f .GPR)[5]! = a5 ∧ (f .GPR)[12]! = a12 ∧
     (f .GPR)[14]! = BitVec.ofNat 64 (8 * i) ∧ (f .GPR)[13]! = v.setWidth 64
 
@@ -31,15 +31,15 @@ abbrev xnaLK (e : XGEnv) (Φ : Byte → IP) (E : CoPset) (m : Nat) (c a5 a12 : A
     WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }})
 
 set_option maxHeartbeats 16000000 in
-/-- The fast path of the `put8` from `0x40ce52` (`rdi` the buffer, `rdx` its length). -/
+/-- The fast path of the `put8` from `0x40dae2` (`rdi` the buffer, `rdx` its length). -/
 theorem xna_lst {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
     {c a5 a12 b : Addr} {v : BitVec 32} {cap i : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40ce52#64) (h4 : (f .GPR)[4]! = c) (h3 : (f .GPR)[3]! = e.j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40dae2#64) (h4 : (f .GPR)[4]! = c) (h3 : (f .GPR)[3]! = e.j)
     (h7 : (f .GPR)[7]! = b) (h2 : (f .GPR)[2]! = BitVec.ofNat 64 s.buf.length)
     (h5 : (f .GPR)[5]! = a5) (h12 : (f .GPR)[12]! = a12) (h14 : (f .GPR)[14]! = BitVec.ofNat 64 (8 * i))
     (h15 : (f .GPR)[15]!.setWidth 8 = xnaB v i) (h13 : (f .GPR)[13]! = v.setWidth 64) (hi : i < 4)
     (hlt : s.buf.length < cap) (hcap : cap ≤ max 4096 (2 * s.buf.length)) (hl : s.buf.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x40cd50#64 xnaCode -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
+    ⊢ codeAt 0x40d9e0#64 xnaCode -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
       ptsN (e.j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
       ptsN (e.j + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf b cap s.buf -∗
@@ -88,7 +88,7 @@ theorem xna_lst {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs}
   xstep Hc
   xstep Hc
   rw [hr14b] at hrip
-  have hr : f .RIP = if i + 1 < 4 then 0x40ce38#64 else 0x40ce66#64 := by
+  have hr : f .RIP = if i + 1 < 4 then 0x40dac8#64 else 0x40daf6#64 := by
     rw [hrip]; obtain _ | _ | _ | _ | i := i <;> first | decide | omega
   iapply K $$ %f %⟨hcfg, hr, ?_, ?_, ?_, ?_, ?_, ?_⟩ HW
   all_goals rw [hgpr]
@@ -99,17 +99,17 @@ theorem xna_lst {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs}
 variable [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
-/-- The grow path of the `put8` from `0x40cede` (`edx = esi = nc` the new capacity, `rdi` the
+/-- The grow path of the `put8` from `0x40db6e` (`edx = esi = nc` the new capacity, `rdi` the
 old buffer): store the capacity, `xrealloc`, reload, and back to `xna_lst`. -/
 theorem xna_lgrow {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
     {c a5 a12 b : Addr} {v : BitVec 32} {nc i : Nat} {wc : BitVec 32}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40cede#64) (h4 : (f .GPR)[4]! = c) (h3 : (f .GPR)[3]! = e.j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40db6e#64) (h4 : (f .GPR)[4]! = c) (h3 : (f .GPR)[3]! = e.j)
     (h7 : (f .GPR)[7]! = b)
     (hx2 : gpr32 f 2 = BitVec.ofNat 32 nc) (h6 : (f .GPR)[6]! = BitVec.ofNat 64 nc)
     (h5 : (f .GPR)[5]! = a5) (h12 : (f .GPR)[12]! = a12) (h14 : (f .GPR)[14]! = BitVec.ofNat 64 (8 * i))
     (h15 : (f .GPR)[15]!.setWidth 8 = xnaB v i) (h13 : (f .GPR)[13]! = v.setWidth 64) (hi : i < 4)
     (hlt : s.buf.length < nc) (hcap : nc ≤ max 4096 (2 * s.buf.length)) (hl : s.buf.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x40cd50#64 xnaCode -∗ gP e Φ -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
+    ⊢ codeAt 0x40d9e0#64 xnaCode -∗ gP e Φ -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
       ptsN (e.j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
       ptsN (e.j + 20#64) (.own 1) rwPerm 4 wc -∗ gbuf b s.buf.length s.buf -∗
@@ -128,7 +128,7 @@ theorem xna_lgrow {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Reg
   all_goals try (rw [hx2])
   all_goals try pside
   -- call xrealloc
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40cee6#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40db76#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (first | (rw [hgpr]; rw [h4]) | rw [h4])
   all_goals try (subst hra1; mside)
@@ -167,7 +167,7 @@ theorem xna_lgrow {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Reg
   all_goals try (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self])
   all_goals try (rw [h32])
   all_goals try (subst hb2; mside)
-  -- mov %rax,%rdi; jmp 0x40ce52
+  -- mov %rax,%rdi; jmp 0x40dae2
   xstep Hc
   xstep Hc
   ihave Hpb := ptsN_of_bytes $$ Hpb

@@ -1,7 +1,7 @@
 import SafeJITX86.Jit.XG.IcCheckCode
 import SafeJITX86.Jit.Intf.XGenOps
 
-/-! `gen_ic_check` (`src/x86_64/jit.c`): the epilogue from `0x40ea31` (`add $0x28,%rsp`,
+/-! `gen_ic_check` (`src/x86_64/jit.c`): the epilogue from `0x40e2b1` (`add $0x28,%rsp`,
 `mov $3,%eax`, restore the six callee-saved registers, `ret`). -/
 
 set_option linter.unusedSectionVars false
@@ -25,9 +25,9 @@ abbrev q5icFr (Gr : Vector (BitVec 64) 16) (sp : Addr) : IP := iprop(
 set_option maxHeartbeats 32000000 in
 theorem q5ic_ret {Φ : Byte → IP} {E : CoPset} {f : Regs}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40ea31#64) (h4 : (f .GPR)[4]! = sp - 88)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40e2b1#64) (h4 : (f .GPR)[4]! = sp - 88)
     (hsp : Gr[4]! = sp) (hpm : pm.r = true) :
-    ⊢ codeAt 0x40e820#64 xiccCode -∗ q5icFr Gr sp -∗ bytesQ sp dq pm (qword ra) -∗
+    ⊢ codeAt 0x40e0a0#64 xiccCode -∗ q5icFr Gr sp -∗ bytesQ sp dq pm (qword ra) -∗
       (∀ f', ⌜XRet Gr sp ra f' ∧ eaxRes 3 f'⌝ -∗ q5icFr Gr sp -∗ bytesQ sp dq pm (qword ra) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by

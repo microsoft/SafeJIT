@@ -19,16 +19,16 @@ variable [SafeJIT.Holds deopt_if_spec.Stmt]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
-/-- After the fifth `emit` (`0x40e51b`): pop its arguments, read the buffer length and
+/-- After the fifth `emit` (`0x40d4bb`): pop its arguments, read the buffer length and
 capacity, and go to the fast or grow path of the `put8`. -/
 theorem xea_site {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm}
     {v1 v2 : BitVec 64}
-    (hn : 38 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40e51b#64) (h4 : (f .GPR)[4]! = sp - 24)
+    (hn : 38 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40d4bb#64) (h4 : (f .GPR)[4]! = sp - 24)
     (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat) (h3 : (f .GPR)[3]! = e.j)
     (hl : s.buf.length + 32 < 2 ^ 29)
     (hks : ∀ i ∈ calleeSaved, i ≠ 3 → (f .GPR)[i]! = Gr[i]!) (hpm : pm.r = true) :
-    ⊢ codeAt 0x40e460#64 xeaCode -∗ gP e Φ -∗ xgW e (n - 3) (sp - 24) s -∗
+    ⊢ codeAt 0x40d400#64 xeaCode -∗ gP e Φ -∗ xgW e (n - 3) (sp - 24) s -∗
       ptsN (sp - 24) (.own 1) rwPerm 8 v1 -∗ ptsN (sp - 16) (.own 1) rwPerm 8 v2 -∗
       ptsN (sp - 8) (.own 1) rwPerm 8 Gr[3]! -∗
       bytesQ sp dq pm (qword ra) -∗
@@ -175,15 +175,15 @@ abbrev xeaT (i : Jit.JIn) (s : Jit.JS) : Jit.JS :=
     (Jit.jexec (Jit.deoptIf (some 3)) i s).2).2).2
 
 set_option maxHeartbeats 32000000 in
-/-- From `0x40e4c5` (after the third `emit`): `deopt_if`, the fourth and fifth `emit`, then
+/-- From `0x40d465` (after the third `emit`): `deopt_if`, the fourth and fifth `emit`, then
 `xea_site`. -/
 theorem xea_body2 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {u1 u2 : BitVec 64}
-    (hn : 38 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40e4c5#64) (h4 : (f .GPR)[4]! = sp - 24)
+    (hn : 38 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40d465#64) (h4 : (f .GPR)[4]! = sp - 24)
     (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat) (h3 : (f .GPR)[3]! = e.j)
     (hl : s.buf.length + 160 < 2 ^ 29)
     (hks : ∀ i ∈ calleeSaved, i ≠ 3 → (f .GPR)[i]! = Gr[i]!) (hpm : pm.r = true) :
-    ⊢ codeAt 0x40e460#64 xeaCode -∗ gP e Φ -∗ xgW e (n - 3) (sp - 24) s -∗
+    ⊢ codeAt 0x40d400#64 xeaCode -∗ gP e Φ -∗ xgW e (n - 3) (sp - 24) s -∗
       ptsN (sp - 24) (.own 1) rwPerm 8 u1 -∗ ptsN (sp - 16) (.own 1) rwPerm 8 u2 -∗
       ptsN (sp - 8) (.own 1) rwPerm 8 Gr[3]! -∗
       bytesQ sp dq pm (qword ra) -∗
@@ -198,7 +198,7 @@ theorem xea_body2 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Reg
   rw [show n - 3 = n - 4 + 1 by omega]
   ihave ⟨⟨%w0, Q0⟩, HW⟩ := xgW_call $$ HW
   rw [ptsN_eq_bytes 8 (sp - 24 - 8) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40e4d2#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40d472#64 := ⟨_, rfl⟩
   xstep Hc with Q0 writes (bytesOf 8 ra1)
   all_goals try (first | rw [h4] | (xreg; rw [h4]))
   all_goals try (subst hra1; mside)
@@ -245,7 +245,7 @@ theorem xea_body2 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Reg
   xstep Hc
   xstep Hc
   rw [ptsN_eq_bytes 8 (sp - 24 - 8 - 8 - 8) w1]
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40e4f6#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40d496#64 := ⟨_, rfl⟩
   xstep Hc with Q1 writes (bytesOf 8 ra2)
   all_goals try (first | rw [h42] | (xreg; rw [h42]))
   all_goals try (subst hra2; mside)
@@ -337,7 +337,7 @@ theorem xea_body2 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Reg
   all_goals try mside
   xstep Hc
   rw [ptsN_eq_bytes 8 (sp - 8 - 8 - 8 - 8) w2]
-  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x40e51b#64 := ⟨_, rfl⟩
+  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x40d4bb#64 := ⟨_, rfl⟩
   xstep Hc with Q2 writes (bytesOf 8 ra3)
   all_goals try (first | rw [h44g] | rw [h44] | (xreg; rw [h44]))
   all_goals try (subst hra3; mside)
@@ -387,11 +387,11 @@ set_option maxHeartbeats 32000000 in
 /-- From the entry: save `rbx`, the first three `emit`s, then `xea_body2`. -/
 theorem xea_body1 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm}
-    (hn : 38 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40e460#64) (h4 : (f .GPR)[4]! = sp)
+    (hn : 38 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40d400#64) (h4 : (f .GPR)[4]! = sp)
     (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat) (h7 : (f .GPR)[7]! = e.j)
     (hl : s.buf.length + 512 < 2 ^ 29)
     (hks : ∀ i ∈ calleeSaved, (f .GPR)[i]! = Gr[i]!) (hpm : pm.r = true) :
-    ⊢ codeAt 0x40e460#64 xeaCode -∗ gP e Φ -∗ xgW e n sp s -∗ bytesQ sp dq pm (qword ra) -∗
+    ⊢ codeAt 0x40d400#64 xeaCode -∗ gP e Φ -∗ xgW e n sp s -∗ bytesQ sp dq pm (qword ra) -∗
       retK E Φ sp ra dq pm Gr (fun f' => iprop(⌜noRes () f'⌝ ∗ xgW e n sp
         (Jit.jexec (Jit.emit 0 1 1 6 false 11 0) e.i
           { xeaT e.i (xeaS3 e.i s) with buf := (xeaT e.i (xeaS3 e.i s)).buf ++ [3#8] }).2)) -∗
@@ -433,7 +433,7 @@ theorem xea_body1 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Reg
   all_goals try mside
   -- call emit
   rw [ptsN_eq_bytes 8 (sp - 8 - 8 - 8 - 8) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40e482#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40d422#64 := ⟨_, rfl⟩
   xstep Hc with Q0 writes (bytesOf 8 ra1)
   all_goals try (simp only [h4])
   all_goals try (subst hra1; mside)
@@ -500,7 +500,7 @@ theorem xea_body1 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Reg
   xstep Hc
   xstep Hc
   rw [ptsN_eq_bytes 8 (sp - 24 - 8 - 8 - 8) w1]
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40e4a0#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40d440#64 := ⟨_, rfl⟩
   xstep Hc with Q1 writes (bytesOf 8 ra2)
   all_goals try (simp only [h42])
   all_goals try (subst hra2; mside)
@@ -592,7 +592,7 @@ theorem xea_body1 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Reg
   all_goals try mside
   xstep Hc
   rw [ptsN_eq_bytes 8 (sp - 8 - 8 - 8 - 8) w2]
-  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x40e4c5#64 := ⟨_, rfl⟩
+  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x40d465#64 := ⟨_, rfl⟩
   xstep Hc with Q2 writes (bytesOf 8 ra3)
   all_goals try (first | rw [h44g] | rw [h44] | (xreg; rw [h44]))
   all_goals try (subst hra3; mside)
@@ -643,7 +643,7 @@ spec_holds elem_addr_spec := by
   unfold XGSpec XGSpecR
   rw [xea_jexec]
   have hcfg := hc.cfg
-  have hrip : f .RIP = 0x40e460#64 := hc.rip
+  have hrip : f .RIP = 0x40d400#64 := hc.rip
   have hal := hc.al
   have h7 := hc.r7
   obtain ⟨sp, hsp⟩ : ∃ sp, (f .GPR)[4]! = sp := ⟨_, rfl⟩

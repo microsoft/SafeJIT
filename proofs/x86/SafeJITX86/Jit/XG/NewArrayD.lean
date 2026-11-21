@@ -12,21 +12,21 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-/-- Where the shared grow path at `0x40cf2a` continues (by `r14d`). -/
-def xnaT (t : Nat) : BitVec 64 := if t = 1 then 0x40ce82#64 else if t = 2 then 0x40ce35#64 else 0x40cdd2#64
+/-- Where the shared grow path at `0x40dbba` continues (by `r14d`). -/
+def xnaT (t : Nat) : BitVec 64 := if t = 1 then 0x40db12#64 else if t = 2 then 0x40dac5#64 else 0x40da62#64
 
 variable [G : EngineGS]
 
 set_option maxHeartbeats 16000000 in
-/-- The store of the shared `put8` grow path at `0x40cf43` (the byte in `r15b`), then the dispatch on `r14d`. -/
+/-- The store of the shared `put8` grow path at `0x40dbd3` (the byte in `r15b`), then the dispatch on `r14d`. -/
 theorem xna_stG {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
     {c b : Addr} {cap : Nat} {G0 : Vector (BitVec 64) 16} {y : Byte} {t : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40cf43#64) (h4 : (f .GPR)[4]! = c)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40dbd3#64) (h4 : (f .GPR)[4]! = c)
     (hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j)
     (h7 : (f .GPR)[0]! = b) (h2 : (f .GPR)[2]! = BitVec.ofNat 64 s.buf.length)
     (hy : G0[15]!.setWidth 8 = y) (ht : G0[14]! = BitVec.ofNat 64 t) (ht2 : t ≤ 2)
     (hlt : s.buf.length < cap) (hcap : cap ≤ max 4096 (2 * s.buf.length)) (hl : s.buf.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x40cd50#64 xnaCode -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
+    ⊢ codeAt 0x40d9e0#64 xnaCode -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
       ptsN (e.j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
       ptsN (e.j + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf b cap s.buf -∗
@@ -73,7 +73,7 @@ theorem xna_stG {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs}
   · xstep Hc
     rw [hx14] at hzf
     xstep Hc
-    replace hrip : f .RIP = 0x40cf57#64 := by rw [hrip]; decide
+    replace hrip : f .RIP = 0x40dbe7#64 := by rw [hrip]; decide
     have hx : gpr32 f 14 = BitVec.ofNat 32 0 := by unfold gpr32; rw [hgpr]; exact hx14g
     xstep Hc
     rw [hx] at hzf
@@ -86,28 +86,28 @@ theorem xna_stG {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs}
   · xstep Hc
     rw [hx14] at hzf
     xstep Hc
-    replace hrip : f .RIP = 0x40cf57#64 := by rw [hrip]; decide
+    replace hrip : f .RIP = 0x40dbe7#64 := by rw [hrip]; decide
     have hx : gpr32 f 14 = BitVec.ofNat 32 2 := by unfold gpr32; rw [hgpr]; exact hx14g
     xstep Hc
     rw [hx] at hzf
     xstep Hc
-    replace hrip : f .RIP = 0x40cf61#64 := by rw [hrip]; decide
+    replace hrip : f .RIP = 0x40dbf1#64 := by rw [hrip]; decide
     xstep Hc
     iapply K $$ %f %⟨hcfg, by rw [hrip]; decide, by rw [hgpr]; exact hk4, fun i hi => by rw [hgpr]; exact hkk i hi⟩ HW
 
 variable [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
-/-- The grow-and-store path shared by the `ModRM` byte sites, from `0x40cf33`. -/
+/-- The grow-and-store path shared by the `ModRM` byte sites, from `0x40dbc3`. -/
 theorem xna_gG {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
     {c b : Addr} {nc : Nat} {wc : BitVec 32} {G0 : Vector (BitVec 64) 16} {y : Byte} {t : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40cf33#64) (h4 : (f .GPR)[4]! = c)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40dbc3#64) (h4 : (f .GPR)[4]! = c)
     (hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j)
     (h7 : (f .GPR)[7]! = b)
     (hx2 : gpr32 f 0 = BitVec.ofNat 32 nc) (h6 : (f .GPR)[6]! = BitVec.ofNat 64 nc)
     (hy : G0[15]!.setWidth 8 = y) (ht : G0[14]! = BitVec.ofNat 64 t) (ht2 : t ≤ 2)
     (hlt : s.buf.length < nc) (hcap : nc ≤ max 4096 (2 * s.buf.length)) (hl : s.buf.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x40cd50#64 xnaCode -∗ gP e Φ -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
+    ⊢ codeAt 0x40d9e0#64 xnaCode -∗ gP e Φ -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
       ptsN (e.j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
       ptsN (e.j + 20#64) (.own 1) rwPerm 4 wc -∗ gbuf b s.buf.length s.buf -∗
@@ -125,7 +125,7 @@ theorem xna_gG {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} 
   all_goals try (rw [h3'])
   all_goals try (rw [hx2])
   all_goals try pside
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40cf3b#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40dbcb#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (first | (rw [hgpr]; rw [h4]) | rw [h4])
   all_goals try (subst hra1; mside)

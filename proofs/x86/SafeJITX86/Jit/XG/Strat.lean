@@ -38,10 +38,10 @@ theorem xq6_xgW_fb {e : XGEnv} {n : Nat} {sp : Addr} {s : Jit.JS} :
     xgW e n sp s ⊢ bytesQ e.fi.fbP (.own 1) rwPerm e.i.fb ∗
       (bytesQ e.fi.fbP (.own 1) rwPerm e.i.fb -∗ xgW e n sp s) := by
   unfold xgW xgR
-  iintro ⟨%hk, Hs, Hos, HS, Hfn, HL, Hfb, %ht⟩
+  iintro ⟨%hk, Hs, Hos, HS, Hfn, HL, Hfb, HV, %ht⟩
   iframe Hfb
   iintro Hfb
-  iframe Hs Hos HS Hfn HL Hfb
+  iframe Hs Hos HS Hfn HL Hfb HV
   isplitr <;> ipureintro <;> assumption
 
 variable [SafeJIT.Holds strategy_spec.Stmt]

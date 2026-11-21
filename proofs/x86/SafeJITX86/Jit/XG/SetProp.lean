@@ -61,7 +61,7 @@ spec_holds gen_set_prop_spec := by
   unfold XGSpec XGSpecR
   rw [xsp_hm]
   have hcfg := hc.cfg
-  have hrip : f .RIP = 0x40f1c0#64 := hc.rip
+  have hrip : f .RIP = 0x40fc00#64 := hc.rip
   have hal := hc.al
   have h7 := hc.r7
   have hms := e.hms
@@ -187,7 +187,7 @@ spec_holds gen_set_prop_spec := by
   rw [show n - 7 = n - 8 + 1 by omega]
   ihave ⟨⟨%v0, Q0⟩, HW⟩ := xgW_call $$ HW
   rw [ptsN_eq_bytes 8 (sp - 56 - 8) v0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40f1f4#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40fc34#64 := ⟨_, rfl⟩
   xstep Hc with Q0 writes (bytesOf 8 ra1)
   all_goals try (first | rw [a4] | (xreg; rw [a4]))
   all_goals try (subst hra1; mside)
@@ -272,14 +272,14 @@ spec_holds gen_set_prop_spec := by
   generalize hH1 : f1 .GPR = H1 at *
   ihave ⟨⟨%v1, Q1⟩, HW⟩ := xgW_call $$ HW
   rw [ptsN_eq_bytes 8 (sp - 56 - 8) v1]
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40f21a#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40fc5a#64 := ⟨_, rfl⟩
   xstep Hc with Q1 writes (bytesOf 8 ra2)
   all_goals try (first | rw [g4'] | (xreg; rw [g4']))
   all_goals try (subst hra2; mside)
   rw [bytesOf_qword ra2]
   have h4d : (f1 .GPR)[4]! = sp - 56 - 8 := by xreg; rw [g4']
   have hce : XGC e f1 &LI#64 := ⟨hcfg, hrip, by rw [h4d]; bv_omega, by xreg; exact g7''⟩
-  have hl2 := xg_li_len 6 (Jit.icAddr e.i pc) e.i s1
+  have hl2 := Jit.xgrow_LI 6 (Jit.icAddr e.i pc) e.i s1
   ihave HS := li_g (e := e) (Φ := Φ) (E := E) (n := n - 8) (f := f1) (s := s1) (d := 6)
     (v := Jit.icAddr e.i pc) hce (by omega) (by xreg; exact g6'') (by xreg; rw [g2]) (by decide)
     (by unfold Jit.icAddr; have := BitVec.le_toInt (e.i.ics + BitVec.ofNat 64 (Jit.IC_SIZE * e.i.fc.u16 (pc + 1))); simpa using this)
@@ -310,7 +310,7 @@ spec_holds gen_set_prop_spec := by
   xstep Hc
   ihave ⟨⟨%v2, Q2⟩, HW⟩ := xgW_call $$ HW
   rw [ptsN_eq_bytes 8 (sp - 56 - 8) v2]
-  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x40f22a#64 := ⟨_, rfl⟩
+  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x40fc6a#64 := ⟨_, rfl⟩
   xstep Hc with Q2 writes (bytesOf 8 ra3)
   all_goals try (first | rw [h42] | (xreg; rw [h42]))
   all_goals try (subst hra3; mside)
@@ -343,7 +343,7 @@ spec_holds gen_set_prop_spec := by
   xstep Hc
   ihave ⟨⟨%v3, Q3⟩, HW⟩ := xgW_call $$ HW
   rw [ptsN_eq_bytes 8 (sp - 56 - 8) v3]
-  obtain ⟨ra4, hra4⟩ : ∃ v : BitVec 64, v = 0x40f241#64 := ⟨_, rfl⟩
+  obtain ⟨ra4, hra4⟩ : ∃ v : BitVec 64, v = 0x40fc81#64 := ⟨_, rfl⟩
   xstep Hc with Q3 writes (bytesOf 8 ra4)
   all_goals try (first | rw [h43] | (xreg; rw [h43]))
   all_goals try (subst hra4; mside)
@@ -418,7 +418,7 @@ spec_holds gen_set_prop_spec := by
   xstep Hc
   ihave ⟨⟨%v4, Q4⟩, HW⟩ := xgW_call $$ HW
   rw [ptsN_eq_bytes 8 (sp - 56 - 8) v4]
-  obtain ⟨ra5, hra5⟩ : ∃ v : BitVec 64, v = 0x40f46b#64 := ⟨_, rfl⟩
+  obtain ⟨ra5, hra5⟩ : ∃ v : BitVec 64, v = 0x40feab#64 := ⟨_, rfl⟩
   xstep Hc with Q4 writes (bytesOf 8 ra5)
   all_goals try (first | rw [h45] | (xreg; rw [h45]))
   all_goals try (subst hra5; mside)

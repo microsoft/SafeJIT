@@ -1,6 +1,6 @@
 import SafeJITX86.Jit.XG.RetZero
 
-/-! `gen_return` (`src/x86_64/jit.c`): the inlined `patch_to` loop (`0x40d81c`): byte `i` of
+/-! `gen_return` (`src/x86_64/jit.c`): the inlined `patch_to` loop (`0x40f22c`): byte `i` of
 `r12d` to `buf[a + i]`; a copy of the one of `canon_nan`. -/
 
 set_option linter.unusedSectionVars false
@@ -26,9 +26,9 @@ theorem xgrPB_length (bs : List Byte) (a : Nat) (v : BitVec 32) (i : Nat) :
   | zero => rfl
   | succ i ih => simp [xgrPB, ih]
 
-/-- The registers at the head of iteration `i` of the patch loop (after it: `0x40d837`). -/
+/-- The registers at the head of iteration `i` of the patch loop (after it: `0x40f247`). -/
 def xgrPL (V : Vector (BitVec 64) 16) (v : BitVec 32) (a i : Nat) (f : Regs) : Prop :=
-  Cfg f ∧ f .RIP = (if i < 4 then 0x40d81c#64 else 0x40d837#64) ∧ (f .GPR)[5]! = BitVec.ofNat 64 (8 * i) ∧
+  Cfg f ∧ f .RIP = (if i < 4 then 0x40f22c#64 else 0x40f247#64) ∧ (f .GPR)[5]! = BitVec.ofNat 64 (8 * i) ∧
     (f .GPR)[0]! = BitVec.ofNat 64 (a + i) ∧ gpr32 f 12 = v ∧ ∀ k ∈ [3, 4, 12, 13, 14, 15], (f .GPR)[k]! = V[k]!
 
 theorem xgr_n8 (i : Nat) (hi : i < 4) :
@@ -41,11 +41,11 @@ theorem xgr_byte (v : BitVec 32) (i : Nat) (hi : i < 4) :
   all_goals first | omega | (apply BitVec.eq_of_getElem_eq; intro k hk; simp <;> omega)
 
 set_option maxHeartbeats 16000000 in
-/-- One iteration of the patch loop at `0x40d81c`. -/
+/-- One iteration of the patch loop at `0x40f22c`. -/
 theorem xgr_pi {f : Regs} {j b : Addr} {cap : Nat} {bs : List Byte} {V : Vector (BitVec 64) 16}
     {v : BitVec 32} {a i : Nat} {E : CoPset} {Φ : Byte → IP}
     (hi : i < 4) (hn : a + i < bs.length) (hc : bs.length ≤ cap) (hL : xgrPL V v a i f) (h3 : V[3]! = j) :
-    ⊢ codeAt 0x40d780#64 xgrCode -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗ gbuf b cap bs -∗
+    ⊢ codeAt 0x40f190#64 xgrCode -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗ gbuf b cap bs -∗
       (∀ f', ⌜xgrPL V v a (i + 1) f'⌝ -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗
         gbuf b cap (bs.set (a + i) (v.extractLsb' (8 * i) 8)) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -104,7 +104,7 @@ theorem xgr_pi {f : Regs} {j b : Addr} {cap : Nat} {bs : List Byte} {V : Vector 
   xstep Hc
   rw [hx5'] at hzf
   xstep Hc
-  have hr' : f .RIP = if i + 1 < 4 then 0x40d81c#64 else 0x40d837#64 := by
+  have hr' : f .RIP = if i + 1 < 4 then 0x40f22c#64 else 0x40f247#64 := by
     rw [hrip]; obtain _ | _ | _ | _ | i := i <;> first | decide | omega
   ihave Hb := ptsN_of_bytes $$ Hb
   ihave Bc := Kb $$ Hb
@@ -122,12 +122,12 @@ theorem xgr_pi {f : Regs} {j b : Addr} {cap : Nat} {bs : List Byte} {V : Vector 
   · rw [xg_set1 bs (a + i) hn]
     iexact Bc
 
-/-- The patch loop from iteration `i` (`k = 4 - i` left) to `0x40d837`. -/
+/-- The patch loop from iteration `i` (`k = 4 - i` left) to `0x40f247`. -/
 theorem xgr_ploop {j b : Addr} {cap : Nat} {bs : List Byte} {V : Vector (BitVec 64) 16}
     {v : BitVec 32} {a : Nat} {E : CoPset} {Φ : Byte → IP}
     (hn : a + 4 ≤ bs.length) (hc : bs.length ≤ cap) (h3 : V[3]! = j) :
     ∀ (k i : Nat) (f : Regs), i + k = 4 → xgrPL V v a i f →
-      ⊢ codeAt 0x40d780#64 xgrCode -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗ gbuf b cap (xgrPB bs a v i) -∗
+      ⊢ codeAt 0x40f190#64 xgrCode -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗ gbuf b cap (xgrPB bs a v i) -∗
         (∀ f', ⌜xgrPL V v a 4 f'⌝ -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗ gbuf b cap (xgrPB bs a v 4) -∗
           WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
         WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by

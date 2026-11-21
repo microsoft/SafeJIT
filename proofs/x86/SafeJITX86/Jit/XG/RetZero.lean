@@ -1,7 +1,7 @@
 import SafeJITX86.Jit.XG.RetPut
 
 /-! `gen_return` (`src/x86_64/jit.c`): the inlined `put32(j, 0)` loop of `jump_back`
-(`0x40d7f5`, `ebp` counting down from 4); a copy of the one of `canon_nan`. -/
+(`0x40f205`, `ebp` counting down from 4); a copy of the one of `canon_nan`. -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -30,20 +30,20 @@ set_option hygiene false in
 macro "xgrr" : tactic => `(tactic| (refine ⟨hcfg, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
   (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]; try assumption)))
 
-/-- The registers at the head of iteration `i` of the loop (after the loop: `0x40d811`). -/
+/-- The registers at the head of iteration `i` of the loop (after the loop: `0x40f221`). -/
 def xgrZ (c j : Addr) (V : Vector (BitVec 64) 16) (i : Nat) (f : Regs) : Prop :=
-  xgrR c j V f ∧ f .RIP = (if i < 4 then 0x40d7f5#64 else 0x40d811#64) ∧
+  xgrR c j V f ∧ f .RIP = (if i < 4 then 0x40f205#64 else 0x40f221#64) ∧
     (f .GPR)[5]! = BitVec.ofNat 64 (4 - i)
 
 set_option maxHeartbeats 16000000 in
-/-- `0x40d802`: the store of `put8(j, 0)` (`rdi` the buffer, `rdx` its length). -/
+/-- `0x40f212`: the store of `put8(j, 0)` (`rdi` the buffer, `rdx` its length). -/
 theorem xgr_stZ {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
     {c b : Addr} {V : Vector (BitVec 64) 16} {cap i : Nat}
-    (hR : xgrR c e.j V f) (hrip : f .RIP = 0x40d802#64)
+    (hR : xgrR c e.j V f) (hrip : f .RIP = 0x40f212#64)
     (h7 : (f .GPR)[7]! = b) (h2 : (f .GPR)[2]! = BitVec.ofNat 64 s.buf.length)
     (h5 : (f .GPR)[5]! = BitVec.ofNat 64 (4 - i)) (hi : i < 4)
     (hlt : s.buf.length < cap) (hcap : cap ≤ max 4096 (2 * s.buf.length)) (hl : s.buf.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x40d780#64 xgrCode -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
+    ⊢ codeAt 0x40f190#64 xgrCode -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
       ptsN (e.j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
       ptsN (e.j + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf b cap s.buf -∗
@@ -90,7 +90,7 @@ theorem xgr_stZ {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs}
   rw [hr5] at hgpr
   rw [hr5] at hzf
   xstep Hc
-  have hr : f .RIP = if i + 1 < 4 then 0x40d7f5#64 else 0x40d811#64 := by
+  have hr : f .RIP = if i + 1 < 4 then 0x40f205#64 else 0x40f221#64 := by
     rw [hrip]; obtain _ | _ | _ | _ | i := i <;> first | decide | omega
   iapply K $$ %f %⟨by xgrr, hr, ?_⟩ HW
   rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]
@@ -99,14 +99,14 @@ theorem xgr_stZ {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs}
 variable [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
-/-- `0x40d849`: the grow path of `put8(j, 0)` (`edx = esi = nc`, `rdi` the old buffer). -/
+/-- `0x40f259`: the grow path of `put8(j, 0)` (`edx = esi = nc`, `rdi` the old buffer). -/
 theorem xgr_grZ {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
     {c b : Addr} {V : Vector (BitVec 64) 16} {nc i : Nat} {wc : BitVec 32}
-    (hR : xgrR c e.j V f) (hrip : f .RIP = 0x40d849#64) (h7 : (f .GPR)[7]! = b)
+    (hR : xgrR c e.j V f) (hrip : f .RIP = 0x40f259#64) (h7 : (f .GPR)[7]! = b)
     (hx2 : gpr32 f 2 = BitVec.ofNat 32 nc) (h6 : (f .GPR)[6]! = BitVec.ofNat 64 nc)
     (h5 : (f .GPR)[5]! = BitVec.ofNat 64 (4 - i)) (hi : i < 4)
     (hlt : s.buf.length < nc) (hcap : nc ≤ max 4096 (2 * s.buf.length)) (hl : s.buf.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x40d780#64 xgrCode -∗ gP e Φ -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
+    ⊢ codeAt 0x40f190#64 xgrCode -∗ gP e Φ -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
       ptsN (e.j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
       ptsN (e.j + 20#64) (.own 1) rwPerm 4 wc -∗ gbuf b s.buf.length s.buf -∗
@@ -128,7 +128,7 @@ theorem xgr_grZ {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs}
   all_goals try (rw [hx2])
   all_goals try pside
   -- call xrealloc
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40d851#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40f261#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (first | (rw [hgpr]; rw [h4]) | rw [h4])
   all_goals try (subst hra1; mside)
@@ -167,7 +167,7 @@ theorem xgr_grZ {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs}
   all_goals try (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self])
   all_goals try (rw [h32])
   all_goals try (subst hb2; mside)
-  -- mov %rax,%rdi; jmp 0x40d802
+  -- mov %rax,%rdi; jmp 0x40f212
   xstep Hc
   xstep Hc
   ihave Hpb := ptsN_of_bytes $$ Hpb
@@ -190,11 +190,11 @@ theorem xgr_grZ {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs}
   · rw [hkk 15 (by decide)]; exact h15
 
 set_option maxHeartbeats 16000000 in
-/-- One iteration of the loop from `0x40d7f5`: `put8(j, 0)`. -/
+/-- One iteration of the loop from `0x40f205`: `put8(j, 0)`. -/
 theorem xgr_itZ {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
     {c : Addr} {V : Vector (BitVec 64) 16} {i : Nat} (hm : 19 ≤ m) (hi : i < 4) (hL : xgrZ c e.j V i f)
     (hl : s.buf.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x40d780#64 xgrCode -∗ gP e Φ -∗ xgW e m c s -∗
+    ⊢ codeAt 0x40f190#64 xgrCode -∗ gP e Φ -∗ xgW e m c s -∗
       xgrK e Φ E m c (xgrZ c e.j V (i + 1)) { s with buf := s.buf ++ [0#8] } -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   obtain ⟨⟨hcfg, h4, h3, h12, h13, h14, h15⟩, hrip, h5⟩ := hL
@@ -281,12 +281,12 @@ theorem xgr_itZ {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs}
     iapply xgr_stZ (e := e) (m := m) (s := s) (b := b) (cap := cap) (V := V) (i := i)
       hR hrip hk7 hk2 hk5 hi (by omega) hc1 hl $$ Hc Hs Hos Hpb Hlen Hcap Bc Cl K
 
-/-- The loop, from iteration `i` (`k = 4 - i` iterations left) to `0x40d811`. -/
+/-- The loop, from iteration `i` (`k = 4 - i` iterations left) to `0x40f221`. -/
 theorem xgr_loopZ {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {c : Addr} {V : Vector (BitVec 64) 16}
     (hm : 19 ≤ m) :
     ∀ (k i : Nat) (s : Jit.JS) (f : Regs), i + k = 4 → xgrZ c e.j V i f →
       s.buf.length + k < 2 ^ 29 →
-      ⊢ codeAt 0x40d780#64 xgrCode -∗ gP e Φ -∗ xgW e m c s -∗
+      ⊢ codeAt 0x40f190#64 xgrCode -∗ gP e Φ -∗ xgW e m c s -∗
         xgrK e Φ E m c (xgrZ c e.j V 4) { s with buf := s.buf ++ List.replicate k 0#8 } -∗
         WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   intro k

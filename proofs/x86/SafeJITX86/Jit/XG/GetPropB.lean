@@ -17,16 +17,16 @@ variable [G : EngineGS]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.emit_os_spec.Stmt] [SafeJIT.Holds SafeJIT.X86.Sep.branch_fwd_spec.Stmt]
 
 set_option maxHeartbeats 32000000 in
-/-- `0x40eb9c`–`0x40ebeb`: `r13 = r14 = 3` (the miss count), the `emit`s of `LOAD RCX RSI 8` and
+/-- `0x40f9fc`–`0x40fa4b`: `r13 = r14 = 3` (the miss count), the `emit`s of `LOAD RCX RSI 8` and
 `TEST 1 RCX RCX`, then `add $0x20,%rsp`. -/
 theorem xgp_e1 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
     {c : Addr} {G0 : Vector (BitVec 64) 16} (hm : 33 ≤ m)
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40eb9c#64) (h4 : (f .GPR)[4]! = c) (hal : c.toNat % 16 = 0)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40f9fc#64) (h4 : (f .GPR)[4]! = c) (hal : c.toNat % 16 = 0)
     (hk : ∀ i ∈ calleeSaved, i ≠ 13 → i ≠ 14 → (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j)
     (h13 : G0[13]! = 3#64) (h14 : G0[14]! = 3#64) (h0 : (f .GPR)[0]!.setWidth 32 = 3#32)
     (hl : s.buf.length + 32 < 2 ^ 29) :
-    ⊢ codeAt 0x40eb40#64 xgpCode -∗ gP e Φ -∗ xgW e m c s -∗
-      xiccKP e Φ E m c G0 c 0x40ebeb#64 (Jit.jexec (Jit.emit 0 1 0x85 1 false 1 0) e.i
+    ⊢ codeAt 0x40f9a0#64 xgpCode -∗ gP e Φ -∗ xgW e m c s -∗
+      xiccKP e Φ E m c G0 c 0x40fa4b#64 (Jit.jexec (Jit.emit 0 1 0x85 1 false 1 0) e.i
         (Jit.jexec (Jit.emit 0 1 0x8b 1 true 6 8) e.i s).2).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K
@@ -60,7 +60,7 @@ theorem xgp_e1 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} 
   rw [e0] at hgpr
   xstep Hc
   rw [ptsN_eq_bytes 8 (c - 8 - 8 - 8) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40ebc6#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40fa26#64 := ⟨_, rfl⟩
   xstep Hc with P0 writes (bytesOf 8 ra1)
   all_goals try (first | rw [h4] | (xreg; rw [h4]))
   all_goals try (subst hra1; mside)
@@ -128,7 +128,7 @@ theorem xgp_e1 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} 
   xstep Hc
   xstep Hc
   rw [ptsN_eq_bytes 8 (c - 16 - 8 - 8 - 8) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40ebe7#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40fa47#64 := ⟨_, rfl⟩
   xstep Hc with P0 writes (bytesOf 8 ra1)
   all_goals try (first | rw [h45] | (xreg; rw [h45]))
   all_goals try (subst hra1; mside)
@@ -184,15 +184,15 @@ theorem xgp_e1 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} 
   iapply K $$ %f6 %⟨hcfg, hrip, by xreg; rw [h46]; bv_omega, by xq6_ck⟩ HW
 
 set_option maxHeartbeats 32000000 in
-/-- `0x40ebeb`–`0x40ec45`: `m4 = branch_fwd(CC_NE)` (stored to `c + 12`), the `emit`s of
+/-- `0x40fa4b`–`0x40faa5`: `m4 = branch_fwd(CC_NE)` (stored to `c + 12`), the `emit`s of
 `LOAD32 RCX RSI 0x14` and `LOAD T0 T0 0x10`, then `add $0x20,%rsp`. -/
 theorem xgp_e2 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
     {c : Addr} {wm : BitVec 32} {G0 : Vector (BitVec 64) 16} (hm : 33 ≤ m)
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40ebeb#64) (h4 : (f .GPR)[4]! = c) (hal : c.toNat % 16 = 0)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40fa4b#64) (h4 : (f .GPR)[4]! = c) (hal : c.toNat % 16 = 0)
     (hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j) (h13 : G0[13]! = 3#64)
     (hl : s.buf.length + 48 < 2 ^ 29) :
-    ⊢ codeAt 0x40eb40#64 xgpCode -∗ gP e Φ -∗ xgW e m c s -∗ ptsN (c + 12#64) (.own 1) rwPerm 4 wm -∗
-      (∀ f', ⌜xiccP G0 c 0x40ec45#64 f'⌝ -∗
+    ⊢ codeAt 0x40f9a0#64 xgpCode -∗ gP e Φ -∗ xgW e m c s -∗ ptsN (c + 12#64) (.own 1) rwPerm 4 wm -∗
+      (∀ f', ⌜xiccP G0 c 0x40faa5#64 f'⌝ -∗
         ptsN (c + 12#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 (Jit.jexec (Jit.branchFwd (some 5)) e.i s).1) -∗
         xgW e m c (Jit.jexec (Jit.emit 0 1 0x8b 11 true 11 0x10) e.i
           (Jit.jexec (Jit.emit 0 0 0x8b 1 true 6 0x14) e.i (Jit.jexec (Jit.branchFwd (some 5)) e.i s).2).2).2 -∗
@@ -208,7 +208,7 @@ theorem xgp_e2 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} 
   rw [show m = m - 1 + 1 by omega]
   ihave ⟨⟨%w0, P0⟩, HW⟩ := xgW_call $$ HW
   rw [ptsN_eq_bytes 8 (c - 8) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40ebf8#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40fa58#64 := ⟨_, rfl⟩
   xstep Hc with P0 writes (bytesOf 8 ra1)
   all_goals try (rw [h4])
   all_goals try (subst hra1; mside)
@@ -266,7 +266,7 @@ theorem xgp_e2 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} 
   all_goals try (first | rw [h44] | (xreg; rw [h44]))
   all_goals try mside
   rw [ptsN_eq_bytes 8 (c - 8 - 8 - 8) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40ec1d#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40fa7d#64 := ⟨_, rfl⟩
   xstep Hc with P0 writes (bytesOf 8 ra1)
   all_goals try (first | rw [h44] | (xreg; rw [h44]))
   all_goals try (subst hra1; mside)
@@ -323,7 +323,7 @@ theorem xgp_e2 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} 
   xstep Hc
   xstep Hc
   rw [ptsN_eq_bytes 8 (c - 16 - 8 - 8 - 8) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40ec41#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40faa1#64 := ⟨_, rfl⟩
   xstep Hc with P0 writes (bytesOf 8 ra1)
   all_goals try (first | rw [h45] | (xreg; rw [h45]))
   all_goals try (subst hra1; mside)
@@ -380,14 +380,14 @@ theorem xgp_e2 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} 
   iapply K $$ %f %⟨hcfg, hrip, by xreg; rw [h46]; bv_omega, by xq6_ck⟩ Hm HW
 
 set_option maxHeartbeats 32000000 in
-/-- `0x40ec45`–`0x40ec67`: the `emit` of `SHIFTI SHL 1 RCX 3`, then `pop %rax`. -/
+/-- `0x40faa5`–`0x40fac7`: the `emit` of `SHIFTI SHL 1 RCX 3`, then `pop %rax`. -/
 theorem xgp_e3 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
     {c : Addr} {G0 : Vector (BitVec 64) 16} (hm : 31 ≤ m)
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40ec45#64) (h4 : (f .GPR)[4]! = c) (hal : c.toNat % 16 = 0)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40faa5#64) (h4 : (f .GPR)[4]! = c) (hal : c.toNat % 16 = 0)
     (hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j)
     (hl : s.buf.length + 16 < 2 ^ 29) :
-    ⊢ codeAt 0x40eb40#64 xgpCode -∗ gP e Φ -∗ xgW e m c s -∗
-      xiccKP e Φ E m c G0 (c - 8) 0x40ec67#64 (Jit.jexec (Jit.emit 0 1 0xc1 4 false 1 0) e.i s).2 -∗
+    ⊢ codeAt 0x40f9a0#64 xgpCode -∗ gP e Φ -∗ xgW e m c s -∗
+      xiccKP e Φ E m c G0 (c - 8) 0x40fac7#64 (Jit.jexec (Jit.emit 0 1 0xc1 4 false 1 0) e.i s).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K
   have h3' : (f .GPR)[3]! = e.j := by rw [hk 3 (by decide), h3]
@@ -416,7 +416,7 @@ theorem xgp_e3 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} 
   all_goals try mside
   xstep Hc
   rw [ptsN_eq_bytes 8 (c - 8 - 8 - 8) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40ec66#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40fac6#64 := ⟨_, rfl⟩
   xstep Hc with P0 writes (bytesOf 8 ra1)
   all_goals try (first | rw [h4] | (xreg; rw [h4]))
   all_goals try (subst hra1; mside)
@@ -464,24 +464,24 @@ theorem xgp_e3 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} 
     isplitl [Q2]
     · iexists _; iexact Q2
     iapply slots_zero
-  have hP : xiccP G0 (c - 8) 0x40ec67#64 f5 := ⟨hcfg, hrip, by xreg; rw [h45]; bv_omega, by xq6_ck⟩
+  have hP : xiccP G0 (c - 8) 0x40fac7#64 f5 := ⟨hcfg, hrip, by xreg; rw [h45]; bv_omega, by xq6_ck⟩
   iapply K $$ %f5 %hP HW
 
-/-- The `emit` arguments set by the inlined `put8` of `gen_get_prop` (at `0x40ec9b`). -/
+/-- The `emit` arguments set by the inlined `put8` of `gen_get_prop` (at `0x40fafb`). -/
 def xgpR (j : Addr) (f : Regs) : Prop :=
   (f .GPR)[7]! = j ∧ (f .GPR)[6]!.setWidth 32 = 0#32 ∧ (f .GPR)[2]!.setWidth 32 = 1#32 ∧
     (f .GPR)[1]!.setWidth 32 = 1#32 ∧ (f .GPR)[8]!.setWidth 32 = 1#32 ∧ (f .GPR)[9]!.setWidth 8 = 0#8
 
 set_option maxHeartbeats 32000000 in
-/-- `0x40ec9b`–`0x40ecc9`: the `emit`s of `ALU ADD 1 T0 RCX` and `LOAD RAX T0 0`, then
+/-- `0x40fafb`–`0x40fb29`: the `emit`s of `ALU ADD 1 T0 RCX` and `LOAD RAX T0 0`, then
 `add $0x20,%rsp`. -/
 theorem xgp_e4 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
     {c : Addr} {G0 : Vector (BitVec 64) 16} (hm : 33 ≤ m)
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40ec9b#64) (h4 : (f .GPR)[4]! = c) (hal : c.toNat % 16 = 0)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40fafb#64) (h4 : (f .GPR)[4]! = c) (hal : c.toNat % 16 = 0)
     (hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j) (hR : xgpR e.j f)
     (hl : s.buf.length + 32 < 2 ^ 29) :
-    ⊢ codeAt 0x40eb40#64 xgpCode -∗ gP e Φ -∗ xgW e m c s -∗
-      xiccKP e Φ E m c G0 c 0x40ecc9#64 (Jit.jexec (Jit.emit 0 1 0x8b 0 true 11 0) e.i
+    ⊢ codeAt 0x40f9a0#64 xgpCode -∗ gP e Φ -∗ xgW e m c s -∗
+      xiccKP e Φ E m c G0 c 0x40fb29#64 (Jit.jexec (Jit.emit 0 1 0x8b 0 true 11 0) e.i
         (Jit.jexec (Jit.emit 0 1 1 1 false 11 0) e.i s).2).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K
@@ -505,7 +505,7 @@ theorem xgp_e4 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} 
   all_goals try (first | rw [h4] | (xreg; rw [h4]))
   all_goals try mside
   rw [ptsN_eq_bytes 8 (c - 8 - 8 - 8) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40eca4#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40fb04#64 := ⟨_, rfl⟩
   xstep Hc with P0 writes (bytesOf 8 ra1)
   all_goals try (first | rw [h4] | (xreg; rw [h4]))
   all_goals try (subst hra1; mside)
@@ -562,7 +562,7 @@ theorem xgp_e4 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} 
   xstep Hc
   xstep Hc
   rw [ptsN_eq_bytes 8 (c - 16 - 8 - 8 - 8) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40ecc5#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40fb25#64 := ⟨_, rfl⟩
   xstep Hc with P0 writes (bytesOf 8 ra1)
   all_goals try (first | rw [h45] | (xreg; rw [h45]))
   all_goals try (subst hra1; mside)

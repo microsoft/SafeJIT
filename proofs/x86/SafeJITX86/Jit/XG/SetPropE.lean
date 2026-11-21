@@ -2,7 +2,7 @@ import SafeJITX86.Jit.XG.SetPropD
 import SafeJITX86.Jit.XG.GetPropF
 
 /-! `gen_set_prop` (`src/x86_64/jit.c`), part E: everything between the `gen_ic_check` call and
-the `store_stack` call (`0x40f241`–`0x40f45c`). -/
+the `store_stack` call (`0x40fc81`–`0x40fe9c`). -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -90,18 +90,18 @@ variable [SafeJIT.Holds emit_os_spec.Stmt] [SafeJIT.Holds branch_fwd_spec.Stmt]
   [SafeJIT.Holds xrealloc_spec.Stmt] [SafeJIT.Holds call_helper_spec.Stmt]
 
 set_option maxHeartbeats 32000000 in
-/-- `0x40f241`–`0x40f45c`: from the return of `gen_ic_check` to the `store_stack` call. -/
+/-- `0x40fc81`–`0x40fe9c`: from the return of `gen_ic_check` to the `store_stack` call. -/
 theorem xsp_mid {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
     {c : Addr} {G0 : Vector (BitVec 64) 16} {a b d : Nat} (hm : 33 ≤ m)
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40f241#64) (h4 : (f .GPR)[4]! = c) (hal : c.toNat % 16 = 0)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40fc81#64) (h4 : (f .GPR)[4]! = c) (hal : c.toNat % 16 = 0)
     (hk : ∀ i ∈ calleeSaved, i ≠ 14 → (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j)
     (h14 : G0[14]! = 3#64) (h0 : (f .GPR)[0]!.setWidth 32 = 3#32)
     (hms : ∀ g ∈ [a, b, d], g + 4 ≤ s.buf.length) (hl : s.buf.length + 1024 < 2 ^ 29) :
-    ⊢ codeAt 0x40f1c0#64 xspCode -∗ gP e Φ -∗ xgW e m c s -∗
+    ⊢ codeAt 0x40fc00#64 xspCode -∗ gP e Φ -∗ xgW e m c s -∗
       ptsN (c + 4#64 + BitVec.ofNat 64 (4 * 0)) (.own 1) rwPerm 4 (BitVec.ofNat 32 a) -∗
       ptsN (c + 4#64 + BitVec.ofNat 64 (4 * 1)) (.own 1) rwPerm 4 (BitVec.ofNat 32 b) -∗
       ptsN (c + 4#64 + BitVec.ofNat 64 (4 * 2)) (.own 1) rwPerm 4 (BitVec.ofNat 32 d) -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40f45c#64 ∧ (f' .GPR)[4]! = c ∧
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40fe9c#64 ∧ (f' .GPR)[4]! = c ∧
           ∀ i ∈ calleeSaved, i ≠ 13 → (f' .GPR)[i]! = G0[i]!⌝ -∗
         xspCells (c + 4#64) -∗ xgW e m c (xspMid [a, b, d] e.i s) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗

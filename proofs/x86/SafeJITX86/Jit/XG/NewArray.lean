@@ -72,7 +72,7 @@ spec_holds gen_new_array_spec := by
   unfold XGSpec XGSpecR
   rw [hm]
   have hcfg := hc.cfg
-  have hrip : f .RIP = 0x40cd50#64 := hc.rip
+  have hrip : f .RIP = 0x40d9e0#64 := hc.rip
   have hal := hc.al
   have h7 := hc.r7
   generalize hG : f .GPR = Gr at *
@@ -230,14 +230,14 @@ spec_holds gen_new_array_spec := by
   rw [show n - 7 = n - 8 + 1 by omega]
   ihave ⟨⟨%v0, Q0⟩, HW⟩ := xgW_call $$ HW
   rw [ptsN_eq_bytes 8 (sp - 56 - 8) v0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40cde2#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40da72#64 := ⟨_, rfl⟩
   xstep Hc with Q0 writes (bytesOf 8 ra1)
   all_goals try (rw [h43])
   all_goals try (subst hra1; mside)
   rw [bytesOf_qword ra1]
   have h4d : (f3 .GPR)[4]! = sp - 56 - 8 := by xreg; rw [h43]
   have hce : XGC e f3 &LI#64 := ⟨hcfg, hrip, by rw [h4d]; bv_omega, by xreg; exact h33⟩
-  have hl2 := xg_li_len 6 na e.i s1
+  have hl2 := Jit.xgrow_LI 6 na e.i s1
   ihave HS := li_g (e := e) (Φ := Φ) (E := E) (n := n - 8) (f := f3) (s := s1) (d := 6)
     (v := na) hce (by omega) (by xreg; rfl) (by xreg) (by decide) (by omega) (by omega) (by omega)
   iapply (xgspec_call (ra := ra1) h4d (by bv_omega)) $$ HS HP HW Q0
@@ -261,7 +261,7 @@ spec_holds gen_new_array_spec := by
   xstep Hc
   ihave ⟨⟨%v0, Q0⟩, HW⟩ := xgW_call $$ HW
   rw [ptsN_eq_bytes 8 (sp - 56 - 8) v0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40cdef#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40da7f#64 := ⟨_, rfl⟩
   xstep Hc with Q0 writes (bytesOf 8 ra1)
   all_goals try (rw [h44])
   all_goals try (subst hra1; mside)

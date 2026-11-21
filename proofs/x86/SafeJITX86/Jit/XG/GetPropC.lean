@@ -29,14 +29,14 @@ section
 variable [SafeJIT.Holds SafeJIT.X86.Sep.branch_fwd_spec.Stmt]
 
 set_option maxHeartbeats 32000000 in
-/-- `0x40ecc9`–`0x40ecde`: `done = branch_fwd(-1)` (to `r12`), `test %r14d,%r14d; js`. -/
+/-- `0x40fb29`–`0x40fb3e`: `done = branch_fwd(-1)` (to `r12`), `test %r14d,%r14d; js`. -/
 theorem xgp_j {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
     {c : Addr} {G0 : Vector (BitVec 64) 16} (hm : 25 ≤ m)
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40ecc9#64) (h4 : (f .GPR)[4]! = c) (hal : c.toNat % 16 = 0)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40fb29#64) (h4 : (f .GPR)[4]! = c) (hal : c.toNat % 16 = 0)
     (hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j) (h14 : G0[14]! = 3#64)
     (hl : s.buf.length + 16 < 2 ^ 29) :
-    ⊢ codeAt 0x40eb40#64 xgpCode -∗ gP e Φ -∗ xgW e m c s -∗
-      xiccKP e Φ E m c (G0.set! 12 (BitVec.ofNat 64 (Jit.jexec (Jit.branchFwd none) e.i s).1)) c 0x40ecde#64
+    ⊢ codeAt 0x40f9a0#64 xgpCode -∗ gP e Φ -∗ xgW e m c s -∗
+      xiccKP e Φ E m c (G0.set! 12 (BitVec.ofNat 64 (Jit.jexec (Jit.branchFwd none) e.i s).1)) c 0x40fb3e#64
         (Jit.jexec (Jit.branchFwd none) e.i s).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K
@@ -49,7 +49,7 @@ theorem xgp_j {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {
   rw [show m = m - 1 + 1 by omega]
   ihave ⟨⟨%w0, P0⟩, HW⟩ := xgW_call $$ HW
   rw [ptsN_eq_bytes 8 (c - 8) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40ecd6#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40fb36#64 := ⟨_, rfl⟩
   xstep Hc with P0 writes (bytesOf 8 ra1)
   all_goals try (rw [h4])
   all_goals try (subst hra1; mside)
@@ -108,15 +108,15 @@ theorem xgW_len {e : XGEnv} {n : Nat} {sp : Addr} {s : Jit.JS} :
   iapply xq6p_close_buf hc1 hc2 $$ Hpb Hlen Hcap Bc
 
 set_option maxHeartbeats 32000000 in
-/-- `0x40ece6`–`0x40ed12`: one iteration of the loop patching the miss branches. -/
+/-- `0x40fb46`–`0x40fb72`: one iteration of the loop patching the miss branches. -/
 theorem xgp_oit {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
     {c : Addr} {g k : Nat} (hk4 : k < 4)
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40ece6#64) (h3 : (f .GPR)[3]! = e.j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40fb46#64) (h3 : (f .GPR)[3]! = e.j)
     (h8 : (f .GPR)[8]! = c + BitVec.ofNat 64 (4 * k)) (h9 : (f .GPR)[9]! = c + 16#64)
     (hg : g + 4 ≤ s.buf.length) :
-    ⊢ codeAt 0x40eb40#64 xgpCode -∗ ptsN (c + BitVec.ofNat 64 (4 * k)) (.own 1) rwPerm 4 (BitVec.ofNat 32 g) -∗
+    ⊢ codeAt 0x40f9a0#64 xgpCode -∗ ptsN (c + BitVec.ofNat 64 (4 * k)) (.own 1) rwPerm 4 (BitVec.ofNat 32 g) -∗
       xgW e m c s -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = (if k + 1 < 4 then 0x40ece6#64 else 0x40ed14#64) ∧
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = (if k + 1 < 4 then 0x40fb46#64 else 0x40fb74#64) ∧
           (f' .GPR)[8]! = c + BitVec.ofNat 64 (4 * (k + 1)) ∧ ∀ i ∈ xpKeep, i ≠ 8 → (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
         ptsN (c + BitVec.ofNat 64 (4 * k)) (.own 1) rwPerm 4 (BitVec.ofNat 32 g) -∗
         xgW e m c (Jit.jexec (Jit.patchHere g) e.i s).2 -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -147,7 +147,7 @@ theorem xgp_oit {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs}
   xstep Hc
   rw [hx2, hx7] at hgpr
   ihave HW := Cl $$ Hlen
-  iapply xp_patch (ca := 0x40eb40#64) (C := xgpCode) (h := 0x40ecf3#64) (nz := g) (by simp [xpPH]) hcfg hrip
+  iapply xp_patch (ca := 0x40f9a0#64) (C := xgpCode) (h := 0x40fb53#64) (nz := g) (by simp [xpPH]) hcfg hrip
     (by xreg; exact h3) (by xreg) (by xreg; rfl) ?_ hg $$ Hc HW
   · simp only [gpr32]; rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
     rw [← xp_rel g s.buf.length hg (by omega)]
@@ -164,7 +164,7 @@ theorem xgp_oit {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs}
     rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
       first | exact absurd rfl hi8 | simp (disch := decide) only [vector_set!_getElem!_ne]
   clear hk' hgpr
-  rw [show (0x40ecf3#64 : BitVec 64) + 24#64 = 0x40ed0b#64 by rfl] at hrip'
+  rw [show (0x40fb53#64 : BitVec 64) + 24#64 = 0x40fb6b#64 by rfl] at hrip'
   clear hcfg hrip
   generalize hG' : f' .GPR = G1 at *
   -- add $0x4,%r8; cmp %r8,%r9; jne
@@ -196,19 +196,19 @@ theorem xp_here_len (g : Nat) (i : Jit.JIn) (s : Jit.JS) :
 def xgpKeep : List Nat := [3, 4, 5, 12, 13, 14, 15]
 
 set_option maxHeartbeats 32000000 in
-/-- `0x40ecde`–`0x40ed14`: the loop patching the four miss branches. -/
+/-- `0x40fb3e`–`0x40fb74`: the loop patching the four miss branches. -/
 theorem xgp_loop {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
     {c : Addr} {g0 g1 g2 g3 : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40ecde#64) (h3 : (f .GPR)[3]! = e.j) (h4 : (f .GPR)[4]! = c)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40fb3e#64) (h3 : (f .GPR)[3]! = e.j) (h4 : (f .GPR)[4]! = c)
     (h13 : (f .GPR)[13]! = 3#64)
     (hg : ∀ g ∈ [g0, g1, g2, g3], g + 4 ≤ s.buf.length) :
-    ⊢ codeAt 0x40eb40#64 xgpCode -∗
+    ⊢ codeAt 0x40f9a0#64 xgpCode -∗
       ptsN (c + BitVec.ofNat 64 (4 * 0)) (.own 1) rwPerm 4 (BitVec.ofNat 32 g0) -∗
       ptsN (c + BitVec.ofNat 64 (4 * 1)) (.own 1) rwPerm 4 (BitVec.ofNat 32 g1) -∗
       ptsN (c + BitVec.ofNat 64 (4 * 2)) (.own 1) rwPerm 4 (BitVec.ofNat 32 g2) -∗
       ptsN (c + BitVec.ofNat 64 (4 * 3)) (.own 1) rwPerm 4 (BitVec.ofNat 32 g3) -∗
       xgW e m c s -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40ed14#64 ∧ ∀ i ∈ xgpKeep, (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40fb74#64 ∧ ∀ i ∈ xgpKeep, (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
         ptsN (c + BitVec.ofNat 64 (4 * 0)) (.own 1) rwPerm 4 (BitVec.ofNat 32 g0) -∗
         ptsN (c + BitVec.ofNat 64 (4 * 1)) (.own 1) rwPerm 4 (BitVec.ofNat 32 g1) -∗
         ptsN (c + BitVec.ofNat 64 (4 * 2)) (.own 1) rwPerm 4 (BitVec.ofNat 32 g2) -∗

@@ -13,9 +13,9 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-/-- The registers at `0x40cdd2`, after the `LEA` instruction is emitted. -/
+/-- The registers at `0x40da62`, after the `LEA` instruction is emitted. -/
 def xnaW (c j a5 a12 : Addr) (f : Regs) : Prop :=
-  Cfg f ∧ f .RIP = 0x40cdd2#64 ∧ (f .GPR)[4]! = c ∧ (f .GPR)[3]! = j ∧ (f .GPR)[5]! = a5 ∧
+  Cfg f ∧ f .RIP = 0x40da62#64 ∧ (f .GPR)[4]! = c ∧ (f .GPR)[3]! = j ∧ (f .GPR)[5]! = a5 ∧
     (f .GPR)[12]! = a12
 
 theorem xb_one (b : Bool) : BitVec.ofBool b = 1#1 ↔ b = true := by cases b <;> decide
@@ -44,15 +44,15 @@ abbrev xnaWK (e : XGEnv) (Φ : Byte → IP) (E : CoPset) (m : Nat) (c a5 a12 : A
   iprop(∀ f', ⌜xnaW c e.j a5 a12 f'⌝ -∗ xgW e m c s -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }})
 
 set_option maxHeartbeats 16000000 in
-/-- The shared grow path from `0x40cf2a` (the full buffer's capacity in `eax`). -/
+/-- The shared grow path from `0x40dbba` (the full buffer's capacity in `eax`). -/
 theorem xna_eG {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
     {c b : Addr} {G0 : Vector (BitVec 64) 16} {y : Byte} {t : Nat} {rip : BitVec 64} (hT : xnaT t = rip)
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40cf2a#64) (h4 : (f .GPR)[4]! = c)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40dbba#64) (h4 : (f .GPR)[4]! = c)
     (hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j)
     (h7 : (f .GPR)[7]! = b) (hx0 : gpr32 f 0 = BitVec.ofNat 32 s.buf.length)
     (hy : G0[15]!.setWidth 8 = y) (ht : G0[14]! = BitVec.ofNat 64 t) (ht2 : t ≤ 2)
     (hl : s.buf.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x40cd50#64 xnaCode -∗ gP e Φ -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
+    ⊢ codeAt 0x40d9e0#64 xnaCode -∗ gP e Φ -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
       ptsN (e.j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
       ptsN (e.j + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗ gbuf b s.buf.length s.buf -∗
@@ -101,11 +101,11 @@ set_option maxHeartbeats 16000000 in
 /-- After the `disp8` `ModRM` byte: emit the displacement (`r13b`). -/
 theorem xna_t1 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
     {c a5 a12 : Addr} {G0 : Vector (BitVec 64) 16} {y : Byte} (hm : 19 ≤ m)
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40ce82#64) (h4 : (f .GPR)[4]! = c)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40db12#64) (h4 : (f .GPR)[4]! = c)
     (hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j)
     (h5 : G0[5]! = a5) (h12 : G0[12]! = a12)
     (hy : G0[13]!.setWidth 8 = y) (hl : s.buf.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x40cd50#64 xnaCode -∗ gP e Φ -∗ xgW e m c s -∗
+    ⊢ codeAt 0x40d9e0#64 xnaCode -∗ gP e Φ -∗ xgW e m c s -∗
       xnaWK e Φ E m c a5 a12 { s with buf := s.buf ++ [y] } -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K
@@ -115,14 +115,14 @@ theorem xna_t1 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} 
     by rw [hk' 12 (by decide), h12]⟩ HW
 
 set_option maxHeartbeats 16000000 in
-/-- After the `disp32` `ModRM` byte: the `put32` loop (`r13d`), then `jmp 0x40cdd2`. -/
+/-- After the `disp32` `ModRM` byte: the `put32` loop (`r13d`), then `jmp 0x40da62`. -/
 theorem xna_t2 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
     {c a5 a12 : Addr} {G0 : Vector (BitVec 64) 16} {v : BitVec 32} (hm : 19 ≤ m)
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40ce35#64) (h4 : (f .GPR)[4]! = c)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40dac5#64) (h4 : (f .GPR)[4]! = c)
     (hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j)
     (h5 : G0[5]! = a5) (h12 : G0[12]! = a12)
     (hv : G0[13]! = v.setWidth 64) (hl : s.buf.length + 4 < 2 ^ 29) :
-    ⊢ codeAt 0x40cd50#64 xnaCode -∗ gP e Φ -∗ xgW e m c s -∗
+    ⊢ codeAt 0x40d9e0#64 xnaCode -∗ gP e Φ -∗ xgW e m c s -∗
       xnaWK e Φ E m c a5 a12 { s with buf := s.buf ++ Jit.le32 v } -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K
@@ -138,28 +138,28 @@ theorem xna_t2 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} 
   rw [if_neg (by omega)] at hrip'
   clear hgpr hcfg hrip
   generalize hG' : f' .GPR = G1 at *
-  -- jmp 0x40cdd2
+  -- jmp 0x40da62
   xstep Hc
   iapply K $$ %f' %⟨hcfg, hrip, by rw [hgpr]; exact h4', by rw [hgpr]; exact h3',
     by rw [hgpr]; exact h5', by rw [hgpr]; exact h12'⟩ HW
 
 theorem xna_KW {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {s : Jit.JS} {c a5 a12 : Addr}
     {G0 : Vector (BitVec 64) 16} (h3 : G0[3]! = e.j) (h5 : G0[5]! = a5) (h12 : G0[12]! = a12) :
-    xnaWK e Φ E m c a5 a12 s ⊢ xq6K e Φ E m c G0 0x40cdd2#64 s := by
+    xnaWK e Φ E m c a5 a12 s ⊢ xq6K e Φ E m c G0 0x40da62#64 s := by
   iintro K %f' %⟨hcfg', hrip', h4', hk'⟩ HW
   iapply K $$ %f' %⟨hcfg', hrip', h4', by rw [hk' 3 (by decide), h3], by rw [hk' 5 (by decide), h5],
     by rw [hk' 12 (by decide), h12]⟩ HW
 
 set_option maxHeartbeats 16000000 in
-/-- From `0x40cdbc` (`off = 0`). -/
+/-- From `0x40da4c` (`off = 0`). -/
 theorem xna_L3z {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
     {c b : Addr} {cap q : Nat} {G0 : Vector (BitVec 64) 16} (hm : 19 ≤ m)
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40cdbc#64) (h4 : (f .GPR)[4]! = c)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40da4c#64) (h4 : (f .GPR)[4]! = c)
     (hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j)
     (h2 : (f .GPR)[2]! = BitVec.ofNat 64 s.buf.length) (hx0 : gpr32 f 0 = BitVec.ofNat 32 cap)
     (h14 : G0[14]! = 0#64)
     (hle : s.buf.length ≤ cap) (hc1 : cap ≤ max 4096 (2 * s.buf.length)) (hl : s.buf.length + 5 < 2 ^ 29) :
-    ⊢ codeAt 0x40cd50#64 xnaCode -∗ gP e Φ -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
+    ⊢ codeAt 0x40d9e0#64 xnaCode -∗ gP e Φ -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
       ptsN (e.j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
       ptsN (e.j + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf b cap s.buf -∗
@@ -198,7 +198,7 @@ theorem xna_L3z {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs}
     xstep Hc
     ihave K := xna_KW (m := m) (s := { s with buf := s.buf ++ [0x3b#8] }) (G0 := f .GPR)
       (by xreg <;> (exact h3')) (by xreg <;> (exact hk 5 (by decide))) (by xreg <;> (exact hk 12 (by decide))) $$ K
-    iapply xna_eG (e := e) (m := m) (s := s) (b := b) (G0 := f .GPR) (t := 0) (y := 0x3b#8) (rip := 0x40cdd2#64) rfl
+    iapply xna_eG (e := e) (m := m) (s := s) (b := b) (G0 := f .GPR) (t := 0) (y := 0x3b#8) (rip := 0x40da62#64) rfl
       hcfg hrip (by xreg <;> (exact hk4)) (fun _ _ => rfl) (by xreg <;> (exact h3')) (by xreg)
       (by simp only [gpr32]; xreg; exact hx0k) (by xreg <;> (rfl))
       (by xreg <;> (rw [hk 14 (by decide), h14])) (by omega) (by omega)
@@ -216,15 +216,15 @@ theorem xna_L3z {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs}
       (by omega) hc1 (by omega) $$ Hc Hs Hos Hpb Hlen Hcap Bc Cl K
 
 set_option maxHeartbeats 16000000 in
-/-- From `0x40ce70` (`0 < off < 128`). -/
+/-- From `0x40db00` (`0 < off < 128`). -/
 theorem xna_L3a {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
     {c b : Addr} {cap q : Nat} {G0 : Vector (BitVec 64) 16} (hm : 19 ≤ m)
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40ce70#64) (h4 : (f .GPR)[4]! = c)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40db00#64) (h4 : (f .GPR)[4]! = c)
     (hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j)
     (h2 : (f .GPR)[2]! = BitVec.ofNat 64 s.buf.length) (hx0 : gpr32 f 0 = BitVec.ofNat 32 cap)
     (h7 : (f .GPR)[7]! = b) (h13 : G0[13]! = BitVec.ofNat 64 (8 * q)) (hq : 8 * q < 128)
     (hle : s.buf.length ≤ cap) (hc1 : cap ≤ max 4096 (2 * s.buf.length)) (hl : s.buf.length + 5 < 2 ^ 29) :
-    ⊢ codeAt 0x40cd50#64 xnaCode -∗ gP e Φ -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
+    ⊢ codeAt 0x40d9e0#64 xnaCode -∗ gP e Φ -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
       ptsN (e.j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
       ptsN (e.j + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf b cap s.buf -∗
@@ -263,7 +263,7 @@ theorem xna_L3a {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs}
           buf := { s with buf := s.buf ++ [0x7b#8] }.buf ++ [BitVec.ofNat 8 (8 * q)] } := by
       simp
     rw [hb]
-    iapply xna_eG (e := e) (m := m) (s := s) (b := b) (G0 := f .GPR) (t := 1) (y := 0x7b#8) (rip := 0x40ce82#64) rfl
+    iapply xna_eG (e := e) (m := m) (s := s) (b := b) (G0 := f .GPR) (t := 1) (y := 0x7b#8) (rip := 0x40db12#64) rfl
       hcfg hrip (by xreg <;> (exact hk4)) (fun _ _ => rfl) (by xreg <;> (exact h3')) (by xreg <;> (exact hk7))
       (by simp only [gpr32]; xreg; exact hx0k) (by xreg <;> (rfl))
       (by xreg) (by omega) (by omega)
@@ -288,15 +288,15 @@ theorem xna_L3a {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs}
       $$ Hc HP HW K
 
 set_option maxHeartbeats 16000000 in
-/-- From `0x40ce23` (`off ≥ 128`). -/
+/-- From `0x40dab3` (`off ≥ 128`). -/
 theorem xna_L3b {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
     {c b : Addr} {cap q : Nat} {G0 : Vector (BitVec 64) 16} (hm : 19 ≤ m)
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40ce23#64) (h4 : (f .GPR)[4]! = c)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40dab3#64) (h4 : (f .GPR)[4]! = c)
     (hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j)
     (h2 : (f .GPR)[2]! = BitVec.ofNat 64 s.buf.length) (hx0 : gpr32 f 0 = BitVec.ofNat 32 cap)
     (h7 : (f .GPR)[7]! = b) (h13 : G0[13]! = BitVec.ofNat 64 (8 * q)) (hq : 8 * q < 2 ^ 31)
     (hle : s.buf.length ≤ cap) (hc1 : cap ≤ max 4096 (2 * s.buf.length)) (hl : s.buf.length + 5 < 2 ^ 29) :
-    ⊢ codeAt 0x40cd50#64 xnaCode -∗ gP e Φ -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
+    ⊢ codeAt 0x40d9e0#64 xnaCode -∗ gP e Φ -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
       ptsN (e.j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
       ptsN (e.j + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf b cap s.buf -∗
@@ -335,7 +335,7 @@ theorem xna_L3b {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs}
           buf := { s with buf := s.buf ++ [0xbb#8] }.buf ++ Jit.le32 (BitVec.ofNat 32 (8 * q)) } := by
       simp
     rw [hb]
-    iapply xna_eG (e := e) (m := m) (s := s) (b := b) (G0 := f .GPR) (t := 2) (y := 0xbb#8) (rip := 0x40ce35#64) rfl
+    iapply xna_eG (e := e) (m := m) (s := s) (b := b) (G0 := f .GPR) (t := 2) (y := 0xbb#8) (rip := 0x40dac5#64) rfl
       hcfg hrip (by xreg <;> (exact hk4)) (fun _ _ => rfl) (by xreg <;> (exact h3')) (by xreg <;> (exact hk7))
       (by simp only [gpr32]; xreg; exact hx0k) (by xreg <;> (rfl))
       (by xreg) (by omega) (by omega)
@@ -360,14 +360,14 @@ theorem xna_L3b {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs}
       $$ Hc HP HW K
 
 set_option maxHeartbeats 16000000 in
-/-- From `0x40cdb0`: emit the `ModRM` byte and the displacement of the `LEA`. -/
+/-- From `0x40da40`: emit the `ModRM` byte and the displacement of the `LEA`. -/
 theorem xna_L3 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
     {c : Addr} {G0 : Vector (BitVec 64) 16} {q : Nat} (hm : 19 ≤ m)
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40cdb0#64) (h4 : (f .GPR)[4]! = c)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40da40#64) (h4 : (f .GPR)[4]! = c)
     (hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j)
     (h14 : G0[14]! = BitVec.ofNat 64 q) (h13 : G0[13]! = BitVec.ofNat 64 (8 * q)) (hq : 8 * q + 128 < 2 ^ 31)
     (hl : s.buf.length + 5 < 2 ^ 29) :
-    ⊢ codeAt 0x40cd50#64 xnaCode -∗ gP e Φ -∗ xgW e m c s -∗
+    ⊢ codeAt 0x40d9e0#64 xnaCode -∗ gP e Φ -∗ xgW e m c s -∗
       xnaWK e Φ E m c G0[5]! G0[12]! { s with buf := s.buf ++ xnaLea q } -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K
