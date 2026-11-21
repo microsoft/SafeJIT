@@ -192,4 +192,120 @@ theorem xdp_gr {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {f : Regs} {s : Jit.J
         (by omega) (by omega) hl
         $$ Hc HP Hs Hos Hpb Hlen Hcap Bc K)
 
+set_option maxHeartbeats 16000000 in
+/-- Site D, fast path from `0x40d193` (`rdi` the buffer, `rdx` its length): `buf[len++] = o`. -/
+theorem xdp_tD {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
+    {Gr : Vector (BitVec 64) 16} {sp : Addr} {D : Nat} {o : Nat} {m : BitVec 64} {b : Addr} {cap : Nat}
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40d193#64) (hV : xdpV e Gr sp D (BitVec.ofNat 64 o) m (f .GPR))
+    (h7 : (f .GPR)[7]! = b) (h2 : (f .GPR)[2]! = BitVec.ofNat 64 s.buf.length)
+    (hlt : s.buf.length < cap) (hcap : cap ≤ max 4096 (2 * s.buf.length)) (hl : s.buf.length + 16 < 2 ^ 29) :
+    ⊢ codeAt 0x40d060#64 xdpCode -∗ slots (sp - 192) 19 -∗ xjOs e.os -∗
+      ptsN (e.j + 8#64) (.own 1) rwPerm 8 b -∗
+      ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
+      ptsN (e.j + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf b cap s.buf -∗
+      xdpCl e n sp s -∗ xdpKA E Φ e n Gr sp D (BitVec.ofNat 64 o) 0x40d0e5#64 (xdpP s (BitVec.ofNat 8 o)) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #Hc Hs Hos Hpb Hlen Hcap Bc Cl K
+  generalize hG : f .GPR = G0 at *
+  have h3 := hV.2.1
+  have h12 := hV.2.2.2.1
+  ihave ⟨%vc, %⟨hc1, hc2⟩, Hb, Kc⟩ := gbuf_push (p := b) 1 (by omega) (by omega) $$ Bc
+  -- lea 0x1(%rdx),%eax
+  xstep Hc
+  obtain ⟨l1, hl1⟩ : ∃ v : BitVec 32, v = BitVec.ofNat 32 (s.buf.length + 1) := ⟨_, rfl⟩
+  have hl : gpr32 f 0 = l1 := by
+    rw [hl1]; simp only [gpr32, hgpr]
+    simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+    rw [h2]; apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]
+  -- mov %eax,0x10(%rbx)
+  rw [ptsN_eq_bytes 4 (e.j + 16#64) _]
+  xstep Hc with Hlen writes (bytesOf 4 l1)
+  all_goals try (first | rw [h3] | (xreg; rw [h3]))
+  all_goals try (rw [hl])
+  all_goals try pside
+  -- mov %r12b,(%rdi,%rdx)
+  rw [ptsN_eq_bytes 1 (b + BitVec.ofNat 64 s.buf.length) vc]
+  xstep Hc with Hb writes (bytesOf 1 (BitVec.ofNat 8 o))
+  all_goals try (first | rw [h7, h2] | (xreg; rw [h7, h2]))
+  all_goals try (first | rw [h12] | (xreg; rw [h12]))
+  all_goals try (rw [show BitVec.setWidth 8 (BitVec.ofNat 64 o) = BitVec.ofNat 8 o by
+    apply BitVec.eq_of_toNat_eq; simp [Nat.mod_mod_of_dvd]; try omega])
+  all_goals try pside
+  -- jmp
+  xstep Hc
+  ihave Hlen := ptsN_of_bytes $$ Hlen
+  ihave Hb := ptsN_of_bytes $$ Hb
+  ihave Bc := Kc $$ Hb
+  rw [← w7_byte]
+  subst hl1
+  ihave Hbuf := w7_close_buf (j := e.j) (b := b) (bs := s.buf ++ [BitVec.ofNat 8 o]) (cap := cap)
+    (by simp; omega) (by simp; omega) $$ Hpb [Hlen] Hcap Bc
+  · rw [show (s.buf ++ [BitVec.ofNat 8 o]).length = s.buf.length + 1 by simp]; iexact Hlen
+  ihave HW := Cl $$ %(s.buf ++ [BitVec.ofNat 8 o]) %(by simp) Hs Hos Hbuf
+  iapply K $$ %f %m %⟨hcfg, hrip, by xdpv⟩ HW
+
+set_option maxHeartbeats 16000000 in
+/-- Site D from `0x40d182` (`r12 = o < 128`): the `disp8` byte. -/
+theorem xdp_sD {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
+    {Gr : Vector (BitVec 64) 16} {sp : Addr} {D : Nat} {o : Nat} {m : BitVec 64}
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40d182#64) (hV : xdpV e Gr sp D (BitVec.ofNat 64 o) m (f .GPR))
+    (hn : 24 ≤ n) (hl : s.buf.length + 16 < 2 ^ 29) :
+    ⊢ codeAt 0x40d060#64 xdpCode -∗ gP e Φ -∗ xgW e (n - 5) (sp - 40) s -∗
+      xdpKA E Φ e n Gr sp D (BitVec.ofNat 64 o) 0x40d0e5#64 (xdpP s (BitVec.ofNat 8 o)) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #Hc #HP HW K
+  generalize hG : f .GPR = G0 at *
+  have h3 := hV.2.1
+  ihave ⟨Hs, Hos, HB, Cl⟩ := w7_open (c := sp - 40) (by omega) $$ HW
+  rw [show sp - 40 - 152 = sp - 192 by bv_omega]
+  ihave ⟨%b, %cap, %⟨hc1, hc2⟩, Hpb, Hlen, Hcap, Bc⟩ := w7_open_buf $$ HB
+  ihave ⟨%hle, Bc⟩ := w7_gbuf_len $$ Bc
+  -- movslq 0x10(%rbx),%rdx
+  rw [ptsN_eq_bytes 4 (e.j + 16#64) (BitVec.ofNat 32 s.buf.length)]
+  xstep Hc with Hlen (v := BitVec.ofNat 32 s.buf.length)
+  all_goals try (rw [h3])
+  all_goals try pside
+  ihave Hlen := ptsN_of_bytes $$ Hlen
+  -- mov 0x8(%rbx),%rdi
+  rw [ptsN_eq_bytes 8 (e.j + 8#64) b]
+  xstep Hc with Hpb (v := b)
+  all_goals try (first | rw [h3] | (xreg; rw [h3]))
+  all_goals try mside
+  ihave Hpb := ptsN_of_bytes $$ Hpb
+  have hx2 : gpr32 f 2 = BitVec.ofNat 32 s.buf.length := by
+    simp only [gpr32, hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+    rw [cs_sext_ofNat (by omega)]; apply BitVec.eq_of_toNat_eq; simp
+  -- cmp 0x14(%rbx),%edx
+  rw [ptsN_eq_bytes 4 (e.j + 20#64) (BitVec.ofNat 32 cap)]
+  xstep Hc with Hcap (v := BitVec.ofNat 32 cap)
+  all_goals try (first | rw [h3] | (xreg; rw [h3]))
+  all_goals try pside
+  rw [hx2] at hzf
+  ihave Hcap := ptsN_of_bytes $$ Hcap
+  -- je
+  xstep Hc
+  have hV' : xdpV e Gr sp D (BitVec.ofNat 64 o) m (f .GPR) := by xdpv
+  have hk2 : (f .GPR)[2]! = BitVec.ofNat 64 s.buf.length := by
+    xreg; exact cs_sext_ofNat (by omega)
+  have hk7 : (f .GPR)[7]! = b := by xreg
+  have hx2' : gpr32 f 2 = BitVec.ofNat 32 s.buf.length := by
+    simp only [gpr32, hk2]; apply BitVec.eq_of_toNat_eq; simp
+  by_cases hc : s.buf.length = cap
+  · subst hc
+    rw [if_pos (by simp)] at hrip
+    iapply xdp_gr (e := e) (s := s) (Gr := Gr) (sp := sp) (b := b) (w14 := (f .GPR)[14]!)
+      (Or.inl ⟨rfl, rfl⟩) hcfg hrip hV' hx2' hk7 rfl hl
+      $$ Hc HP Hs Hos Hpb Hlen Hcap Bc [Cl K]
+    iintro %f' %b' %nc %⟨hcfg', hrip', hV2, -, h7', h2', hlt, hcap⟩ Hs Hos Hpb Hlen Hcap Bc
+    iapply xdp_tD (e := e) (n := n) (s := s) (Gr := Gr) (sp := sp) (b := b') (cap := nc)
+      hcfg' hrip' hV2 h7' h2' hlt hcap hl
+      $$ Hc Hs Hos Hpb Hlen Hcap Bc Cl K
+  · have hne2 : (BitVec.ofNat 32 s.buf.length - BitVec.ofNat 32 cap == 0) = false := by
+      simp only [beq_eq_false_iff_ne]; intro h; apply hc
+      have := congrArg BitVec.toNat h; simp [BitVec.toNat_sub] at this; omega
+    rw [if_neg (by rw [hne2]; decide)] at hrip
+    iapply xdp_tD (e := e) (n := n) (s := s) (Gr := Gr) (sp := sp) (b := b) (cap := cap)
+      hcfg hrip hV' hk7 hk2 (by omega) hc1 hl
+      $$ Hc Hs Hos Hpb Hlen Hcap Bc Cl K
+
 end SafeJIT.X86.Sep
