@@ -1,8 +1,8 @@
 import SafeJITX86.Jit.XG.LoadDoubleLoop
-import SafeJITX86.Jit.XG.CanonNanPatch
+import SafeJITX86.Jit.XG.VsArithCommon
 
-/-! `load_double` (`src/x86_64/jit.c`): the two inlined `patch_here` loops (`0x40e04f`,
-`0x40e0a5`): byte `i` of `edi` to `buf[a + i]`, counter `ecx`, index `rax`. -/
+/-! `load_double` (`src/x86_64/jit.c`): the two inlined `patch_here` loops (`0x40f3af`,
+`0x40f405`): byte `i` of `edi` to `buf[a + i]`, counter `ecx`, index `rax`. -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -26,9 +26,9 @@ set_option maxHeartbeats 16000000 in
 /-- One iteration of a patch loop. -/
 theorem xld_pi {f : Regs} {j b : Addr} {cap : Nat} {bs : List Byte} {V : Vector (BitVec 64) 16}
     {v : BitVec 32} {a i : Nat} {E : CoPset} {Φ : Byte → IP} {A : Addr}
-    (hA : A = 0x40e04f#64 ∨ A = 0x40e0a5#64)
+    (hA : A = 0x40f3af#64 ∨ A = 0x40f405#64)
     (hi : i < 4) (hn : a + i < bs.length) (hc : bs.length ≤ cap) (hL : xldPL A V v a i f) (h3 : V[3]! = j) :
-    ⊢ codeAt 0x40df60#64 xldCode -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗ gbuf b cap bs -∗
+    ⊢ codeAt 0x40f2c0#64 xldCode -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗ gbuf b cap bs -∗
       (∀ f', ⌜xldPL A V v a (i + 1) f'⌝ -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗
         gbuf b cap (bs.set (a + i) (v.extractLsb' (8 * i) 8)) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -59,7 +59,7 @@ theorem xld_pi {f : Regs} {j b : Addr} {cap : Nat} {bs : List Byte} {V : Vector 
     xstep Hc
     rw [hx6] at hgpr
     have hsh : (BitVec.setWidth 8 (G0[1]!) &&& 31#8) = BitVec.ofNat 8 (8 * i) := by
-      rw [h1]; exact xcn_n8 i hi
+      rw [h1]; exact vsarith_n8 i hi
     try rw [hsh] at hgpr
     -- add $0x8,%ecx
     have hx1 : gpr32 f 1 = BitVec.ofNat 32 (8 * i) := by
@@ -73,9 +73,9 @@ theorem xld_pi {f : Regs} {j b : Addr} {cap : Nat} {bs : List Byte} {V : Vector 
     all_goals try (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self])
     all_goals try (rw [h0])
     all_goals try (rw [hsh])
-    all_goals try (exact xcn_byte v i hi)
+    all_goals try (exact vsarith_byte v i hi)
     all_goals try pside
-    all_goals try (rw [xcn_byte v i hi]; pside)
+    all_goals try (rw [vsarith_byte v i hi]; pside)
     -- add $0x1,%rax; cmp $0x20,%ecx; jne
     xstep Hc
     have hx1' : gpr32 f 1 = BitVec.ofNat 32 (8 * (i + 1)) := by
@@ -105,11 +105,11 @@ theorem xld_pi {f : Regs} {j b : Addr} {cap : Nat} {bs : List Byte} {V : Vector 
 /-- A patch loop from iteration `i` (`k = 4 - i` left) to `A + 0x18`. -/
 theorem xld_ploop {j b : Addr} {cap : Nat} {bs : List Byte} {V : Vector (BitVec 64) 16}
     {v : BitVec 32} {a : Nat} {E : CoPset} {Φ : Byte → IP} {A : Addr}
-    (hA : A = 0x40e04f#64 ∨ A = 0x40e0a5#64)
+    (hA : A = 0x40f3af#64 ∨ A = 0x40f405#64)
     (hn : a + 4 ≤ bs.length) (hc : bs.length ≤ cap) (h3 : V[3]! = j) :
     ∀ (k i : Nat) (f : Regs), i + k = 4 → xldPL A V v a i f →
-      ⊢ codeAt 0x40df60#64 xldCode -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗ gbuf b cap (xcnPB bs a v i) -∗
-        (∀ f', ⌜xldPL A V v a 4 f'⌝ -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗ gbuf b cap (xcnPB bs a v 4) -∗
+      ⊢ codeAt 0x40f2c0#64 xldCode -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗ gbuf b cap (vsarithPB bs a v i) -∗
+        (∀ f', ⌜xldPL A V v a 4 f'⌝ -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗ gbuf b cap (vsarithPB bs a v 4) -∗
           WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
         WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   intro k
@@ -122,10 +122,10 @@ theorem xld_ploop {j b : Addr} {cap : Nat} {bs : List Byte} {V : Vector (BitVec 
   | succ k ih =>
     intro i f hik hL
     iintro #Hc Hpb Bc K
-    iapply xld_pi (bs := xcnPB bs a v i) hA (by omega) (by rw [xcnPB_length]; omega)
-      (by rw [xcnPB_length]; omega) hL h3 $$ Hc Hpb Bc
+    iapply xld_pi (bs := vsarithPB bs a v i) hA (by omega) (by rw [vsarithPB_length]; omega)
+      (by rw [vsarithPB_length]; omega) hL h3 $$ Hc Hpb Bc
     iintro %f' %hL' Hpb Bc
-    rw [show (xcnPB bs a v i).set (a + i) (v.extractLsb' (8 * i) 8) = xcnPB bs a v (i + 1) from rfl]
+    rw [show (vsarithPB bs a v i).set (a + i) (v.extractLsb' (8 * i) 8) = vsarithPB bs a v (i + 1) from rfl]
     iapply ih (i + 1) f' (by omega) hL' $$ Hc Hpb Bc K
 
 end SafeJIT.X86.Sep

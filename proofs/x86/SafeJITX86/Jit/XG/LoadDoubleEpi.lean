@@ -26,10 +26,10 @@ set_option maxHeartbeats 32000000 in
 theorem xld_epi {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {sF : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm}
     (hn : 5 ≤ n) (hcfg : Cfg f)
-    (hrip : f .RIP = 0x40e0bd#64 ∨ f .RIP = 0x40e134#64 ∨ f .RIP = 0x40e161#64)
+    (hrip : f .RIP = 0x40f41d#64 ∨ f .RIP = 0x40f494#64 ∨ f .RIP = 0x40f4c1#64)
     (h4 : (f .GPR)[4]! = sp - 40)
     (hsp : Gr[4]! = sp) (hs8 : 8 * n ≤ sp.toNat) (h15 : (f .GPR)[15]! = Gr[15]!) (hpm : pm.r = true) :
-    ⊢ codeAt 0x40df60#64 xldCode -∗ xgW e (n - 5) (sp - 40) sF -∗ xldFr Gr sp -∗
+    ⊢ codeAt 0x40f2c0#64 xldCode -∗ xgW e (n - 5) (sp - 40) sF -∗ xldFr Gr sp -∗
       bytesQ sp dq pm (qword ra) -∗
       retK E Φ sp ra dq pm Gr (fun f' => iprop(⌜noRes () f'⌝ ∗ xgW e n sp sF)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -121,16 +121,16 @@ theorem xld_epi {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs}
 variable [SafeJIT.Holds emit_os_spec.Stmt]
 
 set_option maxHeartbeats 32000000 in
-/-- The fast paths (`0x40e140`: `cvtsi2sd`, `0x40e110`: `movq`): one `emit`, restore and return. -/
+/-- The fast paths (`0x40f4a0`: `cvtsi2sd`, `0x40f470`: `movq`): one `emit`, restore and return. -/
 theorem xld_fast {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {x pfx w opc : Nat}
-    (hA : (f .RIP = 0x40e140#64 ∧ pfx = 0xf2 ∧ w = 0 ∧ opc = 0xf2a) ∨
-      (f .RIP = 0x40e110#64 ∧ pfx = 0x66 ∧ w = 1 ∧ opc = 0xf6e))
+    (hA : (f .RIP = 0x40f4a0#64 ∧ pfx = 0xf2 ∧ w = 0 ∧ opc = 0xf2a) ∨
+      (f .RIP = 0x40f470#64 ∧ pfx = 0x66 ∧ w = 1 ∧ opc = 0xf6e))
     (hn : 42 ≤ n) (hcfg : Cfg f) (h4 : (f .GPR)[4]! = sp - 40)
     (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat) (h3 : (f .GPR)[3]! = e.j)
     (h5 : (f .GPR)[5]! = BitVec.ofNat 64 x) (hx : x < 16) (h15 : (f .GPR)[15]! = Gr[15]!)
     (hl : s.buf.length + 16 < 2 ^ 29) (hpm : pm.r = true) :
-    ⊢ codeAt 0x40df60#64 xldCode -∗ gP e Φ -∗ xgW e (n - 5) (sp - 40) s -∗ xldFr Gr sp -∗
+    ⊢ codeAt 0x40f2c0#64 xldCode -∗ gP e Φ -∗ xgW e (n - 5) (sp - 40) s -∗ xldFr Gr sp -∗
       bytesQ sp dq pm (qword ra) -∗
       retK E Φ sp ra dq pm Gr (fun f' => iprop(⌜noRes () f'⌝ ∗
         xgW e n sp (Jit.jexec (Jit.emit pfx w opc x false 10 0) e.i s).2)) -∗
@@ -146,7 +146,7 @@ theorem xld_fast {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
     show sp - 40 - 8 - 8 + 8 = sp - 40 - 8 by bv_omega]
   have e5 : gpr32 f 5 = BitVec.ofNat 32 x := by
     simp only [gpr32, hG]; rw [h5]; apply BitVec.eq_of_toNat_eq; simp <;> omega
-  obtain ⟨R, hR⟩ : ∃ R : Addr, R = if f .RIP = 0x40e140#64 then 0x40e15e#64 else 0x40e131#64 := ⟨_, rfl⟩
+  obtain ⟨R, hR⟩ : ∃ R : Addr, R = if f .RIP = 0x40f4a0#64 then 0x40f4be#64 else 0x40f491#64 := ⟨_, rfl⟩
   rcases hA with ⟨hrip, hp, hw, ho⟩ | ⟨hrip, hp, hw, ho⟩
   all_goals
     rw [hrip] at hR

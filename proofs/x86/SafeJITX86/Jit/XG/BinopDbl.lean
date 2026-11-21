@@ -85,11 +85,11 @@ set_option hygiene false in
 macro "xbdstep" : tactic => `(tactic| first
   | split at hrip
   | ((fail_if_success first
-        | guard_hyp hrip : f .RIP = 0x410350#64 | guard_hyp hrip : f .RIP = 0x410368#64
-        | guard_hyp hrip : f .RIP = 0x4102ba#64 | guard_hyp hrip : f .RIP = 0x4102da#64
-        | guard_hyp hrip : f .RIP = 0x410390#64 | guard_hyp hrip : f .RIP = 0x41059a#64
-        | guard_hyp hrip : f .RIP = 0x4105e0#64 | guard_hyp hrip : f .RIP = 0x41052e#64
-        | guard_hyp hrip : f .RIP = 0x41042f#64)
+        | guard_hyp hrip : f .RIP = 0x410600#64 | guard_hyp hrip : f .RIP = 0x410618#64
+        | guard_hyp hrip : f .RIP = 0x41056a#64 | guard_hyp hrip : f .RIP = 0x41058a#64
+        | guard_hyp hrip : f .RIP = 0x410640#64 | guard_hyp hrip : f .RIP = 0x41084a#64
+        | guard_hyp hrip : f .RIP = 0x410890#64 | guard_hyp hrip : f .RIP = 0x4107de#64
+        | guard_hyp hrip : f .RIP = 0x4106df#64)
      have hq := hgpr
      xstep Hc
      try simp (disch := decide) only [gpr32, hq, vector_set!_getElem!_self, vector_set!_getElem!_ne, h15]
@@ -100,14 +100,14 @@ set_option maxHeartbeats 16000000 in
 theorem xbd_disp {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {w7 : BitVec 64}
     {d : Int} {bop tgt : BitVec 32} {br : Option (Nat × Nat)} {op : Nat}
-    (hn : 56 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x41029a#64) (h4 : (f .GPR)[4]! = sp - 56)
+    (hn : 56 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x41054a#64) (h4 : (f .GPR)[4]! = sp - 56)
     (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat)
     (hR : XbdR e d bop tgt (f .GPR)) (h15 : (f .GPR)[15]!.setWidth 32 = BitVec.ofNat 32 op) (hop : op < 256)
     (hbop : bop = match br with | none => 0xffffffff#32 | some b => BitVec.ofNat 32 b.1)
     (htgt : ∀ b, br = some b → tgt = BitVec.ofNat 32 b.2) (hbr' : XBrOk e.fi.fc.len br)
     (hd0 : 2 ≤ d) (hd : d ≤ e.fi.fc.maxStack)
     (hl : s.buf.length + 1088 < 2 ^ 29) (hF : s.fix.length < 2 ^ 26) (hpm : pm.r = true) :
-    ⊢ codeAt 0x410260#64 xbdCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
+    ⊢ codeAt 0x410510#64 xbdCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
       ptsN (sp - 56) (.own 1) rwPerm 8 w7 -∗ ptsN (sp - 48) (.own 1) rwPerm 8 Gr[3]! -∗
       ptsN (sp - 40) (.own 1) rwPerm 8 Gr[5]! -∗ ptsN (sp - 32) (.own 1) rwPerm 8 Gr[12]! -∗
       ptsN (sp - 24) (.own 1) rwPerm 8 Gr[13]! -∗ ptsN (sp - 16) (.own 1) rwPerm 8 Gr[14]! -∗
@@ -132,55 +132,55 @@ theorem xbd_disp {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne,
         BitVec.setWidth_setWidth_of_le, BitVec.setWidth_eq]; done
   first
-  | (guard_hyp hrip : f .RIP = 0x4102ba#64
+  | (guard_hyp hrip : f .RIP = 0x41056a#64
      have hx : BitVec.ofNat 32 op = BitVec.ofNat 32 9 := by bv_decide
      obtain rfl : op = 9 := xbd_opeq hop hx (by decide)
      rw [show Jit.jexec (xbdBody 9 d br) e.i s = Jit.jexec (Jit.emit 0xf2 0 0xf5c 0 false 1 0 >>= fun _ => Jit.MOVQ_RX Jit.RAX Jit.XMM0 >>= fun _ => Jit.canonNan Jit.RAX >>= fun _ => Jit.storeStack Jit.RAX (d - 2) Jit.AT_DOUBLE) e.i s from rfl]
-     iapply (xbd_arE (e := e) (s := s) (a := 0x4102ba#64) (opc := 0xf5c) (by decide) hn hcfg hrip h4' hsp hal hs8 hR'
+     iapply (xbd_arE (e := e) (s := s) (a := 0x41056a#64) (opc := 0xf5c) (by decide) hn hcfg hrip h4' hsp hal hs8 hR'
        hd0 hd (by omega) hpm) $$ Hc HP HW P7 P6 P5 P4 P3 P2 P1 Hr Hk)
-  | (guard_hyp hrip : f .RIP = 0x4102da#64
+  | (guard_hyp hrip : f .RIP = 0x41058a#64
      have hx : BitVec.ofNat 32 op = BitVec.ofNat 32 11 := by bv_decide
      obtain rfl : op = 11 := xbd_opeq hop hx (by decide)
      rw [show Jit.jexec (xbdBody 11 d br) e.i s = Jit.jexec (Jit.emit 0xf2 0 0xf5e 0 false 1 0 >>= fun _ => Jit.MOVQ_RX Jit.RAX Jit.XMM0 >>= fun _ => Jit.canonNan Jit.RAX >>= fun _ => Jit.storeStack Jit.RAX (d - 2) Jit.AT_DOUBLE) e.i s from rfl]
-     iapply (xbd_arE (e := e) (s := s) (a := 0x4102da#64) (opc := 0xf5e) (by decide) hn hcfg hrip h4' hsp hal hs8 hR'
+     iapply (xbd_arE (e := e) (s := s) (a := 0x41058a#64) (opc := 0xf5e) (by decide) hn hcfg hrip h4' hsp hal hs8 hR'
        hd0 hd (by omega) hpm) $$ Hc HP HW P7 P6 P5 P4 P3 P2 P1 Hr Hk)
-  | (guard_hyp hrip : f .RIP = 0x410350#64
+  | (guard_hyp hrip : f .RIP = 0x410600#64
      have hx : BitVec.ofNat 32 op = BitVec.ofNat 32 10 := by bv_decide
      obtain rfl : op = 10 := xbd_opeq hop hx (by decide)
      rw [show Jit.jexec (xbdBody 10 d br) e.i s = Jit.jexec (Jit.emit 0xf2 0 0xf59 0 false 1 0 >>= fun _ => Jit.MOVQ_RX Jit.RAX Jit.XMM0 >>= fun _ => Jit.canonNan Jit.RAX >>= fun _ => Jit.storeStack Jit.RAX (d - 2) Jit.AT_DOUBLE) e.i s from rfl]
-     iapply (xbd_arE (e := e) (s := s) (a := 0x410350#64) (opc := 0xf59) (by decide) hn hcfg hrip h4' hsp hal hs8 hR'
+     iapply (xbd_arE (e := e) (s := s) (a := 0x410600#64) (opc := 0xf59) (by decide) hn hcfg hrip h4' hsp hal hs8 hR'
        hd0 hd (by omega) hpm) $$ Hc HP HW P7 P6 P5 P4 P3 P2 P1 Hr Hk)
-  | (guard_hyp hrip : f .RIP = 0x410368#64
+  | (guard_hyp hrip : f .RIP = 0x410618#64
      have hx : BitVec.ofNat 32 op = BitVec.ofNat 32 8 := by bv_decide
      obtain rfl : op = 8 := xbd_opeq hop hx (by decide)
      rw [show Jit.jexec (xbdBody 8 d br) e.i s = Jit.jexec (Jit.emit 0xf2 0 0xf58 0 false 1 0 >>= fun _ => Jit.MOVQ_RX Jit.RAX Jit.XMM0 >>= fun _ => Jit.canonNan Jit.RAX >>= fun _ => Jit.storeStack Jit.RAX (d - 2) Jit.AT_DOUBLE) e.i s from rfl]
-     iapply (xbd_arE (e := e) (s := s) (a := 0x410368#64) (opc := 0xf58) (by decide) hn hcfg hrip h4' hsp hal hs8 hR'
+     iapply (xbd_arE (e := e) (s := s) (a := 0x410618#64) (opc := 0xf58) (by decide) hn hcfg hrip h4' hsp hal hs8 hR'
        hd0 hd (by omega) hpm) $$ Hc HP HW P7 P6 P5 P4 P3 P2 P1 Hr Hk)
-  | (guard_hyp hrip : f .RIP = 0x410390#64
+  | (guard_hyp hrip : f .RIP = 0x410640#64
      have hx : BitVec.ofNat 32 op = BitVec.ofNat 32 21 := by bv_decide
      obtain rfl : op = 21 := xbd_opeq hop hx (by decide)
      rw [show Jit.jexec (xbdBody 21 d br) e.i s = Jit.jexec (Jit.UCOMISD 0 1 >>= fun _ => Jit.SETCC Jit.CC_A Jit.RAX >>= fun _ =>
        Jit.MOVZX8 Jit.RAX Jit.RAX >>= fun _ => xbdRest br (21 = Jit.Op.NE ∨ 21 = Op.SNE) d) e.i s from rfl]
      iapply (xbd_gt (e := e) (s := s) hn hcfg hrip h4' hsp hal hs8 hR' hbop htgt hbr' (by decide) hd0 hd (by omega) hF hpm) $$ Hc HP HW P7 P6 P5 P4 P3 P2 P1 Hr Hk)
-  | (guard_hyp hrip : f .RIP = 0x4105e0#64
+  | (guard_hyp hrip : f .RIP = 0x410890#64
      have hx : BitVec.ofNat 32 op = BitVec.ofNat 32 19 := by bv_decide
      obtain rfl : op = 19 := xbd_opeq hop hx (by decide)
      rw [show Jit.jexec (xbdBody 19 d br) e.i s = Jit.jexec (Jit.UCOMISD 1 0 >>= fun _ => Jit.SETCC Jit.CC_A Jit.RAX >>= fun _ =>
        Jit.MOVZX8 Jit.RAX Jit.RAX >>= fun _ => xbdRest br (19 = Jit.Op.NE ∨ 19 = Op.SNE) d) e.i s from rfl]
      iapply (xbd_lt (e := e) (s := s) hn hcfg hrip h4' hsp hal hs8 hR' h5 hbop htgt hbr' (xbd_ng hop) (by decide) hd0 hd (by omega) hF hpm) $$ Hc HP HW P7 P6 P5 P4 P3 P2 P1 Hr Hk)
-  | (guard_hyp hrip : f .RIP = 0x41052e#64
+  | (guard_hyp hrip : f .RIP = 0x4107de#64
      have hx : BitVec.ofNat 32 op = BitVec.ofNat 32 20 := by bv_decide
      obtain rfl : op = 20 := xbd_opeq hop hx (by decide)
      rw [show Jit.jexec (xbdBody 20 d br) e.i s = Jit.jexec (Jit.UCOMISD 1 0 >>= fun _ => Jit.SETCC Jit.CC_AE Jit.RAX >>= fun _ =>
        Jit.MOVZX8 Jit.RAX Jit.RAX >>= fun _ => xbdRest br (20 = Jit.Op.NE ∨ 20 = Op.SNE) d) e.i s from rfl]
      iapply (xbd_le (e := e) (s := s) hn hcfg hrip h4' hsp hal hs8 hR' h5 hbop htgt hbr' (xbd_ng hop) (by decide) hd0 hd (by omega) hF hpm) $$ Hc HP HW P7 P6 P5 P4 P3 P2 P1 Hr Hk)
-  | (guard_hyp hrip : f .RIP = 0x41059a#64
+  | (guard_hyp hrip : f .RIP = 0x41084a#64
      have hx : BitVec.ofNat 32 op = BitVec.ofNat 32 22 := by bv_decide
      obtain rfl : op = 22 := xbd_opeq hop hx (by decide)
      rw [show Jit.jexec (xbdBody 22 d br) e.i s = Jit.jexec (Jit.UCOMISD 0 1 >>= fun _ => Jit.SETCC Jit.CC_AE Jit.RAX >>= fun _ =>
        Jit.MOVZX8 Jit.RAX Jit.RAX >>= fun _ => xbdRest br (22 = Jit.Op.NE ∨ 22 = Op.SNE) d) e.i s from rfl]
      iapply (xbd_ge (e := e) (s := s) hn hcfg hrip h4' hsp hal hs8 hR' h5 hbop htgt hbr' (xbd_ng hop) (by decide) hd0 hd (by omega) hF hpm) $$ Hc HP HW P7 P6 P5 P4 P3 P2 P1 Hr Hk)
-  | (guard_hyp hrip : f .RIP = 0x41042f#64
+  | (guard_hyp hrip : f .RIP = 0x4106df#64
      have n8 : op ≠ 8 := xbd_opne (by bv_decide)
      have n9 : op ≠ 9 := xbd_opne (by bv_decide)
      have n10 : op ≠ 10 := xbd_opne (by bv_decide)

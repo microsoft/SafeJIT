@@ -19,17 +19,17 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-/-- The bytes of `gen_unop`, `0x4101d0`–`0x41025f`. -/
+/-- The bytes of `gen_unop`, `0x410230`–`0x4102bf`. -/
 def xguCode : List Byte :=
   [0x41, 0x89, 0xd0, 0x89, 0xca, 0x48, 0x8b, 0x0f, 0x48, 0x63, 0xf6, 0x48, 0x8b, 0x41, 0x20, 0x48,
    0x8b, 0x49, 0x50, 0x0f, 0xb6, 0x0c, 0x31, 0x0f, 0xb6, 0x04, 0x30, 0x85, 0xc9, 0x74, 0x0b, 0x3c,
-   0x23, 0x76, 0x15, 0x83, 0xe8, 0x27, 0x3c, 0x02, 0x77, 0x4b, 0x44, 0x89, 0xc6, 0xe9, 0x1e, 0xd5,
+   0x23, 0x76, 0x15, 0x83, 0xe8, 0x27, 0x3c, 0x02, 0x77, 0x4b, 0x44, 0x89, 0xc6, 0xe9, 0xfe, 0xfc,
    0xff, 0xff, 0x66, 0x0f, 0x1f, 0x44, 0x00, 0x00, 0x3c, 0x21, 0x77, 0x34, 0x3c, 0x1c, 0x74, 0x30,
    0x83, 0xf9, 0x01, 0x74, 0x35, 0x83, 0xe9, 0x01, 0x83, 0xf9, 0x02, 0x77, 0xdd, 0x3c, 0x20, 0x77,
    0xd9, 0x48, 0xb9, 0x00, 0x0f, 0xf8, 0xcf, 0x01, 0x00, 0x00, 0x00, 0x48, 0x0f, 0xa3, 0xc1, 0x73,
-   0xc9, 0x44, 0x89, 0xc6, 0xe9, 0x37, 0xdf, 0xff, 0xff, 0x0f, 0x1f, 0x80, 0x00, 0x00, 0x00, 0x00,
-   0x83, 0xf9, 0x04, 0x74, 0x13, 0x83, 0xf9, 0x01, 0x75, 0xb0, 0x44, 0x89, 0xc6, 0xe9, 0x5e, 0xfd,
-   0xff, 0xff, 0x66, 0x0f, 0x1f, 0x44, 0x00, 0x00, 0x89, 0xd6, 0xe9, 0x31, 0xe4, 0xff, 0xff]
+   0xc9, 0x44, 0x89, 0xc6, 0xe9, 0x27, 0xfd, 0xff, 0xff, 0x0f, 0x1f, 0x80, 0x00, 0x00, 0x00, 0x00,
+   0x83, 0xf9, 0x04, 0x74, 0x13, 0x83, 0xf9, 0x01, 0x75, 0xb0, 0x44, 0x89, 0xc6, 0xe9, 0xbe, 0xec,
+   0xff, 0xff, 0x66, 0x0f, 0x1f, 0x44, 0x00, 0x00, 0x89, 0xd6, 0xe9, 0x21, 0xeb, 0xff, 0xff]
 
 /-- `Jit.strategy` on the code byte `c` and the feedback byte `b` (as the binary computes it). -/
 def xguStratBV (c b : BitVec 8) : BitVec 32 :=
@@ -97,17 +97,17 @@ theorem xgu_m (pc op : Nat) (d : Int) (i : Jit.JIn) (s : Jit.JS) :
 
 variable [G : EngineGS]
 
-theorem xguCode_code : textCode ⊢ codeAt 0x4101d0#64 xguCode := textCode_code (by decide +kernel)
+theorem xguCode_code : textCode ⊢ codeAt 0x410230#64 xguCode := textCode_code (by decide +kernel)
 
 /-- The `fn` field and the feedback bytes (`fn->feedback`) in the state. -/
 theorem xgW_fnfb {e : XGEnv} {n : Nat} {sp : Addr} {s : Jit.JS} :
     xgW e n sp s ⊢ ptsN e.j (.own 1) rwPerm 8 e.fp ∗ bytesQ e.fi.fbP (.own 1) rwPerm e.i.fb ∗
       (ptsN e.j (.own 1) rwPerm 8 e.fp -∗ bytesQ e.fi.fbP (.own 1) rwPerm e.i.fb -∗ xgW e n sp s) := by
   unfold xgW xgR
-  iintro ⟨%hk, Hs, Hos, HS, Hfn, HL, Hfb, %ht⟩
+  iintro ⟨%hk, Hs, Hos, HS, Hfn, HL, Hfb, HV, %ht⟩
   iframe Hfn Hfb
   iintro Hfn Hfb
-  iframe Hs Hos HS Hfn HL Hfb
+  iframe Hs Hos HS Hfn HL Hfb HV
   isplitr <;> ipureintro <;> assumption
 
 theorem gP_codeP {e : XGEnv} {Φ : Byte → IP} :
@@ -177,25 +177,25 @@ macro "xgu_leaf" : tactic => `(tactic| (
   have h7' : (f .GPR)[7]! = e.j := by
     rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact h7
   first
-  | (guard_hyp hrip : f .RIP = 0x40ffb0#64
+  | (guard_hyp hrip : f .RIP = 0x40ef70#64
      have hk : Jit.strategy e.i pc = 1 :=
        xgu_sk (hS.trans (by unfold xguStratBV; bv_decide)) (xgu_strategy_lt _ _) (by decide)
      rw [if_pos hk]
      iapply (xgu_tail (gen_unop_int_spec ⟨hcfg, hrip, hal', h7'⟩ (by omega)
        (by xreg; simp) (by xreg; simp) hop hd0 hd hl) hsp hsp4 hcs hpm) $$ HP Hr Hk HW)
-  | (guard_hyp hrip : f .RIP = 0x40e690#64
+  | (guard_hyp hrip : f .RIP = 0x40ede0#64
      have hk : Jit.strategy e.i pc = 3 :=
        xgu_sk (hS.trans (by unfold xguStratBV; bv_decide)) (xgu_strategy_lt _ _) (by decide)
      rw [if_neg (by omega), if_pos hk]
      iapply (xgu_tail (gen_unop_bool_spec ⟨hcfg, hrip, hal', h7'⟩ (by omega)
        (by xreg; simp) hd0 hd hl) hsp hsp4 hcs hpm) $$ HP Hr Hk HW)
-  | (guard_hyp hrip : f .RIP = 0x40e170#64
+  | (guard_hyp hrip : f .RIP = 0x40ffc0#64
      have hk : Jit.strategy e.i pc = 2 :=
        xgu_sk (hS.trans (by unfold xguStratBV; bv_decide)) (xgu_strategy_lt _ _) (by decide)
      rw [if_neg (by omega), if_neg (by omega), if_pos hk]
      iapply (xgu_tail (gen_unop_double_spec ⟨hcfg, hrip, hal', h7'⟩ (by omega)
        (by xreg; simp) (by xreg; simp) hop hd0 hd hl) hsp hsp4 hcs hpm) $$ HP Hr Hk HW)
-  | (guard_hyp hrip : f .RIP = 0x40d720#64
+  | (guard_hyp hrip : f .RIP = 0x40ff60#64
      have hne : xguStratBV c b ≠ 1#32 ∧ xguStratBV c b ≠ 3#32 ∧ xguStratBV c b ≠ 2#32 := by
        unfold xguStratBV; bv_decide
      have hk1 : Jit.strategy e.i pc ≠ 1 := fun h => by rw [h] at hS; exact hne.1 hS.symm
@@ -215,8 +215,8 @@ set_option hygiene false in
 macro "xgu_step" : tactic => `(tactic| first
   | split at hrip
   | ((fail_if_success first
-        | guard_hyp hrip : f .RIP = 0x40d720#64 | guard_hyp hrip : f .RIP = 0x40e170#64
-        | guard_hyp hrip : f .RIP = 0x40ffb0#64 | guard_hyp hrip : f .RIP = 0x40e690#64)
+        | guard_hyp hrip : f .RIP = 0x40ff60#64 | guard_hyp hrip : f .RIP = 0x40ffc0#64
+        | guard_hyp hrip : f .RIP = 0x40ef70#64 | guard_hyp hrip : f .RIP = 0x40ede0#64)
      xstep Hc
      xgu_fix))
 
@@ -224,7 +224,7 @@ set_option maxHeartbeats 16000000 in
 spec_holds gen_unop_spec := by
   unfold XGSpec XGSpecR
   have hcfg := hc.cfg
-  have hrip : f .RIP = 0x4101d0#64 := hc.rip
+  have hrip : f .RIP = 0x410230#64 := hc.rip
   have hal := hc.al
   have h7 := hc.r7
   have hfbl := e.hfbl

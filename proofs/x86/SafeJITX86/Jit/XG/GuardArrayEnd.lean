@@ -28,15 +28,15 @@ abbrev xgaE (i : Jit.JIn) (r k : Nat) (s : Jit.JS) : Jit.JS :=
 abbrev xga16 (s : Jit.JS) : Jit.JS := { s with buf := s.buf ++ [16#8] }
 
 set_option maxHeartbeats 32000000 in
-/-- From `0x40f5c5`: the second stype check, then `xga_fin` or `xga_chk`. -/
+/-- From `0x40e465`: the second stype check, then `xga_fin` or `xga_chk`. -/
 theorem xga_end {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {r k : Nat}
-    (hn : 46 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40f5c5#64) (h4 : (f .GPR)[4]! = sp - 72)
+    (hn : 46 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40e465#64) (h4 : (f .GPR)[4]! = sp - 72)
     (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat) (h3 : (f .GPR)[3]! = e.j)
     (h5 : (f .GPR)[5]! = BitVec.ofNat 64 r) (h12 : (f .GPR)[12]! = BitVec.ofNat 64 k)
     (h13 : (f .GPR)[13]! = BitVec.ofNat 64 k) (hr : r < 16)
     (hk : (k : Int) < e.fi.fc.maxStack) (hl : s.buf.length + 200 < 2 ^ 29) (hpm : pm.r = true) :
-    ⊢ codeAt 0x40f520#64 xgaCode -∗ gP e Φ -∗ xgW e (n - 9) (sp - 72) s -∗
+    ⊢ codeAt 0x40e3c0#64 xgaCode -∗ gP e Φ -∗ xgW e (n - 9) (sp - 72) s -∗
       slots (sp - 72) 3 -∗ xgiFr Gr sp -∗ bytesQ sp dq pm (qword ra) -∗
       xgaRK e Φ E n sp ra dq pm Gr (xgaE e.i r k s) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -77,18 +77,18 @@ theorem xga_end {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs}
     iapply (xga_chk (s := s) hn hcfg hrip d4 hsp hal hs8 d3 d5 d12 hr hk hl hpm) $$ Hc HP HW Sc Fr Hr Hk
 
 set_option maxHeartbeats 32000000 in
-/-- The fast path of the `put8` from `0x40f5bb` (`rax` the buffer, `rdx` its length), then
+/-- The fast path of the `put8` from `0x40e45b` (`rax` the buffer, `rdx` its length), then
 `xga_end`. -/
 theorem xga_t2 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {b : Addr} {cap r k : Nat}
-    (hn : 46 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40f5bb#64) (h4 : (f .GPR)[4]! = sp - 72)
+    (hn : 46 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40e45b#64) (h4 : (f .GPR)[4]! = sp - 72)
     (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat) (h3 : (f .GPR)[3]! = e.j)
     (h5 : (f .GPR)[5]! = BitVec.ofNat 64 r) (h12 : (f .GPR)[12]! = BitVec.ofNat 64 k)
     (h13 : (f .GPR)[13]! = BitVec.ofNat 64 k) (h0 : (f .GPR)[0]! = b)
     (h2 : (f .GPR)[2]! = BitVec.ofNat 64 s.buf.length) (hr : r < 16)
     (hk : (k : Int) < e.fi.fc.maxStack) (hlt : s.buf.length < cap)
     (hcap : cap ≤ max 4096 (2 * s.buf.length)) (hl : s.buf.length + 210 < 2 ^ 29) (hpm : pm.r = true) :
-    ⊢ codeAt 0x40f520#64 xgaCode -∗ gP e Φ -∗ slots (sp - 224) 19 -∗ xjOs e.os -∗
+    ⊢ codeAt 0x40e3c0#64 xgaCode -∗ gP e Φ -∗ slots (sp - 224) 19 -∗ xjOs e.os -∗
       ptsN (e.j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
       ptsN (e.j + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf b cap s.buf -∗
@@ -132,19 +132,19 @@ theorem xga_t2 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
     $$ Hc HP HW Sc Fr Hr Hk
 
 set_option maxHeartbeats 16000000 in
-/-- The grow path of the `put8` from `0x40f72e` (`edx = esi = nc` the new capacity), then
+/-- The grow path of the `put8` from `0x40e5ce` (`edx = esi = nc` the new capacity), then
 `xga_t2`. -/
 theorem xga_g2 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {b : Addr} {nc r k : Nat}
     {wc : BitVec 32}
-    (hn : 46 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40f72e#64) (h4 : (f .GPR)[4]! = sp - 72)
+    (hn : 46 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40e5ce#64) (h4 : (f .GPR)[4]! = sp - 72)
     (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat) (h3 : (f .GPR)[3]! = e.j)
     (h5 : (f .GPR)[5]! = BitVec.ofNat 64 r) (h12 : (f .GPR)[12]! = BitVec.ofNat 64 k)
     (h13 : (f .GPR)[13]! = BitVec.ofNat 64 k)
     (hx2 : gpr32 f 2 = BitVec.ofNat 32 nc) (h6 : (f .GPR)[6]! = BitVec.ofNat 64 nc) (hr : r < 16)
     (hk : (k : Int) < e.fi.fc.maxStack) (hlt : s.buf.length < nc)
     (hcap : nc ≤ max 4096 (2 * s.buf.length)) (hl : s.buf.length + 210 < 2 ^ 29) (hpm : pm.r = true) :
-    ⊢ codeAt 0x40f520#64 xgaCode -∗ gP e Φ -∗ slots (sp - 224) 19 -∗ xjOs e.os -∗
+    ⊢ codeAt 0x40e3c0#64 xgaCode -∗ gP e Φ -∗ slots (sp - 224) 19 -∗ xjOs e.os -∗
       ptsN (e.j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
       ptsN (e.j + 20#64) (.own 1) rwPerm 4 wc -∗ gbuf b s.buf.length s.buf -∗
@@ -172,7 +172,7 @@ theorem xga_g2 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
   have e1 := hgpr
   generalize hG1 : f .GPR = G1 at *
   -- call xrealloc
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40f73a#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40e5da#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (first | (rw [e1]; simp (disch := decide) only [vector_set!_getElem!_ne]; rw [h4]) | rw [h4])
   all_goals try (subst hra1; mside)
@@ -212,7 +212,7 @@ theorem xga_g2 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
   all_goals try (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self])
   all_goals try (rw [h32])
   all_goals try (subst hb2; mside)
-  -- jmp 0x40f5bb
+  -- jmp 0x40e45b
   xstep Hc
   ihave Hpb := ptsN_of_bytes $$ Hpb
   ihave Hcap := ptsN_of_bytes $$ Hcap
@@ -232,17 +232,17 @@ theorem xga_g2 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
     hr hk hlt hcap hl hpm $$ Hc HP Hs Hos Hpb Hlen Hcap Bc Cl Sc Fr Hr Hk
 
 set_option maxHeartbeats 16000000 in
-/-- After the second shift's `emit` (`0x40f5a8`): pop its arguments, read the buffer length and
+/-- After the second shift's `emit` (`0x40e448`): pop its arguments, read the buffer length and
 capacity, and go to the fast or grow path of the `put8`. -/
 theorem xga_site2 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {r k : Nat}
     {v1 v2 : BitVec 64}
-    (hn : 46 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40f5a8#64) (h4 : (f .GPR)[4]! = sp - 88)
+    (hn : 46 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40e448#64) (h4 : (f .GPR)[4]! = sp - 88)
     (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat) (h3 : (f .GPR)[3]! = e.j)
     (h5 : (f .GPR)[5]! = BitVec.ofNat 64 r) (h12 : (f .GPR)[12]! = BitVec.ofNat 64 k)
     (h13 : (f .GPR)[13]! = BitVec.ofNat 64 k) (hr : r < 16)
     (hk : (k : Int) < e.fi.fc.maxStack) (hl : s.buf.length + 210 < 2 ^ 29) (hpm : pm.r = true) :
-    ⊢ codeAt 0x40f520#64 xgaCode -∗ gP e Φ -∗ xgW e (n - 11) (sp - 88) s -∗
+    ⊢ codeAt 0x40e3c0#64 xgaCode -∗ gP e Φ -∗ xgW e (n - 11) (sp - 88) s -∗
       ptsN (sp - 88) (.own 1) rwPerm 8 v1 -∗ ptsN (sp - 80) (.own 1) rwPerm 8 v2 -∗
       slots (sp - 72) 3 -∗ xgiFr Gr sp -∗ bytesQ sp dq pm (qword ra) -∗
       xgaRK e Φ E n sp ra dq pm Gr (xgaE e.i r k (xga16 s)) -∗

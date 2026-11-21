@@ -1,6 +1,6 @@
 import SafeJITX86.Jit.XG.UnopDblTail
 
-/-! `gen_unop_double` (`src/x86_64/jit.c`): the `TONUM` slow path (`0x40e1b0`): `load_stack`,
+/-! `gen_unop_double` (`src/x86_64/jit.c`): the `TONUM` slow path (`0x410000`): `load_stack`,
 `tag_of`, `cmp t0d, 0xfff9` (`emit` and the inlined `put32` loop), then the epilogue and the tail
 call of `deopt_if(CC_A)`. -/
 
@@ -25,15 +25,15 @@ def xudSlowS (i : Jit.JIn) (k : Int) (s : Jit.JS) : Jit.JS :=
   { s2 with buf := s2.buf ++ xudlBs 0 }
 
 set_option maxHeartbeats 32000000 in
-/-- The `TONUM` slow path from `0x40e1b0`. -/
+/-- The `TONUM` slow path from `0x410000`. -/
 theorem xud_slow {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {k : Int} {w : BitVec 64}
-    (hn : 52 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40e1b0#64) (h4 : (f .GPR)[4]! = sp - 40)
+    (hn : 52 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x410000#64) (h4 : (f .GPR)[4]! = sp - 40)
     (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat) (h3 : (f .GPR)[3]! = e.j)
     (h7 : (f .GPR)[7]! = e.j) (h12 : (f .GPR)[12]!.setWidth 32 = BitVec.ofInt 32 k)
     (h14 : (f .GPR)[14]! = Gr[14]!) (h15 : (f .GPR)[15]! = Gr[15]!)
-    (hk0 : 0 ≤ k) (hk : k < e.fi.fc.maxStack) (hl : s.buf.length + 512 < 2 ^ 29) (hpm : pm.r = true) :
-    ⊢ codeAt 0x40e170#64 xudCode -∗ gP e Φ -∗ xgW e (n - 5) (sp - 40) s -∗
+    (hk0 : 0 ≤ k) (hk : k < e.fi.fc.maxStack) (hl : s.buf.length + 1024 < 2 ^ 29) (hpm : pm.r = true) :
+    ⊢ codeAt 0x40ffc0#64 xudCode -∗ gP e Φ -∗ xgW e (n - 5) (sp - 40) s -∗
       ptsN (sp - 40) (.own 1) rwPerm 8 w -∗ xudFr Gr sp -∗ bytesQ sp dq pm (qword ra) -∗
       xudRK e Φ E n sp ra dq pm Gr (Jit.jexec (Jit.deoptIf (some 7)) e.i (xudSlowS e.i k s)).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -50,7 +50,7 @@ theorem xud_slow {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
   rw [show n - 5 = n - 6 + 1 by omega]
   ihave ⟨⟨%w0, Q0⟩, HW⟩ := xgW_call $$ HW
   rw [ptsN_eq_bytes 8 (sp - 40 - 8) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40e1c2#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x410012#64 := ⟨_, rfl⟩
   xstep Hc with Q0 writes (bytesOf 8 ra1)
   all_goals try (first | rw [h4] | (xreg; rw [h4]))
   all_goals try (subst hra1; mside)
@@ -64,7 +64,7 @@ theorem xud_slow {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
   have f15 : (f .GPR)[15]! = Gr[15]! := by xreg; exact h15
   ihave HS := load_stack_spec (e := e) (Φ := Φ) (E := E) (n := n - 6) (f := f) (s := s) (rd := Jit.RAX)
     (k := k) hce (by omega) (by xreg; rfl) (by xreg; generalize BitVec.ofInt 32 k = x; bv_omega)
-    (by decide) (by omega) (by omega) (by omega)
+    (by decide) (by omega) (by omega) (fun _ _ => by omega) (by omega)
   iapply (xgspec_call (ra := ra1) h4d (by bv_omega)) $$ HS HP HW Q0
   iintro %f2 %⟨⟨hcfg2, hrip2, h42, hk2⟩, -⟩ HW
   have g3 : (f2 .GPR)[3]! = e.j := by rw [hk2 3 (by decide)]; exact f3
@@ -86,7 +86,7 @@ theorem xud_slow {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
   rw [show n - 5 = n - 6 + 1 by omega]
   ihave ⟨⟨%w0, Q0⟩, HW⟩ := xgW_call $$ HW
   rw [ptsN_eq_bytes 8 (sp - 40 - 8) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40e1cc#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x41001c#64 := ⟨_, rfl⟩
   xstep Hc with Q0 writes (bytesOf 8 ra1)
   all_goals try (first | rw [h42] | (xreg; rw [h42]))
   all_goals try (subst hra1; mside)
@@ -140,7 +140,7 @@ theorem xud_slow {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
   xstep Hc
   xstep Hc
   rw [ptsN_eq_bytes 8 (sp - 40 - 8 - 8 - 8) w1]
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40e1ea#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x41003a#64 := ⟨_, rfl⟩
   xstep Hc with Q1 writes (bytesOf 8 ra2)
   all_goals try (simp only [h43])
   all_goals try (subst hra2; mside)
@@ -223,7 +223,7 @@ theorem xud_slow {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
   clear hs3 hs2 hs1 hs0
   clear hL u3 u5 u13 u14 u15 h44 hgpr
   generalize hG5 : f5 .GPR = G5 at *
-  rw [show (if 4 < 4 then 0x40e1ee#64 else 0x40e219#64) = 0x40e219#64 from rfl] at hrip5
+  rw [show (if 4 < 4 then 0x41003e#64 else 0x410069#64) = 0x410069#64 from rfl] at hrip5
   -- add $8,%rsp; mov %rbx,%rdi; mov $7,%esi; pop %rbx; pop %rbp; pop %r12; pop %r13; jmp deopt_if
   xstep Hc
   xstep Hc

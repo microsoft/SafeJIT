@@ -1,7 +1,7 @@
 import SafeJITX86.Jit.XG.BinopIntT
 import SafeJITX86.Jit.XG.BinopIntQ
 
-/-! `gen_binop_int`: the inlined `put8`s of `CQO` (`DIV` at `0x410a56`, `MOD` at `0x410b84`):
+/-! `gen_binop_int`: the inlined `put8`s of `CQO` (`DIV` at `0x410d06`, `MOD` at `0x410e34`):
 per site the fast path (`t`), the grow path (`m`, `xrealloc`) and the length check (`s`). -/
 
 set_option linter.unusedSectionVars false
@@ -36,17 +36,17 @@ def xbqX (e : XGEnv) (f : Regs) : Prop :=
     (f .GPR)[1]!.setWidth 32 = 0xf7#32 ∧ (f .GPR)[8]!.setWidth 32 = 7#32 ∧ (f .GPR)[9]!.setWidth 8 = 0#8
 
 set_option maxHeartbeats 16000000 in
-/-- `DIV`, first `put8`, fast path from `0x410a67` (`rdi` the buffer, `rdx` its length). -/
+/-- `DIV`, first `put8`, fast path from `0x410d17` (`rdi` the buffer, `rdx` its length). -/
 theorem xbq_d1t {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs} {s : Jit.JS}
     {c b : Addr} {d : Int} {cap : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x410a67#64) (h4 : (f .GPR)[4]! = c) (hR : XbiR e d (f .GPR))
+    (hcfg : Cfg f) (hrip : f .RIP = 0x410d17#64) (h4 : (f .GPR)[4]! = c) (hR : XbiR e d (f .GPR))
     (h7 : (f .GPR)[7]! = b) (h2 : (f .GPR)[2]! = BitVec.ofNat 64 s.buf.length)
     (hlt : s.buf.length < cap) (hcap : cap ≤ max 4096 (2 * s.buf.length)) (hl : s.buf.length + 160 < 2 ^ 29) :
-    ⊢ codeAt 0x410650#64 xbinCode -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
+    ⊢ codeAt 0x410900#64 xbinCode -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
       ptsN (e.j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
       ptsN (e.j + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf b cap s.buf -∗
-      xbqCl e N c s -∗ xbqK E Φ e N c d 0x410a71#64 (fun _ => True) (xbqP s 0x48#8) -∗
+      xbqCl e N c s -∗ xbqK E Φ e N c d 0x410d21#64 (fun _ => True) (xbqP s 0x48#8) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc Hs Hos Hpb Hlen Hcap Bc Cl K
   have g3 := hR.r3
@@ -86,18 +86,18 @@ theorem xbq_d1t {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs}
 variable [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
-/-- `DIV`, first `put8`, grow path from `0x410d71` (`edx = esi = nc`, `rdi` the buffer). -/
+/-- `DIV`, first `put8`, grow path from `0x411021` (`edx = esi = nc`, `rdi` the buffer). -/
 theorem xbq_d1m {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs} {s : Jit.JS}
     {c b : Addr} {d : Int} {nc : Nat} {wc : BitVec 32}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x410d71#64) (h4 : (f .GPR)[4]! = c) (hR : XbiR e d (f .GPR))
+    (hcfg : Cfg f) (hrip : f .RIP = 0x411021#64) (h4 : (f .GPR)[4]! = c) (hR : XbiR e d (f .GPR))
     (h7 : (f .GPR)[7]! = b)
     (hx2 : gpr32 f 2 = BitVec.ofNat 32 nc) (h6 : (f .GPR)[6]! = BitVec.ofNat 64 nc)
     (hlt : s.buf.length < nc) (hcap : nc ≤ max 4096 (2 * s.buf.length)) (hl : s.buf.length + 160 < 2 ^ 29) :
-    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
+    ⊢ codeAt 0x410900#64 xbinCode -∗ gP e Φ -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
       ptsN (e.j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
       ptsN (e.j + 20#64) (.own 1) rwPerm 4 wc -∗ gbuf b s.buf.length s.buf -∗
-      xbqCl e N c s -∗ xbqK E Φ e N c d 0x410a71#64 (fun _ => True) (xbqP s 0x48#8) -∗
+      xbqCl e N c s -∗ xbqK E Φ e N c d 0x410d21#64 (fun _ => True) (xbqP s 0x48#8) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP Hs Hos Hpb Hlen Hcap Bc Cl K
   ihave #HR := gP_ctx $$ HP
@@ -117,7 +117,7 @@ theorem xbq_d1m {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs}
   have e1 := hgpr
   generalize hG1 : f .GPR = G1 at *
   -- call xrealloc
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x410d79#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x411029#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (first | (rw [e1]; rw [h4]) | rw [h4])
   all_goals try (subst hra1; mside)
@@ -157,7 +157,7 @@ theorem xbq_d1m {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs}
   all_goals try (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self])
   all_goals try (rw [h32])
   all_goals try (subst hb2; mside)
-  -- mov %rax,%rdi; jmp 0x410a67
+  -- mov %rax,%rdi; jmp 0x410d17
   xstep Hc
   xstep Hc
   ihave Hpb := ptsN_of_bytes $$ Hpb
@@ -174,14 +174,14 @@ theorem xbq_d1m {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs}
     $$ Hc Hs Hos Hpb Hlen Hcap Bc Cl K
 
 set_option maxHeartbeats 16000000 in
-/-- `DIV`, first `put8`, from `0x410a56`: read the buffer length and capacity, then the fast path
+/-- `DIV`, first `put8`, from `0x410d06`: read the buffer length and capacity, then the fast path
 `xbq_d1t` or the grow path `xbq_d1m`. -/
 theorem xbq_d1s {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs} {s : Jit.JS}
     {c : Addr} {d : Int}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x410a56#64) (h4 : (f .GPR)[4]! = c) (hR : XbiR e d (f .GPR))
+    (hcfg : Cfg f) (hrip : f .RIP = 0x410d06#64) (h4 : (f .GPR)[4]! = c) (hR : XbiR e d (f .GPR))
     (hN : 19 ≤ N) (hl : s.buf.length + 160 < 2 ^ 29) :
-    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ xgW e N c s -∗
-      xbqK E Φ e N c d 0x410a71#64 (fun _ => True) (xbqP s 0x48#8) -∗
+    ⊢ codeAt 0x410900#64 xbinCode -∗ gP e Φ -∗ xgW e N c s -∗
+      xbqK E Φ e N c d 0x410d21#64 (fun _ => True) (xbqP s 0x48#8) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K
   have g3 := hR.r3
@@ -271,17 +271,17 @@ theorem xbq_d1s {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs}
 
 
 set_option maxHeartbeats 16000000 in
-/-- `DIV`, second `put8`, fast path from `0x410a82` (`rax` the buffer, `rdx` its length). -/
+/-- `DIV`, second `put8`, fast path from `0x410d32` (`rax` the buffer, `rdx` its length). -/
 theorem xbq_d2t {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs} {s : Jit.JS}
     {c b : Addr} {d : Int} {cap : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x410a82#64) (h4 : (f .GPR)[4]! = c) (hR : XbiR e d (f .GPR))
+    (hcfg : Cfg f) (hrip : f .RIP = 0x410d32#64) (h4 : (f .GPR)[4]! = c) (hR : XbiR e d (f .GPR))
     (h0 : (f .GPR)[0]! = b) (h2 : (f .GPR)[2]! = BitVec.ofNat 64 s.buf.length)
     (hlt : s.buf.length < cap) (hcap : cap ≤ max 4096 (2 * s.buf.length)) (hl : s.buf.length + 160 < 2 ^ 29) :
-    ⊢ codeAt 0x410650#64 xbinCode -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
+    ⊢ codeAt 0x410900#64 xbinCode -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
       ptsN (e.j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
       ptsN (e.j + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf b cap s.buf -∗
-      xbqCl e N c s -∗ xbqK E Φ e N c d 0x410aa4#64 (xbqX e) (xbqP s 0x99#8) -∗
+      xbqCl e N c s -∗ xbqK E Φ e N c d 0x410d54#64 (xbqX e) (xbqP s 0x99#8) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc Hs Hos Hpb Hlen Hcap Bc Cl K
   have g3 := hR.r3
@@ -327,17 +327,17 @@ theorem xbq_d2t {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs}
   iapply K $$ %f %⟨hcfg, hrip, by xreg; exact h4, ⟨by xreg; exact g3, by xreg; exact g13⟩, ⟨by xreg; exact g3, by xreg; rfl, by xreg; rfl, by xreg; rfl, by xreg; rfl, by xreg; rfl⟩⟩ HW
 
 set_option maxHeartbeats 16000000 in
-/-- `MOD`, first `put8`, fast path from `0x410b99` (`rax` the buffer, `rdx` its length). -/
+/-- `MOD`, first `put8`, fast path from `0x410e49` (`rax` the buffer, `rdx` its length). -/
 theorem xbq_r1t {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs} {s : Jit.JS}
     {c b : Addr} {d : Int} {cap : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x410b99#64) (h4 : (f .GPR)[4]! = c) (hR : XbiR e d (f .GPR))
+    (hcfg : Cfg f) (hrip : f .RIP = 0x410e49#64) (h4 : (f .GPR)[4]! = c) (hR : XbiR e d (f .GPR))
     (h0 : (f .GPR)[0]! = b) (h2 : (f .GPR)[2]! = BitVec.ofNat 64 s.buf.length)
     (hlt : s.buf.length < cap) (hcap : cap ≤ max 4096 (2 * s.buf.length)) (hl : s.buf.length + 160 < 2 ^ 29) :
-    ⊢ codeAt 0x410650#64 xbinCode -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
+    ⊢ codeAt 0x410900#64 xbinCode -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
       ptsN (e.j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
       ptsN (e.j + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf b cap s.buf -∗
-      xbqCl e N c s -∗ xbqK E Φ e N c d 0x410ba3#64 (fun _ => True) (xbqP s 0x48#8) -∗
+      xbqCl e N c s -∗ xbqK E Φ e N c d 0x410e53#64 (fun _ => True) (xbqP s 0x48#8) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc Hs Hos Hpb Hlen Hcap Bc Cl K
   have g3 := hR.r3
@@ -375,17 +375,17 @@ theorem xbq_r1t {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs}
   iapply K $$ %f %⟨hcfg, hrip, by xreg; exact h4, ⟨by xreg; exact g3, by xreg; exact g13⟩, trivial⟩ HW
 
 set_option maxHeartbeats 16000000 in
-/-- `MOD`, second `put8`, fast path from `0x410bb4` (`rax` the buffer, `rdx` its length). -/
+/-- `MOD`, second `put8`, fast path from `0x410e64` (`rax` the buffer, `rdx` its length). -/
 theorem xbq_r2t {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs} {s : Jit.JS}
     {c b : Addr} {d : Int} {cap : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x410bb4#64) (h4 : (f .GPR)[4]! = c) (hR : XbiR e d (f .GPR))
+    (hcfg : Cfg f) (hrip : f .RIP = 0x410e64#64) (h4 : (f .GPR)[4]! = c) (hR : XbiR e d (f .GPR))
     (h0 : (f .GPR)[0]! = b) (h2 : (f .GPR)[2]! = BitVec.ofNat 64 s.buf.length)
     (hlt : s.buf.length < cap) (hcap : cap ≤ max 4096 (2 * s.buf.length)) (hl : s.buf.length + 160 < 2 ^ 29) :
-    ⊢ codeAt 0x410650#64 xbinCode -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
+    ⊢ codeAt 0x410900#64 xbinCode -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
       ptsN (e.j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
       ptsN (e.j + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf b cap s.buf -∗
-      xbqCl e N c s -∗ xbqK E Φ e N c d 0x410bd6#64 (xbqX e) (xbqP s 0x99#8) -∗
+      xbqCl e N c s -∗ xbqK E Φ e N c d 0x410e86#64 (xbqX e) (xbqP s 0x99#8) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc Hs Hos Hpb Hlen Hcap Bc Cl K
   have g3 := hR.r3
@@ -431,17 +431,17 @@ theorem xbq_r2t {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs}
   iapply K $$ %f %⟨hcfg, hrip, by xreg; exact h4, ⟨by xreg; exact g3, by xreg; exact g13⟩, ⟨by xreg; exact g3, by xreg; rfl, by xreg; rfl, by xreg; rfl, by xreg; rfl, by xreg; rfl⟩⟩ HW
 
 set_option maxHeartbeats 16000000 in
-/-- `DIV`, second `put8`, grow path from `0x410d49` (`edx = esi = nc`). -/
+/-- `DIV`, second `put8`, grow path from `0x410ff9` (`edx = esi = nc`). -/
 theorem xbq_d2m {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs} {s : Jit.JS}
     {c b : Addr} {d : Int} {nc : Nat} {wc : BitVec 32}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x410d49#64) (h4 : (f .GPR)[4]! = c) (hR : XbiR e d (f .GPR))
+    (hcfg : Cfg f) (hrip : f .RIP = 0x410ff9#64) (h4 : (f .GPR)[4]! = c) (hR : XbiR e d (f .GPR))
     (hx2 : gpr32 f 2 = BitVec.ofNat 32 nc) (h6 : (f .GPR)[6]! = BitVec.ofNat 64 nc)
     (hlt : s.buf.length < nc) (hcap : nc ≤ max 4096 (2 * s.buf.length)) (hl : s.buf.length + 160 < 2 ^ 29) :
-    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
+    ⊢ codeAt 0x410900#64 xbinCode -∗ gP e Φ -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
       ptsN (e.j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
       ptsN (e.j + 20#64) (.own 1) rwPerm 4 wc -∗ gbuf b s.buf.length s.buf -∗
-      xbqCl e N c s -∗ xbqK E Φ e N c d 0x410aa4#64 (xbqX e) (xbqP s 0x99#8) -∗
+      xbqCl e N c s -∗ xbqK E Φ e N c d 0x410d54#64 (xbqX e) (xbqP s 0x99#8) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP Hs Hos Hpb Hlen Hcap Bc Cl K
   ihave #HR := gP_ctx $$ HP
@@ -465,7 +465,7 @@ theorem xbq_d2m {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs}
   have e1 := hgpr
   generalize hG1 : f .GPR = G1 at *
   -- call xrealloc
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x410d55#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x411005#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (first | (rw [e1]; simp (disch := decide) only [vector_set!_getElem!_ne]; rw [h4]) | rw [h4])
   all_goals try (subst hra1; mside)
@@ -504,7 +504,7 @@ theorem xbq_d2m {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs}
   all_goals try (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self])
   all_goals try (rw [h32])
   all_goals try (subst hb2; mside)
-  -- jmp 0x410a82
+  -- jmp 0x410d32
   xstep Hc
   ihave Hpb := ptsN_of_bytes $$ Hpb
   ihave Hcap := ptsN_of_bytes $$ Hcap
@@ -520,17 +520,17 @@ theorem xbq_d2m {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs}
     $$ Hc Hs Hos Hpb Hlen Hcap Bc Cl K
 
 set_option maxHeartbeats 16000000 in
-/-- `MOD`, first `put8`, grow path from `0x410d1d` (`edx = esi = nc`). -/
+/-- `MOD`, first `put8`, grow path from `0x410fcd` (`edx = esi = nc`). -/
 theorem xbq_r1m {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs} {s : Jit.JS}
     {c b : Addr} {d : Int} {nc : Nat} {wc : BitVec 32}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x410d1d#64) (h4 : (f .GPR)[4]! = c) (hR : XbiR e d (f .GPR))
+    (hcfg : Cfg f) (hrip : f .RIP = 0x410fcd#64) (h4 : (f .GPR)[4]! = c) (hR : XbiR e d (f .GPR))
     (hx2 : gpr32 f 2 = BitVec.ofNat 32 nc) (h6 : (f .GPR)[6]! = BitVec.ofNat 64 nc)
     (hlt : s.buf.length < nc) (hcap : nc ≤ max 4096 (2 * s.buf.length)) (hl : s.buf.length + 160 < 2 ^ 29) :
-    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
+    ⊢ codeAt 0x410900#64 xbinCode -∗ gP e Φ -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
       ptsN (e.j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
       ptsN (e.j + 20#64) (.own 1) rwPerm 4 wc -∗ gbuf b s.buf.length s.buf -∗
-      xbqCl e N c s -∗ xbqK E Φ e N c d 0x410ba3#64 (fun _ => True) (xbqP s 0x48#8) -∗
+      xbqCl e N c s -∗ xbqK E Φ e N c d 0x410e53#64 (fun _ => True) (xbqP s 0x48#8) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP Hs Hos Hpb Hlen Hcap Bc Cl K
   ihave #HR := gP_ctx $$ HP
@@ -554,7 +554,7 @@ theorem xbq_r1m {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs}
   have e1 := hgpr
   generalize hG1 : f .GPR = G1 at *
   -- call xrealloc
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x410d29#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x410fd9#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (first | (rw [e1]; simp (disch := decide) only [vector_set!_getElem!_ne]; rw [h4]) | rw [h4])
   all_goals try (subst hra1; mside)
@@ -593,7 +593,7 @@ theorem xbq_r1m {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs}
   all_goals try (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self])
   all_goals try (rw [h32])
   all_goals try (subst hb2; mside)
-  -- jmp 0x410b99
+  -- jmp 0x410e49
   xstep Hc
   ihave Hpb := ptsN_of_bytes $$ Hpb
   ihave Hcap := ptsN_of_bytes $$ Hcap
@@ -609,17 +609,17 @@ theorem xbq_r1m {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs}
     $$ Hc Hs Hos Hpb Hlen Hcap Bc Cl K
 
 set_option maxHeartbeats 16000000 in
-/-- `MOD`, second `put8`, grow path from `0x410cf5` (`edx = esi = nc`). -/
+/-- `MOD`, second `put8`, grow path from `0x410fa5` (`edx = esi = nc`). -/
 theorem xbq_r2m {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs} {s : Jit.JS}
     {c b : Addr} {d : Int} {nc : Nat} {wc : BitVec 32}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x410cf5#64) (h4 : (f .GPR)[4]! = c) (hR : XbiR e d (f .GPR))
+    (hcfg : Cfg f) (hrip : f .RIP = 0x410fa5#64) (h4 : (f .GPR)[4]! = c) (hR : XbiR e d (f .GPR))
     (hx2 : gpr32 f 2 = BitVec.ofNat 32 nc) (h6 : (f .GPR)[6]! = BitVec.ofNat 64 nc)
     (hlt : s.buf.length < nc) (hcap : nc ≤ max 4096 (2 * s.buf.length)) (hl : s.buf.length + 160 < 2 ^ 29) :
-    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
+    ⊢ codeAt 0x410900#64 xbinCode -∗ gP e Φ -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
       ptsN (e.j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
       ptsN (e.j + 20#64) (.own 1) rwPerm 4 wc -∗ gbuf b s.buf.length s.buf -∗
-      xbqCl e N c s -∗ xbqK E Φ e N c d 0x410bd6#64 (xbqX e) (xbqP s 0x99#8) -∗
+      xbqCl e N c s -∗ xbqK E Φ e N c d 0x410e86#64 (xbqX e) (xbqP s 0x99#8) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP Hs Hos Hpb Hlen Hcap Bc Cl K
   ihave #HR := gP_ctx $$ HP
@@ -643,7 +643,7 @@ theorem xbq_r2m {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs}
   have e1 := hgpr
   generalize hG1 : f .GPR = G1 at *
   -- call xrealloc
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x410d01#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x410fb1#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (first | (rw [e1]; simp (disch := decide) only [vector_set!_getElem!_ne]; rw [h4]) | rw [h4])
   all_goals try (subst hra1; mside)
@@ -682,7 +682,7 @@ theorem xbq_r2m {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs}
   all_goals try (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self])
   all_goals try (rw [h32])
   all_goals try (subst hb2; mside)
-  -- jmp 0x410bb4
+  -- jmp 0x410e64
   xstep Hc
   ihave Hpb := ptsN_of_bytes $$ Hpb
   ihave Hcap := ptsN_of_bytes $$ Hcap
@@ -698,13 +698,13 @@ theorem xbq_r2m {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs}
     $$ Hc Hs Hos Hpb Hlen Hcap Bc Cl K
 
 set_option maxHeartbeats 16000000 in
-/-- `DIV`, second `put8`, from `0x410a71`. -/
+/-- `DIV`, second `put8`, from `0x410d21`. -/
 theorem xbq_d2s {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs} {s : Jit.JS}
     {c : Addr} {d : Int}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x410a71#64) (h4 : (f .GPR)[4]! = c) (hR : XbiR e d (f .GPR))
+    (hcfg : Cfg f) (hrip : f .RIP = 0x410d21#64) (h4 : (f .GPR)[4]! = c) (hR : XbiR e d (f .GPR))
     (hN : 19 ≤ N) (hl : s.buf.length + 160 < 2 ^ 29) :
-    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ xgW e N c s -∗
-      xbqK E Φ e N c d 0x410aa4#64 (xbqX e) (xbqP s 0x99#8) -∗
+    ⊢ codeAt 0x410900#64 xbinCode -∗ gP e Φ -∗ xgW e N c s -∗
+      xbqK E Φ e N c d 0x410d54#64 (xbqX e) (xbqP s 0x99#8) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K
   have g3 := hR.r3
@@ -794,13 +794,13 @@ theorem xbq_d2s {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs}
       $$ Hc Hs Hos Hpb Hlen Hcap Bc Cl K
 
 set_option maxHeartbeats 16000000 in
-/-- `MOD`, first `put8`, from `0x410b84` (`rsp = c - 32`, the `emit` arguments of `MOV T0, RAX` dropped). -/
+/-- `MOD`, first `put8`, from `0x410e34` (`rsp = c - 32`, the `emit` arguments of `MOV T0, RAX` dropped). -/
 theorem xbq_r1s {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs} {s : Jit.JS}
     {c : Addr} {d : Int}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x410b84#64) (h4 : (f .GPR)[4]! = c - 32) (hR : XbiR e d (f .GPR))
+    (hcfg : Cfg f) (hrip : f .RIP = 0x410e34#64) (h4 : (f .GPR)[4]! = c - 32) (hR : XbiR e d (f .GPR))
     (hN : 19 ≤ N) (hl : s.buf.length + 160 < 2 ^ 29) :
-    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ xgW e N c s -∗
-      xbqK E Φ e N c d 0x410ba3#64 (fun _ => True) (xbqP s 0x48#8) -∗
+    ⊢ codeAt 0x410900#64 xbinCode -∗ gP e Φ -∗ xgW e N c s -∗
+      xbqK E Φ e N c d 0x410e53#64 (fun _ => True) (xbqP s 0x48#8) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K
   have g3 := hR.r3
@@ -891,13 +891,13 @@ theorem xbq_r1s {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs}
       $$ Hc Hs Hos Hpb Hlen Hcap Bc Cl K
 
 set_option maxHeartbeats 16000000 in
-/-- `MOD`, second `put8`, from `0x410ba3`. -/
+/-- `MOD`, second `put8`, from `0x410e53`. -/
 theorem xbq_r2s {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs} {s : Jit.JS}
     {c : Addr} {d : Int}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x410ba3#64) (h4 : (f .GPR)[4]! = c) (hR : XbiR e d (f .GPR))
+    (hcfg : Cfg f) (hrip : f .RIP = 0x410e53#64) (h4 : (f .GPR)[4]! = c) (hR : XbiR e d (f .GPR))
     (hN : 19 ≤ N) (hl : s.buf.length + 160 < 2 ^ 29) :
-    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ xgW e N c s -∗
-      xbqK E Φ e N c d 0x410bd6#64 (xbqX e) (xbqP s 0x99#8) -∗
+    ⊢ codeAt 0x410900#64 xbinCode -∗ gP e Φ -∗ xgW e N c s -∗
+      xbqK E Φ e N c d 0x410e86#64 (xbqX e) (xbqP s 0x99#8) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K
   have g3 := hR.r3

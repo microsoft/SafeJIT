@@ -1,8 +1,8 @@
 import SafeJITX86.Jit.XG.UnopDblTail
-import SafeJITX86.Jit.XG.GenConst
+import SafeJITX86.Jit.XG.VsArithCommon
 
-/-! `gen_unop_double` (`src/x86_64/jit.c`): `INC`/`DEC` (`0x40e245`): `LI T0 1`,
-`CVTSI2SD32 XMM1 T0`, `ADDSD`/`SUBSD XMM0 XMM1` (joining at `0x40e293`), `MOVQ_RX RAX XMM0`, then
+/-! `gen_unop_double` (`src/x86_64/jit.c`): `INC`/`DEC` (`0x410095`): `LI T0 1`,
+`CVTSI2SD32 XMM1 T0`, `ADDSD`/`SUBSD XMM0 XMM1` (joining at `0x4100e3`), `MOVQ_RX RAX XMM0`, then
 `xud_tail`. -/
 
 set_option linter.unusedSectionVars false
@@ -20,19 +20,19 @@ variable [SafeJIT.Holds emit_os_spec.Stmt] [SafeJIT.Holds xrealloc_spec.Stmt]
   [SafeJIT.Holds canon_nan_spec.Stmt] [SafeJIT.Holds store_stack_spec.Stmt] [SafeJIT.Holds li_spec.Stmt]
 
 set_option maxHeartbeats 32000000 in
-/-- The join at `0x40e293` (two `emit` arguments pushed): the arithmetic `emit`, `MOVQ_RX`, then
+/-- The join at `0x4100e3` (two `emit` arguments pushed): the arithmetic `emit`, `MOVQ_RX`, then
 `xud_tail`. -/
 theorem xud_join {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {k : Int} {w : BitVec 64}
     {opc : Nat}
-    (hn : 52 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40e293#64) (h4 : (f .GPR)[4]! = sp - 56)
+    (hn : 52 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x4100e3#64) (h4 : (f .GPR)[4]! = sp - 56)
     (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat) (h3 : (f .GPR)[3]! = e.j)
     (h1 : (f .GPR)[1]!.setWidth 32 = BitVec.ofNat 32 opc)
     (h8 : (f .GPR)[8]!.setWidth 32 = BitVec.ofNat 32 0) (h9 : (f .GPR)[9]!.setWidth 8 = 0#8)
     (h12 : (f .GPR)[12]!.setWidth 32 = BitVec.ofInt 32 k)
     (h14 : (f .GPR)[14]! = Gr[14]!) (h15 : (f .GPR)[15]! = Gr[15]!) (hopc : opc < 65536)
     (hk0 : 0 ≤ k) (hk : k < e.fi.fc.maxStack) (hl : s.buf.length + 300 < 2 ^ 29) (hpm : pm.r = true) :
-    ⊢ codeAt 0x40e170#64 xudCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
+    ⊢ codeAt 0x40ffc0#64 xudCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
       ptsN (sp - 56) (.own 1) rwPerm 8 (1 : BitVec 64) -∗ ptsN (sp - 48) (.own 1) rwPerm 8 (0 : BitVec 64) -∗
       ptsN (sp - 40) (.own 1) rwPerm 8 w -∗ xudFr Gr sp -∗ bytesQ sp dq pm (qword ra) -∗
       xudRK e Φ E n sp ra dq pm Gr
@@ -50,7 +50,7 @@ theorem xud_join {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
   rw [show n - 7 = n - 8 + 1 by omega]
   ihave ⟨⟨%v0, Q0⟩, HW⟩ := xgW_call $$ HW
   rw [ptsN_eq_bytes 8 (sp - 56 - 8) v0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40e2a2#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x4100f2#64 := ⟨_, rfl⟩
   xstep Hc with Q0 writes (bytesOf 8 ra1)
   all_goals try (first | rw [h4] | (xreg; rw [h4]))
   all_goals try (subst hra1; mside)
@@ -137,7 +137,7 @@ theorem xud_join {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
   xstep Hc
   xstep Hc
   rw [ptsN_eq_bytes 8 (sp - 64) u0, show sp - 64 = sp - 40 - 8 - 8 - 8 by bv_omega]
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40e2c5#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x410115#64 := ⟨_, rfl⟩
   xstep Hc with S0 writes (bytesOf 8 ra2)
   all_goals try (subst hra2; mside)
   rw [bytesOf_qword ra2]
@@ -210,17 +210,17 @@ theorem xud_b31 (x : Nat) (hx : x < 256) :
     rw [this]; simp only [h, iff_false]; decide
 
 set_option maxHeartbeats 32000000 in
-/-- `INC`/`DEC` from `0x40e245` (`rbp` = `op`). -/
+/-- `INC`/`DEC` from `0x410095` (`rbp` = `op`). -/
 theorem xud_incdec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {k : Int} {w : BitVec 64}
     {op : Nat}
-    (hn : 52 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40e245#64) (h4 : (f .GPR)[4]! = sp - 40)
+    (hn : 52 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x410095#64) (h4 : (f .GPR)[4]! = sp - 40)
     (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat) (h3 : (f .GPR)[3]! = e.j)
     (h5 : (f .GPR)[5]!.setWidth 32 = BitVec.ofNat 32 op) (hop : op < 256)
     (h12 : (f .GPR)[12]!.setWidth 32 = BitVec.ofInt 32 k)
     (h14 : (f .GPR)[14]! = Gr[14]!) (h15 : (f .GPR)[15]! = Gr[15]!)
     (hk0 : 0 ≤ k) (hk : k < e.fi.fc.maxStack) (hl : s.buf.length + 512 < 2 ^ 29) (hpm : pm.r = true) :
-    ⊢ codeAt 0x40e170#64 xudCode -∗ gP e Φ -∗ xgW e (n - 5) (sp - 40) s -∗
+    ⊢ codeAt 0x40ffc0#64 xudCode -∗ gP e Φ -∗ xgW e (n - 5) (sp - 40) s -∗
       ptsN (sp - 40) (.own 1) rwPerm 8 w -∗ xudFr Gr sp -∗ bytesQ sp dq pm (qword ra) -∗
       xudRK e Φ E n sp ra dq pm Gr
         (Jit.jexec (Jit.storeStack Jit.RAX k Jit.AT_DOUBLE) e.i
@@ -239,7 +239,7 @@ theorem xud_incdec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Re
   rw [show n - 5 = n - 6 + 1 by omega]
   ihave ⟨⟨%v0, Q0⟩, HW⟩ := xgW_call $$ HW
   rw [ptsN_eq_bytes 8 (sp - 40 - 8) v0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40e257#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x4100a7#64 := ⟨_, rfl⟩
   xstep Hc with Q0 writes (bytesOf 8 ra1)
   all_goals try (first | rw [h4] | (xreg; rw [h4]))
   all_goals try (subst hra1; mside)
@@ -261,7 +261,7 @@ theorem xud_incdec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Re
   subst hra1
   generalize hs1 : (Jit.jexec (Jit.LI 11 1) e.i s).2 = s1 at *
   have hl1 : s1.buf.length ≤ s.buf.length + 14 := by
-    have := xg_li_len 11 1 e.i s; rw [hs1] at this; omega
+    have := vsarith_li_len 11 1 e.i s; rw [hs1] at this; omega
   clear hs1
   generalize hG2 : f2 .GPR = G2 at *
   rw [show n - 6 + 1 = n - 5 by omega]
@@ -290,7 +290,7 @@ theorem xud_incdec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Re
   xstep Hc
   xstep Hc
   rw [ptsN_eq_bytes 8 (sp - 64) u0, show sp - 64 = sp - 40 - 8 - 8 - 8 by bv_omega]
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40e278#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x4100c8#64 := ⟨_, rfl⟩
   xstep Hc with S0 writes (bytesOf 8 ra2)
   all_goals try (subst hra2; mside)
   rw [bytesOf_qword ra2]

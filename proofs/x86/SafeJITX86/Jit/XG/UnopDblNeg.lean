@@ -1,6 +1,6 @@
 import SafeJITX86.Jit.XG.UnopDblTail
 
-/-! `gen_unop_double` (`src/x86_64/jit.c`): `NEG` (`0x40e330`): `MOVQ_RX RAX XMM0`, `BTC RAX 63`
+/-! `gen_unop_double` (`src/x86_64/jit.c`): `NEG` (`0x410180`): `MOVQ_RX RAX XMM0`, `BTC RAX 63`
 (two stacked `emit`s and the inlined `put8(0x3f)`), then `xud_tail`. -/
 
 set_option linter.unusedSectionVars false
@@ -23,16 +23,16 @@ def xudNegS (i : Jit.JIn) (s : Jit.JS) : Jit.JS :=
     0x3f#8
 
 set_option maxHeartbeats 32000000 in
-/-- `NEG` from `0x40e330`. -/
+/-- `NEG` from `0x410180`. -/
 theorem xud_neg {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {k q : Int} {w : BitVec 64}
-    (hn : 52 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40e330#64) (h4 : (f .GPR)[4]! = sp - 40)
+    (hn : 52 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x410180#64) (h4 : (f .GPR)[4]! = sp - 40)
     (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat) (h3 : (f .GPR)[3]! = e.j)
     (h5 : (f .GPR)[5]!.setWidth 32 = BitVec.ofInt 32 q)
     (h12 : (f .GPR)[12]!.setWidth 32 = BitVec.ofInt 32 k)
     (h14 : (f .GPR)[14]! = Gr[14]!) (h15 : (f .GPR)[15]! = Gr[15]!)
     (hk0 : 0 ≤ k) (hk : k < e.fi.fc.maxStack) (hl : s.buf.length + 512 < 2 ^ 29) (hpm : pm.r = true) :
-    ⊢ codeAt 0x40e170#64 xudCode -∗ gP e Φ -∗ xgW e (n - 5) (sp - 40) s -∗
+    ⊢ codeAt 0x40ffc0#64 xudCode -∗ gP e Φ -∗ xgW e (n - 5) (sp - 40) s -∗
       ptsN (sp - 40) (.own 1) rwPerm 8 w -∗ xudFr Gr sp -∗ bytesQ sp dq pm (qword ra) -∗
       xudRK e Φ E n sp ra dq pm Gr
         (Jit.jexec (Jit.storeStack Jit.RAX k Jit.AT_DOUBLE) e.i
@@ -69,7 +69,7 @@ theorem xud_neg {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs}
   xstep Hc
   xstep Hc
   rw [ptsN_eq_bytes 8 (sp - 64) v0, show sp - 64 = sp - 40 - 8 - 8 - 8 by bv_omega]
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40e351#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x4101a1#64 := ⟨_, rfl⟩
   xstep Hc with Q0 writes (bytesOf 8 ra2)
   all_goals try (subst hra2; mside)
   rw [bytesOf_qword ra2]
@@ -130,7 +130,7 @@ theorem xud_neg {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs}
   xstep Hc
   xstep Hc
   rw [ptsN_eq_bytes 8 (sp - 80) u0, show sp - 80 = sp - 56 - 8 - 8 - 8 by bv_omega]
-  obtain ⟨ra4, hra4⟩ : ∃ v : BitVec 64, v = 0x40e372#64 := ⟨_, rfl⟩
+  obtain ⟨ra4, hra4⟩ : ∃ v : BitVec 64, v = 0x4101c2#64 := ⟨_, rfl⟩
   xstep Hc with S0 writes (bytesOf 8 ra4)
   all_goals try (subst hra4; mside)
   rw [bytesOf_qword ra4]

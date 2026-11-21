@@ -7,7 +7,7 @@ import SafeJITX86.Sep.LeafPtsN
 import SafeJITX86.Sep.CompState
 
 /-! `guard_bool` (`src/x86_64/jit.c`), the `put8` site: unless the slot is known to be
-a boolean, three `emit` calls, an inlined `put8` (fast path `xgb_tail`, grow path `xgb_grow`),
+a boolean, an `LI` and two `emit` calls, an inlined `put8` (fast path `xgb_tail`, grow path `xgb_grow`),
 a call to `deopt_if` and a tail call to `refine`. -/
 
 set_option linter.unusedSectionVars false
@@ -20,30 +20,29 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-/-- The bytes of `guard_bool`, `0x40e590`–`0x40e687`. -/
+/-- The bytes of `guard_bool`, `0x40d590`–`0x40d676`. -/
 def xgbCode : List Byte :=
   [0x48, 0x63, 0xc2, 0x48, 0x8b, 0x97, 0x40, 0x01, 0x00, 0x00, 0x80, 0x3c, 0x02, 0x03, 0x0f, 0x84,
-   0xd4, 0x00, 0x00, 0x00, 0x55, 0x41, 0x89, 0xf0, 0x45, 0x31, 0xc9, 0xb9, 0x89, 0x00, 0x00, 0x00,
-   0x53, 0xba, 0x01, 0x00, 0x00, 0x00, 0x31, 0xf6, 0x48, 0x89, 0xfb, 0x48, 0x89, 0xc5, 0x48, 0x83,
-   0xec, 0x08, 0x6a, 0x00, 0x6a, 0x0b, 0xe8, 0xf5, 0xdb, 0xff, 0xff, 0x6a, 0x00, 0x45, 0x31, 0xc9,
-   0x41, 0xb8, 0x0f, 0x00, 0x00, 0x00, 0x6a, 0x0b, 0xb9, 0x31, 0x00, 0x00, 0x00, 0xba, 0x01, 0x00,
-   0x00, 0x00, 0x31, 0xf6, 0x48, 0x89, 0xdf, 0xe8, 0xd4, 0xdb, 0xff, 0xff, 0x48, 0x83, 0xc4, 0x20,
-   0xb9, 0x83, 0x00, 0x00, 0x00, 0x31, 0xf6, 0x6a, 0x00, 0xba, 0x01, 0x00, 0x00, 0x00, 0x45, 0x31,
-   0xc9, 0x41, 0xb8, 0x07, 0x00, 0x00, 0x00, 0x6a, 0x0b, 0x48, 0x89, 0xdf, 0xe8, 0xaf, 0xdb, 0xff,
-   0xff, 0x58, 0x48, 0x63, 0x53, 0x10, 0x59, 0x3b, 0x53, 0x14, 0x74, 0x34, 0x48, 0x8b, 0x43, 0x08,
-   0x8d, 0x4a, 0x01, 0x48, 0x89, 0xdf, 0xbe, 0x03, 0x00, 0x00, 0x00, 0x89, 0x4b, 0x10, 0xc6, 0x04,
-   0x10, 0x02, 0xe8, 0xb9, 0xd7, 0xff, 0xff, 0x48, 0x83, 0xc4, 0x08, 0x89, 0xee, 0x48, 0x89, 0xdf,
-   0xba, 0x03, 0x00, 0x00, 0x00, 0x5b, 0x5d, 0xe9, 0x84, 0xd3, 0xff, 0xff, 0x0f, 0x1f, 0x40, 0x00,
+   0xc4, 0x00, 0x00, 0x00, 0x48, 0xba, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xfa, 0xff, 0x41, 0x54,
+   0x41, 0x89, 0xf4, 0xbe, 0x0b, 0x00, 0x00, 0x00, 0x55, 0x48, 0x89, 0xc5, 0x53, 0x48, 0x89, 0xfb,
+   0xe8, 0xeb, 0xf1, 0xff, 0xff, 0x6a, 0x00, 0x45, 0x31, 0xc9, 0x45, 0x89, 0xe0, 0x6a, 0x0b, 0xb9,
+   0x31, 0x00, 0x00, 0x00, 0xba, 0x01, 0x00, 0x00, 0x00, 0x31, 0xf6, 0x48, 0x89, 0xdf, 0xe8, 0x3d,
+   0xed, 0xff, 0xff, 0x6a, 0x00, 0xba, 0x01, 0x00, 0x00, 0x00, 0x45, 0x31, 0xc9, 0x6a, 0x0b, 0x41,
+   0xb8, 0x07, 0x00, 0x00, 0x00, 0xb9, 0x83, 0x00, 0x00, 0x00, 0x31, 0xf6, 0x48, 0x89, 0xdf, 0xe8,
+   0x1c, 0xed, 0xff, 0xff, 0x48, 0x63, 0x53, 0x10, 0x48, 0x83, 0xc4, 0x20, 0x3b, 0x53, 0x14, 0x74,
+   0x2f, 0x48, 0x8b, 0x43, 0x08, 0x8d, 0x4a, 0x01, 0x48, 0x89, 0xdf, 0xbe, 0x03, 0x00, 0x00, 0x00,
+   0x89, 0x4b, 0x10, 0xc6, 0x04, 0x10, 0x02, 0xe8, 0x74, 0xeb, 0xff, 0xff, 0x89, 0xee, 0x48, 0x89,
+   0xdf, 0xba, 0x03, 0x00, 0x00, 0x00, 0x5b, 0x5d, 0x41, 0x5c, 0xe9, 0x91, 0xe3, 0xff, 0xff, 0x90,
    0x85, 0xd2, 0x75, 0x2c, 0xbe, 0x00, 0x10, 0x00, 0x00, 0xba, 0x00, 0x10, 0x00, 0x00, 0x89, 0x53,
-   0x14, 0x48, 0x8b, 0x7b, 0x08, 0xe8, 0x46, 0x7b, 0xff, 0xff, 0x48, 0x63, 0x53, 0x10, 0x48, 0x89,
-   0x43, 0x08, 0xeb, 0xac, 0x0f, 0x1f, 0x40, 0x00, 0xc3, 0x0f, 0x1f, 0x80, 0x00, 0x00, 0x00, 0x00,
+   0x14, 0x48, 0x8b, 0x7b, 0x08, 0xe8, 0x56, 0x8b, 0xff, 0xff, 0x48, 0x63, 0x53, 0x10, 0x48, 0x89,
+   0x43, 0x08, 0xeb, 0xb1, 0x0f, 0x1f, 0x40, 0x00, 0xc3, 0x0f, 0x1f, 0x80, 0x00, 0x00, 0x00, 0x00,
    0x01, 0xd2, 0x48, 0x63, 0xf2, 0xeb, 0xd7]
 
 variable [G : EngineGS]
 
-theorem xgbCode_code : textCode ⊢ codeAt 0x40e590#64 xgbCode := textCode_code (by decide +kernel)
+theorem xgbCode_code : textCode ⊢ codeAt 0x40d590#64 xgbCode := textCode_code (by decide +kernel)
 
-/-- The state after the three `emit`s and the `put8`, before `deopt_if`. -/
+/-- The state after the `LI`, the two `emit`s and the `put8`, before `deopt_if`. -/
 abbrev xgbS4 (s : Jit.JS) : Jit.JS := { s with buf := s.buf ++ [2#8] }
 
 /-- The closure of `xg8_open` at `sp - 24`. -/
@@ -54,24 +53,23 @@ abbrev xgbCl (e : XGEnv) (n : Nat) (sp : Addr) (s : Jit.JS) : IP :=
 variable [SafeJIT.Holds deopt_if_spec.Stmt] [SafeJIT.Holds refine_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
-/-- The fast path of the `put8` from `0x40e620` (`rax` the buffer, `rdx` its length), then
+/-- The fast path of the `put8` from `0x40d615` (`rax` the buffer, `rdx` its length), then
 `deopt_if` and the tail call to `refine`. -/
 theorem xgb_tail {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {b : Addr} {cap : Nat} {k : Int}
-    {w : BitVec 64}
-    (hn : 40 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40e620#64) (h4 : (f .GPR)[4]! = sp - 24)
+    (hn : 40 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40d615#64) (h4 : (f .GPR)[4]! = sp - 24)
     (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat) (h3 : (f .GPR)[3]! = e.j)
     (h5 : (f .GPR)[5]!.setWidth 32 = BitVec.ofInt 32 k) (h0 : (f .GPR)[0]! = b)
     (h2 : (f .GPR)[2]! = BitVec.ofNat 64 s.buf.length)
     (hk0 : 0 ≤ k) (hk : k < e.fi.fc.maxStack) (hlt : s.buf.length < cap)
     (hcap : cap ≤ max 4096 (2 * s.buf.length)) (hl : s.buf.length + 160 < 2 ^ 29)
-    (hks : ∀ i ∈ calleeSaved, i ≠ 3 → i ≠ 5 → (f .GPR)[i]! = Gr[i]!) (hpm : pm.r = true) :
-    ⊢ codeAt 0x40e590#64 xgbCode -∗ gP e Φ -∗ slots (sp - 176) 19 -∗ xjOs e.os -∗
+    (hks : ∀ i ∈ calleeSaved, i ≠ 3 → i ≠ 5 → i ≠ 12 → (f .GPR)[i]! = Gr[i]!) (hpm : pm.r = true) :
+    ⊢ codeAt 0x40d590#64 xgbCode -∗ gP e Φ -∗ slots (sp - 176) 19 -∗ xjOs e.os -∗
       ptsN (e.j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
       ptsN (e.j + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf b cap s.buf -∗
-      xgbCl e n sp s -∗ ptsN (sp - 24) (.own 1) rwPerm 8 w -∗
-      ptsN (sp - 16) (.own 1) rwPerm 8 Gr[3]! -∗ ptsN (sp - 8) (.own 1) rwPerm 8 Gr[5]! -∗
+      xgbCl e n sp s -∗ ptsN (sp - 24) (.own 1) rwPerm 8 Gr[3]! -∗
+      ptsN (sp - 16) (.own 1) rwPerm 8 Gr[5]! -∗ ptsN (sp - 8) (.own 1) rwPerm 8 Gr[12]! -∗
       bytesQ sp dq pm (qword ra) -∗
       retK E Φ sp ra dq pm Gr (fun f' => iprop(⌜noRes () f'⌝ ∗ xgW e n sp
         (Jit.jexec (Jit.refine k 3) e.i (Jit.jexec (Jit.deoptIf (some 3)) e.i (xgbS4 s)).2).2)) -∗
@@ -112,7 +110,7 @@ theorem xgb_tail {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
   rw [show n - 3 = n - 4 + 1 by omega]
   ihave ⟨⟨%w0, Q0⟩, HW⟩ := xgW_call $$ HW
   rw [ptsN_eq_bytes 8 (sp - 24 - 8) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40e637#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40d62c#64 := ⟨_, rfl⟩
   xstep Hc with Q0 writes (bytesOf 8 ra1)
   all_goals try (first | rw [h4] | (xreg; rw [h4]))
   all_goals try (subst hra1; mside)
@@ -125,32 +123,35 @@ theorem xgb_tail {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
   iintro %f2 %⟨⟨hcfg2, hrip2, h42, hk2⟩, -⟩ HW
   have g3 : (f2 .GPR)[3]! = e.j := by rw [hk2 3 (by decide)]; xreg; exact h3
   have g5 : (f2 .GPR)[5]!.setWidth 32 = BitVec.ofInt 32 k := by rw [hk2 5 (by decide)]; xreg; exact h5
-  have gk : ∀ i ∈ calleeSaved, i ≠ 3 → i ≠ 5 → (f2 .GPR)[i]! = Gr[i]! := by
-    intro i hi h3' h5'
+  have gk : ∀ i ∈ calleeSaved, i ≠ 3 → i ≠ 5 → i ≠ 12 → (f2 .GPR)[i]! = Gr[i]! := by
+    intro i hi h3' h5' h12'
     have hx : i ≠ 1 ∧ i ≠ 4 ∧ i ≠ 6 ∧ i ≠ 7 := by simp [calleeSaved] at hi; omega
-    rw [hk2 i hi, hgpr]; simp (disch := omega) only [vector_set!_getElem!_ne]; exact hks i hi h3' h5'
+    rw [hk2 i hi, hgpr]; simp (disch := omega) only [vector_set!_getElem!_ne]; exact hks i hi h3' h5' h12'
   replace h42 : (f2 .GPR)[4]! = sp - 24 := by rw [h42]; bv_omega
   clear hgpr hk2 hcfg hrip hce h4d
   subst hra1
   generalize hs1 : (Jit.jexec (Jit.deoptIf (some 3)) e.i (xgbS4 s)).2 = s1 at *
   generalize hG2 : f2 .GPR = G2 at *
-  -- add $8,%rsp; mov %ebp,%esi; mov %rbx,%rdi; mov $3,%edx
-  xstep Hc
-  have e5 : gpr32 f2 5 = BitVec.ofInt 32 k := by unfold gpr32; xreg; exact g5
+  -- mov %ebp,%esi; mov %rbx,%rdi; mov $3,%edx
+  have e5 : gpr32 f2 5 = BitVec.ofInt 32 k := by unfold gpr32; rw [hG2]; exact g5
   xstep Hc
   rw [e5] at hgpr
   xstep Hc
   xstep Hc
-  -- pop rbx; pop rbp
+  -- pop rbx; pop rbp; pop r12
   have hpa : sp - 24 + 8 = sp - 16 := by bv_omega
   have hpb : sp - 16 + 8 = sp - 8 := by bv_omega
-  rw [ptsN_eq_bytes 8 (sp - 16) Gr[3]!, ptsN_eq_bytes 8 (sp - 8) Gr[5]!]
-  xstep Hc with P1 (v := Gr[3]!)
-  all_goals try (first | rw [h42, show sp - 24 + 8#64 = sp - 16 by bv_omega] | (xreg; rw [h42, show sp - 24 + 8#64 = sp - 16 by bv_omega]))
+  rw [ptsN_eq_bytes 8 (sp - 24) Gr[3]!, ptsN_eq_bytes 8 (sp - 16) Gr[5]!, ptsN_eq_bytes 8 (sp - 8) Gr[12]!]
+  xstep Hc with P0 (v := Gr[3]!)
+  all_goals try (first | rw [h42] | (xreg; rw [h42]))
   all_goals try mside
-  have hq : G2[4]! + 8#64 + 8 = sp - 8 := by rw [h42]; bv_omega
-  xstep Hc with P2 (v := Gr[5]!)
-  all_goals try (first | rw [hq] | (xreg; rw [hq]))
+  have hq1 : G2[4]! + 8 = sp - 16 := by rw [h42]; bv_omega
+  xstep Hc with P1 (v := Gr[5]!)
+  all_goals try (first | rw [hq1] | (xreg; rw [hq1]))
+  all_goals try mside
+  have hq2 : G2[4]! + 8 + 8 = sp - 8 := by rw [h42]; bv_omega
+  xstep Hc with P2 (v := Gr[12]!)
+  all_goals try (first | rw [hq2] | (xreg; rw [hq2]))
   all_goals try mside
   -- jmp refine
   xstep Hc
@@ -161,8 +162,9 @@ theorem xgb_tail {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
     simp only [calleeSaved, List.mem_cons, List.mem_nil_iff, _root_.or_false] at hi
     rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
       simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self] <;>
-      first | rfl | exact gk _ (by decide) (by decide) (by decide)
+      first | rfl | exact gk _ (by decide) (by decide) (by decide) (by decide)
   have hcs' : XGC e f2 &refine#64 := ⟨hcfg, hrip, by rw [hsp4, hsp]; exact hal, by xreg; exact g3⟩
+  ihave P0 := ptsN_of_bytes $$ P0
   ihave P1 := ptsN_of_bytes $$ P1
   ihave P2 := ptsN_of_bytes $$ P2
   rw [show n - 4 + 1 = n - 3 by omega]
@@ -197,24 +199,24 @@ theorem xgb_tail {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
 variable [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
-/-- The grow path of the `put8` from `0x40e65e` (`edx = esi = nc` the new capacity): store the
+/-- The grow path of the `put8` from `0x40d64e` (`edx = esi = nc` the new capacity): store the
 capacity, `xrealloc`, reload, and back to `xgb_tail`. -/
 theorem xgb_grow {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {b : Addr} {nc : Nat} {k : Int}
-    {w : BitVec 64} {wc : BitVec 32}
-    (hn : 40 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40e65e#64) (h4 : (f .GPR)[4]! = sp - 24)
+    {wc : BitVec 32}
+    (hn : 40 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40d64e#64) (h4 : (f .GPR)[4]! = sp - 24)
     (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat) (h3 : (f .GPR)[3]! = e.j)
     (h5 : (f .GPR)[5]!.setWidth 32 = BitVec.ofInt 32 k)
     (hx2 : gpr32 f 2 = BitVec.ofNat 32 nc) (h6 : (f .GPR)[6]! = BitVec.ofNat 64 nc)
     (hk0 : 0 ≤ k) (hk : k < e.fi.fc.maxStack) (hlt : s.buf.length < nc)
     (hcap : nc ≤ max 4096 (2 * s.buf.length)) (hl : s.buf.length + 160 < 2 ^ 29)
-    (hks : ∀ i ∈ calleeSaved, i ≠ 3 → i ≠ 5 → (f .GPR)[i]! = Gr[i]!) (hpm : pm.r = true) :
-    ⊢ codeAt 0x40e590#64 xgbCode -∗ gP e Φ -∗ slots (sp - 176) 19 -∗ xjOs e.os -∗
+    (hks : ∀ i ∈ calleeSaved, i ≠ 3 → i ≠ 5 → i ≠ 12 → (f .GPR)[i]! = Gr[i]!) (hpm : pm.r = true) :
+    ⊢ codeAt 0x40d590#64 xgbCode -∗ gP e Φ -∗ slots (sp - 176) 19 -∗ xjOs e.os -∗
       ptsN (e.j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
       ptsN (e.j + 20#64) (.own 1) rwPerm 4 wc -∗ gbuf b s.buf.length s.buf -∗
-      xgbCl e n sp s -∗ ptsN (sp - 24) (.own 1) rwPerm 8 w -∗
-      ptsN (sp - 16) (.own 1) rwPerm 8 Gr[3]! -∗ ptsN (sp - 8) (.own 1) rwPerm 8 Gr[5]! -∗
+      xgbCl e n sp s -∗ ptsN (sp - 24) (.own 1) rwPerm 8 Gr[3]! -∗
+      ptsN (sp - 16) (.own 1) rwPerm 8 Gr[5]! -∗ ptsN (sp - 8) (.own 1) rwPerm 8 Gr[12]! -∗
       bytesQ sp dq pm (qword ra) -∗
       retK E Φ sp ra dq pm Gr (fun f' => iprop(⌜noRes () f'⌝ ∗ xgW e n sp
         (Jit.jexec (Jit.refine k 3) e.i (Jit.jexec (Jit.deoptIf (some 3)) e.i (xgbS4 s)).2).2)) -∗
@@ -239,7 +241,7 @@ theorem xgb_grow {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
   have e1 := hgpr
   generalize hG1 : f .GPR = G1 at *
   -- call xrealloc
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40e66a#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40d65a#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (first | (rw [e1]; simp (disch := decide) only [vector_set!_getElem!_ne]; rw [h4]) | rw [h4])
   all_goals try (subst hra1; mside)
@@ -276,13 +278,13 @@ theorem xgb_grow {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
   all_goals try (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self])
   all_goals try (rw [h32])
   all_goals try (subst hb2; mside)
-  -- jmp 0x40e620
+  -- jmp 0x40d615
   xstep Hc
   ihave Hpb := ptsN_of_bytes $$ Hpb
   ihave Hcap := ptsN_of_bytes $$ Hcap
   ihave Hlen := ptsN_of_bytes $$ Hlen
   subst hb2
-  iapply xgb_tail (e := e) (n := n) (s := s) (Gr := Gr) (sp := sp) (b := G2[0]!) (cap := nc) (k := k) (w := w)
+  iapply xgb_tail (e := e) (n := n) (s := s) (Gr := Gr) (sp := sp) (b := G2[0]!) (cap := nc) (k := k)
     hn hcfg hrip
     (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]; rw [h42]; bv_omega)
     hsp hal hs8
@@ -293,10 +295,10 @@ theorem xgb_grow {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
     (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
         exact cs_sext_ofNat (by omega))
     hk0 hk hlt hcap hl
-    (fun i hi h3' h5' => by
+    (fun i hi h3' h5' h12' => by
       have hx : i ≠ 0 ∧ i ≠ 2 ∧ i ≠ 4 := by simp [calleeSaved] at hi; omega
       rw [hgpr]; simp (disch := omega) only [vector_set!_getElem!_ne]
-      rw [hk2 i hi, hk1 i hi]; exact hks i hi h3' h5')
+      rw [hk2 i hi, hk1 i hi]; exact hks i hi h3' h5' h12')
     hpm $$ Hc HP Hs Hos Hpb Hlen Hcap Bc Cl P0 P1 P2 Hr Hk
 
 end SafeJIT.X86.Sep

@@ -22,36 +22,38 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-/-- The bytes of `gen_binop_generic`, `0x40d8b0`–`0x40d97f`. -/
+/-- The bytes of `gen_binop_generic`, `0x410420`–`0x410505`. -/
 def xbgCode : List Byte :=
-  [0x41,0x57,0x41,0x89,0xf7,0x41,0x56,0x44,0x8d,0x72,0xfe,0x41,0x55,0x45,0x89,0xc5,
-   0x41,0x54,0x41,0x89,0xcc,0x55,0x89,0xd5,0x48,0x63,0xd6,0xbe,0x07,0x00,0x00,0x00,
-   0x53,0x48,0x89,0xfb,0x48,0x83,0xec,0x08,0xe8,0xa3,0xed,0xff,0xff,0x44,0x89,0xf2,
-   0xbe,0x06,0x00,0x00,0x00,0x48,0x89,0xdf,0xe8,0x43,0xf7,0xff,0xff,0xbe,0x02,0x00,
-   0x00,0x00,0x48,0x89,0xdf,0x8d,0x55,0xff,0xe8,0x33,0xf7,0xff,0xff,0x31,0xf6,0x48,
-   0x89,0xdf,0xe8,0x69,0xe6,0xff,0xff,0x45,0x85,0xe4,0x79,0x2c,0x41,0x83,0xef,0x13,
-   0x44,0x89,0xf2,0x48,0x89,0xdf,0x41,0x83,0xff,0x08,0x19,0xc9,0x48,0x83,0xc4,0x08,
-   0x31,0xf6,0x5b,0x83,0xe1,0x03,0x5d,0x41,0x5c,0x41,0x5d,0x41,0x5e,0x41,0x5f,0xe9,
-   0x2c,0xf3,0xff,0xff,0x0f,0x1f,0x40,0x00,0x6a,0x00,0x31,0xf6,0x48,0x89,0xdf,0x45,
-   0x31,0xc9,0x6a,0x00,0xba,0x01,0x00,0x00,0x00,0x41,0xb8,0x0f,0x00,0x00,0x00,0xb9,
-   0x39,0x00,0x00,0x00,0xe8,0x67,0xe8,0xff,0xff,0x31,0xf6,0x41,0x83,0xfc,0x23,0x44,
-   0x89,0xea,0x40,0x0f,0x94,0xc6,0x48,0x83,0xc4,0x18,0x48,0x89,0xdf,0x83,0xc6,0x04,
-   0x5b,0x5d,0x41,0x5c,0x41,0x5d,0x41,0x5e,0x41,0x5f,0xe9,0xc1,0xe4,0xff,0xff]
+  [0x41, 0x57, 0x41, 0x89, 0xf7, 0x41, 0x56, 0x44, 0x8d, 0x72, 0xfe, 0x41, 0x55, 0x45, 0x89, 0xc5,
+   0x41, 0x54, 0x41, 0x89, 0xcc, 0x55, 0x89, 0xd5, 0x48, 0x63, 0xd6, 0xbe, 0x07, 0x00, 0x00, 0x00,
+   0x53, 0x48, 0x89, 0xfb, 0x48, 0x83, 0xec, 0x08, 0xe8, 0x63, 0xc3, 0xff, 0xff, 0x44, 0x89, 0xf2,
+   0xbe, 0x06, 0x00, 0x00, 0x00, 0x48, 0x89, 0xdf, 0xe8, 0x13, 0xe6, 0xff, 0xff, 0xbe, 0x02, 0x00,
+   0x00, 0x00, 0x48, 0x89, 0xdf, 0x8d, 0x55, 0xff, 0xe8, 0x03, 0xe6, 0xff, 0xff, 0x31, 0xf6, 0x48,
+   0x89, 0xdf, 0xe8, 0x39, 0xc8, 0xff, 0xff, 0x45, 0x85, 0xe4, 0x79, 0x2c, 0x41, 0x83, 0xef, 0x13,
+   0x44, 0x89, 0xf2, 0x48, 0x89, 0xdf, 0x41, 0x83, 0xff, 0x08, 0x19, 0xc9, 0x48, 0x83, 0xc4, 0x08,
+   0x31, 0xf6, 0x5b, 0x83, 0xe1, 0x03, 0x5d, 0x41, 0x5c, 0x41, 0x5d, 0x41, 0x5e, 0x41, 0x5f, 0xe9,
+   0xdc, 0xd1, 0xff, 0xff, 0x0f, 0x1f, 0x40, 0x00, 0x48, 0x89, 0xdf, 0xbe, 0x0b, 0x00, 0x00, 0x00,
+   0x48, 0xba, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xfa, 0xff, 0xe8, 0xf1, 0xc2, 0xff, 0xff, 0x6a,
+   0x00, 0x31, 0xf6, 0x48, 0x89, 0xdf, 0x6a, 0x00, 0x45, 0x31, 0xc9, 0xba, 0x01, 0x00, 0x00, 0x00,
+   0x41, 0xb8, 0x0b, 0x00, 0x00, 0x00, 0xb9, 0x39, 0x00, 0x00, 0x00, 0xe8, 0x40, 0xbe, 0xff, 0xff,
+   0x31, 0xf6, 0x41, 0x83, 0xfc, 0x23, 0x44, 0x89, 0xea, 0x40, 0x0f, 0x94, 0xc6, 0x48, 0x83, 0xc4,
+   0x18, 0x48, 0x89, 0xdf, 0x83, 0xc6, 0x04, 0x5b, 0x5d, 0x41, 0x5c, 0x41, 0x5d, 0x41, 0x5e, 0x41,
+   0x5f, 0xe9, 0xea, 0xbc, 0xff, 0xff]
 
 /-- The call sites of `gen_binop_generic` and their targets. -/
 def xbgCS : List (Addr × Addr) :=
-  [(0x40d8d8#64, 0x40c680#64), (0x40d8e8#64, 0x40d030#64), (0x40d8f8#64, 0x40d030#64),
-   (0x40d902#64, 0x40bf70#64), (0x40d954#64, 0x40c1c0#64)]
+  [(0x410448#64, 0x40c7b0#64), (0x410458#64, 0x40ea70#64), (0x410468#64, 0x40ea70#64),
+   (0x410472#64, 0x40ccb0#64), (0x4104ba#64, 0x40c7b0#64), (0x4104db#64, 0x40c320#64)]
 
 variable [G : EngineGS]
 
-theorem xbgCode_code : textCode ⊢ codeAt 0x40d8b0#64 xbgCode := textCode_code (by decide +kernel)
+theorem xbgCode_code : textCode ⊢ codeAt 0x410420#64 xbgCode := textCode_code (by decide +kernel)
 
 set_option maxHeartbeats 8000000 in
 /-- A `call` of `gen_binop_generic`: the return address pushed below `c`. -/
 theorem xbg_call {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {f : Regs} {k : Nat} {s : Jit.JS}
     {a t c : Addr} (ha : (a, t) ∈ xbgCS) (hcfg : Cfg f) (hrip : f .RIP = a) (h4 : (f .GPR)[4]! = c) :
-    ⊢ codeAt 0x40d8b0#64 xbgCode -∗ xgW e (k + 1) c s -∗
+    ⊢ codeAt 0x410420#64 xbgCode -∗ xgW e (k + 1) c s -∗
       (∀ f', ⌜Cfg f' ∧ f' .RIP = t ∧ f' .GPR = (f .GPR).set! 4 (c - 8)⌝ -∗ xgW e k (c - 8) s -∗
         bytesQ (c - 8) (.own 1) rwPerm (qword (a + 5#64)) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -62,7 +64,7 @@ theorem xbg_call {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {f : Regs} {k : Nat
   rw [ptsN_eq_bytes 8 (c - 8) w0]
   obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = a + 5#64 := ⟨_, rfl⟩
   simp only [xbgCS, List.mem_cons, List.mem_nil_iff, _root_.or_false, Prod.mk.injEq] at ha
-  rcases ha with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> (
+  rcases ha with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> (
   simp only [BitVec.reduceAdd] at hra1 ⊢
   rw [← h4]
   xstep Hc with P0 writes (bytesOf 8 ra1)
@@ -79,7 +81,7 @@ theorem xbg_cs {α} {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {f : Regs} {k : 
     {m : Jit.JM α} {r : α → Regs → Prop} {a t c : Addr} (ha : (a, t) ∈ xbgCS) (hcfg : Cfg f)
     (hrip : f .RIP = a) (h4 : (f .GPR)[4]! = c) (h8 : 8 ≤ c.toNat)
     (S : ∀ f', Cfg f' → f' .RIP = t → f' .GPR = (f .GPR).set! 4 (c - 8) → ⊢ XGSpec e Φ E k f' s m r) :
-    ⊢ codeAt 0x40d8b0#64 xbgCode -∗ gP e Φ -∗ xgW e (k + 1) c s -∗
+    ⊢ codeAt 0x410420#64 xbgCode -∗ gP e Φ -∗ xgW e (k + 1) c s -∗
       (∀ f', ⌜Cfg f' ∧ f' .RIP = a + 5#64 ∧ (f' .GPR)[4]! = c ∧ ∀ i ∈ calleeSaved, (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
         xgW e (k + 1) c (Jit.jexec m e.i s).2 -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -165,7 +167,8 @@ theorem xbgR_ret {e : XGEnv} {d : Int} {bop tgt opw : BitVec 32} {G G' : Vector 
 def xbgTail (op : Nat) (d : Int) (branch : Option (Nat × Nat)) : Jit.JM Unit :=
   match branch with
   | some (_, target) => do
-    Jit.ALU Jit.ALU_CMP 1 Jit.RAX Jit.R_FALSE
+    Jit.LI Jit.T0 Jit.V_FALSE.toInt
+    Jit.ALU Jit.ALU_CMP 1 Jit.RAX Jit.T0
     Jit.jumpToPcIf (some (if branch.map (·.1) = some Op.JMP_IF_TRUE then Jit.CC_NE else Jit.CC_E)) target
   | none => Jit.storeStack Jit.RAX (d - 2) (if Jit.isCompare op then Jit.AT_BOOL else Jit.AT_UNKNOWN)
 
@@ -173,17 +176,17 @@ variable [SafeJIT.Holds emit_os_spec.Stmt] [SafeJIT.Holds store_stack_spec.Stmt]
   [SafeJIT.Holds jump_to_pc_if_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
-/-- After `call_helper` (`0x40d907`): the store, or the fused compare and branch. -/
-theorem xbg_tail {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f f0 : Regs} {s : Jit.JS}
+/-- After `call_helper` (`0x410477`): the store, or the fused compare and branch. -/
+theorem xbg_tail [SafeJIT.Holds li_spec.Stmt] {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f f0 : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {w7 : BitVec 64}
     {op : Nat} {d : Int} {br : Option (Nat × Nat)}
-    (hn : 48 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40d907#64) (h4 : (f .GPR)[4]! = sp - 56)
+    (hn : 48 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x410477#64) (h4 : (f .GPR)[4]! = sp - 56)
     (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat) (hG0 : f0 .GPR = Gr)
     (hR : XbgR e d (Gr[1]!.setWidth 32) (Gr[8]!.setWidth 32) (BitVec.ofNat 32 op) (f .GPR))
     (hbr : XBr f0 1 8 br) (hop : op < 256) (hd0 : 2 ≤ d) (hd : d ≤ e.fi.fc.maxStack)
     (hbr' : XBrOk e.fi.fc.len br)
     (hl : s.buf.length + 1024 < 2 ^ 29) (hF : s.fix.length < 2 ^ 26) (hpm : pm.r = true) :
-    ⊢ codeAt 0x40d8b0#64 xbgCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
+    ⊢ codeAt 0x410420#64 xbgCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
       ptsN (sp - 56) (.own 1) rwPerm 8 w7 -∗ ptsN (sp - 48) (.own 1) rwPerm 8 Gr[3]! -∗
       ptsN (sp - 40) (.own 1) rwPerm 8 Gr[5]! -∗ ptsN (sp - 32) (.own 1) rwPerm 8 Gr[12]! -∗
       ptsN (sp - 24) (.own 1) rwPerm 8 Gr[13]! -∗ ptsN (sp - 16) (.own 1) rwPerm 8 Gr[14]! -∗
@@ -298,6 +301,50 @@ theorem xbg_tail {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f f0 : R
     rw [hb2'] at g13
     clear hb2 hbr'
     rw [if_pos (by rcases hb1v with h | h <;> rw [h] <;> decide)] at hrip
+    have hmm : Jit.jexec (xbgTail op d (some (b1, b2))) e.i s =
+        Jit.jexec (Jit.jumpToPcIf (some (if b1 = Op.JMP_IF_TRUE then Jit.CC_NE else Jit.CC_E)) b2) e.i
+          (Jit.jexec (Jit.emit 0 1 0x39 11 false 0 0) e.i
+            (Jit.jexec (Jit.LI Jit.T0 Jit.V_FALSE.toInt) e.i s).2).2 := by
+      simp only [xbgTail, Option.map_some, Option.some.injEq]; rfl
+    rw [hmm]
+    clear hmm
+    -- mov %rbx,%rdi; mov $0xb,%esi; movabs $V_FALSE,%rdx; call LI
+    xstep Hc
+    xstep Hc
+    xstep Hc
+    have z4 : (f .GPR)[4]! = sp - 56 := by xreg; exact h4
+    have z7 : (f .GPR)[7]! = e.j := by xreg; exact g3
+    have z6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 11 := by xreg; rfl
+    have z2 : (f .GPR)[2]! = BitVec.ofInt 64 Jit.V_FALSE.toInt := by xreg; rw [BitVec.ofInt_toInt]; rfl
+    have z3 : (f .GPR)[3]! = e.j := by xreg; exact g3
+    have z12 : (f .GPR)[12]!.setWidth 32 = BitVec.ofNat 32 b1 := by xreg; exact g12
+    have z13 : (f .GPR)[13]!.setWidth 32 = BitVec.ofNat 32 b2 := by xreg; exact g13
+    clear hgpr g3 g12 g13 h4
+    generalize hG1 : f .GPR = G1 at *
+    rw [show n - 7 = n - 8 + 1 by omega]
+    iapply (xbg_cs (e := e) (Φ := Φ) (E := E) (k := n - 8) (s := s) (m := Jit.LI Jit.T0 Jit.V_FALSE.toInt)
+      (r := noRes) (a := 0x4104ba#64) (t := 0x40c7b0#64) (c := sp - 56) (by simp [xbgCS]) hcfg hrip
+      (by rw [hG1, z4]) (by bv_omega)
+      (fun f' hc' hr' hg' => li_g (by
+        refine ⟨hc', hr', ?_, ?_⟩ <;> rw [hg', hG1] <;> simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+        · bv_omega
+        · exact z7) (by omega)
+        (by rw [hg', hG1]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact z6)
+        (by rw [hg', hG1]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact z2)
+        (by decide) (by have := @BitVec.le_toInt 64 Jit.V_FALSE; simpa using this)
+        (by have := @BitVec.toInt_lt 64 Jit.V_FALSE; simpa using this) (by omega))) $$ Hc HP HW
+    iintro %f %⟨hcfg', hrip', h4, hk1⟩ HW
+    have g3 : (f .GPR)[3]! = e.j := by rw [hk1 3 (by decide), hG1, z3]
+    have g12 : (f .GPR)[12]!.setWidth 32 = BitVec.ofNat 32 b1 := by rw [hk1 12 (by decide), hG1, z12]
+    have g13 : (f .GPR)[13]!.setWidth 32 = BitVec.ofNat 32 b2 := by rw [hk1 13 (by decide), hG1, z13]
+    clear hk1 z3 z4 z6 z7 z2 z12 z13 hcfg hrip
+    have hcfg := hcfg'
+    have hrip : f .RIP = 0x4104bf#64 := hrip'
+    clear hcfg' hrip'
+    have hs0l := (Jit.jgr_LI Jit.T0 Jit.V_FALSE.toInt).h e.i s
+    generalize hs0 : (Jit.jexec (Jit.LI Jit.T0 Jit.V_FALSE.toInt) e.i s).2 = s0 at *
+    rw [show n - 8 + 1 = n - 7 by omega]
+    generalize hGz : f .GPR = G0 at *
     -- push $0; xor %esi,%esi; mov %rbx,%rdi; xor %r9d,%r9d; push $0; mov ...; call emit
     ihave ⟨Hf, HW⟩ := xgW_push 2 (by omega) $$ HW
     ihave ⟨⟨%v0, Q0⟩, Hf⟩ := slots_succ.1 $$ Hf
@@ -309,7 +356,6 @@ theorem xbg_tail {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f f0 : R
     all_goals try mside
     xstep Hc
     xstep Hc
-    xstep Hc
     rw [ptsN_eq_bytes 8 (sp - 72) v0, show sp - 72 = sp - 56 - 8 - 8 by bv_omega]
     xstep Hc with Q0 writes (bytesOf 8 (0 : BitVec 64))
     all_goals try (rw [h4])
@@ -317,10 +363,11 @@ theorem xbg_tail {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f f0 : R
     xstep Hc
     xstep Hc
     xstep Hc
+    xstep Hc
     rw [show n - 7 - 2 = n - 10 + 1 by omega]
     ihave ⟨⟨%w0, P0⟩, HW⟩ := xgW_call $$ HW
     rw [ptsN_eq_bytes 8 (sp - 56 - 8 - 8 - 8) w0]
-    obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40d959#64 := ⟨_, rfl⟩
+    obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x4104e0#64 := ⟨_, rfl⟩
     xstep Hc with P0 writes (bytesOf 8 ra1)
     all_goals try (rw [h4])
     all_goals try (subst hra1; mside)
@@ -330,8 +377,8 @@ theorem xbg_tail {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f f0 : R
     have f12 : (f .GPR)[12]!.setWidth 32 = BitVec.ofNat 32 b1 := by xreg; exact g12
     have f13 : (f .GPR)[13]!.setWidth 32 = BitVec.ofNat 32 b2 := by xreg; exact g13
     have hce : XGC e f &emit#64 := ⟨hcfg, hrip, by rw [h4d]; bv_omega, by xreg; exact g3⟩
-    have M := (emit_g (e := e) (Φ := Φ) (E := E) (n := n - 10) (s := s) (va := 0) (vd := 0)
-      (pfx := 0) (w := 1) (opc := 0x39) (reg := 15) (rm := 0) (mem := false)
+    have M := (emit_g (e := e) (Φ := Φ) (E := E) (n := n - 10) (s := s0) (va := 0) (vd := 0)
+      (pfx := 0) (w := 1) (opc := 0x39) (reg := 11) (rm := 0) (mem := false)
       (disp := 0) hce (by omega)
       (by xreg; rfl) (by xreg; rfl) (by xreg; rfl) (by xreg; rfl) (by xreg; rfl)
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
@@ -350,18 +397,10 @@ theorem xbg_tail {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f f0 : R
     have k3 : (f2 .GPR)[3]! = e.j := by rw [hk2 3 (by decide), f3]
     have k12 : (f2 .GPR)[12]!.setWidth 32 = BitVec.ofNat 32 b1 := by rw [hk2 12 (by decide), f12]
     have k13 : (f2 .GPR)[13]!.setWidth 32 = BitVec.ofNat 32 b2 := by rw [hk2 13 (by decide), f13]
-    have k5 : (f2 .GPR)[5]! = G0[5]! := by rw [hk2 5 (by decide)]; xreg
-    have k14 : (f2 .GPR)[14]! = G0[14]! := by rw [hk2 14 (by decide)]; xreg
-    have k15 : (f2 .GPR)[15]! = G0[15]! := by rw [hk2 15 (by decide)]; xreg
     replace h42 : (f2 .GPR)[4]! = sp - 72 := by rw [h42]; bv_omega
-    have hmm : Jit.jexec (xbgTail op d (some (b1, b2))) e.i s =
-        Jit.jexec (Jit.jumpToPcIf (some (if b1 = Op.JMP_IF_TRUE then Jit.CC_NE else Jit.CC_E)) b2) e.i
-          (Jit.jexec (Jit.emit 0 1 0x39 15 false 0 0) e.i s).2 := by
-      simp only [xbgTail, Option.map_some, Option.some.injEq]; rfl
-    rw [hmm]
-    clear hgpr hcfg hrip M hce hk2 f3 f12 f13 hmm
+    clear hgpr hcfg hrip M hce hk2 f3 f12 f13
     subst hra1
-    generalize hs1 : (Jit.jexec (Jit.emit 0 1 0x39 15 false 0 0) e.i s).2 = s1 at *
+    generalize hs1 : (Jit.jexec (Jit.emit 0 1 0x39 11 false 0 0) e.i s0).2 = s1 at *
     generalize hG2 : f2 .GPR = G2 at *
     -- xor %esi,%esi; cmp $0x23,%r12d; mov %r13d,%edx; sete %sil; add $0x18,%rsp; mov %rbx,%rdi; add $4,%esi
     xstep Hc
@@ -430,7 +469,7 @@ theorem xbg_tail {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f f0 : R
       · iexists _; iexact Q1
       iapply slots_zero
     ihave HW := xbg_unframe (e := e) (n := n) (sp := sp) (s := s1) (by omega) (by omega) $$ HW P7 P6 P5 P4 P3 P2 P1
-    have hlen := (Jit.jgr_emit 0 1 0x39 15 false 0 0).h e.i s
+    have hlen := (Jit.jgr_emit 0 1 0x39 11 false 0 0).h e.i s0
     rw [hs1] at hlen
     have T := xgspec_tail (e := e) (Φ := Φ) (E := E) (n := n) (s := s1) (G0 := Gr)
       (m := Jit.jumpToPcIf (some (if b1 = Op.JMP_IF_TRUE then Jit.CC_NE else Jit.CC_E)) b2) (r := noRes)
@@ -443,7 +482,7 @@ theorem xbg_tail {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f f0 : R
       hcs' (by omega) (by xreg; rcases hb1v with rfl | rfl <;> decide)
       (by xreg; generalize BitVec.ofNat 32 b2 = x; bv_omega)
       (by intro c hc; simp only [Option.some.injEq] at hc; subst hc; split <;> decide) hb2v
-      (by omega) (by rw [hlen.2]; exact hF)
+      (by omega) (by rw [hlen.2, hs0l.2]; exact hF)
     iapply T $$ HS HP HW Hr Hk
     iintro %f' %_ HW
     isplitr
@@ -463,6 +502,15 @@ theorem xbg_sx {op : Nat} (h : op < 256) : (BitVec.ofNat 32 op).signExtend 64 = 
   · apply BitVec.eq_of_toNat_eq; simp; omega
   · rw [BitVec.msb_eq_decide]; simp; omega
 
+/-- The model, split before the tail (a direct `rfl` on the `jexec`s overflows the kernel). -/
+theorem vsarith_bg_m (op : Nat) (d : Int) (br : Option (Nat × Nat)) : Jit.genBinopGeneric op d br = (do
+    Jit.LI 7 op
+    Jit.loadStack 6 (d - 2)
+    Jit.loadStack 2 (d - 1)
+    Jit.callHelper 0
+    xbgTail op d br) := by
+  cases br <;> rfl
+
 variable [SafeJIT.Holds li_spec.Stmt] [SafeJIT.Holds load_stack_spec.Stmt] [SafeJIT.Holds call_helper_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
@@ -470,11 +518,11 @@ spec_holds gen_binop_generic_spec := by
   have hm : Jit.jexec (Jit.genBinopGeneric op d br) e.i s =
       Jit.jexec (xbgTail op d br) e.i (Jit.jexec (Jit.callHelper 0) e.i (Jit.jexec (Jit.loadStack 2 (d - 1)) e.i
         (Jit.jexec (Jit.loadStack 6 (d - 2)) e.i (Jit.jexec (Jit.LI 7 op) e.i s).2).2).2).2 := by
-    cases br <;> rfl
+    rw [vsarith_bg_m]; simp only [Jit.jexec_bind]
   unfold XGSpec XGSpecR
   rw [hm]
   have hcfg := hc.cfg
-  have hrip : f .RIP = 0x40d8b0#64 := hc.rip
+  have hrip : f .RIP = 0x410420#64 := hc.rip
   have hal := hc.al
   have h7 := hc.r7
   have hms := e.hms
@@ -568,7 +616,7 @@ spec_holds gen_binop_generic_spec := by
   -- call LI
   rw [show n - 7 = n - 8 + 1 by omega]
   iapply (xbg_cs (e := e) (Φ := Φ) (E := E) (k := n - 8) (s := s) (m := Jit.LI 7 op) (r := noRes)
-    (a := 0x40d8d8#64) (t := 0x40c680#64) (c := sp - 56) (by simp [xbgCS]) hcfg hrip (by rw [hG1, x4]) (by bv_omega)
+    (a := 0x410448#64) (t := 0x40c7b0#64) (c := sp - 56) (by simp [xbgCS]) hcfg hrip (by rw [hG1, x4]) (by bv_omega)
     (fun f' hc' hr' hg' => li_g (by
       refine ⟨hc', hr', ?_, ?_⟩ <;> rw [hg', hG1] <;> simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
       · bv_omega
@@ -586,7 +634,7 @@ spec_holds gen_binop_generic_spec := by
   generalize hG2 : f .GPR = G2 at *
   -- mov %r14d,%edx; mov $6,%esi; mov %rbx,%rdi; call load_stack
   have hcfg := hc2
-  have hrip : f .RIP = 4249821#64 := hr2
+  have hrip : f .RIP = 0x41044d#64 := hr2
   clear hc2 hr2
   xstep Hc
   rw [e14] at hgpr
@@ -602,14 +650,14 @@ spec_holds gen_binop_generic_spec := by
   clear hgpr hzf hsf hpf hcf hof e14 xR2 h42
   generalize hG3 : f .GPR = G3 at *
   iapply (xbg_cs (e := e) (Φ := Φ) (E := E) (k := n - 8) (s := s1) (m := Jit.loadStack 6 (d - 2)) (r := noRes)
-    (a := 0x40d8e8#64) (t := 0x40d030#64) (c := sp - 56) (by simp [xbgCS]) hcfg hrip (by rw [hG3, y4]) (by bv_omega)
+    (a := 0x410458#64) (t := 0x40ea70#64) (c := sp - 56) (by simp [xbgCS]) hcfg hrip (by rw [hG3, y4]) (by bv_omega)
     (fun f' hc' hr' hg' => load_stack_spec (by
       refine ⟨hc', hr', ?_, ?_⟩ <;> rw [hg', hG3] <;> simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
       · bv_omega
       · exact y7) (by omega)
       (by rw [hg', hG3]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact y6)
       (by rw [hg', hG3]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact y2)
-      (by decide) (by omega) (by omega) (by omega))) $$ Hc HP HW
+      (by decide) (by omega) (by omega) (fun _ _ => by omega) (by omega))) $$ Hc HP HW
   iintro %f %⟨hc3, hr3, h43, hk3⟩ HW
   have xR3 := xbgR_ret hk3 (hG3 ▸ yR)
   clear hk3 yR y2 y6 y7 hcfg hrip
@@ -618,7 +666,7 @@ spec_holds gen_binop_generic_spec := by
   generalize hG4 : f .GPR = G4 at *
   -- mov $2,%esi; mov %rbx,%rdi; lea -1(%rbp),%edx; call load_stack
   have hcfg := hc3
-  have hrip : f .RIP = 4249837#64 := hr3
+  have hrip : f .RIP = 0x41045d#64 := hr3
   clear hc3 hr3
   xstep Hc
   xstep Hc
@@ -636,14 +684,14 @@ spec_holds gen_binop_generic_spec := by
   clear hgpr hzf hsf hpf hcf hof xR3 h43
   generalize hG5 : f .GPR = G5 at *
   iapply (xbg_cs (e := e) (Φ := Φ) (E := E) (k := n - 8) (s := s2) (m := Jit.loadStack 2 (d - 1)) (r := noRes)
-    (a := 0x40d8f8#64) (t := 0x40d030#64) (c := sp - 56) (by simp [xbgCS]) hcfg hrip (by rw [hG5, y4]) (by bv_omega)
+    (a := 0x410468#64) (t := 0x40ea70#64) (c := sp - 56) (by simp [xbgCS]) hcfg hrip (by rw [hG5, y4]) (by bv_omega)
     (fun f' hc' hr' hg' => load_stack_spec (by
       refine ⟨hc', hr', ?_, ?_⟩ <;> rw [hg', hG5] <;> simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
       · bv_omega
       · exact y7) (by omega)
       (by rw [hg', hG5]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact y6)
       (by rw [hg', hG5]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact y2)
-      (by decide) (by omega) (by omega) (by omega))) $$ Hc HP HW
+      (by decide) (by omega) (by omega) (fun _ _ => by omega) (by omega))) $$ Hc HP HW
   iintro %f %⟨hc4, hr4, h44, hk4⟩ HW
   have xR4 := xbgR_ret hk4 (hG5 ▸ yR)
   clear hk4 yR y2 y6 y7 hcfg hrip
@@ -652,7 +700,7 @@ spec_holds gen_binop_generic_spec := by
   generalize hG6 : f .GPR = G6 at *
   -- xor %esi,%esi; mov %rbx,%rdi; call call_helper
   have hcfg := hc4
-  have hrip : f .RIP = 4249853#64 := hr4
+  have hrip : f .RIP = 0x41046d#64 := hr4
   clear hc4 hr4
   xstep Hc
   clear hzf hsf hpf hcf hof
@@ -665,7 +713,7 @@ spec_holds gen_binop_generic_spec := by
   clear hgpr xR4 h44
   generalize hG7 : f .GPR = G7 at *
   iapply (xbg_cs (e := e) (Φ := Φ) (E := E) (k := n - 8) (s := s3) (m := Jit.callHelper 0) (r := noRes)
-    (a := 0x40d902#64) (t := 0x40bf70#64) (c := sp - 56) (by simp [xbgCS]) hcfg hrip (by rw [hG7, y4]) (by bv_omega)
+    (a := 0x410472#64) (t := 0x40ccb0#64) (c := sp - 56) (by simp [xbgCS]) hcfg hrip (by rw [hG7, y4]) (by bv_omega)
     (fun f' hc' hr' hg' => call_helper_spec (by
       refine ⟨hc', hr', ?_, ?_⟩ <;> rw [hg', hG7] <;> simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
       · bv_omega
@@ -678,7 +726,7 @@ spec_holds gen_binop_generic_spec := by
   have hs4l := (Jit.jgr_callHelper 0).h e.i s3
   generalize hs4 : (Jit.jexec (Jit.callHelper 0) e.i s3).2 = s4 at *
   rw [show n - 8 + 1 = n - 7 by omega]
-  iapply (xbg_tail (n := n) (s := s4) hn hc5 hr5 h45 hsp hal (hsp ▸ hn8) hG xR5 hbr hop hd0 hd hbr'
+  iapply (xbg_tail (n := n) (s := s4) (by omega) hc5 hr5 h45 hsp hal (hsp ▸ hn8) hG xR5 hbr hop hd0 hd hbr'
     (by omega) (by rw [hs4l.2, hs3l.2, hs2l.2, hs1l.2]; omega) hpm) $$ Hc HP HW P7 P6 P5 P4 P3 P2 P1 Hr Hk
 
 end SafeJIT.X86.Sep

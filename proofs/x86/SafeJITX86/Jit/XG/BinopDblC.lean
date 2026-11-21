@@ -18,13 +18,13 @@ variable [SafeJIT.Holds emit_os_spec.Stmt] [SafeJIT.Holds store_stack_spec.Stmt]
   [SafeJIT.Holds box_bool_spec.Stmt] [SafeJIT.Holds xrealloc_spec.Stmt] [SafeJIT.Holds jump_to_pc_if_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
-/-- The `SETCC` join at `0x4105c7` (four stack arguments pushed): `SETCC(j, cc, RAX)`, then
+/-- The `SETCC` join at `0x410877` (four stack arguments pushed): `SETCC(j, cc, RAX)`, then
 `MOVZX8`. -/
 theorem xbd_sj {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {w7 u0 u1 : BitVec 64}
     {d : Int} {bop tgt v5 : BitVec 32} {br : Option (Nat × Nat)} {negate : Prop} [Decidable negate]
     {cc : Nat} (hcc : cc = Jit.CC_AE ∨ cc = Jit.CC_A)
-    (hn : 56 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x4105c7#64) (h4 : (f .GPR)[4]! = sp - 88)
+    (hn : 56 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x410877#64) (h4 : (f .GPR)[4]! = sp - 88)
     (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat)
     (h1 : (f .GPR)[1]!.setWidth 32 = BitVec.ofNat 32 (0xf90 ||| cc))
     (h8 : (f .GPR)[8]!.setWidth 32 = 0#32) (h9 : (f .GPR)[9]!.setWidth 8 = 0#8)
@@ -34,7 +34,7 @@ theorem xbd_sj {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
     (hng : negate ↔ v5 = 0x18#32) (hv5 : v5 ≠ 0x18#32)
     (hd0 : 2 ≤ d) (hd : d ≤ e.fi.fc.maxStack)
     (hl : s.buf.length + 1040 < 2 ^ 29) (hF : s.fix.length < 2 ^ 26) (hpm : pm.r = true) :
-    ⊢ codeAt 0x410260#64 xbdCode -∗ gP e Φ -∗ xgW e (n - 11) (sp - 88) s -∗
+    ⊢ codeAt 0x410510#64 xbdCode -∗ gP e Φ -∗ xgW e (n - 11) (sp - 88) s -∗
       ptsN (sp - 88) (.own 1) rwPerm 8 0 -∗ ptsN (sp - 80) (.own 1) rwPerm 8 0 -∗
       ptsN (sp - 72) (.own 1) rwPerm 8 u0 -∗ ptsN (sp - 64) (.own 1) rwPerm 8 u1 -∗
       ptsN (sp - 56) (.own 1) rwPerm 8 w7 -∗ ptsN (sp - 48) (.own 1) rwPerm 8 Gr[3]! -∗
@@ -86,12 +86,12 @@ theorem xbd_sj {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
   have hF1 : (Jit.jexec (Jit.emit 0 0 (0xf90 ||| cc) 0 false 0 0) e.i s).2.fix = s.fix := by
     rcases hcc with rfl | rfl <;> rfl
   clear hgpr hcfg hrip hk2 hm g3 hR h5
-  have hrip : f2 .RIP = 0x4105d3#64 := by rw [hrip2]; decide
+  have hrip : f2 .RIP = 0x410883#64 := by rw [hrip2]; decide
   have hcfg := hcfg2
   clear hrip2 hcfg2
   generalize hs1 : (Jit.jexec (Jit.emit 0 0 (0xf90 ||| cc) 0 false 0 0) e.i s).2 = s1 at *
   generalize hG2 : f2 .GPR = G2 at *
-  -- add $0x20,%rsp; jmp 0x4103d2
+  -- add $0x20,%rsp; jmp 0x410682
   xstep Hc
   xstep Hc
   clear hzf hsf hpf hcf hof
@@ -124,13 +124,13 @@ theorem xbd_sj {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
     (by omega) (by rw [hF1]; exact hF) hpm) $$ Hc HP HW P7 P6 P5 P4 P3 P2 P1 Hr Hk
 
 set_option maxHeartbeats 16000000 in
-/-- The `UCOMISD` join at `0x4105a4` (`LE`, `GE`; two stack arguments pushed, `r8` = `a`):
+/-- The `UCOMISD` join at `0x410854` (`LE`, `GE`; two stack arguments pushed, `r8` = `a`):
 `UCOMISD(j, a, b)`, then `SETCC(j, CC_AE, RAX)`. -/
 theorem xbd_uj {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {w7 va : BitVec 64}
     {d : Int} {bop tgt v5 : BitVec 32} {br : Option (Nat × Nat)} {negate : Prop} [Decidable negate]
     {a b : Nat} (ha : a < 16) (hb : b < 16)
-    (hn : 56 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x4105a4#64) (h4 : (f .GPR)[4]! = sp - 72)
+    (hn : 56 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x410854#64) (h4 : (f .GPR)[4]! = sp - 72)
     (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat)
     (h8 : (f .GPR)[8]!.setWidth 32 = BitVec.ofNat 32 a) (h9 : (f .GPR)[9]!.setWidth 8 = 0#8)
     (hva : va.setWidth 32 = BitVec.ofNat 32 b)
@@ -140,7 +140,7 @@ theorem xbd_uj {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
     (hng : negate ↔ v5 = 0x18#32) (hv5 : v5 ≠ 0x18#32)
     (hd0 : 2 ≤ d) (hd : d ≤ e.fi.fc.maxStack)
     (hl : s.buf.length + 1056 < 2 ^ 29) (hF : s.fix.length < 2 ^ 26) (hpm : pm.r = true) :
-    ⊢ codeAt 0x410260#64 xbdCode -∗ gP e Φ -∗ xgW e (n - 9) (sp - 72) s -∗
+    ⊢ codeAt 0x410510#64 xbdCode -∗ gP e Φ -∗ xgW e (n - 9) (sp - 72) s -∗
       ptsN (sp - 72) (.own 1) rwPerm 8 va -∗ ptsN (sp - 64) (.own 1) rwPerm 8 0 -∗
       ptsN (sp - 56) (.own 1) rwPerm 8 w7 -∗ ptsN (sp - 48) (.own 1) rwPerm 8 Gr[3]! -∗
       ptsN (sp - 40) (.own 1) rwPerm 8 Gr[5]! -∗ ptsN (sp - 32) (.own 1) rwPerm 8 Gr[12]! -∗
@@ -188,7 +188,7 @@ theorem xbd_uj {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
   rw [hm]
   have hlen := (Jit.jgr_emit 0x66 0 0xf2e a false b 0).h e.i s
   clear hgpr hcfg hrip hk2 hm g3 hR h5
-  have hrip : f2 .RIP = 0x4105b8#64 := by rw [hrip2]; decide
+  have hrip : f2 .RIP = 0x410868#64 := by rw [hrip2]; decide
   have hcfg := hcfg2
   clear hrip2 hcfg2
   generalize hs1 : (Jit.jexec (Jit.emit 0x66 0 0xf2e a false b 0) e.i s).2 = s1 at *
@@ -224,11 +224,11 @@ theorem xbd_uj {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
     (by omega) (by rw [hlen.2]; exact hF) hpm) $$ Hc HP HW Q2 Q3 Q0 Q1 P7 P6 P5 P4 P3 P2 P1 Hr Hk
 
 set_option maxHeartbeats 16000000 in
-/-- `LE` at `0x41052e`: `UCOMISD(j, XMM1, XMM0)`, `SETCC(j, CC_AE, RAX)`. -/
+/-- `LE` at `0x4107de`: `UCOMISD(j, XMM1, XMM0)`, `SETCC(j, CC_AE, RAX)`. -/
 theorem xbd_le {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {w7 : BitVec 64}
     {d : Int} {bop tgt v5 : BitVec 32} {br : Option (Nat × Nat)} {negate : Prop} [Decidable negate]
-    (hn : 56 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x41052e#64) (h4 : (f .GPR)[4]! = sp - 56)
+    (hn : 56 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x4107de#64) (h4 : (f .GPR)[4]! = sp - 56)
     (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat)
     (hR : XbdR e d bop tgt (f .GPR)) (h5 : (f .GPR)[5]!.setWidth 32 = v5)
     (hbop : bop = match br with | none => 0xffffffff#32 | some b => BitVec.ofNat 32 b.1)
@@ -236,7 +236,7 @@ theorem xbd_le {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
     (hng : negate ↔ v5 = 0x18#32) (hv5 : v5 ≠ 0x18#32)
     (hd0 : 2 ≤ d) (hd : d ≤ e.fi.fc.maxStack)
     (hl : s.buf.length + 1056 < 2 ^ 29) (hF : s.fix.length < 2 ^ 26) (hpm : pm.r = true) :
-    ⊢ codeAt 0x410260#64 xbdCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
+    ⊢ codeAt 0x410510#64 xbdCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
       ptsN (sp - 56) (.own 1) rwPerm 8 w7 -∗ ptsN (sp - 48) (.own 1) rwPerm 8 Gr[3]! -∗
       ptsN (sp - 40) (.own 1) rwPerm 8 Gr[5]! -∗ ptsN (sp - 32) (.own 1) rwPerm 8 Gr[12]! -∗
       ptsN (sp - 24) (.own 1) rwPerm 8 Gr[13]! -∗ ptsN (sp - 16) (.own 1) rwPerm 8 Gr[14]! -∗
@@ -278,11 +278,11 @@ theorem xbd_le {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
     hl hF hpm) $$ Hc HP HW Q0 Q1 P7 P6 P5 P4 P3 P2 P1 Hr Hk
 
 set_option maxHeartbeats 16000000 in
-/-- `GE` at `0x41059a`: `UCOMISD(j, XMM0, XMM1)`, `SETCC(j, CC_AE, RAX)`. -/
+/-- `GE` at `0x41084a`: `UCOMISD(j, XMM0, XMM1)`, `SETCC(j, CC_AE, RAX)`. -/
 theorem xbd_ge {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {w7 : BitVec 64}
     {d : Int} {bop tgt v5 : BitVec 32} {br : Option (Nat × Nat)} {negate : Prop} [Decidable negate]
-    (hn : 56 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x41059a#64) (h4 : (f .GPR)[4]! = sp - 56)
+    (hn : 56 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x41084a#64) (h4 : (f .GPR)[4]! = sp - 56)
     (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat)
     (hR : XbdR e d bop tgt (f .GPR)) (h5 : (f .GPR)[5]!.setWidth 32 = v5)
     (hbop : bop = match br with | none => 0xffffffff#32 | some b => BitVec.ofNat 32 b.1)
@@ -290,7 +290,7 @@ theorem xbd_ge {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
     (hng : negate ↔ v5 = 0x18#32) (hv5 : v5 ≠ 0x18#32)
     (hd0 : 2 ≤ d) (hd : d ≤ e.fi.fc.maxStack)
     (hl : s.buf.length + 1056 < 2 ^ 29) (hF : s.fix.length < 2 ^ 26) (hpm : pm.r = true) :
-    ⊢ codeAt 0x410260#64 xbdCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
+    ⊢ codeAt 0x410510#64 xbdCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
       ptsN (sp - 56) (.own 1) rwPerm 8 w7 -∗ ptsN (sp - 48) (.own 1) rwPerm 8 Gr[3]! -∗
       ptsN (sp - 40) (.own 1) rwPerm 8 Gr[5]! -∗ ptsN (sp - 32) (.own 1) rwPerm 8 Gr[12]! -∗
       ptsN (sp - 24) (.own 1) rwPerm 8 Gr[13]! -∗ ptsN (sp - 16) (.own 1) rwPerm 8 Gr[14]! -∗
@@ -331,11 +331,11 @@ theorem xbd_ge {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
     hl hF hpm) $$ Hc HP HW Q0 Q1 P7 P6 P5 P4 P3 P2 P1 Hr Hk
 
 set_option maxHeartbeats 16000000 in
-/-- `LT` at `0x4105e0`: `UCOMISD(j, XMM1, XMM0)`, `SETCC(j, CC_A, RAX)`. -/
+/-- `LT` at `0x410890`: `UCOMISD(j, XMM1, XMM0)`, `SETCC(j, CC_A, RAX)`. -/
 theorem xbd_lt {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {w7 : BitVec 64}
     {d : Int} {bop tgt v5 : BitVec 32} {br : Option (Nat × Nat)} {negate : Prop} [Decidable negate]
-    (hn : 56 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x4105e0#64) (h4 : (f .GPR)[4]! = sp - 56)
+    (hn : 56 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x410890#64) (h4 : (f .GPR)[4]! = sp - 56)
     (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat)
     (hR : XbdR e d bop tgt (f .GPR)) (h5 : (f .GPR)[5]!.setWidth 32 = v5)
     (hbop : bop = match br with | none => 0xffffffff#32 | some b => BitVec.ofNat 32 b.1)
@@ -343,7 +343,7 @@ theorem xbd_lt {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
     (hng : negate ↔ v5 = 0x18#32) (hv5 : v5 ≠ 0x18#32)
     (hd0 : 2 ≤ d) (hd : d ≤ e.fi.fc.maxStack)
     (hl : s.buf.length + 1056 < 2 ^ 29) (hF : s.fix.length < 2 ^ 26) (hpm : pm.r = true) :
-    ⊢ codeAt 0x410260#64 xbdCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
+    ⊢ codeAt 0x410510#64 xbdCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
       ptsN (sp - 56) (.own 1) rwPerm 8 w7 -∗ ptsN (sp - 48) (.own 1) rwPerm 8 Gr[3]! -∗
       ptsN (sp - 40) (.own 1) rwPerm 8 Gr[5]! -∗ ptsN (sp - 32) (.own 1) rwPerm 8 Gr[12]! -∗
       ptsN (sp - 24) (.own 1) rwPerm 8 Gr[13]! -∗ ptsN (sp - 16) (.own 1) rwPerm 8 Gr[14]! -∗
@@ -407,12 +407,12 @@ theorem xbd_lt {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
   rw [hm]
   have hlen := (Jit.jgr_emit 0x66 0 0xf2e 1 false 0 0).h e.i s
   clear hgpr hcfg hrip hk2 hm g3 hR h5
-  have hrip : f2 .RIP = 0x410601#64 := by rw [hrip2]; decide
+  have hrip : f2 .RIP = 0x4108b1#64 := by rw [hrip2]; decide
   have hcfg := hcfg2
   clear hrip2 hcfg2
   generalize hs1 : (Jit.jexec (Jit.emit 0x66 0 0xf2e 1 false 0 0) e.i s).2 = s1 at *
   generalize hG2 : f2 .GPR = G2 at *
-  -- push $0; xor %r9d,%r9d; xor %r8d,%r8d; push $0; mov $0xf97,%ecx; jmp 0x4105c7
+  -- push $0; xor %r9d,%r9d; xor %r8d,%r8d; push $0; mov $0xf97,%ecx; jmp 0x410877
   ihave ⟨Hf, HW⟩ := xgW_push 2 (by omega) $$ HW
   ihave ⟨⟨%v0, Q2⟩, Hf⟩ := slots_succ.1 $$ Hf
   ihave ⟨⟨%v1, Q3⟩, -⟩ := slots_succ.1 $$ Hf

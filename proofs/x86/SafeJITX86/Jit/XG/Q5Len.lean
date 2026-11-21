@@ -107,16 +107,34 @@ macro_rules
     | (with_reducible_and_instances apply qgr_ite_le; (· qgr); (· qgr); (· qgr_le))
     | (intro _; qgr))
 
-theorem qgr_loadStack (rd : Nat) (k : Int) : QGr 10 (loadStack rd k) := by
-  unfold loadStack stackOff LOAD; qgr
+theorem qgr_loadStack (rd : Nat) (k : Int) : QGr 14 (loadStack rd k) := by
+  unfold loadStack stackOff loadLocal loadConst LOAD MOV; qgr
 macro_rules | `(tactic| qgr_leaf) => `(tactic| with_reducible_and_instances exact qgr_loadStack _ _)
 
 theorem qgr_storeStack (rs : Nat) (k : Int) (t : Nat) : QGr 10 (storeStack rs k t) := by
-  unfold storeStack stackOff STORE; qgr
+  unfold storeStack stackOff STORE MOV setPending; qgr
 macro_rules | `(tactic| qgr_leaf) => `(tactic| with_reducible_and_instances exact qgr_storeStack _ _ _)
 
-theorem qgr_callHelper (h : Nat) : QGr 10 (callHelper h) := by
-  unfold callHelper CALL_M; exact qgr_E
+theorem qgr_spillN : ∀ (l n : Nat), QGr (10 * n) (spillN l n)
+  | _, 0 => by unfold spillN; exact qgr_pure _
+  | l, n + 1 => by
+    unfold spillN STORE
+    exact qgr_bind_le qgr_E (fun _ => qgr_spillN (l + 1) n) (by omega)
+
+theorem qgr_emitAbs (w opc reg : Nat) (addr : BitVec 64) : QGr 8 (emitAbs w opc reg addr) := by
+  unfold emitAbs; qgr
+
+theorem qgr_spillLocals : QGr 40 spillLocals := ⟨fun i s => by
+  have e : jexec spillLocals i s = jexec (spillN 0 (min i.fc.nlocals NLREG)) i s := rfl
+  rw [e]
+  have := (qgr_spillN 0 (min i.fc.nlocals NLREG)).h i s
+  have hm : min i.fc.nlocals NLREG ≤ 4 := Nat.min_le_right _ _
+  exact ⟨by omega, this.2⟩⟩
+
+theorem qgr_callHelper (h : Nat) : QGr 48 (callHelper h) := by
+  unfold callHelper CALL_ABS
+  exact qgr_bind_le (a := 40) (b := 8) qgr_spillLocals
+    (fun _ => qgr_bind_le (a := 0) (b := 8) qgr_read (fun _ => qgr_emitAbs ..) (by omega)) (by omega)
 macro_rules | `(tactic| qgr_leaf) => `(tactic| with_reducible_and_instances exact qgr_callHelper _)
 
 theorem qgr_deoptIf (cc : Option Nat) : QGr 6 (deoptIf cc) := by
@@ -147,20 +165,20 @@ theorem qgr_loadDouble (x : Nat) (k : Int) : QGr 100 (loadDouble x k) := by
   unfold loadDouble stypeAt CVTSI2SD32 MOVQ_XR jumpFwd; qgr
 macro_rules | `(tactic| qgr_leaf) => `(tactic| with_reducible_and_instances exact qgr_loadDouble _ _)
 
-theorem qgr_canonNan (r : Nat) : QGr 30 (canonNan r) := by
+theorem qgr_canonNan (r : Nat) : QGr 44 (canonNan r) := by
   unfold canonNan ALU; qgr
 macro_rules | `(tactic| qgr_leaf) => `(tactic| with_reducible_and_instances exact qgr_canonNan _)
 
-theorem qgr_boxInt (r : Nat) : QGr 20 (boxInt r) := by
+theorem qgr_boxInt (r : Nat) : QGr 34 (boxInt r) := by
   unfold boxInt MOV32 ALU; qgr
 macro_rules | `(tactic| qgr_leaf) => `(tactic| with_reducible_and_instances exact qgr_boxInt _)
 
-theorem qgr_boxBool (r : Nat) : QGr 10 (boxBool r) := by
+theorem qgr_boxBool (r : Nat) : QGr 24 (boxBool r) := by
   unfold boxBool ALU; qgr
 macro_rules | `(tactic| qgr_leaf) => `(tactic| with_reducible_and_instances exact qgr_boxBool _)
 
-theorem qgr_guardBool (r : Nat) (k : Int) : QGr 40 (guardBool r k) := by
-  unfold guardBool stypeAt MOV ALU; qgr
+theorem qgr_guardBool (r : Nat) (k : Int) : QGr 44 (guardBool r k) := by
+  unfold guardBool stypeAt ALU; qgr
 macro_rules | `(tactic| qgr_leaf) => `(tactic| with_reducible_and_instances exact qgr_guardBool _ _)
 
 end SafeJIT.X86.Jit

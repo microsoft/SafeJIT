@@ -3,7 +3,7 @@ import SafeJITX86.Jit.XG.BinopDblN
 
 /-! `gen_binop_double`: `MOVZX8(j, RAX, RAX)` after a comparison, then the fused branch
 (`xbd_fu`), or the negation (`xbd_neg`) and the boxed store (`xbd_bb`). Two copies:
-`0x4103d2` (`LT`/`LE`/`GT`/`GE`, never negated) and `0x4104a9` (the default `EQ`/`NE` path). -/
+`0x410682` (`LT`/`LE`/`GT`/`GE`, never negated) and `0x410759` (the default `EQ`/`NE` path). -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -48,11 +48,11 @@ variable [SafeJIT.Holds emit_os_spec.Stmt] [SafeJIT.Holds store_stack_spec.Stmt]
   [SafeJIT.Holds box_bool_spec.Stmt] [SafeJIT.Holds xrealloc_spec.Stmt] [SafeJIT.Holds jump_to_pc_if_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
-/-- `MOVZX8` at `0x4103d2` (not negated). -/
+/-- `MOVZX8` at `0x410682` (not negated). -/
 theorem xbd_mzA {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {w7 : BitVec 64}
     {d : Int} {bop tgt v5 : BitVec 32} {br : Option (Nat × Nat)} {negate : Prop} [Decidable negate]
-    (hn : 56 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x4103d2#64) (h4 : (f .GPR)[4]! = sp - 56)
+    (hn : 56 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x410682#64) (h4 : (f .GPR)[4]! = sp - 56)
     (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat)
     (hR : XbdR e d bop tgt (f .GPR)) (h5 : (f .GPR)[5]!.setWidth 32 = v5)
     (hbop : bop = match br with | none => 0xffffffff#32 | some b => BitVec.ofNat 32 b.1)
@@ -60,7 +60,7 @@ theorem xbd_mzA {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs}
     (hng : negate ↔ v5 = 0x18#32) (hv5 : v5 ≠ 0x18#32)
     (hd0 : 2 ≤ d) (hd : d ≤ e.fi.fc.maxStack)
     (hl : s.buf.length + 1024 < 2 ^ 29) (hF : s.fix.length < 2 ^ 26) (hpm : pm.r = true) :
-    ⊢ codeAt 0x410260#64 xbdCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
+    ⊢ codeAt 0x410510#64 xbdCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
       ptsN (sp - 56) (.own 1) rwPerm 8 w7 -∗ ptsN (sp - 48) (.own 1) rwPerm 8 Gr[3]! -∗
       ptsN (sp - 40) (.own 1) rwPerm 8 Gr[5]! -∗ ptsN (sp - 32) (.own 1) rwPerm 8 Gr[12]! -∗
       ptsN (sp - 24) (.own 1) rwPerm 8 Gr[13]! -∗ ptsN (sp - 16) (.own 1) rwPerm 8 Gr[14]! -∗
@@ -116,7 +116,7 @@ theorem xbd_mzA {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs}
   have hlen := (Jit.jgr_emit 0 0 0xfb6 0 false 0 0).h e.i s
   have hF1 : (Jit.jexec (Jit.emit 0 0 0xfb6 0 false 0 0) e.i s).2.fix = s.fix := rfl
   clear hgpr hcfg hrip hk2 hm g3 hR h5
-  have hrip : f2 .RIP = 0x4103ed#64 := by rw [hrip2]; decide
+  have hrip : f2 .RIP = 0x41069d#64 := by rw [hrip2]; decide
   have hcfg := hcfg2
   clear hrip2 hcfg2
   generalize hs1 : (Jit.jexec (Jit.emit 0 0 0xfb6 0 false 0 0) e.i s).2 = s1 at *
@@ -143,7 +143,7 @@ theorem xbd_mzA {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs}
     · iexists _; iexact Q1
     iapply slots_zero
   have e12 : gpr32 f2 12 = bop := by unfold gpr32; xreg; exact hR2.r12
-  -- test %r12d,%r12d; jns 0x410540
+  -- test %r12d,%r12d; jns 0x4107f0
   xstep Hc
   xstep Hc
   rw [e12] at hrip
@@ -160,7 +160,7 @@ theorem xbd_mzA {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs}
   | none =>
     rw [hbop] at hrip
     rw [if_neg (by decide)] at hrip
-    have hrip' : f2 .RIP = 0x4103f8#64 := by rw [hrip]
+    have hrip' : f2 .RIP = 0x4106a8#64 := by rw [hrip]
     rw [xbdRest_none_pos (fun h => hv5 (hng.1 h))]
     iapply (xbd_bb (e := e) (s := s1) hn hcfg hrip' h43 hsp hal hs8 hR3 hd0 hd (by omega) hpm)
       $$ Hc HP HW P7 P6 P5 P4 P3 P2 P1 Hr Hk
@@ -171,17 +171,17 @@ theorem xbd_mzA {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs}
     simp only at hbop ht hb1v hb2v
     subst hbop ht
     rw [if_pos (by rcases hb1v with h | h <;> rw [h] <;> decide)] at hrip
-    have hrip' : f2 .RIP = 0x410540#64 := by rw [hrip]
+    have hrip' : f2 .RIP = 0x4107f0#64 := by rw [hrip]
     rw [xbdRest_some hng]
     iapply (xbd_fu (e := e) (s := s1) hn hcfg hrip' h43 hsp hal hs8 hR3 h53 hb1v hb2v (by omega) hF1' hpm)
       $$ Hc HP HW P7 P6 P5 P4 P3 P2 P1 Hr Hk
 
 set_option maxHeartbeats 16000000 in
-/-- `MOVZX8` at `0x4104a9` (the default path, possibly negated). -/
+/-- `MOVZX8` at `0x410759` (the default path, possibly negated). -/
 theorem xbd_mzB {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {w7 : BitVec 64}
     {d : Int} {bop tgt v5 : BitVec 32} {br : Option (Nat × Nat)} {negate : Prop} [Decidable negate]
-    (hn : 56 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x4104a9#64) (h4 : (f .GPR)[4]! = sp - 56)
+    (hn : 56 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x410759#64) (h4 : (f .GPR)[4]! = sp - 56)
     (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat)
     (hR : XbdR e d bop tgt (f .GPR)) (h5 : (f .GPR)[5]!.setWidth 32 = v5)
     (hbop : bop = match br with | none => 0xffffffff#32 | some b => BitVec.ofNat 32 b.1)
@@ -189,7 +189,7 @@ theorem xbd_mzB {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs}
     (hng : negate ↔ v5 = 0x18#32)
     (hd0 : 2 ≤ d) (hd : d ≤ e.fi.fc.maxStack)
     (hl : s.buf.length + 1024 < 2 ^ 29) (hF : s.fix.length < 2 ^ 26) (hpm : pm.r = true) :
-    ⊢ codeAt 0x410260#64 xbdCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
+    ⊢ codeAt 0x410510#64 xbdCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
       ptsN (sp - 56) (.own 1) rwPerm 8 w7 -∗ ptsN (sp - 48) (.own 1) rwPerm 8 Gr[3]! -∗
       ptsN (sp - 40) (.own 1) rwPerm 8 Gr[5]! -∗ ptsN (sp - 32) (.own 1) rwPerm 8 Gr[12]! -∗
       ptsN (sp - 24) (.own 1) rwPerm 8 Gr[13]! -∗ ptsN (sp - 16) (.own 1) rwPerm 8 Gr[14]! -∗
@@ -245,7 +245,7 @@ theorem xbd_mzB {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs}
   have hlen := (Jit.jgr_emit 0 0 0xfb6 0 false 0 0).h e.i s
   have hF1 : (Jit.jexec (Jit.emit 0 0 0xfb6 0 false 0 0) e.i s).2.fix = s.fix := rfl
   clear hgpr hcfg hrip hk2 hm g3 hR h5
-  have hrip : f2 .RIP = 0x4104c4#64 := by rw [hrip2]; decide
+  have hrip : f2 .RIP = 0x410774#64 := by rw [hrip2]; decide
   have hcfg := hcfg2
   clear hrip2 hcfg2
   generalize hs1 : (Jit.jexec (Jit.emit 0 0 0xfb6 0 false 0 0) e.i s).2 = s1 at *
@@ -272,7 +272,7 @@ theorem xbd_mzB {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs}
     · iexists _; iexact Q1
     iapply slots_zero
   have e12 : gpr32 f2 12 = bop := by unfold gpr32; xreg; exact hR2.r12
-  -- test %r12d,%r12d; jns 0x410540
+  -- test %r12d,%r12d; jns 0x4107f0
   xstep Hc
   xstep Hc
   rw [e12] at hrip
@@ -290,21 +290,21 @@ theorem xbd_mzB {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs}
     rw [hbop] at hrip
     rw [if_neg (by decide)] at hrip
     have e5 : gpr32 f2 5 = v5 := by unfold gpr32; exact h53
-    -- cmp $0x18,%ebp; jne 0x4103f8
+    -- cmp $0x18,%ebp; jne 0x4106a8
     xstep Hc
     rw [e5] at hzf
     xstep Hc
     have hR4 : XbdR e d bop tgt (f2 .GPR) := by rw [hgpr]; exact hR3
     have h44 : (f2 .GPR)[4]! = sp - 56 := by rw [hgpr]; exact h43
     by_cases hv : v5 = 0x18#32
-    · have hrip' : f2 .RIP = 0x4104d5#64 := by rw [hrip, hv]; decide
+    · have hrip' : f2 .RIP = 0x410785#64 := by rw [hrip, hv]; decide
       rw [xbdRest_none_neg (hng.2 hv)]
       iapply (xbd_neg (e := e) (s := s1) hn hcfg hrip' h44 hsp hal hs8 hR4 hd0 hd (by omega) hpm)
         $$ Hc HP HW P7 P6 P5 P4 P3 P2 P1 Hr Hk
     · have hz : (v5 - 24#32 == 0) = false := by
         have : v5 - 24#32 ≠ 0 := fun h => hv (by bv_omega)
         simpa using this
-      have hrip' : f2 .RIP = 0x4103f8#64 := by rw [hrip, hz]; decide
+      have hrip' : f2 .RIP = 0x4106a8#64 := by rw [hrip, hz]; decide
       rw [xbdRest_none_pos (fun h => hv (hng.1 h))]
       iapply (xbd_bb (e := e) (s := s1) hn hcfg hrip' h44 hsp hal hs8 hR4 hd0 hd (by omega) hpm)
         $$ Hc HP HW P7 P6 P5 P4 P3 P2 P1 Hr Hk
@@ -315,7 +315,7 @@ theorem xbd_mzB {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs}
     simp only at hbop ht hb1v hb2v
     subst hbop ht
     rw [if_pos (by rcases hb1v with h | h <;> rw [h] <;> decide)] at hrip
-    have hrip' : f2 .RIP = 0x410540#64 := by rw [hrip]
+    have hrip' : f2 .RIP = 0x4107f0#64 := by rw [hrip]
     rw [xbdRest_some hng]
     iapply (xbd_fu (e := e) (s := s1) hn hcfg hrip' h43 hsp hal hs8 hR3 h53 hb1v hb2v (by omega) hF1' hpm)
       $$ Hc HP HW P7 P6 P5 P4 P3 P2 P1 Hr Hk

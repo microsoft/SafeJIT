@@ -1,8 +1,8 @@
 import SafeJITX86.Jit.XG.BinopIntAr
 import SafeJITX86.Jit.XG.BinopIntC
 
-/-! `gen_binop_int`: after the guards (`0x4106a6`), the dispatch between the comparisons (with
-their condition code from the table at `0x419a10`) and the arithmetic. -/
+/-! `gen_binop_int`: after the guards (`0x410956`), the dispatch between the comparisons (with
+their condition code from the table at `0x419cd0`) and the arithmetic. -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -73,17 +73,17 @@ variable [SafeJIT.Holds emit_os_spec.Stmt] [SafeJIT.Holds deopt_if_spec.Stmt]
   [SafeJIT.Holds jump_to_pc_if_spec.Stmt] [SafeJIT.Holds box_bool_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
-/-- From `0x4106a6` (`r15d = op`, after the guards): the comparisons and the arithmetic. -/
+/-- From `0x410956` (`r15d = op`, after the guards): the comparisons and the arithmetic. -/
 theorem xbi_disp {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {w7 : BitVec 64}
     {d : Int} {op : Nat} {br : Option (Nat × Nat)}
-    (hn : 52 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x4106a6#64) (h4 : (f .GPR)[4]! = sp - 56)
+    (hn : 54 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x410956#64) (h4 : (f .GPR)[4]! = sp - 56)
     (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat)
     (hR : XbiR e d (f .GPR)) (h15 : (f .GPR)[15]!.setWidth 32 = BitVec.ofNat 32 op) (hop : op < 256)
     (hbr : XBr f 12 14 br) (hbr' : XBrOk e.fi.fc.len br)
     (hd0 : 2 ≤ d) (hd : d ≤ e.fi.fc.maxStack)
     (hl : s.buf.length + 1024 < 2 ^ 29) (hF : s.fix.length < 2 ^ 26) (hpm : pm.r = true) :
-    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗ xbiFr Gr sp w7 -∗
+    ⊢ codeAt 0x410900#64 xbinCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗ xbiFr Gr sp w7 -∗
       xbiRet E Φ e n sp ra dq pm Gr (Jit.jexec (xbiBody op d br) e.i s).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW Fr Ret
@@ -94,7 +94,7 @@ theorem xbi_disp {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
   clear hR
   obtain ⟨h12, h14⟩ := hbr
   generalize hG : f .GPR = G0 at *
-  -- lea -0x13(%r15),%eax; cmp $7,%eax; ja 0x410720
+  -- lea -0x13(%r15),%eax; cmp $7,%eax; ja 0x4109d0
   xstep Hc
   have hx : BitVec.setWidth 32 (G0[15]! + 18446744073709551597#64) = BitVec.ofNat 32 op - 19#32 := by
     rw [← h15]; bv_omega
@@ -158,11 +158,11 @@ theorem xbi_disp {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
     · rw [if_neg (fun h => ((xbi_jne op hop).1 h) h26)] at hrip
       have h5 : (f .GPR)[5]!.setWidth 32 = BitVec.ofNat 32 (Jit.compareCc op) := by
         subst h26; rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]; rfl
-      iapply (xbi_cmp hn hcfg hrip h45 hsp hal hs8 hR5 h5 (xbi_ccl op) ⟨y12, y14⟩ hbr' hd0 hd (by omega) hF hpm)
+      iapply (xbi_cmp (by omega) hcfg hrip h45 hsp hal hs8 hR5 h5 (xbi_ccl op) ⟨y12, y14⟩ hbr' hd0 hd (by omega) hF hpm)
         $$ Hc HP HW Fr Ret
     · rw [if_pos ((xbi_jne op hop).2 h26)] at hrip
       have hops : op = 19 ∨ op = 20 ∨ op = 21 ∨ op = 22 ∨ op = 23 ∨ op = 24 ∨ op = 25 := by omega
-      have had : BitVec.ofNat 64 (op - 19) <<< 2#2 + 4299280#64 = BitVec.ofNat 64 (4299280 + 4 * (op - 19)) := by
+      have had : BitVec.ofNat 64 (op - 19) <<< 2#2 + 4299984#64 = BitVec.ofNat 64 (4299984 + 4 * (op - 19)) := by
         rcases hops with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide
       have hcc : Jit.compareCc op = xbiCc.getD (op - 19) 0 := by
         rcases hops with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide
@@ -184,7 +184,7 @@ theorem xbi_disp {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
       clear hgpr
       generalize hG3 : f .GPR = G3 at *
       xstep Hc
-      iapply (xbi_cmp hn hcfg hrip (by rw [hgpr]; exact h46) hsp hal hs8 (by rw [hgpr]; exact hR6)
+      iapply (xbi_cmp (by omega) hcfg hrip (by rw [hgpr]; exact h46) hsp hal hs8 (by rw [hgpr]; exact hR6)
         (by rw [hgpr]; exact h5) (xbi_ccl op) ⟨by rw [hgpr]; exact z12, fun b hb => by rw [hgpr]; exact z14 b hb⟩
         hbr' hd0 hd (by omega) hF hpm) $$ Hc HP HW Fr Ret
 

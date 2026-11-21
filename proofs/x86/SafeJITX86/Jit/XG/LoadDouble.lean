@@ -71,15 +71,15 @@ variable [SafeJIT.Holds xrealloc_spec.Stmt] [SafeJIT.Holds branch_fwd_spec.Stmt]
 variable [SafeJIT.Holds tag_of_spec.Stmt]
 
 set_option maxHeartbeats 32000000 in
-/-- The slow path from `0x40df99`: `tag_of`, `emit` (`cmp`), the `put32` loop, `branch_fwd`, the
+/-- The slow path from `0x40f2f9`: `tag_of`, `emit` (`cmp`), the `put32` loop, `branch_fwd`, the
 `cvtsi2sd` `emit`, then `xld_mid1`. -/
 theorem xld_slow {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {x : Nat}
-    (hn : 42 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40df99#64) (h4 : (f .GPR)[4]! = sp - 40)
+    (hn : 42 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40f2f9#64) (h4 : (f .GPR)[4]! = sp - 40)
     (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat) (h3 : (f .GPR)[3]! = e.j)
     (h5 : (f .GPR)[5]! = BitVec.ofNat 64 x) (hx : x < 16) (h15 : (f .GPR)[15]! = Gr[15]!)
     (hl : s.buf.length + 300 < 2 ^ 29) (hpm : pm.r = true) :
-    ⊢ codeAt 0x40df60#64 xldCode -∗ gP e Φ -∗ xgW e (n - 5) (sp - 40) s -∗ xldFr Gr sp -∗
+    ⊢ codeAt 0x40f2c0#64 xldCode -∗ gP e Φ -∗ xgW e (n - 5) (sp - 40) s -∗ xldFr Gr sp -∗
       bytesQ sp dq pm (qword ra) -∗
       retK E Φ sp ra dq pm Gr (fun f' => iprop(⌜noRes () f'⌝ ∗
         xgW e n sp (xldT e.i x (xldS5 e.i x (xldS3 e.i s)) (xldA1 (xldS3 e.i s))))) -∗
@@ -94,7 +94,7 @@ theorem xld_slow {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
   rw [show n - 5 = n - 6 + 1 by omega]
   ihave ⟨⟨%w0, Q0⟩, HW⟩ := xgW_call $$ HW
   rw [ptsN_eq_bytes 8 (sp - 40 - 8) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40dfaf#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40f30f#64 := ⟨_, rfl⟩
   xstep Hc with Q0 writes (bytesOf 8 ra1)
   all_goals try (first | rw [h4] | (xreg; rw [h4]))
   all_goals try (subst hra1; mside)
@@ -147,7 +147,7 @@ theorem xld_slow {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
   xstep Hc
   xstep Hc
   rw [ptsN_eq_bytes 8 (sp - 40 - 8 - 8 - 8) w1]
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40dfcd#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40f32d#64 := ⟨_, rfl⟩
   xstep Hc with Q1 writes (bytesOf 8 ra2)
   all_goals try (simp only [h42])
   all_goals try (subst hra2; mside)
@@ -239,7 +239,7 @@ theorem xld_slow {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
   rw [show n - 5 = n - 6 + 1 by omega]
   ihave ⟨⟨%w2, Q2⟩, HW⟩ := xgW_call $$ HW
   rw [ptsN_eq_bytes 8 (sp - 40 - 8) w2]
-  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x40e00c#64 := ⟨_, rfl⟩
+  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x40f36c#64 := ⟨_, rfl⟩
   xstep Hc with Q2 writes (bytesOf 8 ra3)
   all_goals try (first | rw [h44] | (xreg; rw [h44]))
   all_goals try (subst hra3; mside)
@@ -303,7 +303,7 @@ theorem xld_slow {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
   xstep Hc
   rw [e0] at hgpr
   rw [ptsN_eq_bytes 8 (sp - 40 - 8 - 8 - 8) w3]
-  obtain ⟨ra4, hra4⟩ : ∃ v : BitVec 64, v = 0x40e02d#64 := ⟨_, rfl⟩
+  obtain ⟨ra4, hra4⟩ : ∃ v : BitVec 64, v = 0x40f38d#64 := ⟨_, rfl⟩
   xstep Hc with Q3 writes (bytesOf 8 ra4)
   all_goals try (simp only [h45])
   all_goals try (subst hra4; mside)
@@ -351,7 +351,7 @@ spec_holds load_double_spec := by
   unfold XGSpec XGSpecR
   rw [xld_jexec]
   have hcfg := hc.cfg
-  have hrip : f .RIP = 0x40df60#64 := hc.rip
+  have hrip : f .RIP = 0x40f2c0#64 := hc.rip
   have hal := hc.al
   have h7 := hc.r7
   have hms := e.hms
@@ -427,7 +427,7 @@ spec_holds load_double_spec := by
   rw [show n - 5 = n - 6 + 1 by omega]
   ihave ⟨⟨%w0, Q0⟩, HW⟩ := xgW_call $$ HW
   rw [ptsN_eq_bytes 8 (sp - 8 - 8 - 8 - 8 - 8 - 8) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40df7d#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40f2dd#64 := ⟨_, rfl⟩
   xstep Hc with Q0 writes (bytesOf 8 ra1)
   all_goals try (xreg; simp only [hsp]; done)
   all_goals try (xreg; done)
@@ -444,7 +444,7 @@ spec_holds load_double_spec := by
   ihave HS := load_stack_spec (e := e) (Φ := Φ) (E := E) (n := n - 6) (f := f) (s := s) (rd := 10)
     (k := (k : Int)) hcl (by omega) (by xreg <;> rfl)
     (by xreg; apply BitVec.eq_of_toInt_eq; simp [BitVec.toInt_ofNat] <;> omega)
-    (by decide) (by omega) (by omega) (by omega)
+    (by decide) (by omega) (by omega) (fun _ _ => by omega) (by omega)
   iapply (xgspec_call (ra := ra1) h4d (by bv_omega)) $$ HS HP HW Q0
   iintro %f2 %⟨⟨hcfg2, hrip2, h42, hk2⟩, -⟩ HW
   have g3 : (f2 .GPR)[3]! = e.j := by rw [hk2 3 (by decide)]; exact c3
@@ -501,7 +501,7 @@ spec_holds load_double_spec := by
   · rw [if_pos ht1]
     rw [ht1] at hrip
     simp at hrip
-    iapply (xld_fast (s := s0) (pfx := 0xf2) (w := 0) (opc := 0xf2a) (Or.inl ⟨hrip, rfl, rfl, rfl⟩) hn hcfg
+    iapply (xld_fast (s := s0) (pfx := 0xf2) (w := 0) (opc := 0xf2a) (Or.inl ⟨hrip, rfl, rfl, rfl⟩) (by omega) hcfg
       d4 hsp hal hs8 d3 d5 hx d15 (by omega) hpm) $$ Hc HP HW Fr Hr Hk
   rw [if_neg ht1]
   have hne1 : (BitVec.ofNat 8 (s0.stype.getD k 0) - 1#8 == 0) = false := by
@@ -520,13 +520,13 @@ spec_holds load_double_spec := by
   · rw [if_pos ht2]
     rw [ht2] at hrip
     simp at hrip
-    iapply (xld_fast (s := s0) (pfx := 0x66) (w := 1) (opc := 0xf6e) (Or.inr ⟨hrip, rfl, rfl, rfl⟩) hn hcfg
+    iapply (xld_fast (s := s0) (pfx := 0x66) (w := 1) (opc := 0xf6e) (Or.inr ⟨hrip, rfl, rfl, rfl⟩) (by omega) hcfg
       d4 hsp hal hs8 d3 d5 hx d15 (by omega) hpm) $$ Hc HP HW Fr Hr Hk
   rw [if_neg ht2]
   have hne2 : (BitVec.ofNat 8 (s0.stype.getD k 0) - 2#8 == 0) = false := by
     rw [beq_eq_false_iff_ne]; bv_omega
   rw [hne2] at hrip
   simp at hrip
-  iapply (xld_slow (s := s0) hn hcfg hrip d4 hsp hal hs8 d3 d5 hx d15 (by omega) hpm) $$ Hc HP HW Fr Hr Hk
+  iapply (xld_slow (s := s0) (by omega) hcfg hrip d4 hsp hal hs8 d3 d5 hx d15 (by omega) hpm) $$ Hc HP HW Fr Hr Hk
 
 end SafeJIT.X86.Sep

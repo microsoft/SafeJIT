@@ -23,7 +23,7 @@ spec_holds gen_binop_double_spec := by
   unfold XGSpec XGSpecR
   rw [xbd_body]
   have hcfg := hc.cfg
-  have hrip : f .RIP = 0x410260#64 := hc.rip
+  have hrip : f .RIP = 0x410510#64 := hc.rip
   have hal := hc.al
   have h7 := hc.r7
   have hms := e.hms
@@ -124,7 +124,7 @@ spec_holds gen_binop_double_spec := by
   -- call load_double(j, XMM0, d - 2)
   rw [show n - 7 = n - 8 + 1 by omega]
   iapply (xbd_cs (e := e) (Φ := Φ) (E := E) (k := n - 8) (s := s) (m := Jit.loadDouble Jit.XMM0 (d - 2))
-    (r := noRes) (a := 0x410285#64) (t := 0x40df60#64) (c := sp - 56) (by decide) hcfg hrip (by rw [hG1, x4])
+    (r := noRes) (a := 0x410535#64) (t := 0x40f2c0#64) (c := sp - 56) (by decide) hcfg hrip (by rw [hG1, x4])
     (by bv_omega)
     (fun f' hc' hr' hg' => load_double_spec (by
       refine ⟨hc', hr', ?_, ?_⟩ <;> rw [hg', hG1] <;> simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
@@ -143,7 +143,7 @@ spec_holds gen_binop_double_spec := by
   generalize hG2 : f .GPR = G2 at *
   -- lea -1(%rbp),%edx; mov $1,%esi; mov %rbx,%rdi; call load_double(j, XMM1, d - 1)
   have hcfg := hc2
-  have hrip : f .RIP = 0x41028a#64 := by rw [hr2]; decide
+  have hrip : f .RIP = 0x41053a#64 := by rw [hr2]; decide
   clear hc2 hr2
   xstep Hc
   xstep Hc
@@ -163,7 +163,7 @@ spec_holds gen_binop_double_spec := by
   clear hgpr hzf hsf hpf hcf hof xR2 h42 x15' x5'
   generalize hG3 : f .GPR = G3 at *
   iapply (xbd_cs (e := e) (Φ := Φ) (E := E) (k := n - 8) (s := s1) (m := Jit.loadDouble Jit.XMM1 (d - 1))
-    (r := noRes) (a := 0x410295#64) (t := 0x40df60#64) (c := sp - 56) (by decide) hcfg hrip (by rw [hG3, y4])
+    (r := noRes) (a := 0x410545#64) (t := 0x40f2c0#64) (c := sp - 56) (by decide) hcfg hrip (by rw [hG3, y4])
     (by bv_omega)
     (fun f' hc' hr' hg' => load_double_spec (by
       refine ⟨hc', hr', ?_, ?_⟩ <;> rw [hg', hG3] <;> simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
