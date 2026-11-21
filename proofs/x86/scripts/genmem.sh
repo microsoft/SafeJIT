@@ -102,6 +102,7 @@ $G "ALU with a memory operand $SX" bi.or:none:sx0 bi.cmp:none:sx8 > $O/BridgeMem
 $G "ALU with a memory operand $SX" bi.cmp:rex:sx8 rm.cmp:rexw:sx0 > $O/BridgeMemAluSib4.lean
 $G "ALU with a memory operand $SX" mr.cmp:none:sx0 > $O/BridgeMemAluSib5.lean
 $G "ALU with a memory operand, SIB without index." bi.cmp:none:sn32 > $O/BridgeMemAluSib6.lean
+$G "ALU with a memory operand, SIB without index." mr.cmp:none:sn0 > $O/BridgeMemAluSib7.lean
 A="python3 scripts/genalu.py"
 $G 'Byte stores (`88 /r`) to `[base + disp]` and SIB without index.' store8:none:m0 store8:none:d8 store8:none:d32 store8:none:sn8 store8:rex:m0 store8:rex:d8 store8:rex:sn0 store8:rex:sn8 > $O/BridgeMemByte1.lean
 $G "Byte stores (\`88 /r\`) $SX" store8:none:sx0 store8:rex:sx0 > $O/BridgeMemByteX1.lean
