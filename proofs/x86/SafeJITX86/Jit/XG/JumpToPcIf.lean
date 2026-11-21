@@ -6,6 +6,7 @@ import SafeJITX86.Jit.Intf.Helpers
 import SafeJITX86.Sep.StepTac
 import SafeJITX86.Sep.LeafPtsN
 import SafeJITX86.Sep.CompState
+import SafeJIT.Sep.Model.CompOps
 
 /-! `jump_to_pc_if` (`0x40be40`, `src/x86_64/jit.c`): proof of `jump_to_pc_if_spec`. After
 `note_jump`, a branch straight to the loop head (`patch_to`) if the loop's facts hold, else a
@@ -439,5 +440,236 @@ theorem xgjp_end {Gr : Vector (BitVec 64) 16} {f : Regs} {sp ra : Addr} {dq' : D
   ihave S3 := ptsN_of_bytes $$ S3
   ihave S3 := slots_of_ptsN $$ S3
   iapply K $$ %f %hret S3 S2 S1 S0 Hra
+
+theorem xgjp_unFix {j : Addr} {F : List (Nat × Nat)} : xjFix j F ⊢ iprop(∃ (p : Addr) (cap : Nat),
+  ⌜cap ≤ max 64 (2 * F.length) ∧ F.length < 2 ^ 27 ∧ ∀ f ∈ F, f.1 < 2 ^ 31 ∧ f.2 < 2 ^ 31⌝ ∗
+  ptsN (j + 32#64) (.own 1) rwPerm 8 p ∗ ptsN (j + 40#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 F.length) ∗
+  ptsN (j + 44#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) ∗ gbuf p (8 * cap) (xjI32 (xjFixW F))) := by
+  unfold xjFix; exact .rfl
+
+/-- Close `xjFix` after the append. -/
+theorem xgjp_mkFix {j fp : Addr} {F : List (Nat × Nat)} {a t cap : Nat}
+    (hF : F.length + 1 < 2 ^ 27) (hf3 : ∀ f ∈ F, f.1 < 2 ^ 31 ∧ f.2 < 2 ^ 31) (ha : a < 2 ^ 31) (ht : t < 2 ^ 31)
+    (hcap : cap ≤ max 64 (2 * (F.length + 1))) :
+    ⊢ ptsN (j + 32#64) (.own 1) rwPerm 8 fp -∗
+      ptsN (j + 40#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 (F.length + 1)) -∗
+      ptsN (j + 44#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗
+      gbuf fp (8 * cap) (xjI32 (xjFixW (F ++ [(a, t)]))) -∗ xjFix j (F ++ [(a, t)]) := by
+  iintro Fp Fn Fc Fb
+  unfold xjFix
+  iexists fp
+  iexists cap
+  simp only [List.length_append, List.length_singleton]
+  isplitr
+  · ipureintro
+    refine ⟨hcap, by omega, ?_⟩
+    intro x hx; simp only [List.mem_append, List.mem_singleton] at hx
+    rcases hx with hx | rfl
+    · exact hf3 x hx
+    · exact ⟨ha, ht⟩
+  iframe
+
+set_option maxHeartbeats 8000000 in
+/-- The fixup path (`0x40bef8`): grow `fix` if full, `branch_fwd`, append the fixup. -/
+theorem xgjp_fix {G0 : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {sp j : Addr} {os : OS}
+    {bs : List Byte} {F : List (Nat × Nat)} {cc : Option Nat} {t : Nat}
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40bef8#64) (h4 : (f .GPR)[4]! = sp - 40)
+    (hal : sp.toNat % 16 = 8) (hsl : 264 ≤ sp.toNat) (h3 : (f .GPR)[3]! = j)
+    (h12 : (f .GPR)[12]!.setWidth 32 = ccW cc) (h5 : (f .GPR)[5]!.setWidth 32 = BitVec.ofNat 32 t)
+    (h14 : (f .GPR)[14]! = G0[14]!) (h15 : (f .GPR)[15]! = G0[15]!)
+    (hcc : ∀ c, cc = some c → c < 16) (hF : F.length + 1 < 2 ^ 27) (ht : t < 2 ^ 31)
+    (hl : bs.length + 128 < 2 ^ 29) :
+    ⊢ codeAt 0x40be40#64 xgjpCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (sp - 240) 24 -∗ slots (sp - 48) 1 -∗
+      xjOs os -∗ xjBuf j bs -∗ xjFix j F -∗
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40bf2a#64 ∧ (f' .GPR)[4]! = sp - 40 ∧ (f' .GPR)[14]! = G0[14]! ∧
+          (f' .GPR)[15]! = G0[15]!⌝ -∗
+        slots (sp - 240) 24 -∗ slots (sp - 48) 1 -∗ xjOs os -∗ xjBuf j (bs ++ Jit.branchFwdB cc) -∗
+        xjFix j (F ++ [((bs ++ Jit.branchFwdB cc).length - 4, t)]) -∗
+        WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #Hc #HR #HΦ Hs R0 Hos HB HF K
+  ihave HF := xgjp_unFix $$ HF
+  icases HF with ⟨%fp, %fcap, %⟨hf1, hf2, hf3⟩, Fp, Fn, Fc, Fb⟩
+  ihave ⟨%hbl, Fb⟩ := xgp_gbuf_len $$ Fb
+  rw [xgjp_fixW_len] at hbl
+  have hbf : (Jit.branchFwdB cc).length ≤ 6 := by cases cc <;> simp [Jit.branchFwdB, Jit.le32]
+  have ha : (bs ++ Jit.branchFwdB cc).length - 4 < 2 ^ 31 := by simp only [List.length_append]; omega
+  generalize hG1 : f .GPR = G1 at *
+  rw [ptsN_eq_bytes 4 (j + 40#64) (BitVec.ofNat 32 F.length), ptsN_eq_bytes 8 (j + 32#64) fp,
+    ptsN_eq_bytes 4 (j + 44#64) (BitVec.ofNat 32 fcap)]
+  xstep Hc with Fn (v := BitVec.ofNat 32 F.length)
+  all_goals try (rw [h3])
+  all_goals try pside
+  xstep Hc with Fp (v := fp)
+  all_goals try (rw [h3])
+  all_goals try pside
+  have hd : gpr32 f 2 = BitVec.ofNat 32 F.length := by
+    simp only [gpr32, hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+    rw [cs_sext_ofNat (by omega)]; apply BitVec.eq_of_toNat_eq; simp; try omega
+  xstep Hc with Fc (v := BitVec.ofNat 32 fcap)
+  all_goals try (rw [h3])
+  all_goals try pside
+  xstep Hc
+  rw [hd] at hrip
+  have hFl : F.length < 2 ^ 27 := hf2
+  have hcl : fcap < 2 ^ 28 := by have := hf1; simp only [Nat.max_def] at this; split at this <;> omega
+  have q4 : (f .GPR)[4]! = sp - 40 := by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h4]
+  have q3 : (f .GPR)[3]! = j := by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h3]
+  have q7 : (f .GPR)[7]! = fp := by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]
+  have q2 : (f .GPR)[2]! = BitVec.ofNat 64 F.length := by
+    rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+    rw [cs_sext_ofNat (by omega)]
+  have qk : ∀ i ∈ [5, 12, 14, 15], (f .GPR)[i]! = G1[i]! := fun i hi => by
+    rw [hgpr]
+    simp only [List.mem_cons, List.mem_nil_iff, _root_.or_false] at hi
+    rcases hi with rfl | rfl | rfl | rfl <;> simp (disch := decide) only [vector_set!_getElem!_ne]
+  clear hgpr hd
+  ihave Fn := ptsN_of_bytes $$ Fn
+  ihave Fp := ptsN_of_bytes $$ Fp
+  ihave Fc := ptsN_of_bytes $$ Fc
+  by_cases heq : F.length = fcap
+  · subst heq
+    simp at hrip
+    ihave ⟨Hs8, Hs⟩ := (slots_split (b := sp - 192) 6 18 (by bv_omega)).1 $$ Hs
+    have Gw := xgjp_grow (E := E) (Φ := Φ) (pm := pm) (os := os) (sp := sp) (j := j) (fp := fp) (F := F)
+      hcfg hrip q4 q3 q7 q2 hFl
+    iapply Gw $$ Hc HR HΦ Hs R0 Hos Fp Fn Fc Fb
+    iintro %f2 %fp2 %⟨hcfg2, hrip2, h42, h32, h72, h22, hk⟩ Hs R0 Hos Fp Fn Fc Fb
+    ihave Hs := slots_cat 6 18 (b := sp - 192) (by bv_omega) $$ Hs8 Hs
+    have hk' : ∀ i ∈ [5, 12, 14, 15], (f2 .GPR)[i]! = G1[i]! := fun i hi => by rw [hk i hi, qk i hi]
+    have T := xgjp_tail (G0 := G0) (E := E) (Φ := Φ) (pm := pm) (os := os) (bs := bs) (F := F)
+      (cap := xgjpCap F.length) (cc := cc) (t := t) hcfg2 hrip2 h42 hal hsl h32 h72 h22
+      (by rw [hk' 12 (by simp)]; exact h12) (by rw [hk' 5 (by simp)]; exact h5)
+      (by rw [hk' 14 (by simp)]; exact h14) (by rw [hk' 15 (by simp)]; exact h15)
+      hcc (by unfold xgjpCap; split <;> omega) (by unfold xgjpCap; split <;> omega) hl
+    iapply T $$ Hc HR HΦ Hs R0 Hos HB Fp Fn Fc Fb
+    iintro %f3 %hf3' Hs R0 Hos HB Fp Fn Fc Fb
+    ihave HF := xgjp_mkFix hF hf3 ha ht
+      (by unfold xgjpCap; split <;> simp only [Nat.max_def] <;> split <;> omega) $$ Fp Fn Fc Fb
+    iapply K $$ %f3 %hf3' Hs R0 Hos HB HF
+  · have hlt : F.length < fcap := by omega
+    have hne : (BitVec.ofNat 32 F.length - BitVec.ofNat 32 fcap == 0) = false := by
+      have hn : BitVec.ofNat 32 F.length ≠ BitVec.ofNat 32 fcap := by
+        intro h; have := congrArg BitVec.toNat h; simp at this; omega
+      have key : ∀ a b : BitVec 32, a ≠ b → (a - b == 0) = false := by
+        intro a b h; rw [beq_eq_false_iff_ne]; intro h2; apply h; bv_omega
+      exact key _ _ hn
+    rw [hne] at hrip
+    simp at hrip
+    have T := xgjp_tail (G0 := G0) (E := E) (Φ := Φ) (pm := pm) (os := os) (bs := bs) (F := F)
+      (cap := fcap) (cc := cc) (t := t) hcfg hrip q4 hal hsl q3 q7 q2
+      (by rw [qk 12 (by simp)]; exact h12) (by rw [qk 5 (by simp)]; exact h5)
+      (by rw [qk 14 (by simp)]; exact h14) (by rw [qk 15 (by simp)]; exact h15)
+      hcc hlt hcl hl
+    iapply T $$ Hc HR HΦ Hs R0 Hos HB Fp Fn Fc Fb
+    iintro %f3 %hf3' Hs R0 Hos HB Fp Fn Fc Fb
+    ihave HF := xgjp_mkFix hF hf3 ha ht
+      (by simp only [Nat.max_def] at hf1 ⊢; split at hf1 <;> split <;> omega) $$ Fp Fn Fc Fb
+    iapply K $$ %f3 %hf3' Hs R0 Hos HB HF
+
+/-- The buffer with the first `k` bytes of `rel` stored at `a`. -/
+def xgjpW (B : List Byte) (a : Nat) (rel : BitVec 32) : Nat → List Byte
+  | 0 => B
+  | k + 1 => (xgjpW B a rel k).set (a + k) (rel.extractLsb' (8 * k) 8)
+
+theorem xgjpW_len (B : List Byte) (a : Nat) (rel : BitVec 32) : ∀ k, (xgjpW B a rel k).length = B.length
+  | 0 => rfl
+  | k + 1 => by simp [xgjpW, xgjpW_len B a rel k]
+
+theorem xgjp_sh8 (rel : BitVec 32) (k : Nat) (hk : k < 4) :
+    BitVec.setWidth 64 (rel >>> (BitVec.setWidth 8 (BitVec.ofNat 64 (8 * k)) &&& 31#8)) =
+      BitVec.setWidth 64 (rel >>> (8 * k)) := by
+  rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl <;> rfl
+
+theorem xgjp_ext8 (rel : BitVec 32) (k : Nat) :
+    BitVec.setWidth 8 (BitVec.setWidth 64 (rel >>> (8 * k))) = rel.extractLsb' (8 * k) 8 := by
+  have h : rel.toNat < 2 ^ 64 := by have := rel.isLt; omega
+  apply BitVec.eq_of_toNat_eq
+  simp [BitVec.toNat_ushiftRight, BitVec.extractLsb'_toNat, Nat.mod_eq_of_lt h]
+
+theorem xgjp_cnd (k : Nat) (hk : k < 4) :
+    (BitVec.ofBool (BitVec.ofNat 32 (8 * (k + 1)) - 32#32 == 0) = 0#1) ↔ k ≠ 3 := by
+  rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl <;> decide
+
+/-- The registers the patch loop clobbers: `rax rcx rdx rsi`. -/
+def xgjpC (i : Nat) : Prop := i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 6
+
+set_option maxHeartbeats 8000000 in
+/-- The patch loop (`0x40bed6`): byte `k` of `rel` (`r13d`) to `buf[a + k]`. -/
+theorem xgjp_pl {G0 : Vector (BitVec 64) 16} {j b : Addr} {cap a : Nat} {B : List Byte} {rel : BitVec 32}
+    (ha : a + 4 ≤ B.length) (hB : B.length ≤ cap) (hc : cap < 2 ^ 29)
+    (h3 : G0[3]! = j) (h13 : G0[13]!.setWidth 32 = rel) :
+    ∀ (d k : Nat) (f : Regs), k + d = 3 → Cfg f → f .RIP = 0x40bed6#64 →
+      (f .GPR)[1]! = BitVec.ofNat 64 (8 * k) → (f .GPR)[0]! = BitVec.ofNat 64 (a + k) →
+      (∀ i, ¬ xgjpC i → (f .GPR)[i]! = G0[i]!) →
+      ⊢ codeAt 0x40be40#64 xgjpCode -∗ ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗ gbuf b cap (xgjpW B a rel k) -∗
+        (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40bf2a#64 ∧ ∀ i, ¬ xgjpC i → (f' .GPR)[i]! = G0[i]!⌝ -∗
+          ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗ gbuf b cap (xgjpW B a rel 4) -∗
+          WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
+        WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  intro d
+  induction d with
+  | zero => ?_
+  | succ d ih => ?_
+  all_goals
+    intro k f hkd hcfg hrip h1 h0 hG
+    iintro #Hc Pb Hb K
+    generalize hG0 : f .GPR = Gr at *
+    rw [ptsN_eq_bytes 8 (j + 8#64) b]
+    xstep Hc with Pb (v := b)
+    all_goals try (rw [hG 3 (by simp [xgjpC]), h3])
+    all_goals try mside
+    have g13 : gpr32 f 13 = rel := by
+      simp only [gpr32]; xreg; rw [hG 13 (by simp [xgjpC])]; exact h13
+    xstep Hc
+    rw [g13] at hgpr
+    have g6 : gpr32 f 6 = rel := by simp only [gpr32]; xreg; apply BitVec.eq_of_toNat_eq; simp
+    xstep Hc
+    rw [g6, h1, xgjp_sh8 rel k (by omega)] at hgpr
+    have g1' : gpr32 f 1 = BitVec.ofNat 32 (8 * k) := by
+      simp only [gpr32]; xreg; rw [h1]; apply BitVec.eq_of_toNat_eq; simp
+    xstep Hc
+    rw [g1'] at hgpr
+    ihave ⟨%w, %hwb, Pw, Kb⟩ := gbuf_setB (a + k) (by rw [xgjpW_len]; omega) (by rw [xgjpW_len]; omega) $$ Hb
+    rw [ptsN_eq_bytes 1 (b + BitVec.ofNat 64 (a + k)) w]
+    have hadr : (f .GPR)[2]! + (f .GPR)[0]! = b + BitVec.ofNat 64 (a + k) := by
+      xreg; rw [h0]
+    xstep Hc with Pw writes (bytesOf 1 ((rel.extractLsb' (8 * k) 8 : BitVec 8) : BitVec (8 * 1)))
+    all_goals try (rw [h0])
+    all_goals try (rw [xgjp_ext8 rel k])
+    all_goals try pside
+    ihave Pw := ptsN_of_bytes $$ Pw
+    ihave Hb := Kb $$ %_ Pw
+    rw [show (xgjpW B a rel k).set (a + k) (rel.extractLsb' (8 * k) 8) = xgjpW B a rel (k + 1) from rfl]
+    xstep Hc
+    have g1'' : gpr32 f 1 = BitVec.ofNat 32 (8 * (k + 1)) := by
+      simp only [gpr32]; xreg; apply BitVec.eq_of_toNat_eq; simp; omega
+    have hk : ∀ i, ¬ xgjpC i → (f .GPR)[i]! = G0[i]! := by
+      intro i hi
+      have hi' : i ≠ 0 ∧ i ≠ 1 ∧ i ≠ 2 ∧ i ≠ 6 := by unfold xgjpC at hi; omega
+      rw [hgpr]
+      simp (disch := omega) only [vector_set!_getElem!_ne]
+      exact hG i hi
+    have hk0 : (f .GPR)[0]! = BitVec.ofNat 64 (a + (k + 1)) := by
+      xreg; rw [h0]; apply BitVec.eq_of_toNat_eq; simp; omega
+    have hk1 : (f .GPR)[1]! = BitVec.ofNat 64 (8 * (k + 1)) := by
+      xreg; apply BitVec.eq_of_toNat_eq; simp; omega
+    clear hgpr
+    generalize hG1 : f .GPR = G1 at *
+    xstep Hc
+    rw [g1''] at *
+    xstep Hc
+    have hk' : ∀ i, ¬ xgjpC i → (f .GPR)[i]! = G0[i]! := by intro i hi; rw [hgpr]; exact hk i hi
+    have hk0' : (f .GPR)[0]! = BitVec.ofNat 64 (a + (k + 1)) := by rw [hgpr]; exact hk0
+    have hk1' : (f .GPR)[1]! = BitVec.ofNat 64 (8 * (k + 1)) := by rw [hgpr]; exact hk1
+    split at hrip
+  · exfalso; exact (xgjp_cnd k (by omega)).1 ‹_› (by omega)
+  · obtain rfl : k = 3 := by omega
+    xstep Hc
+    iapply K $$ %f %⟨hcfg, hrip, by rw [hgpr]; exact hk⟩ Pb Hb
+  · have ih' := ih (k + 1) f (by omega) hcfg hrip hk1' hk0' hk'
+    rw [ptsN_eq_bytes 8 (j + 8#64) b] at ih'
+    iapply ih' $$ Hc Pb Hb K
+  · exfalso; exact ‹¬_› ((xgjp_cnd k (by omega)).2 (by omega))
 
 end SafeJIT.X86.Sep
