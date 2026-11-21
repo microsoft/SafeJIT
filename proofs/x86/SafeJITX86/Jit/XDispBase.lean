@@ -1,6 +1,7 @@
 import SafeJITX86.Jit.XOpJmp
 import SafeJITX86.Jit.XStepCode
 import SafeJITX86.Jit.XEnter
+import SafeJITX86.Jit.XFacts
 
 set_option linter.unusedSectionVars false
 
@@ -29,10 +30,11 @@ theorem xjLiB_rcx (v : Nat) (hv : v < 2 ^ 31) :
   rw [if_pos ⟨by omega, by omega⟩]
   simp [RCX, BitVec.ofInt_natCast]
 
-/-- The compiler state after the code of the instruction of step `m`. -/
+/-- The compiler state after the code of the instruction of step `m` (from the start of its body,
+after the checks of the loop facts). -/
 def xjStepS (i : JIn) (m : Nat) : JS :=
   (jexec (genInsn (xjTraj i m).1 (i.fc.byte (xjTraj i m).1) (i.fc.depthAt (xjTraj i m).1)) i
-    (xjPreInsn (xjTraj i m).1 i (xjTraj i m).2)).2
+    (xjPreBody (xjTraj i m).1 i (xjTraj i m).2)).2
 
 /-- Where the deopt stub of step `m` starts (if the instruction has guards). -/
 def xjQ (i : JIn) (m : Nat) : Nat :=
@@ -51,14 +53,14 @@ theorem xj_depth_le {m : FnCode} (hwf : m.CodeWF) {pc : Nat} (hd : 0 ≤ m.depth
   have := hwf.2.2.2.1
   omega
 
-/-- **The code of step `m`**, in terms of `xjStepS` and `xjQ`. -/
+/-- **The code of step `m`**, in terms of `xjStepS` and `xjQ`: the instruction's code from the
+start of its body. -/
 theorem xj_step_codeS {i : JIn} (hok : (compile i).failed = false) (hwf : i.fc.CodeWF)
     (hlen : (compile i).buf.length < 2 ^ 31) (m : Nat)
     (hpc : (xjTraj i m).1 < i.fc.len) (hd : 0 ≤ i.fc.depthAt (xjTraj i m).1) :
-    XStB (xjPreInsn (xjTraj i m).1 i (xjTraj i m).2) ∧
-    XExt (xjPreInsn (xjTraj i m).1 i (xjTraj i m).2) (xjStepS i m) ∧
-    XCF i (xjQ i m) (xjPreInsn (xjTraj i m).1 i (xjTraj i m).2) (xjStepS i m) ∧
-    (xjPreInsn (xjTraj i m).1 i (xjTraj i m).2).buf.length = (xjTraj i m).2.buf.length ∧
+    XStB (xjPreBody (xjTraj i m).1 i (xjTraj i m).2) ∧
+    XExt (xjPreBody (xjTraj i m).1 i (xjTraj i m).2) (xjStepS i m) ∧
+    XCF i (xjQ i m) (xjPreBody (xjTraj i m).1 i (xjTraj i m).2) (xjStepS i m) ∧
     xjQ i m < 2 ^ 31 ∧
     ((xjStepS i m).guards = [] → (xjStepS i m).buf.length = (xjTraj i (m + 1)).2.buf.length) ∧
     ((xjStepS i m).guards ≠ [] →
@@ -66,7 +68,7 @@ theorem xj_step_codeS {i : JIn} (hok : (compile i).failed = false) (hwf : i.fc.C
       JSeg (compile i).buf (xjStepS i m).buf.length
         (xjStubB (xjTraj i m).1 (i.fc.depthAt (xjTraj i m).1) (xjStepS i m).buf.length
           ((xjStepS i m).buf.length + 20) (xjStart i).deoptExit)) := by
-  obtain ⟨h1, h2, h3, h4, -, h6, h7⟩ := xj_step_code hok m hpc (by omega)
+  obtain ⟨-, -, h1, h2, -, h3, -, -, h6, h7⟩ := xj_step_code hok m hpc (by omega)
   have hle := xj_traj_buf_le i (m + 1)
   have hp31 : (xjTraj i m).1 < 2 ^ 31 := by have := hwf.2.1; omega
   obtain ⟨d, hdn⟩ : ∃ d : Nat, i.fc.depthAt (xjTraj i m).1 = (d : Int) :=
@@ -78,7 +80,7 @@ theorem xj_step_codeS {i : JIn} (hok : (compile i).failed = false) (hwf : i.fc.C
       List.length_nil]
   unfold xjStepS at hl5
   unfold xjQ xjStepS
-  refine ⟨h1, h2, ?_, h4, ?_, h6, fun hg => ?_⟩
+  refine ⟨h1, h2, ?_, ?_, h6, fun hg => ?_⟩
   · split
     · exact XCF.q_nil h3 (by assumption)
     · exact h3
@@ -90,12 +92,69 @@ theorem xj_step_codeS {i : JIn} (hok : (compile i).failed = false) (hwf : i.fc.C
     refine ⟨by rw [hN, hl5], ?_⟩
     rw [hN, hl5] at hs; exact hs
 
+/-- The state after the checks of the loop facts: its guards go to the instruction's stub. -/
+theorem xj_chk_guards (i : JIn) (m : Nat)
+    (h : XExt (xjPreBody (xjTraj i m).1 i (xjTraj i m).2) (xjStepS i m)) :
+    (xjPreChk (xjTraj i m).1 i (xjTraj i m).2).guards ≠ [] → (xjStepS i m).guards ≠ [] := by
+  obtain ⟨-, -, ⟨gs, eg, -⟩, -⟩ := h
+  intro hg; rw [eg, xjPreBody_eq]; intro h; exact hg (List.append_eq_nil_iff.1 h).1
+
+/-- **The code of the checks of the loop facts of step `m`** (from its entry `sE` to `sC`). -/
+theorem xj_chk_codeS {i : JIn} (hok : (compile i).failed = false) (hwf : i.fc.CodeWF)
+    (hlen : (compile i).buf.length < 2 ^ 31) (m : Nat)
+    (hpc : (xjTraj i m).1 < i.fc.len) (hd : 0 ≤ i.fc.depthAt (xjTraj i m).1) :
+    XStB (xjPreInsn (xjTraj i m).1 i (xjTraj i m).2) ∧
+    XCF i (xjQ i m) (xjPreInsn (xjTraj i m).1 i (xjTraj i m).2) (xjPreChk (xjTraj i m).1 i (xjTraj i m).2) ∧
+    (xjPreInsn (xjTraj i m).1 i (xjTraj i m).2).buf.length = (xjTraj i m).2.buf.length ∧
+    ((xjPreChk (xjTraj i m).1 i (xjTraj i m).2).guards ≠ [] → (xjStepS i m).guards ≠ []) := by
+  obtain ⟨h0, -, -, h2, h3, -, h4, -⟩ := xj_step_code hok m hpc (by omega)
+  have hg := xj_chk_guards i m h2
+  refine ⟨h0, ?_, h4, hg⟩
+  unfold xjQ; split
+  · rename_i hn
+    exact XCF.q_nil h3 (Classical.byContradiction fun hc => hg hc hn)
+  · exact h3
+
+/-- The states at the start of an instruction's body are well-formed. -/
+theorem xj_stw_body {i : JIn} (hok : (compile i).failed = false) (m : Nat)
+    (hpc : (xjTraj i m).1 < i.fc.len) (hd : 0 ≤ i.fc.depthAt (xjTraj i m).1) :
+    XStW (xjPreBody (xjTraj i m).1 i (xjTraj i m).2) := by
+  obtain ⟨-, -, hB, -⟩ := xj_step_code hok m hpc (by omega)
+  obtain ⟨hC, -⟩ := xj_step_pre i m
+  obtain ⟨⟨-, -, -, -, -, -, ⟨-, hp, -⟩, -⟩, -⟩ := hC
+  refine ⟨⟨hB.1, ?_⟩, hB.2.1, hB.2.2⟩
+  rw [xjPreBody_eq]; exact (List.pairwise_map.2 (List.pairwise_map.1 hp |>.imp fun h => by omega))
+
+theorem xjtraj_epi (i : JIn) (m : Nat) : (xjTraj i m).2.epilogue = (xjStart i).epilogue := by
+  induction m with
+  | zero => rfl
+  | succ m ih =>
+    simp only [xjTraj]; split
+    · exact (xj_genStep_pfx _ i _ (xjtraj_ok i m)).2.2.2.2.1.trans ih
+    · exact ih
+
+theorem xj_body_epi (i : JIn) (m : Nat) :
+    (xjPreBody (xjTraj i m).1 i (xjTraj i m).2).epilogue = (xjStart i).epilogue := by
+  obtain ⟨hC, -⟩ := xj_step_pre i m
+  obtain ⟨⟨-, -, -, -, he, -⟩, -⟩ := hC
+  rw [xjPreBody_eq]; dsimp only; rw [he]
+  exact (xjPreInsn_facts _ i _).2.2.2.2.2.2.trans (xjtraj_epi i m)
+
+/-- The types at the start of an instruction's body: the stack's are those at its entry, the
+locals' those after the checks. -/
+theorem xjPreBody_tys (pc : Nat) (i : JIn) (s : JS) :
+    (xjPreBody pc i s).stype = (xjPreInsn pc i s).stype ∧ (xjPreBody pc i s).ssrc = (xjPreInsn pc i s).ssrc ∧
+    (xjPreBody pc i s).ltype = (xjPreChk pc i s).ltype ∧ (xjPreBody pc i s).buf = (xjPreChk pc i s).buf := by
+  rw [xjPreBody_eq]; dsimp only
+  refine ⟨?_, ?_, rfl, rfl⟩ <;> unfold xjPreChk <;> split
+  all_goals first | rfl | exact (xcheckFacts_tys _ _ _).1 | exact (xcheckFacts_tys _ _ _).2
+
 /-- The type state of the next step is that after `genInsn` (the stub does not change it). -/
 theorem xj_traj_succ_ty {i : JIn} (hok : (compile i).failed = false) (m : Nat)
     (hpc : (xjTraj i m).1 < i.fc.len) (hd : ¬i.fc.depthAt (xjTraj i m).1 < 0) :
     (xjTraj i (m + 1)).2.stype = (xjStepS i m).stype ∧ (xjTraj i (m + 1)).2.ssrc = (xjStepS i m).ssrc ∧
       (xjTraj i (m + 1)).2.ltype = (xjStepS i m).ltype := by
-  obtain ⟨h1, h2, -⟩ := xj_step_code hok m hpc hd
+  obtain ⟨-, -, h1, h2, -⟩ := xj_step_code hok m hpc hd
   have hS1 : XStB (xjStepS i m) := h2.stB h1
   obtain ⟨⟨P, hP⟩, -⟩ := xjexec_clearPcMap i ((xjTraj i m).1 + 1)
     (opSize (i.fc.byte (xjTraj i m).1) + (xjPostStub (xjTraj i m).1 i (xjTraj i m).2).1 - 1)
@@ -106,7 +165,7 @@ theorem xj_traj_succ_ty {i : JIn} (hok : (compile i).failed = false) (m : Nat)
     (jexec (genStub _) i (xjStepS i m)).2.ltype = _
   by_cases hg : (xjStepS i m).guards = []
   · rw [xjexec_genStub_nil _ _ _ hg]; exact ⟨rfl, rfl, rfl⟩
-  · rw [xjexec_genStub _ _ _ hg hS1.2]; exact ⟨rfl, rfl, rfl⟩
+  · rw [xjexec_genStub _ _ _ hg hS1.2.1]; exact ⟨rfl, rfl, rfl⟩
 
 theorem xj_jseg_pos {C : List Byte} {n n' : Nat} {bs : List Byte} (h : JSeg C n bs) (e : n = n') :
     JSeg C n' bs := e ▸ h
@@ -183,7 +242,7 @@ theorem xj_KD_step (m : Nat) (hpc : (xjTraj ε.i m).1 < ε.i.fc.len)
   iintro #Hx
   ihave %hp := xj_ctx_facts $$ Hx
   obtain ⟨hok, hwf, -, hlen, hfc⟩ := hp
-  obtain ⟨-, -, -, -, -, -, hG⟩ := xj_step_codeS hok hwf hlen m hpc (by omega)
+  obtain ⟨-, -, -, -, -, hG⟩ := xj_step_codeS hok hwf hlen m hpc (by omega)
   unfold xjKD
   iintro %hg %f %⟨hr, hf⟩ R
   obtain ⟨-, hseg⟩ := hG hg
@@ -208,7 +267,7 @@ theorem xj_KF_step (m : Nat) (hpc : (xjTraj ε.i m).1 < ε.i.fc.len)
   iintro #Hx #HS
   ihave %hp := xj_ctx_facts $$ Hx
   obtain ⟨hok, hwf, -, hlen, -⟩ := hp
-  obtain ⟨-, -, -, -, -, hN0, hG⟩ := xj_step_codeS hok hwf hlen m hpc hd0
+  obtain ⟨-, -, -, -, hN0, hG⟩ := xj_step_codeS hok hwf hlen m hpc hd0
   obtain ⟨t1, t2, t3⟩ := xj_traj_succ_ty hok m hpc (by omega)
   have hpc' : (xjTraj ε.i (m + 1)).1 < ε.i.fc.len := xj_depthAt_nonneg (by omega)
   unfold xjKF
@@ -236,24 +295,137 @@ theorem xj_KF_step (m : Nat) (hpc : (xjTraj ε.i m).1 < ε.i.fc.len)
     iapply HS $$ %g %ls %st %⟨hpc', by omega, xb_regs_same hr hcfg hgpr, by rw [hrip, hN], hls⟩ Ht' R
     inext; iexact HV
 
-/-- A jump target (marked by `tgts`) is the code of some step, with no type facts. -/
-theorem xj_KJ_of {t : Nat} (ht : ε.i.tgts.getD t 0 ≠ 0) :
-    ⊢ □ ▷ (∀ m, XSS ε Φ m) -∗ ▷ xjKJ ε Φ t := by
-  iintro #IH !>
-  unfold xjKJ
-  iintro %f %ls %st %⟨hr, hf, hls, hd, hpm⟩ R HV
-  have htl : t < ε.i.fc.len := xj_depthAt_nonneg (by omega)
-  obtain ⟨v, hv, -, hm⟩ := xjLoopEnd_pcMap ε.i htl
-  have hgv : (xjLoopEnd ε.i).pcMap.getD t (-1) = v := by rw [List.getD_eq_getElem?_getD, hv]; rfl
-  obtain ⟨m, hmt, -, hvl⟩ := hm (hgv ▸ hpm)
-  have hl : xjLab ε.i t = (xjTraj ε.i m).2.buf.length := by
-    show ((xjLoopEnd ε.i).pcMap.getD t (-1)).toNat = _; rw [hgv, hvl]; simp
-  rw [hl] at hf
-  rw [← hmt] at ht
-  ispecialize IH $$ %m
+/-- **The specification of the body of step `m`** (after the checks of the loop facts; where a
+jump to the loop head of the step's pc lands). -/
+def XSH (ε : XJEnv) (Φ : Byte → IP) (m : Nat) : IP := iprop(
+  □ ∀ (f : Regs) (ls st : List (BitVec 64)),
+    ⌜(xjTraj ε.i m).1 < ε.i.fc.len ∧ ε.i.fc.depthAt (xjTraj ε.i m).1 = st.length ∧ XRegsOk ε f ∧
+      f .RIP = jpc ε.B (xjPreBody (xjTraj ε.i m).1 ε.i (xjTraj ε.i m).2).buf.length ∧
+      ls.length = ε.i.fc.nlocals⌝ -∗
+    xtyOk (xjPreBody (xjTraj ε.i m).1 ε.i (xjTraj ε.i m).2) ls st -∗ xjRes ε Φ ls st -∗
+    ▷ VC (G := G) (J := x86Jit) -∗ WP (AExpr.run f) @ Stuckness.NotStuck; ε.msk {{ Φ }})
+instance {ε Φ m} : Persistent (XSH (G := G) (HG := HG) ε Φ m) := by unfold XSH; infer_instance
+
+theorem xo_ty_ltV {s s' : JS} {ls st : List (BitVec 64)} (h1 : s'.stype = s.stype)
+    (h2 : s'.ssrc = s.ssrc) :
+    xtyOk (G := G) (HG := HG) s ls st ⊢ xltV s'.ltype ls -∗ xtyOk s' ls st := by
+  unfold xtyOk xltV; rw [h1, h2]
+  iintro ⟨%a, #b, -⟩ #c
+  isplit
+  · ipureintro; exact a
+  isplit
+  · iexact b
+  · iexact c
+
+theorem xtyV_unk {v : BitVec 64} : ⊢ xtyV (G := G) (HG := HG) AT_UNKNOWN v := by
+  unfold xtyV; rw [if_neg (by decide)]
+  isplit
+  · iempintro
+  · ipureintro; intro h; exact absurd h (by decide)
+
+/-- The local types after the checks of the facts `fa`, which `lt` implies. -/
+theorem xj_ltV_chk {lt lt0 lt' : List Nat} {ls : List (BitVec 64)} {n : Nat} {fa : BitVec 64}
+    (h : ∀ j, lt'.getD j 0 = lt0.getD j 0 ∨ (j < n ∧ lt'.getD j 0 = factOf fa j))
+    (himp : impliesF lt n fa = true) :
+    xltV (G := G) (HG := HG) lt0 ls ⊢ xltV lt ls -∗ xltV lt' ls := by
+  unfold xltV
+  iintro #H0 #H1 !> %j %v %hv
+  rcases h j with e | ⟨hj, e⟩
+  · rw [e]; iapply H0 $$ %j %v %hv
+  · have := List.all_eq_true.1 himp j (List.mem_range.2 hj)
+    simp only [decide_eq_true_eq] at this
+    rcases this with e2 | e2
+    · rw [e, e2]; iapply xtyV_unk
+    · rw [e, e2]; iapply H1 $$ %j %v %hv
+
+/-- **The code of step `m`**: the checks of the loop facts (at a jump target), then its body. -/
+theorem XSS_of_XSH (m : Nat) : ⊢ xjCtx ε Φ -∗ XSH ε Φ m -∗ XSS ε Φ m := by
+  iintro #Hx #HH
+  ihave %hp := xj_ctx_facts $$ Hx
+  obtain ⟨hok, hwf, -, hlen, -⟩ := hp
   unfold XSS
-  ihave Ht := xj_tyOk_tgt (G := G) (HG := HG) (s := (xjTraj ε.i m).2) (ls := ls) (st := st) ht
-  iapply IH $$ %f %ls %st %⟨by rw [hmt]; exact htl, by rw [hmt]; exact hd, hr, hf, hls⟩ Ht R HV
+  iintro !> %f %ls %st %⟨hpc, hd, hr, hf, hls⟩ #Ht R HV
+  obtain ⟨hE, hcf, hl, hg⟩ := xj_chk_codeS hok hwf hlen m hpc (by omega)
+  have hq := (xj_step_codeS hok hwf hlen m hpc (by omega)).2.2.2.1
+  obtain ⟨t1, t2, t3, t4⟩ := xjPreBody_tys (xjTraj ε.i m).1 ε.i (xjTraj ε.i m).2
+  unfold XSH
+  by_cases htg : ε.i.tgts.getD (xjTraj ε.i m).1 0 ≠ 0
+  · have eC : (jexec (checkFacts (ε.i.lf.getD (xjTraj ε.i m).1 0)) ε.i
+        (xjPreInsn (xjTraj ε.i m).1 ε.i (xjTraj ε.i m).2)).2 = xjPreChk (xjTraj ε.i m).1 ε.i (xjTraj ε.i m).2 := by
+      unfold xjPreChk; rw [if_pos htg]
+    have W := xwp_checkFacts (E := ε.msk) (Φ := Φ) (st := st) (ε.i.lf.getD (xjTraj ε.i m).1 0) hls hr
+      (hf.trans (by rw [hl])) hE (eC ▸ hcf) hq
+    rw [eC] at W
+    have hD := xj_KD_step (Φ := Φ) m hpc hd hls
+    ihave Hl := xtyOk_ltV $$ Ht
+    iapply W $$ Hx Hl R
+    isplit
+    · iintro %hg1 %g %hgr R
+      ihave D := hD $$ Hx
+      unfold xjKD
+      iapply D $$ %(hg hg1) %g %hgr R
+    · iintro %g %⟨hgr, hgf⟩ #Hl2 R
+      ihave Ht2 := xo_ty_ltV t1 t2 $$ Ht
+      rw [← t3]
+      ihave Ht3 := Ht2 $$ Hl2
+      iapply HH $$ %g %ls %st %⟨hpc, hd, hgr, by rw [hgf, t4], hls⟩ Ht3 R HV
+  · have eC : xjPreChk (xjTraj ε.i m).1 ε.i (xjTraj ε.i m).2 = xjPreInsn (xjTraj ε.i m).1 ε.i (xjTraj ε.i m).2 := by
+      unfold xjPreChk; rw [if_neg htg]
+    rw [eC] at t3 t4
+    ihave Ht2 := xo_ty_congr t1 t2 t3 $$ Ht
+    iapply HH $$ %f %ls %st %⟨hpc, hd, hr, by rw [hf, t4, hl], hls⟩ Ht2 R HV
+
+theorem xj_hd_some {hd : List Int} {t : Nat} (h : 0 ≤ hd.getD t (-1)) : hd[t]? = some (hd.getD t (-1)) := by
+  rw [List.getD_eq_getElem?_getD] at h ⊢
+  cases e : hd[t]? with
+  | none => rw [e] at h; simp at h
+  | some v => rfl
+
+/-- A jump to a jump target `t` (marked by `tgts`) from a state with the loop heads `hd`: to the
+body of a step at `t` (its loop head, with the local types implying its facts), or to the code of a
+step at `t` (its entry, with no type facts). -/
+theorem xj_KJ_of {t : Nat} {hd : List Int} (ht : ε.i.tgts.getD t 0 ≠ 0) (hh : XHdOk ε.i hd) :
+    ⊢ xjCtx ε Φ -∗ □ ▷ (∀ m, XSH ε Φ m) -∗ ▷ xjKJ ε Φ t hd := by
+  iintro #Hx #IH !>
+  unfold xjKJ
+  iintro %s %f %ls %st %⟨hs, hr, hf, hls, hd, hpm⟩ #Hl R HV
+  have htl : t < ε.i.fc.len := xj_depthAt_nonneg (by omega)
+  by_cases hH : xjHead ε.i s t
+  · rw [xjDest, if_pos hH] at hf
+    obtain ⟨h0, himp⟩ := hH
+    rw [hs] at h0 hf
+    obtain ⟨m, hmt, hpc, hd0, hv⟩ := hh t _ (xj_hd_some h0) h0
+    rw [hv] at hf
+    rw [← hmt] at ht himp hd
+    obtain ⟨t1, t2, t3, t4⟩ := xjPreBody_tys (xjTraj ε.i m).1 ε.i (xjTraj ε.i m).2
+    have eC : xjPreChk (xjTraj ε.i m).1 ε.i (xjTraj ε.i m).2 = (jexec (checkFacts (ε.i.lf.getD (xjTraj ε.i m).1 0)) ε.i
+        (xjPreInsn (xjTraj ε.i m).1 ε.i (xjTraj ε.i m).2)).2 := by
+      unfold xjPreChk; rw [if_pos ht]
+    rw [eC] at t3
+    ihave Ht := xj_tyOk_tgt (G := G) (HG := HG) (s := (xjTraj ε.i m).2) (ls := ls) (st := st) ht
+    ihave Ht2 := xo_ty_ltV t1 t2 $$ Ht
+    ihave Hl0 := xtyOk_ltV $$ Ht
+    have hL := xj_ltV_chk (G := G) (HG := HG) (ls := ls)
+      (xcheckFacts_ltype _ ε.i (xjPreInsn (xjTraj ε.i m).1 ε.i (xjTraj ε.i m).2)) himp
+    rw [← t3] at hL
+    ihave Hl1 := hL $$ Hl0 Hl
+    ihave Ht3 := Ht2 $$ Hl1
+    ispecialize IH $$ %m
+    unfold XSH
+    iapply IH $$ %f %ls %st %⟨hpc, hd, hr, by rw [hf]; simp, hls⟩ Ht3 R HV
+  · rw [xjDest, if_neg hH] at hf
+    obtain ⟨v, hv, -, hm⟩ := xjLoopEnd_pcMap ε.i htl
+    have hgv : (xjLoopEnd ε.i).pcMap.getD t (-1) = v := by rw [List.getD_eq_getElem?_getD, hv]; rfl
+    obtain ⟨m, hmt, -, hvl⟩ := hm (hgv ▸ hpm hH)
+    have hl : xjLab ε.i t = (xjTraj ε.i m).2.buf.length := by
+      show ((xjLoopEnd ε.i).pcMap.getD t (-1)).toNat = _; rw [hgv, hvl]; simp
+    rw [hl] at hf
+    rw [← hmt] at ht
+    ispecialize IH $$ %m
+    ihave HS := XSS_of_XSH m $$ Hx IH
+    unfold XSS
+    ihave Ht := xj_tyOk_tgt (G := G) (HG := HG) (s := (xjTraj ε.i m).2) (ls := ls) (st := st) ht
+    iapply HS $$ %f %ls %st %⟨by rw [hmt]; exact htl, by rw [hmt]; exact hd, hr, hf, hls⟩ Ht R HV
 
 end
 

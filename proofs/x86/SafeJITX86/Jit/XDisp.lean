@@ -36,31 +36,9 @@ theorem xj_ret0_nb {pc op : Nat} {d : Int} {i : JIn} {s : JS} (hb : isBinop op =
     (jexec (genInsn pc op d) i s).1 = 0 :=
   xj_genInsn_ret0 (fun h => by rw [hb] at h; exact Bool.false_ne_true h.1)
 
-theorem xjtraj_epi (i : JIn) (m : Nat) : (xjTraj i m).2.epilogue = (xjStart i).epilogue := by
-  induction m with
-  | zero => rfl
-  | succ m ih =>
-    simp only [xjTraj]; split
-    · exact (xj_genStep_pfx _ i _ (xjtraj_ok i m)).2.2.2.2.1.trans ih
-    · exact ih
-
-theorem xj_pre_epi (i : JIn) (m : Nat) :
-    (xjPreInsn (xjTraj i m).1 i (xjTraj i m).2).epilogue = (xjStart i).epilogue :=
-  (xjPreInsn_facts _ i _).2.2.2.2.2.2.trans (xjtraj_epi i m)
-
 theorem xj_epi_lt {i : JIn} (hf : (compile i).failed = false) (hlen : (compile i).buf.length < 2 ^ 31) :
     (xjStart i).epilogue < 2 ^ 31 := by
   have := (xj_seg_epi i hf).le; omega
-
-/-- The states before an instruction's code are well-formed. -/
-theorem xj_stw_pre (i : JIn) (m : Nat) : XStW (xjPreInsn (xjTraj i m).1 i (xjTraj i m).2) := by
-  obtain ⟨hf, hb, -, hg, -⟩ := xjPreInsn_facts (xjTraj i m).1 i (xjTraj i m).2
-  have h := xjtraj_ok i m
-  unfold XFixOK XFixC at h
-  refine ⟨⟨?_, ?_⟩, ?_⟩
-  · rw [hf, hb]; exact h.1
-  · rw [hf]; exact h.2.1.imp (fun h => by omega)
-  · rw [hg]; simp
 
 /-- Bytecode labels are inside the code. -/
 theorem xj_lab_lt {i : JIn} (hlen : (compile i).buf.length < 2 ^ 31) {t : Nat} (ht : t < i.fc.len) :
@@ -133,7 +111,7 @@ structure XSPre (ε : XJEnv) (m : Nat) (f : Regs) (ls st : List (BitVec 64)) : P
   pc : (xjTraj ε.i m).1 < ε.i.fc.len
   d : ε.i.fc.depthAt (xjTraj ε.i m).1 = st.length
   r : XRegsOk ε f
-  rip : f .RIP = jpc ε.B (xjTraj ε.i m).2.buf.length
+  rip : f .RIP = jpc ε.B (xjPreBody (xjTraj ε.i m).1 ε.i (xjTraj ε.i m).2).buf.length
   ls : ls.length = ε.i.fc.nlocals
   ok : (compile ε.i).failed = false
   wf : ε.i.fc.CodeWF
@@ -142,35 +120,40 @@ structure XSPre (ε : XJEnv) (m : Nat) (f : Regs) (ls st : List (BitVec 64)) : P
 
 theorem XSPre.setup {ε : XJEnv} {m : Nat} {f : Regs} {ls st : List (BitVec 64)} (P : XSPre ε m f ls st)
     {c : Nat} (hop : ε.i.fc.byte (xjTraj ε.i m).1 = c) :
-    XStW (xjPreInsn (xjTraj ε.i m).1 ε.i (xjTraj ε.i m).2) ∧
-    XCF ε.i (xjQ ε.i m) (xjPreInsn (xjTraj ε.i m).1 ε.i (xjTraj ε.i m).2)
-      (jexec (genInsn (xjTraj ε.i m).1 c st.length) ε.i (xjPreInsn (xjTraj ε.i m).1 ε.i (xjTraj ε.i m).2)).2 ∧
+    XStW (xjPreBody (xjTraj ε.i m).1 ε.i (xjTraj ε.i m).2) ∧
+    XCF ε.i (xjQ ε.i m) (xjPreBody (xjTraj ε.i m).1 ε.i (xjTraj ε.i m).2)
+      (jexec (genInsn (xjTraj ε.i m).1 c st.length) ε.i (xjPreBody (xjTraj ε.i m).1 ε.i (xjTraj ε.i m).2)).2 ∧
     xjStepS ε.i m =
-      (jexec (genInsn (xjTraj ε.i m).1 c st.length) ε.i (xjPreInsn (xjTraj ε.i m).1 ε.i (xjTraj ε.i m).2)).2 ∧
+      (jexec (genInsn (xjTraj ε.i m).1 c st.length) ε.i (xjPreBody (xjTraj ε.i m).1 ε.i (xjTraj ε.i m).2)).2 ∧
     (xjTraj ε.i (m + 1)).1 = (xjTraj ε.i m).1 + opSize c +
-      (jexec (genInsn (xjTraj ε.i m).1 c st.length) ε.i (xjPreInsn (xjTraj ε.i m).1 ε.i (xjTraj ε.i m).2)).1 ∧
+      (jexec (genInsn (xjTraj ε.i m).1 c st.length) ε.i (xjPreBody (xjTraj ε.i m).1 ε.i (xjTraj ε.i m).2)).1 ∧
     ε.i.fc.InstWF (xjTraj ε.i m).1 st.length ∧
-    f .RIP = jpc ε.B (xjPreInsn (xjTraj ε.i m).1 ε.i (xjTraj ε.i m).2).buf.length ∧
+    f .RIP = jpc ε.B (xjPreBody (xjTraj ε.i m).1 ε.i (xjTraj ε.i m).2).buf.length ∧
     xjQ ε.i m < 2 ^ 31 := by
   have hd0 : 0 ≤ ε.i.fc.depthAt (xjTraj ε.i m).1 := by have := P.d; omega
-  obtain ⟨-, -, hc, hbl, hq, -⟩ := xj_step_codeS P.ok P.wf P.len m P.pc hd0
+  obtain ⟨-, -, hc, hq, -⟩ := xj_step_codeS P.ok P.wf P.len m P.pc hd0
   have hn := (xjtraj_succ_eq ε.i m P.pc (by omega)).2.2.2
   have hw := P.wf.2.2.2.2.2 (xjTraj ε.i m).1 hd0
   simp only [xjPostStub, xjPostStubG] at hn
   unfold xjStepS at hc
   rw [P.d, hop] at hc hn
   rw [P.d, Int.toNat_natCast] at hw
-  refine ⟨xj_stw_pre ε.i m, hc, by unfold xjStepS; rw [P.d, hop], hn, hw, by rw [P.rip, hbl], hq⟩
+  refine ⟨xj_stw_body P.ok m P.pc hd0, hc, by unfold xjStepS; rw [P.d, hop], hn, hw, P.rip, hq⟩
+
+/-- The loop heads at the start of the body of step `m`. -/
+theorem XSPre.hd {ε : XJEnv} {m : Nat} {f : Regs} {ls st : List (BitVec 64)} (P : XSPre ε m f ls st) :
+    XHdOk ε.i (xjPreBody (xjTraj ε.i m).1 ε.i (xjTraj ε.i m).2).head := by
+  rw [xjPreBody_head]; exact (xj_hdOk_traj ε.i m).set m P.pc (by have := P.d; omega)
 
 section
 variable [G : EngineGS] [HG : HeapGS]
 
 /-- What remains to be shown for step `m`. -/
 def XSGoal (ε : XJEnv) (Φ : Byte → IP) (m : Nat) (f : Regs) (ls st : List (BitVec 64)) : IP := iprop(
-  xjCtx ε Φ -∗ □ ▷ (∀ m', XSS ε Φ m') -∗
+  xjCtx ε Φ -∗ □ ▷ (∀ m', XSH ε Φ m') -∗
   □ (∀ n : Nat, ⌜ε.i.fc.depthAt (xjTraj ε.i (m + 1)).1 = (n : Int)⌝ -∗
     ∀ HG1 : HeapGS, xjCtx (HG := HG1) ε Φ -∗ xjKF (HG := HG1) ε Φ (xjStepS ε.i m) n) -∗
-  xtyOk (xjPreInsn (xjTraj ε.i m).1 ε.i (xjTraj ε.i m).2) ls st -∗ xjRes ε Φ ls st -∗
+  xtyOk (xjPreBody (xjTraj ε.i m).1 ε.i (xjTraj ε.i m).2) ls st -∗ xjRes ε Φ ls st -∗
   ▷ VC (G := G) (J := x86Jit) -∗ WP (AExpr.run f) @ Stuckness.NotStuck; ε.msk {{ Φ }})
 
 variable [SafeJIT.Holds xwp_exit.Stmt]
@@ -297,9 +280,9 @@ theorem XSG_JMP {m : Nat} {f : Regs} (P : XSPre ε m f ls st)
   have ht := P.tg _ (by rw [P.d]; omega) (Or.inl hop)
   unfold XSGoal; rw [eS]
   iintro #Hj #IH #HK #Ht R HV
-  ihave J := xj_KJ_of ht $$ IH
+  ihave J := xj_KJ_of ht P.hd $$ Hj IH
   iapply (xwp_JMP P.r hrip P.ls (by rw [hj]; try simp)
-    (xj_lab_lt P.len (xj_depthAt_nonneg (by rw [hj]; omega))) hs hc) $$ Hj J R HV
+    (xj_lab_lt P.len (xj_depthAt_nonneg (by rw [hj]; omega))) hs hc) $$ Hj J Ht R HV
 
 theorem XSG_CJ {m : Nat} {f : Regs} (P : XSPre ε m f ls st) {c : Nat}
     (hop : ε.i.fc.byte (xjTraj ε.i m).1 = c) (hc' : c = Sep.Op.JMP_IF_FALSE ∨ c = Sep.Op.JMP_IF_TRUE)
@@ -316,7 +299,7 @@ theorem XSG_CJ {m : Nat} {f : Regs} (P : XSPre ε m f ls st) {c : Nat}
     iintro #Hj #IH #HK #Ht R HV
     ihave D := hD $$ Hj
     ihave K := HK $$ %st.length %(by rw [en, hnx]; try omega) %HG Hj
-    ihave J := xj_KJ_of ht $$ IH
+    ihave J := xj_KJ_of ht P.hd $$ Hj IH
     iapply (xwp_CJ (by simp) hfb P.r hrip P.ls (by rw [hj]; try omega) (by omega)
       (xj_lab_lt P.len (xj_depthAt_nonneg (by rw [hj]; omega))) hq hs hc) $$ Hj D K J Ht R HV
 
@@ -329,8 +312,8 @@ theorem XSG_RETURN {m : Nat} {f : Regs} (P : XSPre ε m f ls st)
   unfold XSGoal; rw [eS]
   iintro #Hj #IH #HK #Ht R HV
   iclear HV
-  iapply (xwp_RETURN P.r hrip P.ls hs (xj_pre_epi _ _)
-    (by rw [xj_pre_epi]; exact xj_epi_lt P.ok P.len) hc) $$ Hj R
+  iapply (xwp_RETURN P.r hrip P.ls hs (xj_body_epi _ _)
+    (by rw [xj_body_epi]; exact xj_epi_lt P.ok P.len) hc) $$ Hj R
 
 theorem XSG_CALL {m : Nat} {f : Regs} (P : XSPre ε m f ls st)
     (hop : ε.i.fc.byte (xjTraj ε.i m).1 = Sep.Op.CALL) : ⊢ XSGoal ε Φ m f ls st := by
@@ -519,7 +502,7 @@ theorem XSG_BinF {m : Nat} {f : Regs} (P : XSPre ε m f ls st) {c : Nat}
   iintro #Hj #IH #HK #Ht R HV
   ihave D := hD $$ Hj
   ihave K := HK $$ %(st.length - 2) %hk.1 %HG Hj
-  ihave J := xj_KJ_of ht $$ IH
+  ihave J := xj_KJ_of ht P.hd $$ Hj IH
   iapply (xwp_BinF hb hfb hu hp hk.2 hq P.r hrip P.ls hs hc) $$ Hj K J D Ht R HV
 
 /-- The dispatch over the opcode. -/
@@ -570,41 +553,42 @@ theorem XSG_all {m : Nat} {f : Regs} (P : XSPre ε m f ls st) : ⊢ XSGoal ε Φ
     | exact XSG_GL P hop h0
 
 theorem xjHK_of {m : Nat} (hpc : (xjTraj ε.i m).1 < ε.i.fc.len) (hd0 : 0 ≤ ε.i.fc.depthAt (xjTraj ε.i m).1) :
-    ⊢ □ (∀ HG1 : HeapGS, xjCtx (HG := HG1) ε Φ -∗ XSS (HG := HG1) ε Φ (m + 1)) -∗
+    ⊢ □ (∀ HG1 : HeapGS, xjCtx (HG := HG1) ε Φ -∗ XSH (HG := HG1) ε Φ (m + 1)) -∗
       □ (∀ n : Nat, ⌜ε.i.fc.depthAt (xjTraj ε.i (m + 1)).1 = (n : Int)⌝ -∗
         ∀ HG1 : HeapGS, xjCtx (HG := HG1) ε Φ -∗ xjKF (HG := HG1) ε Φ (xjStepS ε.i m) n) := by
   iintro #HS !> %n %hn %HG1 #Hj1
-  ihave #HS1 := HS $$ %HG1 Hj1
+  ihave #HH1 := HS $$ %HG1 Hj1
+  ihave #HS1 := XSS_of_XSH (HG := HG1) (m + 1) $$ Hj1 HH1
   iapply (xj_KF_step (HG := HG1) m hpc hd0 n hn) $$ Hj1 HS1
 
 /-- One step of the main loop, given the next in any heap epoch. -/
-theorem xSS_step (m : Nat) : ⊢ xjCtx ε Φ -∗ □ ▷ (∀ m', XSS ε Φ m') -∗
-    □ (∀ HG1 : HeapGS, xjCtx (HG := HG1) ε Φ -∗ XSS (HG := HG1) ε Φ (m + 1)) -∗ XSS ε Φ m := by
+theorem xSS_step (m : Nat) : ⊢ xjCtx ε Φ -∗ □ ▷ (∀ m', XSH ε Φ m') -∗
+    □ (∀ HG1 : HeapGS, xjCtx (HG := HG1) ε Φ -∗ XSH (HG := HG1) ε Φ (m + 1)) -∗ XSH ε Φ m := by
   iintro #Hj #IH #HS
   ihave %⟨hok, hwf, htg, hlen, -⟩ := xj_ctx_facts $$ Hj
   by_cases hp : (xjTraj ε.i m).1 < ε.i.fc.len ∧ 0 ≤ ε.i.fc.depthAt (xjTraj ε.i m).1
   rotate_left
-  · unfold XSS
+  · unfold XSH
     iintro !> %f %ls %st %⟨hpc, hd, -⟩
     exact absurd ⟨hpc, by omega⟩ hp
   ihave #HK := xjHK_of (Φ := Φ) hp.1 hp.2 $$ HS
-  unfold XSS
+  unfold XSH
   iintro !> %f %ls %st %⟨hpc, hd, hr, hf, hls⟩ #Ht R HV
   have P : XSPre ε m f ls st := ⟨hpc, hd, hr, hf, hls, hok, hwf, htg, hlen⟩
   have hG := XSG_all (Φ := Φ) P
-  unfold XSGoal XSS at hG
+  unfold XSGoal XSH at hG
   iapply hG $$ Hj IH HK Ht R HV
 
 omit HG in
 theorem xSS_ind (k : Nat) : ∀ m, ε.i.fc.len - (xjTraj ε.i m).1 ≤ k → ∀ HG0 : HeapGS,
     ⊢ xjCtx (HG := HG0) ε Φ -∗
-      □ ▷ (∀ (HG1 : HeapGS) m', xjCtx (HG := HG1) ε Φ -∗ XSS (HG := HG1) ε Φ m') -∗
-      XSS (HG := HG0) ε Φ m := by
+      □ ▷ (∀ (HG1 : HeapGS) m', xjCtx (HG := HG1) ε Φ -∗ XSH (HG := HG1) ε Φ m') -∗
+      XSH (HG := HG0) ε Φ m := by
   induction k with
   | zero =>
     intro m hk HG0
     iintro #Hj #IH
-    unfold XSS
+    unfold XSH
     iintro !> %f %ls %st %⟨hpc, -⟩
     exact absurd hpc (by omega)
   | succ k ih =>
@@ -613,27 +597,28 @@ theorem xSS_ind (k : Nat) : ∀ m, ε.i.fc.len - (xjTraj ε.i m).1 ≤ k → ∀
     · have hn := (xjtraj_succ_eq ε.i m hp.1 (by omega)).2.2.2
       have : 1 ≤ opSize (ε.i.fc.byte (xjTraj ε.i m).1) := by unfold opSize; omega
       iintro #Hj #IH
-      ihave #HS : □ (∀ HG1 : HeapGS, xjCtx (HG := HG1) ε Φ -∗ XSS (HG := HG1) ε Φ (m + 1)) $$ []
+      ihave #HS : □ (∀ HG1 : HeapGS, xjCtx (HG := HG1) ε Φ -∗ XSH (HG := HG1) ε Φ (m + 1)) $$ []
       · iintro !> %HG1 #Hj1
         iapply (ih (m + 1) (by omega) HG1) $$ Hj1 IH
-      ihave #IH0 : ▷ (∀ m', XSS (HG := HG0) ε Φ m') $$ []
+      ihave #IH0 : ▷ (∀ m', XSH (HG := HG0) ε Φ m') $$ []
       · inext; iintro %m'; iapply IH $$ %HG0 %m' Hj
       iapply (xSS_step (HG := HG0) m) $$ Hj IH0 HS
     · iintro #Hj #IH
-      unfold XSS
+      unfold XSH
       iintro !> %f %ls %st %⟨hpc, hd, -⟩
       exact absurd ⟨hpc, by omega⟩ hp
 
 omit HG in
-/-- **Every step of the main loop meets its specification**, in every heap epoch. -/
-theorem xSS_allG : ⊢ ∀ (HG1 : HeapGS) m, xjCtx (HG := HG1) ε Φ -∗ XSS (HG := HG1) ε Φ m := by
+/-- **Every step's body meets its specification**, in every heap epoch. -/
+theorem xSH_allG : ⊢ ∀ (HG1 : HeapGS) m, xjCtx (HG := HG1) ε Φ -∗ XSH (HG := HG1) ε Φ m := by
   iloeb as IH
   iintro %HG1 %m #Hj
   iapply (xSS_ind _ m (Nat.le_refl _) HG1) $$ Hj IH
 
 spec_holds XSS_all := by
   iintro #Hj %m
-  iapply (xSS_allG (ε := ε) (Φ := Φ)) $$ %HG %m Hj
+  ihave #HH := (xSH_allG (ε := ε) (Φ := Φ)) $$ %HG %m Hj
+  iapply (XSS_of_XSH m) $$ Hj HH
 
 end
 

@@ -25,7 +25,7 @@ theorem xo_ex_CALL {pc : Nat} {i : JIn} {s : JS} {st args : List (BitVec 64)} {c
         LI RDX (args.length : Int) >>= fun _ =>
         callHelper H_CALL >>= fun _ => storeStack RAX (st.length : Int) AT_UNKNOWN) i s).2 := by
   have hrd : ∀ s, jexec (read : JM JIn) i s = (i, s) := fun _ => rfl
-  simp only [genInsn, jexec_bind, hrd]
+  simp only [genInsn, genCall, jexec_bind, hrd]
   simp +decide [hb, jexec_bind, jexec_map]
   rw [show (st.length : Int) + ((args.length : Int) + 1) - 1 - args.length = st.length by omega]
 

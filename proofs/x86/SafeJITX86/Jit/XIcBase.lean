@@ -120,10 +120,10 @@ theorem xi_ex_SP {pc : Nat} {d : Int} {i : JIn} {s : JS} (hop : i.fc.byte pc = S
   simp +decide [genObjOp, hop, genSetProp, xiSpMid, stypeAt, jexec_bind, hrd, jexec_map]
 
 theorem xi_ap_gpMid : XAp xiGpMid := fun i s => by
-  rw [xi_gpMid_eq]; exact ⟨⟨_, rfl⟩, ⟨[], by simp⟩, ⟨[], by simp⟩, id⟩
+  rw [xi_gpMid_eq]; exact ⟨⟨_, rfl⟩, ⟨[], by simp⟩, ⟨[], by simp⟩, id, rfl⟩
 
 theorem xi_ap_spMid : XAp xiSpMid := fun i s => by
-  rw [xi_spMid_eq]; exact ⟨⟨_, rfl⟩, ⟨[], by simp⟩, ⟨[], by simp⟩, id⟩
+  rw [xi_spMid_eq]; exact ⟨⟨_, rfl⟩, ⟨[], by simp⟩, ⟨[], by simp⟩, id, rfl⟩
 
 theorem xi_tk_gpMid : XTk xiGpMid := fun i s => by rw [xi_gpMid_eq]; rfl
 
