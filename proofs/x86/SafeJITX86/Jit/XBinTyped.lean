@@ -204,6 +204,32 @@ def xbPend (s : JS) : List Nat × List (BitVec 64) × Nat × Bool := (s.pkind, s
 theorem XTk.pend {α} {m : JM α} (h : XTk m) (i : JIn) (s : JS) : xbPend (jexec m i s).2 = xbPend s := by
   have := h i s; simp only [xbTys, Prod.mk.injEq] at this; simp only [xbPend, this]
 
+/-- `m` keeps the pending state. -/
+def XPk {α} (m : JM α) : Prop := ∀ i s, xbPend (jexec m i s).2 = xbPend s
+
+theorem XPk.bind {α β} {m : JM α} {k : α → JM β} (h1 : XPk m) (h2 : ∀ a, XPk (k a)) : XPk (m >>= k) :=
+  fun i s => by rw [jexec_bind, h2, h1]
+theorem XPk.ite {α} {c : Prop} [Decidable c] {a b : JM α} (ha : XPk a) (hb : XPk b) :
+    XPk (if c then a else b) := by split <;> assumption
+theorem XPk.of_tk {α} {m : JM α} (h : XTk m) : XPk m := h.pend
+theorem xpk_refine (k : Int) (t : Nat) : XPk (refine k t) := fun i s => by
+  simp only [refine, jexec_bind, jexec_modify, jexec_get]; split <;> simp [xbPend]
+theorem xpk_guardInt (r : Nat) (k : Int) : XPk (guardInt r k) := by
+  unfold guardInt
+  refine XPk.bind (XPk.of_tk (xtk_stypeAt k)) fun t => ?_
+  dsimp only
+  split
+  · exact XPk.bind (XPk.of_tk (by xtk)) fun _ => XPk.bind (XPk.of_tk (by xtk)) fun _ =>
+      XPk.bind (XPk.of_tk (xtk_deoptIf _)) fun _ => XPk.bind (xpk_refine _ _) fun _ => XPk.of_tk (by xtk)
+  · exact XPk.of_tk (by xtk)
+theorem xpk_guardBool (r : Nat) (k : Int) : XPk (guardBool r k) := by
+  unfold guardBool
+  refine XPk.bind (XPk.of_tk (xtk_stypeAt k)) fun t => ?_
+  split
+  · exact XPk.of_tk (by xtk)
+  · exact XPk.bind (XPk.of_tk (by xtk)) fun _ => XPk.bind (XPk.of_tk (by xtk)) fun _ =>
+      XPk.bind (XPk.of_tk (by xtk)) fun _ => XPk.bind (XPk.of_tk (xtk_deoptIf _)) fun _ => xpk_refine _ _
+
 /-- **A typed operator's code**: a prefix `m` (loads, guards, arithmetic) leaving a valid result
 in `r`, stored to entry `k` with type `t`; the operands may be pending. -/
 theorem xwp_tyStore {α} {ε : XJEnv} {Φ : Byte → IP} {f : Regs} {ls st : List (BitVec 64)} {q : Nat} {s : JS}

@@ -68,8 +68,8 @@ theorem jexec_genUnop_bool {pc op : Nat} {d : Int} {i : JIn} {s : JS} (hst : str
 section
 variable [G : EngineGS]
 
-theorem xtr_xorRax1 {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {p : Prop} :
-    XTr ε q s (ALUI ALU_XOR 1 RAX 1) R (fun g => p ∧ xbBool (g .GPR)[RAX]!)
+theorem xtr_xorRax1 {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {I : Regs → Prop} {p : Prop} :
+    XTr ε I q s (ALUI ALU_XOR 1 RAX 1) R (fun g => p ∧ xbBool (g .GPR)[RAX]!)
       (fun g => p ∧ xbBool (g .GPR)[RAX]!) := by
   xjplain
   obtain ⟨hr', F⟩ := xb_fin (rs := [RAX]) hr hcfg hgpr (by xjfr) (by decide)
@@ -85,10 +85,12 @@ variable [HG : HeapGS]
 /-- **`NEG`/`NOT`/… with bool feedback**: guard a bool and flip it. -/
 theorem xwp_unBool {ε : XJEnv} {Φ : Byte → IP} {f : Regs} {ls st : List (BitVec 64)} {q pc op : Nat}
     {d : Int} {s : JS} (hst : strategy ε.i pc = S_BOOL) (hd1 : 1 ≤ d) (hd : st.length = d.toNat)
-    (hq : q < 2 ^ 31) (hr : XRegsOk ε f) (hrip : f .RIP = jpc ε.B s.buf.length)
-    (hls : ls.length = ε.i.fc.nlocals) (hs : XStW s) (hc : XCF ε.i q s (jexec (genUnop pc op d) ε.i s).2) :
-    ⊢ xjCtx ε Φ -∗ xjKF ε Φ (jexec (genUnop pc op d) ε.i s).2 d.toNat -∗
-      xjKD ε Φ q (jexec (genUnop pc op d) ε.i s).2 ls st -∗ xtyOk s ls st -∗ xjRes ε Φ ls st -∗
+    (hq : q < 2 ^ 31) (hr : XRegsOk ε f ls) (hrip : f .RIP = jpc ε.B s.buf.length)
+    (hls : ls.length = ε.i.fc.nlocals) (hs : XStW s) (hpk : (d - 1).toNat < s.pkind.length)
+    (hnv : s.virt = false → st.length ≤ s.pb) (hc : XCF ε.i q s (jexec (genUnop pc op d) ε.i s).2) :
+    ⊢ xjCtx ε Φ -∗ xjKFP ε Φ (jexec (genUnop pc op d) ε.i s).2 d.toNat -∗
+      xjKDP ε Φ q (jexec (genUnop pc op d) ε.i s).2 s ls st -∗ xtyOk s ls st -∗
+      xjResP ε Φ s.pkind s.parg s.pb f ls st -∗
       ▷ VC (G := G) (J := x86Jit) -∗ WP (AExpr.run f) @ Stuckness.NotStuck; ε.msk {{ Φ }} := by
   rw [jexec_genUnop_bool hst] at hc ⊢
   have hk : (d - 1).toNat < st.length := by omega
@@ -98,11 +100,13 @@ theorem xwp_unBool {ε : XJEnv} {Φ : Byte → IP} {f : Regs} {ls st : List (Bit
     (P := fun _ => s.stype.getD (d - 1).toNat 0 = AT_BOOL → xbBool st[(d - 1).toNat])
     (Q := fun g => xbBool st[(d - 1).toNat] ∧ xbBool (g .GPR)[RAX]!)
     (fun hN => ?_)
-    (XAp.bind (xap_loadStack _ _) fun _ => XAp.bind (xap_guardBool _ _) fun _ => by xap) ?_ (fun g h => xb_valOk_bool h.2) (fun g h _ => h.2)
-    (by decide) ?_ (by decide) (by omega) hk hq hr hrip hls hs hc
+    (XAp.bind (xap_loadStack _ _) fun _ => XAp.bind (xap_guardBool _ _) fun _ => by xap)
+    ((XPk.bind (XPk.of_tk (xtk_loadStack _ _)) fun _ => XPk.bind (xpk_guardBool _ _) fun _ =>
+      XPk.of_tk (by xtk)) ε.i s) ?_ (fun g h => xb_valOk_bool h.2) (fun g h _ => h.2)
+    (by decide) ?_ (by simp) (by omega) hk hpk hnv hq hr hrip hls hs hc
   · unfold xbUnBoolPre
     refine XTr.bind (xap_loadStack _ _) (fun _ => XAp.bind (xap_guardBool _ _) fun _ => by xap) (xtr_loadStack (Φ0 := Φ) (ls := ls) (st := st)
-      (rd := RAX) (k := d - 1) (by simp) (fun _ _ _ h => h)
+      (rd := RAX) (k := d - 1) (by simp) (Or.inl (by decide)) (fun _ _ _ h => h) (fun _ h => h) hnv
       hls (by omega) hk hN) ?_
     refine XTr.bind (xap_guardBool _ _) (fun _ => by xap) (XTr.conseq (xtr_guardBool (k := d - 1)
       (A := fun g => (g .GPR)[RAX]! = st[(d - 1).toNat]) ?_) ?_ (fun g h => h)) ?_
@@ -124,14 +128,14 @@ theorem xap_xbUnIntOp (op : Nat) : XAp (xbUnIntOp op) := by
 theorem xtk_xbUnIntOp (op : Nat) : XTk (xbUnIntOp op) := by
   unfold xbUnIntOp xbUnIntCore setBool boxBool boxInt; xtk
 
-theorem xtr_xbUnIntOp {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {op : Nat} :
-    XTr ε q s (xbUnIntOp op) R (fun _ => True)
+theorem xtr_xbUnIntOp {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {I : Regs → Prop} {op : Nat} :
+    XTr ε I q s (xbUnIntOp op) R (fun _ => True)
       (fun g => (op = Op.NOT → xbBool (g .GPR)[RAX]!) ∧ (op ≠ Op.NOT → IsNum (g .GPR)[RAX]!)) := by
-  have F : XFr [RAX] (fun _ => True) := fun _ _ _ h => h
+  have F : XFr [RAX, T0] (fun _ => True) := fun _ _ _ h => h
   unfold xbUnIntOp
   split
   · rename_i h
-    refine XTr.bind (xap_TEST _ _ _) (fun _ => by unfold setBool boxBool; xap) (xtr_raxop (by simp) F) ?_
+    refine XTr.bind (xap_TEST _ _ _) (fun _ => by unfold setBool boxBool; xap) (xtr_raxop (by simp) (F.mono (by simp))) ?_
     exact XTr.conseq (xtr_setBool (by simp) F) (fun _ h => h) (fun _ hg => ⟨fun _ => hg.2, fun hn => absurd h hn⟩)
   rename_i h
   refine XTr.bind (S := fun _ => True) ?_ ?_ ?_ ?_
@@ -141,24 +145,26 @@ theorem xtr_xbUnIntOp {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {op : Nat} :
   · exact XTr.conseq (xtr_boxInt F) (fun _ h => h) (fun g hg => ⟨fun hn => absurd hn h, fun _ => hg.2⟩)
   unfold xbUnIntCore
   split
-  · refine XTr.bind (xap_TEST _ _ _) (fun _ => by xap) (xtr_raxop (by simp) F) ?_
+  · refine XTr.bind (xap_TEST _ _ _) (fun _ => by xap) (xtr_raxop (by simp) (F.mono (by simp))) ?_
     refine XTr.bind (xap_deoptIf _) (fun _ => by xap) (xtr_deoptT (by decide)) ?_
-    refine XTr.bind (xap_NEG _ _) (fun _ => by xap) (xtr_raxop (by simp) F) ?_
+    refine XTr.bind (xap_NEG _ _) (fun _ => by xap) (xtr_raxop (by simp) (F.mono (by simp))) ?_
     exact xtr_deoptT (by decide)
   split
   · refine XTr.bind (xap_ALUI _ _ _ _) (fun _ => by xap) ?_ (xtr_deoptT (by decide))
-    split <;> exact xtr_raxop (by simp) F
+    split <;> exact xtr_raxop (by simp) (F.mono (by simp))
   split
-  · exact xtr_raxop (by simp) F
+  · exact xtr_raxop (by simp) (F.mono (by simp))
   · exact XTr.nocode (by simp)
 
 /-- **`NEG`/`NOT`/`INC`/`DEC`/`BNOT` with int feedback.** -/
 theorem xwp_unInt {ε : XJEnv} {Φ : Byte → IP} {f : Regs} {ls st : List (BitVec 64)} {q pc op : Nat}
     {d : Int} {s : JS} (hst : strategy ε.i pc = S_INT) (hd1 : 1 ≤ d) (hd : st.length = d.toNat)
-    (hq : q < 2 ^ 31) (hr : XRegsOk ε f) (hrip : f .RIP = jpc ε.B s.buf.length)
-    (hls : ls.length = ε.i.fc.nlocals) (hs : XStW s) (hc : XCF ε.i q s (jexec (genUnop pc op d) ε.i s).2) :
-    ⊢ xjCtx ε Φ -∗ xjKF ε Φ (jexec (genUnop pc op d) ε.i s).2 d.toNat -∗
-      xjKD ε Φ q (jexec (genUnop pc op d) ε.i s).2 ls st -∗ xtyOk s ls st -∗ xjRes ε Φ ls st -∗
+    (hq : q < 2 ^ 31) (hr : XRegsOk ε f ls) (hrip : f .RIP = jpc ε.B s.buf.length)
+    (hls : ls.length = ε.i.fc.nlocals) (hs : XStW s) (hpk : (d - 1).toNat < s.pkind.length)
+    (hnv : s.virt = false → st.length ≤ s.pb) (hc : XCF ε.i q s (jexec (genUnop pc op d) ε.i s).2) :
+    ⊢ xjCtx ε Φ -∗ xjKFP ε Φ (jexec (genUnop pc op d) ε.i s).2 d.toNat -∗
+      xjKDP ε Φ q (jexec (genUnop pc op d) ε.i s).2 s ls st -∗ xtyOk s ls st -∗
+      xjResP ε Φ s.pkind s.parg s.pb f ls st -∗
       ▷ VC (G := G) (J := x86Jit) -∗ WP (AExpr.run f) @ Stuckness.NotStuck; ε.msk {{ Φ }} := by
   rw [jexec_genUnop_int hst] at hc ⊢
   have hk : (d - 1).toNat < st.length := by omega
@@ -167,13 +173,15 @@ theorem xwp_unInt {ε : XJEnv} {Φ : Byte → IP} {f : Regs} {ls st : List (BitV
   refine xwp_tyStore (kb := 0) (P := fun _ => True)
     (Q := fun g => (op = Op.NOT → xbBool (g .GPR)[RAX]!) ∧ (op ≠ Op.NOT → IsNum (g .GPR)[RAX]!))
     (fun hN => ?_)
-    (XAp.bind (xap_loadStack _ _) fun _ => XAp.bind (xap_guardInt _ _) fun _ => xap_xbUnIntOp op) ?_
-    (fun g h => ?_) (fun g h ht => ?_) (by split <;> decide) (fun _ => trivial) (by decide) (by omega) hk
-    hq hr hrip hls hs hc
+    (XAp.bind (xap_loadStack _ _) fun _ => XAp.bind (xap_guardInt _ _) fun _ => xap_xbUnIntOp op)
+    ((XPk.bind (XPk.of_tk (xtk_loadStack _ _)) fun _ => XPk.bind (xpk_guardInt _ _) fun _ =>
+      XPk.of_tk (xtk_xbUnIntOp op)) ε.i s) ?_
+    (fun g h => ?_) (fun g h ht => ?_) (by split <;> decide) (fun _ => trivial) (by simp) (by omega) hk
+    hpk hnv hq hr hrip hls hs hc
   · unfold xbUnIntPre
     refine XTr.bind (xap_loadStack _ _) (fun _ => XAp.bind (xap_guardInt _ _) fun _ => xap_xbUnIntOp op)
       (xtr_loadStack (Φ0 := Φ) (ls := ls) (st := st) (rd := RAX) (k := d - 1) (by simp)
-        (fun _ _ _ h => h) hls (by omega) hk hN) ?_
+        (Or.inl (by decide)) (fun _ _ _ h => h) (fun _ h => h) hnv hls (by omega) hk hN) ?_
     refine XTr.bind (xap_guardInt _ _) (fun _ => xap_xbUnIntOp op)
       (XTr.conseq (xtr_guardInt (k := d - 1) (A := fun _ => True) (Or.inl rfl) (fun _ _ _ h => h))
         (fun _ _ => trivial) (fun _ _ => trivial)) xtr_xbUnIntOp
