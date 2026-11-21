@@ -155,4 +155,40 @@ theorem xp_ploop {ca : Addr} {C : List Byte} {h : Addr} {j b : Addr} {cap : Nat}
 theorem xp_patchTo (a t : Nat) (i : Jit.JIn) (s : Jit.JS) :
     (Jit.jexec (Jit.patchTo a t) i s).2 = { s with buf := xpPB s.buf a (Jit.relTo a t) 4 } := rfl
 
+/-- A patch loop as a `patchHere`, on the builder's buffer. -/
+theorem xp_patch {ca : Addr} {C : List Byte} {h : Addr} {e : XGEnv} {Φ : Byte → IP} {E : CoPset}
+    {N : Nat} {f : Regs} {s : Jit.JS} {c : Addr} {nz : Nat} (hh : (ca, C, h) ∈ xpPH)
+    (hcfg : Cfg f) (hrip : f .RIP = h) (h3 : (f .GPR)[3]! = e.j)
+    (h1 : (f .GPR)[1]! = BitVec.ofNat 64 (8 * 0)) (h0 : (f .GPR)[0]! = BitVec.ofNat 64 (nz + 0))
+    (h7 : gpr32 f 7 = Jit.relTo nz s.buf.length) (hnz : nz + 4 ≤ s.buf.length) :
+    ⊢ codeAt ca C -∗ xgW e N c s -∗
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = h + 24#64 ∧ ∀ k ∈ xpKeep, (f' .GPR)[k]! = (f .GPR)[k]!⌝ -∗
+        xgW e N c (Jit.jexec (Jit.patchHere nz) e.i s).2 -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #Hc HW K
+  ihave ⟨Hs, Hos, HB, Cl⟩ := xgW_buf0 $$ HW
+  unfold xjBuf
+  icases HB with ⟨%b, %cap, %⟨hc1, hc2⟩, Hpb, Hlen, Hcap, Bc⟩
+  ihave ⟨%rest, %hr, Bo⟩ := (show gbuf b cap s.buf ⊢ iprop(∃ rest : List Byte,
+    ⌜s.buf.length ≤ cap ∧ cap ≤ s.buf.length + rest.length⌝ ∗ oldBlk b (s.buf ++ rest)) by
+      unfold gbuf; exact .rfl) $$ Bc
+  ihave Bc : gbuf b cap s.buf $$ [Bo]
+  · unfold gbuf; iexists rest; isplitr; · ipureintro; exact hr
+    iexact Bo
+  have hP := xp_ploop (E := E) (Φ := Φ) (b := b) (V := f .GPR) (v := Jit.relTo nz s.buf.length) hh hnz hr.1
+    (h3.trans rfl) 4 0 f rfl
+    ⟨hcfg, by rw [if_pos (by decide)]; exact hrip, h1, h0, h7, fun _ _ => rfl⟩
+  rw [show xpPB s.buf nz (Jit.relTo nz s.buf.length) 0 = s.buf from rfl] at hP
+  iapply hP $$ Hc Hpb Bc
+  iintro %f' %⟨hcfg', hrip', -, -, -, hk'⟩ Hpb Bc
+  rw [show (Jit.jexec (Jit.patchHere nz) e.i s).2 =
+    { s with buf := xpPB s.buf nz (Jit.relTo nz s.buf.length) 4 } from rfl]
+  iapply K $$ %f' %⟨hcfg', by simpa using hrip', hk'⟩ [Cl Hs Hos Hpb Hlen Hcap Bc]
+  iapply Cl $$ %_ %(by rw [xpPB_length]; exact Nat.le_refl _) Hs Hos
+  iexists b, cap
+  rw [xpPB_length]
+  isplitr
+  · ipureintro; exact ⟨hc1, hc2⟩
+  iframe Hpb Hlen Hcap Bc
+
 end SafeJIT.X86.Sep
