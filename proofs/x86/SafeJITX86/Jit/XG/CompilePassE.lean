@@ -19,9 +19,15 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
 
+set_option hygiene false in
 macro "xms" : tactic => `(tactic| all_goals try (first
+  | (show Mem.readable _ _ _; simpa using hdat.readable hfit rfl (n := 1) (off := 0) (by simp [bytesOf]))
+  | (show Mem.writable _ _ _; simpa using hdat.writable hfit rfl (n := 1) (off := 0) (by simp [bytesOf]))
+  | (show Holds _ _ _ _; exact hdat.store (n := 1) (by simp [bytesOf]) (by decide) _)
+  | (show Canonical _; simpa using (huser 0 (by simp [bytesOf])).canonical)
   | (show Mem.readable _ _ _; mside) | (show Mem.writable _ _ _; mside)
-  | (show Writes _ _ _ _; mside) | (show Holds _ _ _ _; mside)))
+  | (show Writes _ _ _ _; mside) | (show Holds _ _ _ _; mside) | (show Canonical _; mside)))
+
 
 set_option maxHeartbeats 8000000 in
 /-- The prologue, `0x4112c0` → `0x4112e9`. -/
@@ -121,5 +127,37 @@ theorem xcp_a0 {E : CoPset} {Φ : Byte → IP} {f : Regs} {S0 : Addr}
   iapply K $$ %f3 %⟨hcfg3, by rw [hrip3]; rfl, by rw [hg3]; xcps; exact c4, by rw [hg3]; xcps; exact c5,
     by rw [hg3]; xcps; exact c12, by rw [hg3]; xcps; exact c13, by rw [hg3]; xcps; exact c6,
     by rw [hg3]; xcps; exact c2⟩ P3 P5 P12 P13 P14 P15 B
+
+theorem xcp_sh4 (N : Nat) (hN : N ≤ 65535) :
+    BitVec.signExtend 64 (BitVec.ofNat 32 N) <<< (2#8 &&& 63#8) = BitVec.ofNat 64 (4 * N) := by
+  have h0 : ∀ b : BitVec 32, b < 65536#32 →
+      BitVec.signExtend 64 b <<< (2#8 &&& 63#8) = BitVec.setWidth 64 b * 4#64 := by
+    intro b hb; bv_decide
+  rw [h0 _ (by rw [BitVec.lt_def]; simp; omega)]
+  apply BitVec.eq_of_toNat_eq
+  simp
+  omega
+
+theorem xcp_fnms {p : Addr} {fi : FnInfo} :
+    fnRo p fi ⊢ ptsN (p + 24#64) .discard rwPerm 4 (BitVec.ofNat 32 fi.fc.maxStack) := by
+  unfold fnRo; iintro ⟨-, -, -, H, -⟩; iexact H
+
+theorem xcp_fnnl {p : Addr} {fi : FnInfo} :
+    fnRo p fi ⊢ ptsN (p + 20#64) .discard rwPerm 4 (BitVec.ofNat 32 fi.fc.nlocals) := by
+  unfold fnRo; iintro ⟨-, -, H, -⟩; iexact H
+
+set_option hygiene false in
+macro "xmsr" : tactic => `(tactic| all_goals try (first
+  | (show Mem.readable _ _ _; subst hra; mside) | (show Mem.writable _ _ _; subst hra; mside)
+  | (show Writes _ _ _ _; subst hra; mside) | (show Holds _ _ _ _; subst hra; mside)
+  | (show Canonical _; subst hra; mside)))
+
+macro "xjns" : tactic => `(tactic| (simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]))
+
+macro "xside " t:tactic : tactic =>
+  `(tactic| all_goals try ((fail_if_success (show Iris.ProofMode.Entails' _ _)); $t))
+
+set_option hygiene false in
+macro "xk " t:term : tactic => `(tactic| first | (xreg; exact $t) | (xreg; done) | (rw [hgpr]; exact $t) | (rw [hgpr]; done))
 
 end SafeJIT.X86.Sep.XCp
