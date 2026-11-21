@@ -1,4 +1,5 @@
 import SafeJITX86.Jit.XG.DupD
+import SafeJITX86.Jit.XG.SetLocal
 
 /-! `gen_dup` (`src/x86_64/jit.c`): the `stype`/`ssrc` update, the epilogue, and the spec. -/
 
@@ -332,3 +333,179 @@ theorem xdp_E {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {
     hcfg hrip hV' (by omega)
   rw [List.drop_zero] at L
   iapply L $$ Hc HP HW K
+
+theorem xdp_bytes (o : Nat) (h1 : 1 ≤ o) (h2 : o < 2 ^ 31) :
+    Jit.emitB 0 1 0x89 11 true 3 (o : Int) =
+      [0x4c#8, 0x89#8, if o < 128 then 0x5b#8 else 0x9b#8] ++
+        (if o < 128 then [BitVec.ofNat 8 o] else Jit.le32 (BitVec.ofNat 32 o)) := by
+  by_cases h : o < 128
+  · have hm : Jit.modOf 3 (o : Int) = 1 := by
+      unfold Jit.modOf; rw [if_neg (by omega), if_pos (by omega)]
+    simp only [Jit.emitB, Jit.memB, hm, if_pos h]
+    simp [Jit.rexOf, Jit.RSP]
+  · have hm : Jit.modOf 3 (o : Int) = 2 := by
+      unfold Jit.modOf; rw [if_neg (by omega), if_neg (by omega)]
+    simp only [Jit.emitB, Jit.memB, hm, if_neg h]
+    simp [Jit.rexOf, Jit.RSP]
+
+set_option maxRecDepth 100000 in
+theorem xdp_model (D : Nat) (i : Jit.JIn) (s : Jit.JS) :
+    Jit.jexec (Jit.genDup ((D + 1 : Nat) : Int)) i s =
+      ((), xdpPost { (Jit.jexec (Jit.loadStack 11 (D : Int)) i s).2 with
+        buf := (Jit.jexec (Jit.loadStack 11 (D : Int)) i s).2.buf ++
+          Jit.emitB 0 1 0x89 11 true 3 (((i.fc.nlocals + (D + 1) : Nat) : Int) * 8) } D) := by
+  have h0 : Jit.jexec (Jit.genDup ((D + 1 : Nat) : Int)) i s =
+      ((), let s2 := (Jit.jexec (Jit.emit 0 1 0x89 11 true 3 (((i.fc.nlocals : Int) + ((D + 1 : Nat) : Int)) * 8)) i
+          (Jit.jexec (Jit.loadStack 11 (((D + 1 : Nat) : Int) - 1)) i s).2).2
+        { s2 with stype := s2.stype.set ((D + 1 : Nat) : Int).toNat (s2.stype.getD (((D + 1 : Nat) : Int) - 1).toNat 0),
+                  ssrc := s2.ssrc.set ((D + 1 : Nat) : Int).toNat (s2.ssrc.getD (((D + 1 : Nat) : Int) - 1).toNat (-1)) }) := rfl
+  rw [h0, show (((D + 1 : Nat) : Int) - 1) = D by omega, Int.toNat_natCast, Int.toNat_natCast, Jit.jexec_emit]
+  simp only [xdpPost]
+  rw [show ((i.fc.nlocals : Int) + ((D + 1 : Nat) : Int)) * 8 = (((i.fc.nlocals + (D + 1) : Nat) : Int)) * 8 by omega]
+
+variable [SafeJIT.Holds load_stack_spec.Stmt]
+
+set_option maxHeartbeats 16000000 in
+spec_holds gen_dup_spec := by
+  obtain ⟨D, rfl⟩ : ∃ D : Nat, d = ((D + 1 : Nat) : Int) := ⟨(d - 1).toNat, by omega⟩
+  have hD : D + 1 < e.fi.fc.maxStack := by omega
+  unfold XGSpec XGSpecR
+  rw [xdp_model]
+  have hcfg := hc.cfg
+  have hrip : f .RIP = 0x40d060#64 := hc.rip
+  have hal := hc.al
+  have h7 := hc.r7
+  have hms := e.hms
+  have hnl := e.hnl
+  generalize hG : f .GPR = Gr at *
+  obtain ⟨sp, hsp⟩ : ∃ sp, Gr[4]! = sp := ⟨_, rfl⟩
+  rw [hsp] at hal ⊢
+  iintro %ra %dq %pm %hpm #HP HW - Hr Hk
+  ihave #Hc := (gP_text.trans xdpCode_code) $$ HP
+  ihave ⟨%hn8, HW⟩ := xgW_sp $$ HW
+  ihave ⟨Hf, HW⟩ := xgW_push 5 (by omega) $$ HW
+  rw [show n - 5 = n - 6 + 1 by omega]
+  ihave ⟨⟨%w0, P0⟩, HW⟩ := xgW_call $$ HW
+  ihave ⟨⟨%w1, P1⟩, Hf⟩ := slots_succ.1 $$ Hf
+  ihave ⟨⟨%w2, P2⟩, Hf⟩ := slots_succ.1 $$ Hf
+  ihave ⟨⟨%w3, P3⟩, Hf⟩ := slots_succ.1 $$ Hf
+  ihave ⟨⟨%w4, P4⟩, Hf⟩ := slots_succ.1 $$ Hf
+  ihave ⟨⟨%w5, P5⟩, -⟩ := slots_succ.1 $$ Hf
+  rw [show sp - BitVec.ofNat 64 (8 * 5) = sp - 40 by rfl, show sp - 40 - 8 = sp - 48 by bv_omega,
+    show sp - 40 + 8 = sp - 32 by bv_omega, show sp - 32 + 8 = sp - 24 by bv_omega,
+    show sp - 24 + 8 = sp - 16 by bv_omega, show sp - 16 + 8 = sp - 8 by bv_omega]
+  -- push r14
+  rw [ptsN_eq_bytes 8 (sp - 8) w5]
+  xstep Hc with P5 writes (bytesOf 8 Gr[14]!)
+  all_goals try (rw [hsp])
+  all_goals try mside
+  rw [hsp] at hgpr
+  -- push r13
+  rw [ptsN_eq_bytes 8 (sp - 16) w4, show sp - 16 = sp - 8 - 8 by bv_omega]
+  xstep Hc with P4 writes (bytesOf 8 Gr[13]!)
+  all_goals try (xreg; done)
+  all_goals try mside
+  -- push r12
+  rw [ptsN_eq_bytes 8 (sp - 24) w3, show sp - 24 = sp - 8 - 8 - 8 by bv_omega]
+  xstep Hc with P3 writes (bytesOf 8 Gr[12]!)
+  all_goals try (xreg; done)
+  all_goals try mside
+  -- push rbp
+  rw [ptsN_eq_bytes 8 (sp - 32) w2, show sp - 32 = sp - 8 - 8 - 8 - 8 by bv_omega]
+  xstep Hc with P2 writes (bytesOf 8 Gr[5]!)
+  all_goals try (xreg; done)
+  all_goals try mside
+  -- movslq %esi,%rbp
+  have e6 : gpr32 f 6 = BitVec.ofInt 32 ((D + 1 : Nat) : Int) := by unfold gpr32; xreg; exact h6
+  xstep Hc
+  rw [e6] at hgpr
+  -- mov $0xb,%esi
+  xstep Hc
+  -- push rbx
+  rw [ptsN_eq_bytes 8 (sp - 40) w1, show sp - 40 = sp - 8 - 8 - 8 - 8 - 8 by bv_omega]
+  xstep Hc with P1 writes (bytesOf 8 Gr[3]!)
+  all_goals try (xreg; done)
+  all_goals try mside
+  -- lea -1(%rbp),%edx
+  xstep Hc
+  -- mov %rdi,%rbx
+  xstep Hc
+  have hf5 : (f .GPR)[5]! = BitVec.ofNat 64 (D + 1) := by xreg; exact xsl_sext (by omega)
+  have hf3 : (f .GPR)[3]! = e.j := by xreg; exact h7
+  have hf7 : (f .GPR)[7]! = e.j := by xreg; exact h7
+  have hf15 : (f .GPR)[15]! = Gr[15]! := by xreg
+  have hf2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofInt 32 (D : Int) := by
+    xreg; rw [xsl_sext (by omega), xsl_r13 (by omega)]
+    apply BitVec.eq_of_toNat_eq; simp; try omega
+  have hf4 : (f .GPR)[4]! = sp - 40 := by xreg; bv_omega
+  have hf6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 11 := by xreg; rfl
+  generalize hG1 : f .GPR = G1 at *
+  rw [ptsN_eq_bytes 8 (sp - 48) w0, show sp - 48 = sp - 40 - 8 by bv_omega]
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40d07b#64 := ⟨_, rfl⟩
+  xstep Hc with P0 writes (bytesOf 8 ra1)
+  all_goals try (rw [hf4])
+  all_goals try (subst hra1; mside)
+  rw [bytesOf_qword ra1]
+  have h4d : (f .GPR)[4]! = sp - 40 - 8 := by xreg; bv_omega
+  have hcl : XGC e f &load_stack#64 := ⟨hcfg, hrip, by rw [h4d]; bv_omega, by xreg; exact hf7⟩
+  ihave HS := load_stack_spec (e := e) (Φ := Φ) (E := E) (n := n - 6) (f := f) (s := s) (rd := 11) (k := D)
+    hcl (by omega) (by xreg; exact hf6) (by xreg; exact hf2) (by decide) (by omega) (by omega) (by omega)
+  iapply (xgspec_call (ra := ra1) h4d (by bv_omega)) $$ HS HP HW P0
+  iintro %f2 %⟨⟨hcfg2, hrip2, h42, hk2⟩, -⟩ HW
+  have g3 : (f2 .GPR)[3]! = e.j := by rw [hk2 3 (by decide)]; xreg; exact hf3
+  have g5 : (f2 .GPR)[5]! = BitVec.ofNat 64 (D + 1) := by rw [hk2 5 (by decide)]; xreg; exact hf5
+  have g15 : (f2 .GPR)[15]! = Gr[15]! := by rw [hk2 15 (by decide)]; xreg; exact hf15
+  replace h42 : (f2 .GPR)[4]! = sp - 40 := by rw [h42]; bv_omega
+  subst hra1
+  clear hgpr hcfg hrip hcl hk2 hf2 hf4 hf6 hf7 hG1
+  have hl1 := xg_loadStack_len 11 D e.i s
+  generalize hs1 : (Jit.jexec (Jit.loadStack 11 (D : Int)) e.i s).2 = s1 at *
+  rw [show n - 6 + 1 = n - 5 by omega]
+  ihave P2 := ptsN_of_bytes $$ P2
+  ihave P3 := ptsN_of_bytes $$ P3
+  ihave P4 := ptsN_of_bytes $$ P4
+  ihave P5 := ptsN_of_bytes $$ P5
+  ihave P1 := ptsN_of_bytes $$ P1
+  rw [show sp - 8 - 8 - 8 - 8 - 8 = sp - 40 by bv_omega, show sp - 8 - 8 - 8 - 8 = sp - 32 by bv_omega,
+    show sp - 8 - 8 - 8 = sp - 24 by bv_omega, show sp - 8 - 8 = sp - 16 by bv_omega]
+  have hV2 : xdpV e Gr sp (D + 1) (f2 .GPR)[12]! (f2 .GPR)[13]! (f2 .GPR) :=
+    ⟨h42, g3, g5, rfl, rfl, g15⟩
+  rw [show e.i.fc.nlocals = e.fi.fc.nlocals by rw [e.hfc]]
+  generalize ho : (e.fi.fc.nlocals + (D + 1)) * 8 = o
+  have ho1 : 1 ≤ o := by omega
+  have ho2 : o < 2 ^ 31 := by omega
+  rw [show (((e.fi.fc.nlocals + (D + 1) : Nat) : Int) * 8) = ((o : Nat) : Int) by omega, xdp_bytes o ho1 ho2]
+  iapply (xdp_sA (D := D + 1) hcfg2 hrip2 hV2 (by omega) (by omega) (by omega)) $$ Hc HP HW
+  iintro %f3 %⟨hc3, hr3, hV3⟩ HW
+  rw [ho] at hV3
+  iapply (xdp_sB hc3 hr3 hV3 (by omega) (by simp [xdpP]; omega)) $$ Hc HP HW
+  iintro %f4 %⟨hc4, hr4, hV4⟩ HW
+  have L := xdp_sC (e := e) (Φ := Φ) (E := E) (s := xdpP (xdpP s1 0x4c#8) 0x89#8)
+    (n := n) (o := o) (k := e.fi.fc.nlocals + (D + 1)) hc4 hr4 hV4 (by omega)
+    (by omega) (by omega) ho2 (by simp [xdpP]; omega)
+  by_cases hlt : o < 128
+  · rw [if_pos hlt, if_pos hlt] at L
+    iapply L $$ Hc HP HW
+    iintro %f5 %m5 %⟨hc5, hr5, hV5⟩ HW
+    iapply (xdp_sD hc5 hr5 hV5 (by omega) (by simp [xdpP]; omega)) $$ Hc HP HW
+    iintro %f6 %m6 %⟨hc6, hr6, hV6⟩ HW
+    rw [if_pos hlt, if_pos hlt]
+    have hS : xdpP (xdpP (xdpP (xdpP s1 0x4c#8) 0x89#8) 0x5b#8) (BitVec.ofNat 8 o) =
+        { s1 with buf := s1.buf ++ ([0x4c#8, 0x89#8, 0x5b#8] ++ [BitVec.ofNat 8 o]) } := by
+      simp [xdpP]
+    rw [← hS]
+    iapply (xdp_tail hn hc6 hr6 hV6 hsp hn8 hpm hD) $$ Hc HW P1 P2 P3 P4 P5 Hr Hk
+  · rw [if_neg hlt, if_neg hlt] at L
+    iapply L $$ Hc HP HW
+    iintro %f5 %m5 %⟨hc5, hr5, hV5⟩ HW
+    iapply (xdp_E hc5 hr5 hV5 (by omega) (by simp [xdpP]; omega)) $$ Hc HP HW
+    iintro %f6 %m6 %⟨hc6, hr6, hV6⟩ HW
+    rw [if_neg hlt, if_neg hlt]
+    have hS : { xdpP (xdpP (xdpP s1 0x4c#8) 0x89#8) 0x9b#8 with
+        buf := (xdpP (xdpP (xdpP s1 0x4c#8) 0x89#8) 0x9b#8).buf ++ Jit.le32 (BitVec.ofNat 32 o) } =
+        { s1 with buf := s1.buf ++ ([0x4c#8, 0x89#8, 0x9b#8] ++ Jit.le32 (BitVec.ofNat 32 o)) } := by
+      simp [xdpP]
+    rw [← hS]
+    iapply (xdp_tail hn hc6 hr6 hV6 hsp hn8 hpm hD) $$ Hc HW P1 P2 P3 P4 P5 Hr Hk
+
+end SafeJIT.X86.Sep
