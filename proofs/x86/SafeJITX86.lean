@@ -612,6 +612,10 @@ import SafeJITX86.Jit.XG.ElemAddrPut
 import SafeJITX86.Jit.XG.ElemAddr
 import SafeJITX86.Jit.XG.GuardIntLoop
 import SafeJITX86.Jit.XG.GuardInt
+import SafeJITX86.Jit.XG.CanonNanPut
+import SafeJITX86.Jit.XG.CanonNanZero
+import SafeJITX86.Jit.XG.CanonNanPatch
+import SafeJITX86.Jit.XG.CanonNan
 import SafeJITX86.BridgeX87Rip
 import SafeJITX86.Sep.ToInt32P
 import SafeJITX86.Jit.Model
