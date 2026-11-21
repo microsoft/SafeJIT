@@ -25,7 +25,7 @@ theorem xsp_e5 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} 
     (hcfg : Cfg f) (hrip : f .RIP = 0x40fd55#64) (h4 : (f .GPR)[4]! = c) (hal : c.toNat % 16 = 0)
     (hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j)
     (hl : s.buf.length + 32 < 2 ^ 29) :
-    ⊢ codeAt 0x40fc00#64 xspCode -∗ gP e Φ -∗ xgW e m c s -∗
+    ⊢ codeAt 0x40fc00#64 vsobj_xspCode -∗ gP e Φ -∗ xgW e m c s -∗
       xiccKP e Φ E m c G0 c 0x40fd9e#64 (Jit.jexec (Jit.emit 0 1 0x85 1 false 1 0) e.i
         (Jit.jexec (Jit.emit 0 1 0x8b 1 true 6 8) e.i s).2).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -176,7 +176,7 @@ theorem xsp_e6 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} 
     (hcfg : Cfg f) (hrip : f .RIP = 0x40fd9e#64) (h4 : (f .GPR)[4]! = c) (hal : c.toNat % 16 = 0)
     (hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j)
     (hl : s.buf.length + 48 < 2 ^ 29) :
-    ⊢ codeAt 0x40fc00#64 xspCode -∗ gP e Φ -∗ xgW e m c s -∗
+    ⊢ codeAt 0x40fc00#64 vsobj_xspCode -∗ gP e Φ -∗ xgW e m c s -∗
       xiccKP e Φ E m c (G0.set! 13 (BitVec.ofNat 64 (Jit.jexec (Jit.branchFwd (some 4)) e.i s).1)) c 0x40fdfa#64
         (Jit.jexec (Jit.patchHere (Jit.jexec (Jit.branchFwd (some 4)) e.i s).1) e.i
           (Jit.jexec (Jit.emit 0 1 0x89 1 true 11 8) e.i (Jit.jexec (Jit.branchFwd (some 4)) e.i s).2).2).2 -∗
@@ -341,7 +341,7 @@ theorem xsp_e6 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} 
     · iexists _; iexact Q2
     iapply slots_zero
   have a4 : (f5 .GPR)[4]! = c := by xreg; rw [h45, hq]; bv_omega
-  iapply xp_patch (ca := 0x40fc00#64) (C := xspCode) (h := 0x40fde2#64) (nz := r1) (by simp [xpPH]) hcfg hrip
+  iapply xp_patch (ca := 0x40fc00#64) (C := vsobj_xspCode) (h := 0x40fde2#64) (nz := r1) (by simp [xpPH]) hcfg hrip
     (by xreg; exact g3) (by xreg) (by xreg; rfl) ?_ (by omega) $$ Hc HW
   · simp only [gpr32]; rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
     rw [← xp_rel r1 s2.buf.length (by omega) (by omega)]

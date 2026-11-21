@@ -27,7 +27,7 @@ theorem xsp_e7 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} 
     (hcfg : Cfg f) (hrip : f .RIP = 0x40fdfa#64) (h4 : (f .GPR)[4]! = c) (hal : c.toNat % 16 = 0)
     (hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j) (h14 : G0[14]! = 3#64)
     (hl : s.buf.length + 32 < 2 ^ 29) :
-    ⊢ codeAt 0x40fc00#64 xspCode -∗ gP e Φ -∗ xgW e m c s -∗
+    ⊢ codeAt 0x40fc00#64 vsobj_xspCode -∗ gP e Φ -∗ xgW e m c s -∗
       xiccKP e Φ E m c (G0.set! 13 (BitVec.ofNat 64 (Jit.jexec (Jit.branchFwd none) e.i
           (Jit.jexec (Jit.emit 0 1 0x89 2 false 0 0) e.i s).2).1)) c 0x40fe32#64
         (Jit.jexec (Jit.branchFwd none) e.i (Jit.jexec (Jit.emit 0 1 0x89 2 false 0 0) e.i s).2).2 -∗
@@ -173,7 +173,7 @@ theorem xsp_oit {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs}
     (hcfg : Cfg f) (hrip : f .RIP = 0x40fe3b#64) (h3 : (f .GPR)[3]! = e.j)
     (h8 : (f .GPR)[8]! = b + BitVec.ofNat 64 (4 * k)) (h9 : (f .GPR)[9]! = b + 12#64)
     (hg : g + 4 ≤ s.buf.length) :
-    ⊢ codeAt 0x40fc00#64 xspCode -∗ ptsN (b + BitVec.ofNat 64 (4 * k)) (.own 1) rwPerm 4 (BitVec.ofNat 32 g) -∗
+    ⊢ codeAt 0x40fc00#64 vsobj_xspCode -∗ ptsN (b + BitVec.ofNat 64 (4 * k)) (.own 1) rwPerm 4 (BitVec.ofNat 32 g) -∗
       xgW e m c s -∗
       (∀ f', ⌜Cfg f' ∧ f' .RIP = (if k + 1 < 3 then 0x40fe3b#64 else 0x40fe69#64) ∧
           (f' .GPR)[8]! = b + BitVec.ofNat 64 (4 * (k + 1)) ∧ ∀ i ∈ xpKeep, i ≠ 8 → (f' .GPR)[i]! = (f .GPR)[i]!⌝ -∗
@@ -206,7 +206,7 @@ theorem xsp_oit {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs}
   xstep Hc
   rw [hx2, hx7] at hgpr
   ihave HW := Cl $$ Hlen
-  iapply xp_patch (ca := 0x40fc00#64) (C := xspCode) (h := 0x40fe48#64) (nz := g) (by simp [xpPH]) hcfg hrip
+  iapply xp_patch (ca := 0x40fc00#64) (C := vsobj_xspCode) (h := 0x40fe48#64) (nz := g) (by simp [xpPH]) hcfg hrip
     (by xreg; exact h3) (by xreg) (by xreg; rfl) ?_ hg $$ Hc HW
   · simp only [gpr32]; rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
     rw [← xp_rel g s.buf.length hg (by omega)]
@@ -244,12 +244,12 @@ theorem xsp_oit {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs}
 
 set_option maxHeartbeats 32000000 in
 /-- `0x40fe32`–`0x40fe69`: the loop patching the three miss branches (stored at `rsp + 4`). -/
-theorem xsp_loop {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
+theorem vsobj_xsp_loop {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
     {c : Addr} {g0 g1 g2 : Nat}
     (hcfg : Cfg f) (hrip : f .RIP = 0x40fe32#64) (h3 : (f .GPR)[3]! = e.j) (h4 : (f .GPR)[4]! = c)
     (h14 : (f .GPR)[14]! = 3#64)
     (hg : ∀ g ∈ [g0, g1, g2], g + 4 ≤ s.buf.length) :
-    ⊢ codeAt 0x40fc00#64 xspCode -∗
+    ⊢ codeAt 0x40fc00#64 vsobj_xspCode -∗
       ptsN (c + 4#64 + BitVec.ofNat 64 (4 * 0)) (.own 1) rwPerm 4 (BitVec.ofNat 32 g0) -∗
       ptsN (c + 4#64 + BitVec.ofNat 64 (4 * 1)) (.own 1) rwPerm 4 (BitVec.ofNat 32 g1) -∗
       ptsN (c + 4#64 + BitVec.ofNat 64 (4 * 2)) (.own 1) rwPerm 4 (BitVec.ofNat 32 g2) -∗
@@ -308,7 +308,7 @@ theorem xsp_t {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {
     (hcfg : Cfg f) (hrip : f .RIP = 0x40fe69#64) (h4 : (f .GPR)[4]! = c) (hal : c.toNat % 16 = 0)
     (hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j) (h13 : G0[13]! = BitVec.ofNat 64 dn)
     (hdn : dn + 4 ≤ s.buf.length) (hl : s.buf.length + 128 < 2 ^ 29) :
-    ⊢ codeAt 0x40fc00#64 xspCode -∗ gP e Φ -∗ xgW e m c s -∗
+    ⊢ codeAt 0x40fc00#64 vsobj_xspCode -∗ gP e Φ -∗ xgW e m c s -∗
       xq6K e Φ E m c G0 0x40fe9c#64 (Jit.jexec (Jit.patchHere dn) e.i (Jit.jexec (Jit.callHelper 10) e.i s).2).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K
@@ -373,7 +373,7 @@ theorem xsp_t {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {
   xstep Hc
   rw [hx13, cs_sext_ofNat (by omega)] at hgpr
   ihave HW := Cl $$ Hlen
-  iapply xp_patch (ca := 0x40fc00#64) (C := xspCode) (h := 0x40fe84#64) (nz := dn) (by simp [xpPH]) hcfg hrip
+  iapply xp_patch (ca := 0x40fc00#64) (C := vsobj_xspCode) (h := 0x40fe84#64) (nz := dn) (by simp [xpPH]) hcfg hrip
     (by xreg; exact g3) (by xreg) (by xreg; rfl) ?_ (by omega) $$ Hc HW
   · simp only [gpr32]; rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
     rw [← xp_rel dn s3.buf.length (by omega) (by omega)]

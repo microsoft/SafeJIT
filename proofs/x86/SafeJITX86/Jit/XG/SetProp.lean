@@ -70,7 +70,7 @@ spec_holds gen_set_prop_spec := by
   obtain ⟨sp, hsp⟩ : ∃ sp, Gr[4]! = sp := ⟨_, rfl⟩
   rw [hsp] at hal
   iintro %ra %dq %pm %hpm #HP HW - Hr Hk
-  ihave #Hc := (gP_text.trans xspCode_code) $$ HP
+  ihave #Hc := (gP_text.trans vsobj_xspCode_code) $$ HP
   ihave ⟨%hn8, HW⟩ := xgW_sp $$ HW
   have hn8' : 8 * n ≤ sp.toNat := by rw [← hsp]; exact hn8
   rw [hsp]

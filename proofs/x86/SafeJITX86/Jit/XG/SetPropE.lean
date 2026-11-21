@@ -97,7 +97,7 @@ theorem xsp_mid {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs}
     (hk : ∀ i ∈ calleeSaved, i ≠ 14 → (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j)
     (h14 : G0[14]! = 3#64) (h0 : (f .GPR)[0]!.setWidth 32 = 3#32)
     (hms : ∀ g ∈ [a, b, d], g + 4 ≤ s.buf.length) (hl : s.buf.length + 1024 < 2 ^ 29) :
-    ⊢ codeAt 0x40fc00#64 xspCode -∗ gP e Φ -∗ xgW e m c s -∗
+    ⊢ codeAt 0x40fc00#64 vsobj_xspCode -∗ gP e Φ -∗ xgW e m c s -∗
       ptsN (c + 4#64 + BitVec.ofNat 64 (4 * 0)) (.own 1) rwPerm 4 (BitVec.ofNat 32 a) -∗
       ptsN (c + 4#64 + BitVec.ofNat 64 (4 * 1)) (.own 1) rwPerm 4 (BitVec.ofNat 32 b) -∗
       ptsN (c + 4#64 + BitVec.ofNat 64 (4 * 2)) (.own 1) rwPerm 4 (BitVec.ofNat 32 d) -∗
@@ -184,7 +184,7 @@ theorem xsp_mid {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs}
     intro i hi h13; rw [← hG7, vector_set!_getElem!_ne _ _ _ _ (Ne.symm h13),
       vector_set!_getElem!_ne _ _ _ _ (Ne.symm h13)]
   -- the `patch_here` loop
-  iapply (xsp_loop (e := e) (Φ := Φ) (E := E) (m := m) (c := c) (s := D.2) hcfg7 hrip7
+  iapply (vsobj_xsp_loop (e := e) (Φ := Φ) (E := E) (m := m) (c := c) (s := D.2) hcfg7 hrip7
     (by rw [hk7 3 (by decide), k13 3 (by decide) (by decide), h3]) h47
     (by rw [hk7 14 (by decide), k13 14 (by decide) (by decide), h14])
     (by simp only [List.mem_cons, List.mem_nil_iff, _root_.or_false]; rintro g (rfl|rfl|rfl) <;> omega))
