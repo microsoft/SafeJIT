@@ -607,6 +607,8 @@ import SafeJITX86.Jit.XG.GenConst
 -- group q5: unops + control
 import SafeJITX86.Jit.XG.UnopGeneric
 import SafeJITX86.Jit.XG.GenUnop
+import SafeJITX86.Jit.XG.Q5Len
+import SafeJITX86.Jit.XG.GenCondJump
 import SafeJITX86.BridgeX87Rip
 import SafeJITX86.Sep.ToInt32P
 import SafeJITX86.Jit.Model

@@ -735,6 +735,21 @@ theorem xcj_s (s k : Nat) (hs : s < 6) (hk : k < 6) :
     decide
   exact H s hs k hk
 
+theorem xcj_b8 (x : Nat) (hx : x < 256) :
+    BitVec.ofBool (BitVec.ofNat 8 x - 3#8 == 0) = 1#1 ↔ x = 3 := by
+  by_cases h : x = 3
+  · subst h; decide
+  · have : (BitVec.ofNat 8 x - 3#8 == 0) = false := by
+      simp only [beq_eq_false_iff_ne, ne_eq]; intro h'
+      apply h; have := congrArg BitVec.toNat h'
+      simp [BitVec.toNat_sub] at this; omega
+    rw [this]; simp only [h, iff_false]; decide
+
+set_option hygiene false in
+macro "xcjr" h:term : tactic => `(tactic| first
+  | (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]; exact $h)
+  | (rw [hgpr]; exact $h))
+
 -- MAIN
 set_option maxHeartbeats 16000000 in
 spec_holds gen_cond_jump_spec := by
@@ -923,6 +938,8 @@ spec_holds gen_cond_jump_spec := by
     rw [q13]; generalize BitVec.ofNat 32 t = x; bv_omega
   have g14 : BitVec.setWidth 32 G3[14]! = BitVec.ofNat 32 op := by
     rw [q14]; generalize BitVec.ofNat 32 op = x; bv_omega
+  have g12' : BitVec.setWidth 32 G3[12]! = BitVec.ofNat 32 (Jit.strategy e.i pc) := by
+    rw [q12]; generalize BitVec.ofNat 32 _ = x; bv_omega
   have g12 : gpr32 f3 12 = BitVec.ofNat 32 (Jit.strategy e.i pc) := by
     unfold gpr32; rw [hG3, q12]; generalize BitVec.ofNat 32 _ = x; bv_omega
   unfold xcjMid
@@ -941,7 +958,75 @@ spec_holds gen_cond_jump_spec := by
       (by rw [hgpr, q15]) hop ht hk0 hk hl1 hF1 hpm) $$ Hc HP HW P1 P2 P3 P4 P5 Hr Hk
   rename_i hb
   rw [xcj_s _ 3 hS (by decide)] at hb
-  trace_state
-  sorry
+  -- mov 0x140(%rbx),%rdx; movslq %ebp,%rax; cmpb $3,(%rdx,%rax,1); je
+  obtain ⟨kn, hkn⟩ : ∃ kn : Nat, (kn : Int) = d - 1 := ⟨(d - 1).toNat, by omega⟩
+  have hkt : (d - 1).toNat = kn := by omega
+  rw [hkt]
+  ihave ⟨%htl, HT, HWt⟩ := xgW_types $$ HW
+  unfold xjTypes
+  ihave ⟨%ps, %pq, %pl, %hinv, Pps, Ppq, Ppl, Ms, Mq, Ml⟩ := HT
+  rw [ptsN_eq_bytes 8 (e.j + 320#64) ps]
+  xstep Hc with Pps (v := ps)
+  all_goals try (rw [q3])
+  all_goals try pside
+  have e5 : gpr32 f3 5 = BitVec.ofNat 32 kn := by
+    unfold gpr32; xreg; rw [g5, ← hkn, BitVec.ofInt_natCast]
+  xstep Hc
+  rw [e5, cs_sext_ofNat (by omega)] at hgpr
+  have hks : kn < s1.stype.length := by rw [htl.1, hfc]; omega
+  ihave ⟨Pk, Ms⟩ := xg_mset8 (k := kn) (by simp; omega) $$ Ms
+  rw [ptsN_eq_bytes 1 (ps + BitVec.ofNat 64 kn) _]
+  xstep Hc with Pk (v := ((s1.stype.map (BitVec.ofNat 8))[kn]'(by simp; omega) : BitVec (8 * 1)))
+  all_goals try (xreg; done)
+  all_goals try pside
+  ihave Pk := ptsN_of_bytes $$ Pk
+  ihave Ms := Ms $$ Pk
+  rw [List.set_getElem_self]
+  ihave Pps := ptsN_of_bytes $$ Pps
+  ihave HW := HWt $$ %s1.stype %s1.ssrc %s1.ltype %⟨rfl, rfl, rfl⟩ [Pps Ppq Ppl Ms Mq Ml]
+  · iexists ps; iexists pq; iexists pl
+    isplitr
+    · ipureintro; exact hinv
+    iframe Pps Ppq Ppl Ms Mq Ml
+  ihave HW := (xgW_congr (s' := s1) rfl rfl) $$ HW
+  have hvt : (s1.stype.map (BitVec.ofNat 8))[kn]'(by simp; omega) = BitVec.ofNat 8 (s1.stype[kn]'hks) := by
+    simp
+  have hlt : s1.stype[kn]'hks < 256 := hinv.2.2.2.2.1 _ (List.getElem_mem hks)
+  have hgd : s1.stype.getD kn 0 = s1.stype[kn]'hks := by simp [List.getD_eq_getElem?_getD, hks]
+  rw [hvt] at hzf
+  rw [show n - 6 + 1 = n - 5 by omega]
+  xstep Hc
+  split at hrip
+  · rename_i hb2
+    rw [xcj_b8 _ hlt] at hb2
+    have hb' : s1.stype.getD kn 0 = Jit.AT_BOOL := by rw [hgd]; exact hb2
+    simp only [hb', _root_.or_true, if_true, ↓reduceIte]
+    iapply (xcj_bool (f := f3) (s := s1) (Gr := Gr) (k := d - 1) hn hcfg hrip (by xcjr h43) hsp hal hn8
+      (by xcjr q3) (by xcjr g5) (by xcjr g13) (by xcjr g14)
+      (by xcjr q15) hop ht hk0 hk hl1 hF1 hpm) $$ Hc HP HW P1 P2 P3 P4 P5 Hr Hk
+  rename_i hb2
+  rw [xcj_b8 _ hlt] at hb2
+  have e1 : (Jit.strategy e.i pc = Jit.S_BOOL) ↔ False := ⟨hb, False.elim⟩
+  have e2 : (s1.stype.getD kn 0 = Jit.AT_BOOL) ↔ False := ⟨fun h => hb2 (hgd ▸ h), False.elim⟩
+  -- cmp $1,%r12d; je
+  have g12'' : gpr32 f3 12 = BitVec.ofNat 32 (Jit.strategy e.i pc) := by unfold gpr32; xcjr g12'
+  xstep Hc
+  rw [g12''] at hzf
+  xstep Hc
+  split at hrip
+  · rename_i hb3
+    rw [xcj_s _ 1 hS (by decide)] at hb3
+    have e3 : (Jit.strategy e.i pc = Jit.S_INT) ↔ True := ⟨fun _ => trivial, fun _ => hb3⟩
+    simp only [e1, e2, e3, _root_.or_false, _root_.false_or, if_false, if_true, ↓reduceIte]
+    iapply (xcj_int (f := f3) (s := s1) (Gr := Gr) (k := d - 1) hn hcfg hrip (by xcjr h43) hsp hal hn8
+      (by xcjr q3) (by xcjr g5) (by xcjr g13) (by xcjr g14)
+      (by xcjr q15) hop ht hk0 hk hl1 hF1 hpm) $$ Hc HP HW P1 P2 P3 P4 P5 Hr Hk
+  rename_i hb3
+  rw [xcj_s _ 1 hS (by decide)] at hb3
+  have e3 : (Jit.strategy e.i pc = Jit.S_INT) ↔ False := ⟨hb3, False.elim⟩
+  simp only [e1, e2, e3, _root_.or_false, _root_.false_or, if_false, if_true, ↓reduceIte]
+  iapply (xcj_gen (f := f3) (s := s1) (Gr := Gr) hn hcfg hrip (by xcjr h43) hsp hal hn8
+    (by xcjr q3) (by xcjr g13) (by xcjr g14)
+    (by xcjr q15) hop ht hl1 hF1 hpm) $$ Hc HP HW P1 P2 P3 P4 P5 Hr Hk
 
 end SafeJIT.X86.Sep
