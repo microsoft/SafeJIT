@@ -604,6 +604,14 @@ import SafeJITX86.Jit.XG.StoreStack
 import SafeJITX86.Jit.XG.GetGlobal
 import SafeJITX86.Jit.XG.SetGlobal
 import SafeJITX86.Jit.XG.GenConst
+-- q6 (objects/arrays/calls)
+import SafeJITX86.Jit.XG.Call
+import SafeJITX86.Jit.XG.Strat
+import SafeJITX86.Jit.XG.Grow
+import SafeJITX86.Jit.XG.GetLength
+import SafeJITX86.Jit.XG.GetElem
+import SafeJITX86.Jit.XG.SetElem
+import SafeJITX86.Jit.XG.ObjOp
 import SafeJITX86.BridgeX87Rip
 import SafeJITX86.Sep.ToInt32P
 import SafeJITX86.Jit.Model
