@@ -222,4 +222,107 @@ theorem xea_tail {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
   · iexists _; iexact P1
   iapply slots_zero
 
+variable [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt]
+
+set_option maxHeartbeats 16000000 in
+/-- The grow path of the `put8` from `0x40e56e` (`edx = esi = nc` the new capacity): store the
+capacity, `xrealloc`, reload, and back to `xea_tail`. -/
+theorem xea_grow {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
+    {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {b : Addr} {nc : Nat}
+    {wc : BitVec 32}
+    (hn : 38 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40e56e#64) (h4 : (f .GPR)[4]! = sp - 8)
+    (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat) (h3 : (f .GPR)[3]! = e.j)
+    (hx2 : gpr32 f 2 = BitVec.ofNat 32 nc) (h6 : (f .GPR)[6]! = BitVec.ofNat 64 nc)
+    (hlt : s.buf.length < nc)
+    (hcap : nc ≤ max 4096 (2 * s.buf.length)) (hl : s.buf.length + 32 < 2 ^ 29)
+    (hks : ∀ i ∈ calleeSaved, i ≠ 3 → (f .GPR)[i]! = Gr[i]!) (hpm : pm.r = true) :
+    ⊢ codeAt 0x40e460#64 xeaCode -∗ gP e Φ -∗ slots (sp - 160) 19 -∗ xjOs e.os -∗
+      ptsN (e.j + 8#64) (.own 1) rwPerm 8 b -∗
+      ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
+      ptsN (e.j + 20#64) (.own 1) rwPerm 4 wc -∗ gbuf b s.buf.length s.buf -∗
+      xeaCl e n sp s -∗ ptsN (sp - 8) (.own 1) rwPerm 8 Gr[3]! -∗
+      bytesQ sp dq pm (qword ra) -∗
+      retK E Φ sp ra dq pm Gr (fun f' => iprop(⌜noRes () f'⌝ ∗ xgW e n sp
+        (Jit.jexec (Jit.emit 0 1 1 6 false 11 0) e.i { s with buf := s.buf ++ [3#8] }).2)) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #Hc #HP Hs Hos Hpb Hlen Hcap Bc Cl P1 Hr Hk
+  ihave #HR := gP_ctx $$ HP
+  ihave #HΦ := gP_phi $$ HP
+  generalize hG : f .GPR = G0 at *
+  ihave ⟨Hs, Hs1⟩ := (slots_split (b := sp - 16) 18 1 (by bv_omega)).1 $$ Hs
+  ihave ⟨⟨%w1, H0⟩, -⟩ := slots_succ.1 $$ Hs1
+  rw [ptsN_eq_bytes 4 (e.j + 20#64) wc, ptsN_eq_bytes 8 (e.j + 8#64) b,
+    show sp - 16 = sp - 8 - 8 by bv_omega,
+    ptsN_eq_bytes 8 (sp - 8 - 8) w1]
+  -- mov %edx,0x14(%rbx)
+  xstep Hc with Hcap writes (bytesOf 4 (BitVec.ofNat 32 nc))
+  all_goals try (rw [h3])
+  all_goals try (rw [hx2])
+  all_goals try pside
+  -- mov 0x8(%rbx),%rdi
+  xstep Hc with Hpb (v := b)
+  all_goals try (rw [h3])
+  all_goals try mside
+  have e1 := hgpr
+  generalize hG1 : f .GPR = G1 at *
+  -- call xrealloc
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40e57a#64 := ⟨_, rfl⟩
+  xstep Hc with H0 writes (bytesOf 8 ra1)
+  all_goals try (first | (rw [e1]; simp (disch := decide) only [vector_set!_getElem!_ne]; rw [h4]) | rw [h4])
+  all_goals try (subst hra1; mside)
+  rw [bytesOf_qword ra1]
+  have h4c : (f .GPR)[4]! = sp - 8 - 8 := by
+    rw [hgpr, e1]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self, h4]
+  have h7c : (f .GPR)[7]! = b := by
+    rw [hgpr, e1]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+  have h6c : (f .GPR)[6]! = BitVec.ofNat 64 nc := by
+    rw [hgpr, e1]; simp (disch := decide) only [vector_set!_getElem!_ne, h6]
+  have hk1 : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]! := fun i hi => by
+    simp only [calleeSaved, List.mem_cons, List.mem_nil_iff, _root_.or_false] at hi
+    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
+      (rw [hgpr, e1]; simp (disch := decide) only [vector_set!_getElem!_ne])
+  have M := xg8_xrealloc (os := e.os) (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) (pm := e.pm)
+    (cap := s.buf.length) (n := nc) (bs := s.buf) hcfg hrip rfl h6c (by omega) (by omega) (by omega)
+  rw [h4c, h7c, show sp - 8 - 8 - 144 = sp - 160 by bv_omega] at M
+  iapply M $$ HR HΦ Hs Hos Bc H0
+  iintro %f2 %⟨hcfg2, hrip2, h42, hk2⟩ ⟨Hs, Hos, Bc⟩ H0
+  subst hra1
+  ihave H0 := xeb_slot $$ H0
+  rw [show sp - 8 - 8 = sp - 16 by bv_omega]
+  ihave Hs := slots_cat 18 1 (by bv_omega) $$ Hs H0
+  clear hgpr e1 hcfg hrip
+  generalize hG2 : f2 .GPR = G2 at *
+  have h32 : G2[3]! = e.j := by rw [hk2 3 (by decide), hk1 3 (by decide), h3]
+  -- movslq 0x10(%rbx),%rdx
+  rw [ptsN_eq_bytes 4 (e.j + 16#64) (BitVec.ofNat 32 s.buf.length)]
+  xstep Hc with Hlen (v := BitVec.ofNat 32 s.buf.length)
+  all_goals try (rw [h32])
+  all_goals try pside
+  -- mov %rax,0x8(%rbx)
+  obtain ⟨b2, hb2⟩ : ∃ v : BitVec 64, v = G2[0]! := ⟨_, rfl⟩
+  xstep Hc with Hpb writes (bytesOf 8 b2)
+  all_goals try (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self])
+  all_goals try (rw [h32])
+  all_goals try (subst hb2; mside)
+  -- jmp 0x40e52a
+  xstep Hc
+  ihave Hpb := ptsN_of_bytes $$ Hpb
+  ihave Hcap := ptsN_of_bytes $$ Hcap
+  ihave Hlen := ptsN_of_bytes $$ Hlen
+  subst hb2
+  iapply xea_tail (e := e) (n := n) (s := s) (Gr := Gr) (sp := sp) (b := G2[0]!) (cap := nc)
+    hn hcfg hrip
+    (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]; rw [h42]; bv_omega)
+    hsp hal hs8
+    (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]; exact h32)
+    (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self])
+    (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
+        exact cs_sext_ofNat (by omega))
+    hlt hcap hl
+    (fun i hi h3' => by
+      have hx : i ≠ 0 ∧ i ≠ 2 ∧ i ≠ 4 := by simp [calleeSaved] at hi; omega
+      rw [hgpr]; simp (disch := omega) only [vector_set!_getElem!_ne]
+      rw [hk2 i hi, hk1 i hi]; exact hks i hi h3')
+    hpm $$ Hc HP Hs Hos Hpb Hlen Hcap Bc Cl P1 Hr Hk
+
 end SafeJIT.X86.Sep
