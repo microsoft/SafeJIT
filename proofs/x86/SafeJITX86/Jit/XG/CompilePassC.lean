@@ -28,6 +28,22 @@ theorem xcp_closeW {e : XGEnv} {N : Nat} {S : Addr} {s : Jit.JS} :
   iframe Hs HT
   iapply Hrw $$ Hos Hfb
 
+theorem xcp_wbuf {e : XGEnv} {n : Nat} {sp : Addr} {s : Jit.JS} :
+    xgW e n sp s ⊢ ⌜s.buf.length < 2 ^ 29⌝ ∗ xgW e n sp s := by
+  unfold xgW xgR xjSt xjBuf
+  iintro ⟨%h, Hs, Hos, ⟨%hfx, ⟨%b, %cap, %⟨hc, hbl⟩, B8, B16, B20, Bg⟩, Hrest⟩, Hfn, HL, Hfb, %ht⟩
+  isplitr; · ipureintro; exact hbl
+  isplitr; · ipureintro; exact h
+  iframe Hs Hos Hfn HL Hfb
+  isplitl [B8 B16 B20 Bg Hrest]
+  · isplitr; · ipureintro; exact hfx
+    iframe Hrest
+    iexists b, cap; iframe; ipureintro; exact ⟨hc, hbl⟩
+  · ipureintro; exact ht
+
+theorem xcp_gPΦ {e : XGEnv} {Φ : Byte → IP} : gP e Φ ⊢ Φ 1 := by
+  unfold gP; iintro ⟨-, #H, -⟩; iexact H
+
 set_option maxHeartbeats 8000000 in
 set_option maxRecDepth 20000 in
 theorem xcp_tl {E : CoPset} {Φ : Byte → IP} {g : Regs} {e : XGEnv} {Gr0 : Vector (BitVec 64) 16}
@@ -126,7 +142,69 @@ theorem xcp_tl {E : CoPset} {Φ : Byte → IP} {g : Regs} {e : XGEnv} {Gr0 : Vec
       rw [h13] at hjn
       cases inst
       · exact absurd hjn (by decide)
-      trace_state
-      sorry
+      have hfl' : (Jit.compile e.i).failed = false := by simpa using hfl
+      -- mov %r12,%rdi; call install_code
+      xstep Hc
+      have e1 : f .GPR = G0.set! 7 e.j := by first | rw [hgpr, hg2, h12] | rw [hgpr, h12]
+      clear hgpr hg2
+      generalize hG1 : f .GPR = G1 at *
+      rw [show (29923 : Nat) = 29922 + 1 from rfl]
+      ihave ⟨⟨%w0, P0⟩, HW⟩ := xgW_call $$ HW
+      rw [ptsN_eq_bytes 8 (S - 8) w0]
+      obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x4113d8#64 := ⟨_, rfl⟩
+      have hs1 : G1[4]! - 8 = S - 8 := by rw [e1]; xcps; rw [h4]
+      xstep Hc with P0 writes (bytesOf 8 ra1)
+      all_goals try (rw [hs1])
+      all_goals try (subst hra1; mside)
+      rw [bytesOf_qword ra1]
+      have h4d : (f .GPR)[4]! = S - 8 := by rw [hgpr]; xcps; exact hs1
+      have hce : XGC e f &install_code#64 :=
+        ⟨hcfg, hrip, by rw [h4d]; bv_omega, by rw [hgpr, e1]; xcps⟩
+      ihave ⟨%hbl, HW⟩ := xcp_wbuf $$ HW
+      have HS := install_code_spec (E := E) (Φ := Φ) (ra := ra1) (dq' := .own 1) (pm' := rwPerm) (e := e)
+        (n := 29922) (f := f) (s := Jit.compile e.i) hce (by omega) rfl rfl rfl hfl' (by omega)
+      rw [h4d] at HS
+      iapply HS $$ HP HW P0
+      iintro %f2 %hret ⟨Hok, #Hxo, %os', HW⟩ P0
+      have hr4 : (f2 .GPR)[4]! = S := by rw [hret.2.2.1]; bv_omega
+      have hr5 : (f2 .GPR)[5]! = e.fp := by
+        rw [hret.2.2.2 5 (by decide), hgpr, e1]; xcps; exact h5
+      ihave HW := xgW_ret (c := S) (by omega) $$ [P0 HW]
+      · iframe
+      rw [show (29922 + 1 : Nat) = 29923 from rfl]
+      unfold xgW
+      icases HW with ⟨-, Hsl, HR⟩
+      ihave ⟨-, Hos, Hfb, Hlf, Hnf, HJ, Hfn, B8, B16, B24, Bpm, B32, B316, B320, B328, B336, Bf, B352,
+        B360, B368, Fhd⟩ := xcp_open $$ HR
+      ihave Hw := Hrw $$ Hos Hfb
+      ihave #HΦ := xcp_gPΦ $$ HP
+      ihave Dfn := xcp_mv (b := S + 0x30#64) (by rw [← hj]) $$ Hfn
+      ihave D16 := xcp_mv (b := S + 0x40#64) (by simp only [hj]; bv_omega) $$ B16
+      ihave D24 := xcp_mv (b := S + 0x48#64) (by simp only [hj]; bv_omega) $$ B24
+      ihave D316 := xcp_mv (b := S + 0x16c#64) (by simp only [hj]; bv_omega) $$ B316
+      iapply xcp_dbg (pm := e.pm) (i := e.i) (K := 29923) (nj := nj) (R := (f2 .GPR)[0]!) hret.1
+        (by rw [hret.2.1, hra1]) hr4 hr5 rfl hal (by omega) (by simp only [diWx, tsWx]; omega) (by omega)
+        e.hfc hfl' hbl $$ Hrt HΦ Hvm Hob Hxo Bpm [H6 Dfn D16 D24 D316] Hsl Hw Hgl Hjs
+      · unfold xcpDbgFr; iframe
+      iintro %g' %⟨hcfg', hrip', h4'⟩ Bpm Dfr Hsl Hw Hgl Hjs
+      unfold xcpDbgFr
+      icases Dfr with ⟨H6, Dfn, D16, D24, D316⟩
+      ihave Hfn := xcp_mv (b := e.j) (by rw [← hj]) $$ Dfn
+      ihave B16 := xcp_mv (b := e.j + 16#64) (by simp only [hj]; bv_omega) $$ D16
+      ihave B24 := xcp_mv (b := e.j + 24#64) (by simp only [hj]; bv_omega) $$ D24
+      ihave B316 := xcp_mv (b := e.j + 316#64) (by simp only [hj]; bv_omega) $$ D316
+      ihave HT : xcpT e S $$ [Hlf Hnf HJ Hfn B8 B16 B24 Bpm B32 B316 B320 B328 B336 Bf B352 B360 B368 Fhd
+          H6 H1b0 A1 A2]
+      · unfold xcpT xjFailed
+        iframe Hlf Hnf HJ Hfn B8 B24 B32 B320 B328 B336 B352 B360 B368 Fhd H6 H1b0 A1 A2
+        isplitl [B16]; · iexists _; iexact B16
+        isplitl [Bpm]; · iexists _, _; iexact Bpm
+        isplitl [B316]; · iexists _; iexact B316
+        iexists _; iexact Bf
+      rcases hrip' with ⟨hrip', h15'⟩ | hrip'
+      · iapply xcp_done (R := (f2 .GPR)[0]!) (inst := true) (m := m) hpm hcfg' hrip' h4' h15' hS hG4 hj
+          (fun h => absurd h (by decide)) hm $$ Hct Ht Hob Hok Hsl Hw HT Hgl Hjs Q3 Q5 Q12 Q13 Q14 Q15 Hr K
+      · iapply xcp_c0 (inst := true) (m := m) hpm hcfg' hrip' h4' hS hG4 hj hm $$ Hct Ht Hob Hsl Hw HT Hgl Hjs
+          Q3 Q5 Q12 Q13 Q14 Q15 Hr K
 
 end SafeJIT.X86.Sep
