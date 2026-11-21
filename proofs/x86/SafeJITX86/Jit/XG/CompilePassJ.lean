@@ -5,7 +5,7 @@ import SafeJIT.Sep.Model.CompFs
 
 /-! # `compile_pass`: the frame and its `struct J`
 
-`compile_pass`'s `struct J` lives at `J = rsp + 0x30` (48 stack slots, zeroed by `rep stos`).
+`compile_pass`'s `struct J` lives at `J = rsp + 0x30` (55 stack slots, zeroed by `rep stos`).
 This file has the lemmas between those slots and the generators' state `xgR` (`Intf/XGenW`):
 initialisation (`xcp_zsplit`, `xcp_st_init`, `xcp_lp_init`), the view of the final state
 for the tail (`xcp_open`) and back to slots (`xcp_jslots`), and the world split
@@ -63,7 +63,7 @@ theorem xcp_zp {a b : Addr} (n k : Nat) (hb : a + BitVec.ofNat 64 n = b)
   subst hb; rw [ptsN_eq_bytes, ← hz]; exact (bytesAt_replicate_add a n k).1
 
 /-- The zeroed `struct J` at `J`, field by field. -/
-theorem xcp_zsplit {J : Addr} : bytesAt J rwPerm (List.replicate 384 0) ⊢
+theorem xcp_zsplit {J : Addr} : bytesAt J rwPerm (List.replicate 440 0) ⊢
     ptsN J (.own 1) rwPerm 8 0 ∗ ptsN (J + 8#64) (.own 1) rwPerm 8 0 ∗
     ptsN (J + 16#64) (.own 1) rwPerm 4 0 ∗ ptsN (J + 20#64) (.own 1) rwPerm 4 0 ∗
     ptsN (J + 24#64) (.own 1) rwPerm 8 0 ∗ ptsN (J + 32#64) (.own 1) rwPerm 8 0 ∗
@@ -75,34 +75,46 @@ theorem xcp_zsplit {J : Addr} : bytesAt J rwPerm (List.replicate 384 0) ⊢
     ptsN (J + 336#64) (.own 1) rwPerm 8 0 ∗ ptsN (J + 344#64) (.own 1) rwPerm 1 0 ∗
     anyBytes (J + 345#64) 7 ∗ ptsN (J + 352#64) (.own 1) rwPerm 8 0 ∗
     ptsN (J + 360#64) (.own 1) rwPerm 8 0 ∗ ptsN (J + 368#64) (.own 1) rwPerm 8 0 ∗
-    ptsN (J + 376#64) (.own 1) rwPerm 1 0 ∗ anyBytes (J + 377#64) 7 := by
+    ptsN (J + 376#64) (.own 1) rwPerm 1 0 ∗ ptsN (J + 377#64) (.own 1) rwPerm 1 0 ∗ anyBytes (J + 378#64) 2 ∗
+    ptsN (J + 380#64) (.own 1) rwPerm 4 0 ∗ ptsN (J + 384#64) (.own 1) rwPerm 8 0 ∗
+    ptsN (J + 392#64) (.own 1) rwPerm 8 0 ∗ ptsN (J + 400#64) (.own 1) rwPerm 4 0 ∗
+    bytesAt (J + 404#64) rwPerm (List.replicate 4 0) ∗ bytesAt (J + 408#64) rwPerm (List.replicate 32 0) := by
   iintro H
-  ihave ⟨H0, H⟩ := xcp_zp (b := J + 8#64) 8 376 (by bv_omega) (by decide) $$ H
-  ihave ⟨H1, H⟩ := xcp_zp (b := J + 16#64) 8 368 (by bv_omega) (by decide) $$ H
-  ihave ⟨H2, H⟩ := xcp_zp (b := J + 20#64) 4 364 (by bv_omega) (by decide) $$ H
-  ihave ⟨H3, H⟩ := xcp_zp (b := J + 24#64) 4 360 (by bv_omega) (by decide) $$ H
-  ihave ⟨H4, H⟩ := xcp_zp (b := J + 32#64) 8 352 (by bv_omega) (by decide) $$ H
-  ihave ⟨H5, H⟩ := xcp_zp (b := J + 40#64) 8 344 (by bv_omega) (by decide) $$ H
-  ihave ⟨H6, H⟩ := xcp_zp (b := J + 44#64) 4 340 (by bv_omega) (by decide) $$ H
-  ihave ⟨H7, H⟩ := xcp_zp (b := J + 48#64) 4 336 (by bv_omega) (by decide) $$ H
-  ihave ⟨H8, H⟩ := xcp_zp (b := J + 52#64) 4 332 (by bv_omega) (by decide) $$ H
-  ihave ⟨H9, H⟩ := xcp_zp (b := J + 56#64) 4 328 (by bv_omega) (by decide) $$ H
-  ihave ⟨HG, H⟩ := (bytesAt_replicate_add _ 256 72).1 $$ H
+  ihave ⟨H0, H⟩ := xcp_zp (b := J + 8#64) 8 432 (by bv_omega) (by decide) $$ H
+  ihave ⟨H1, H⟩ := xcp_zp (b := J + 16#64) 8 424 (by bv_omega) (by decide) $$ H
+  ihave ⟨H2, H⟩ := xcp_zp (b := J + 20#64) 4 420 (by bv_omega) (by decide) $$ H
+  ihave ⟨H3, H⟩ := xcp_zp (b := J + 24#64) 4 416 (by bv_omega) (by decide) $$ H
+  ihave ⟨H4, H⟩ := xcp_zp (b := J + 32#64) 8 408 (by bv_omega) (by decide) $$ H
+  ihave ⟨H5, H⟩ := xcp_zp (b := J + 40#64) 8 400 (by bv_omega) (by decide) $$ H
+  ihave ⟨H6, H⟩ := xcp_zp (b := J + 44#64) 4 396 (by bv_omega) (by decide) $$ H
+  ihave ⟨H7, H⟩ := xcp_zp (b := J + 48#64) 4 392 (by bv_omega) (by decide) $$ H
+  ihave ⟨H8, H⟩ := xcp_zp (b := J + 52#64) 4 388 (by bv_omega) (by decide) $$ H
+  ihave ⟨H9, H⟩ := xcp_zp (b := J + 56#64) 4 384 (by bv_omega) (by decide) $$ H
+  ihave ⟨HG, H⟩ := (bytesAt_replicate_add _ 256 128).1 $$ H
   ihave H := bytesAt_mv (b := J + 312#64) (by bv_omega) $$ H
-  ihave ⟨H10, H⟩ := xcp_zp (b := J + 316#64) 4 68 (by bv_omega) (by decide) $$ H
-  ihave ⟨H11, H⟩ := xcp_zp (b := J + 320#64) 4 64 (by bv_omega) (by decide) $$ H
-  ihave ⟨H12, H⟩ := xcp_zp (b := J + 328#64) 8 56 (by bv_omega) (by decide) $$ H
-  ihave ⟨H13, H⟩ := xcp_zp (b := J + 336#64) 8 48 (by bv_omega) (by decide) $$ H
-  ihave ⟨H14, H⟩ := xcp_zp (b := J + 344#64) 8 40 (by bv_omega) (by decide) $$ H
-  ihave ⟨H15, H⟩ := xcp_zp (b := J + 345#64) 1 39 (by bv_omega) (by decide) $$ H
-  ihave ⟨HP, H⟩ := (bytesAt_replicate_add _ 7 32).1 $$ H
+  ihave ⟨H10, H⟩ := xcp_zp (b := J + 316#64) 4 124 (by bv_omega) (by decide) $$ H
+  ihave ⟨H11, H⟩ := xcp_zp (b := J + 320#64) 4 120 (by bv_omega) (by decide) $$ H
+  ihave ⟨H12, H⟩ := xcp_zp (b := J + 328#64) 8 112 (by bv_omega) (by decide) $$ H
+  ihave ⟨H13, H⟩ := xcp_zp (b := J + 336#64) 8 104 (by bv_omega) (by decide) $$ H
+  ihave ⟨H14, H⟩ := xcp_zp (b := J + 344#64) 8 96 (by bv_omega) (by decide) $$ H
+  ihave ⟨H15, H⟩ := xcp_zp (b := J + 345#64) 1 95 (by bv_omega) (by decide) $$ H
+  ihave ⟨HP, H⟩ := (bytesAt_replicate_add _ 7 88).1 $$ H
   ihave HP := anyBytes_of (n := 7) (by simp) $$ HP
   ihave H := bytesAt_mv (b := J + 352#64) (by bv_omega) $$ H
-  ihave ⟨H16, H⟩ := xcp_zp (b := J + 360#64) 8 24 (by bv_omega) (by decide) $$ H
-  ihave ⟨H17, H⟩ := xcp_zp (b := J + 368#64) 8 16 (by bv_omega) (by decide) $$ H
-  ihave ⟨H18, H⟩ := xcp_zp (b := J + 376#64) 8 8 (by bv_omega) (by decide) $$ H
-  ihave ⟨H19, H⟩ := xcp_zp (b := J + 377#64) 1 7 (by bv_omega) (by decide) $$ H
-  ihave H := anyBytes_of (n := 7) (by simp) $$ H
+  ihave ⟨H16, H⟩ := xcp_zp (b := J + 360#64) 8 80 (by bv_omega) (by decide) $$ H
+  ihave ⟨H17, H⟩ := xcp_zp (b := J + 368#64) 8 72 (by bv_omega) (by decide) $$ H
+  ihave ⟨H18, H⟩ := xcp_zp (b := J + 376#64) 8 64 (by bv_omega) (by decide) $$ H
+  ihave ⟨H19, H⟩ := xcp_zp (b := J + 377#64) 1 63 (by bv_omega) (by decide) $$ H
+  ihave ⟨H20, H⟩ := xcp_zp (b := J + 378#64) 1 62 (by bv_omega) (by decide) $$ H
+  ihave ⟨HQ, H⟩ := (bytesAt_replicate_add _ 2 60).1 $$ H
+  ihave HQ := anyBytes_of (n := 2) (by simp) $$ HQ
+  ihave H := bytesAt_mv (b := J + 380#64) (by bv_omega) $$ H
+  ihave ⟨H21, H⟩ := xcp_zp (b := J + 384#64) 4 56 (by bv_omega) (by decide) $$ H
+  ihave ⟨H22, H⟩ := xcp_zp (b := J + 392#64) 8 48 (by bv_omega) (by decide) $$ H
+  ihave ⟨H23, H⟩ := xcp_zp (b := J + 400#64) 8 40 (by bv_omega) (by decide) $$ H
+  ihave ⟨H24, H⟩ := xcp_zp (b := J + 404#64) 4 36 (by bv_omega) (by decide) $$ H
+  ihave ⟨H25, H⟩ := (bytesAt_replicate_add _ 4 32).1 $$ H
+  ihave H := bytesAt_mv (b := J + 408#64) (by bv_omega) $$ H
   iframe
 
 /-- The `struct J` at `J` after the `xmalloc`s holds `initState i`. -/
@@ -189,6 +201,27 @@ theorem xcp_lp_init {e : XGEnv} {nf : List (BitVec 64)} {fl : BitVec 8} (hnf : n
   simp only [Jit.initState, List.length_replicate, xcp_i32m]
   iframe
 
+/-- The virtual operand stack fields after the `xmalloc`s and `memset`s of `pkind`/`parg`. -/
+theorem xcp_virt_init {e : XGEnv} {pk pa : Addr} :
+    ptsN (e.j + 377#64) (.own 1) rwPerm 1 0 ∗ ptsN (e.j + 380#64) (.own 1) rwPerm 4 0 ∗
+    ptsN (e.j + 384#64) (.own 1) rwPerm 8 pk ∗
+    mblock pk (max e.i.fc.maxStack 1) (List.replicate (max e.i.fc.maxStack 1) 0) ∗
+    ptsN (e.j + 392#64) (.own 1) rwPerm 8 pa ∗
+    mblock pa (8 * max e.i.fc.maxStack 1) (List.replicate (8 * max e.i.fc.maxStack 1) 0) ∗
+    ptsN (e.j + 400#64) (.own 1) rwPerm 4 0 ∗ bytesAt (e.j + 404#64) rwPerm (List.replicate 4 0) ∗
+    bytesAt (e.j + 408#64) rwPerm (List.replicate 32 0) ⊢ xjVirt e (Jit.initState e.i) := by
+  iintro ⟨V377, V380, V384, Vpk, V392, Vpa, V400, V404, V408⟩
+  iexists pk, pa
+  simp only [Jit.initState, List.length_replicate, xcp_b8z, Bool.false_eq_true, if_false]
+  rw [← xjt_rep_words _ 0 0 (by decide), show Jit.NPOOL = 4 from rfl,
+    ← xjt_rep_words 4 0 0 (by decide)]
+  iframe
+  ipureintro
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+    simp [List.mem_replicate, List.getD_eq_getElem?_getD, List.getElem?_replicate, Jit.P_LOCAL, Jit.NPOOL]
+  · intro k; split <;> simp
+  · intro k; rcases k with _ | _ | _ | _ | k <;> simp
+
 /-- The part of the runtime's world `compile_pass` uses while compiling (`xjOs`) and the type
 feedback of the function, out of the world. -/
 theorem xcp_rtW [HG : HeapGS] {p : Addr} {fi : FnInfo} :
@@ -235,7 +268,8 @@ theorem xcp_failed {e : XGEnv} {n : Nat} {sp : Addr} {s : Jit.JS} :
 def xcpJ (J : Addr) : IP := iprop(
   anyBytes (J + 20#64) 4 ∗ anyBytes (J + 40#64) 4 ∗ anyBytes (J + 44#64) 4 ∗ anyBytes (J + 48#64) 4 ∗
   anyBytes (J + 52#64) 4 ∗ anyBytes (J + 56#64) 256 ∗ anyBytes (J + 312#64) 4 ∗
-  anyBytes (J + 376#64) 1)
+  anyBytes (J + 376#64) 1 ∗ anyBytes (J + 377#64) 1 ∗ anyBytes (J + 380#64) 4 ∗ anyBytes (J + 400#64) 4 ∗
+  anyBytes (J + 404#64) 4 ∗ anyBytes (J + 408#64) 32)
 
 theorem xcp_pts_any {a : Addr} {n : Nat} {w : BitVec (8 * n)} : ptsN a (.own 1) rwPerm n w ⊢ anyBytes a n := by
   rw [ptsN_eq_bytes]; exact anyBytes_of (bytesOf_length _ _)
@@ -276,16 +310,18 @@ theorem xcp_open {e : XGEnv} {s : Jit.JS} :
       (∃ x : Addr, ptsN (e.j + 336#64) (.own 1) rwPerm 8 x ∗ freeable x) ∗
       xjFailed e.j s.failed ∗ ptsN (e.j + 352#64) (.own 1) rwPerm 8 e.lfp ∗
       ptsN (e.j + 360#64) (.own 1) rwPerm 8 e.nfp ∗ ptsN (e.j + 368#64) (.own 1) rwPerm 8 e.hdp ∗
-      freeable e.hdp := by
-  unfold xgR xjSt xjBuf xjPcMap xjFix xjDE xjGuards xjTypes xjLoop
+      freeable e.hdp ∗ (∃ x : Addr, ptsN (e.j + 384#64) (.own 1) rwPerm 8 x ∗ freeable x) ∗
+      (∃ x : Addr, ptsN (e.j + 392#64) (.own 1) rwPerm 8 x ∗ freeable x) := by
+  unfold xgR xjSt xjBuf xjPcMap xjFix xjDE xjGuards xjTypes xjLoop xjVirt
   iintro ⟨Hos, ⟨-, ⟨%b, %cap, %⟨-, hbl⟩, B8, B16, B20, Bg⟩, ⟨P24, Pm⟩, ⟨%x, %cx, -, F32, F40, F44, Fg⟩,
     ⟨D48, D52⟩, ⟨%vs, %⟨-, hvs, -⟩, G56, G312, G316⟩, ⟨%ps, %pq, %pl, -, T320, T328, T336, Ms, Mq, Ml⟩, Hf⟩,
-    Hfn, ⟨%nf, %fl, %⟨hnf, -⟩, L352, Lm, L360, Nm, L368, Hm, L376⟩, Hfb, %hx⟩
+    Hfn, ⟨%nf, %fl, %⟨hnf, -⟩, L352, Lm, L360, Nm, L368, Hm, L376⟩, Hfb,
+    ⟨%pk, %pa, %⟨-, -, -, -, hspk, hspa, -⟩, V377, V380, V384, Vpk, V392, Vpa, V400, V404, V408⟩, %hx⟩
   isplitr; · ipureintro; exact ⟨hx, hbl⟩
   iframe Hos Hfb Lm Hfn B16 P24 Pm G316 Hf L352 L360 L368
   isplitl [Nm]
   · iexists nf; iframe; ipureintro; exact hnf
-  isplitl [B20 F40 F44 D48 D52 G56 G312 L376]
+  isplitl [B20 F40 F44 D48 D52 G56 G312 L376 V377 V380 V400 V404 V408]
   · unfold xcpJ
     ihave B20 := xcp_pts_any $$ B20
     ihave F40 := xcp_pts_any $$ F40
@@ -295,6 +331,11 @@ theorem xcp_open {e : XGEnv} {s : Jit.JS} :
     ihave G312 := xcp_pts_any $$ G312
     ihave L376 := xcp_pts_any $$ L376
     ihave G56 := anyBytes_of (n := 256) (by rw [xg_i32_len, hvs]) $$ G56
+    ihave V377 := xcp_pts_any $$ V377
+    ihave V380 := xcp_pts_any $$ V380
+    ihave V400 := xcp_pts_any $$ V400
+    ihave V404 := anyBytes_of (n := 4) (by rw [List.length_map, hspk]; rfl) $$ V404
+    ihave V408 := anyBytes_of (n := 32) (by rw [wordsBytes_length, hspa]; rfl) $$ V408
     iframe
   ihave Bg := xcp_gbuf_fr $$ Bg
   ihave Fg := xcp_gbuf_fr $$ Fg
@@ -302,12 +343,16 @@ theorem xcp_open {e : XGEnv} {s : Jit.JS} :
   ihave Mq := mblock_freeable $$ Mq
   ihave Ml := mblock_freeable $$ Ml
   ihave Hm := mblock_freeable $$ Hm
+  ihave Vpk := mblock_freeable $$ Vpk
+  ihave Vpa := mblock_freeable $$ Vpa
   isplitl [B8 Bg]; · iexists b; iframe
   isplitl [F32 Fg]; · iexists x; iframe
   isplitl [T320 Ms]; · iexists ps; iframe
   isplitl [T328 Mq]; · iexists pq; iframe
   isplitl [T336 Ml]; · iexists pl; iframe
-  iexact Hm
+  isplitl [Hm]; · iexact Hm
+  isplitl [V384 Vpk]; · iexists pk; iframe
+  iexists pa; iframe
 
 theorem xcp_any_slots {a : Addr} {k : Nat} : anyBytes a (8 * k) ⊢ slots a k := by
   unfold anyBytes
@@ -315,15 +360,16 @@ theorem xcp_any_slots {a : Addr} {k : Nat} : anyBytes a (8 * k) ⊢ slots a k :=
   iapply bytes_slots k a bs hbs $$ H
 
 set_option maxHeartbeats 8000000 in
-/-- The `struct J` is 48 stack slots again. -/
+/-- The `struct J` is 55 stack slots again. -/
 theorem xcp_jslots {J : Addr} :
-    xcpJ J ∗ anyBytes (J + 345#64) 7 ∗ anyBytes (J + 377#64) 7 ∗ anyBytes J 8 ∗ anyBytes (J + 8#64) 8 ∗
+    xcpJ J ∗ anyBytes (J + 345#64) 7 ∗ anyBytes (J + 378#64) 2 ∗ anyBytes J 8 ∗ anyBytes (J + 8#64) 8 ∗
     anyBytes (J + 16#64) 4 ∗ anyBytes (J + 24#64) 8 ∗ anyBytes (J + 32#64) 8 ∗ anyBytes (J + 316#64) 4 ∗
     anyBytes (J + 320#64) 8 ∗ anyBytes (J + 328#64) 8 ∗ anyBytes (J + 336#64) 8 ∗ anyBytes (J + 344#64) 1 ∗
-    anyBytes (J + 352#64) 8 ∗ anyBytes (J + 360#64) 8 ∗ anyBytes (J + 368#64) 8 ⊢ slots J 48 := by
+    anyBytes (J + 352#64) 8 ∗ anyBytes (J + 360#64) 8 ∗ anyBytes (J + 368#64) 8 ∗ anyBytes (J + 384#64) 8 ∗
+    anyBytes (J + 392#64) 8 ⊢ slots J 55 := by
   unfold xcpJ
-  iintro ⟨⟨H20, H40, H44, H48, H52, H56, H312, H376⟩, H345, H377, H, H8, H16, H24, H32, H316, H320, H328,
-    H336, H344, H352, H360, H368⟩
+  iintro ⟨⟨H20, H40, H44, H48, H52, H56, H312, H376, H377, H380, H400, H404, H408⟩, H345, H378, H, H8, H16, H24,
+    H32, H316, H320, H328, H336, H344, H352, H360, H368, H384, H392⟩
   ihave H := xcp_any_app (a := J) (b := J + 8#64) 8 8 (by bv_omega) $$ [H H8]; · iframe H H8
   ihave H := xcp_any_app (a := J) (b := J + 16#64) 16 4 (by bv_omega) $$ [H H16]; · iframe H H16
   ihave H := xcp_any_app (a := J) (b := J + 20#64) 20 4 (by bv_omega) $$ [H H20]; · iframe H H20
@@ -345,8 +391,15 @@ theorem xcp_jslots {J : Addr} :
   ihave H := xcp_any_app (a := J) (b := J + 360#64) 360 8 (by bv_omega) $$ [H H360]; · iframe H H360
   ihave H := xcp_any_app (a := J) (b := J + 368#64) 368 8 (by bv_omega) $$ [H H368]; · iframe H H368
   ihave H := xcp_any_app (a := J) (b := J + 376#64) 376 1 (by bv_omega) $$ [H H376]; · iframe H H376
-  ihave H := xcp_any_app (a := J) (b := J + 377#64) 377 7 (by bv_omega) $$ [H H377]; · iframe H H377
-  iapply xcp_any_slots (k := 48) $$ H
+  ihave H := xcp_any_app (a := J) (b := J + 377#64) 377 1 (by bv_omega) $$ [H H377]; · iframe H H377
+  ihave H := xcp_any_app (a := J) (b := J + 378#64) 378 2 (by bv_omega) $$ [H H378]; · iframe H H378
+  ihave H := xcp_any_app (a := J) (b := J + 380#64) 380 4 (by bv_omega) $$ [H H380]; · iframe H H380
+  ihave H := xcp_any_app (a := J) (b := J + 384#64) 384 8 (by bv_omega) $$ [H H384]; · iframe H H384
+  ihave H := xcp_any_app (a := J) (b := J + 392#64) 392 8 (by bv_omega) $$ [H H392]; · iframe H H392
+  ihave H := xcp_any_app (a := J) (b := J + 400#64) 400 4 (by bv_omega) $$ [H H400]; · iframe H H400
+  ihave H := xcp_any_app (a := J) (b := J + 404#64) 404 4 (by bv_omega) $$ [H H404]; · iframe H H404
+  ihave H := xcp_any_app (a := J) (b := J + 408#64) 408 32 (by bv_omega) $$ [H H408]; · iframe H H408
+  iapply xcp_any_slots (k := 55) $$ H
 
 section
 variable [HG : HeapGS] [SafeJIT.Holds memset_spec.Stmt]
