@@ -223,4 +223,111 @@ theorem xbd_uj {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
     (by xreg; rfl) (by xreg; rfl) (by xreg; rfl) hR3 h53 hbop htgt hbr' hng hv5 hd0 hd
     (by omega) (by rw [hlen.2]; exact hF) hpm) $$ Hc HP HW Q2 Q3 Q0 Q1 P7 P6 P5 P4 P3 P2 P1 Hr Hk
 
+set_option maxHeartbeats 16000000 in
+/-- `LE` at `0x41052e`: `UCOMISD(j, XMM1, XMM0)`, `SETCC(j, CC_AE, RAX)`. -/
+theorem xbd_le {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
+    {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {w7 : BitVec 64}
+    {d : Int} {bop tgt v5 : BitVec 32} {br : Option (Nat × Nat)} {negate : Prop} [Decidable negate]
+    (hn : 56 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x41052e#64) (h4 : (f .GPR)[4]! = sp - 56)
+    (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat)
+    (hR : XbdR e d bop tgt (f .GPR)) (h5 : (f .GPR)[5]!.setWidth 32 = v5)
+    (hbop : bop = match br with | none => 0xffffffff#32 | some b => BitVec.ofNat 32 b.1)
+    (htgt : ∀ b, br = some b → tgt = BitVec.ofNat 32 b.2) (hbr' : XBrOk e.fi.fc.len br)
+    (hng : negate ↔ v5 = 0x18#32) (hv5 : v5 ≠ 0x18#32)
+    (hd0 : 2 ≤ d) (hd : d ≤ e.fi.fc.maxStack)
+    (hl : s.buf.length + 1056 < 2 ^ 29) (hF : s.fix.length < 2 ^ 26) (hpm : pm.r = true) :
+    ⊢ codeAt 0x410260#64 xbdCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
+      ptsN (sp - 56) (.own 1) rwPerm 8 w7 -∗ ptsN (sp - 48) (.own 1) rwPerm 8 Gr[3]! -∗
+      ptsN (sp - 40) (.own 1) rwPerm 8 Gr[5]! -∗ ptsN (sp - 32) (.own 1) rwPerm 8 Gr[12]! -∗
+      ptsN (sp - 24) (.own 1) rwPerm 8 Gr[13]! -∗ ptsN (sp - 16) (.own 1) rwPerm 8 Gr[14]! -∗
+      ptsN (sp - 8) (.own 1) rwPerm 8 Gr[15]! -∗ bytesQ sp dq pm (qword ra) -∗
+      retK E Φ sp ra dq pm Gr (fun f' => iprop(⌜noRes () f'⌝ ∗
+        xgW e n sp (Jit.jexec (Jit.UCOMISD 1 0 >>= fun _ => Jit.SETCC Jit.CC_AE Jit.RAX >>= fun _ =>
+          Jit.MOVZX8 Jit.RAX Jit.RAX >>= fun _ => xbdRest br negate d) e.i s).2)) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #Hc #HP HW P7 P6 P5 P4 P3 P2 P1 Hr Hk
+  have g3 := hR.r3
+  generalize hG : f .GPR = G0 at *
+  ihave ⟨Hf, HW⟩ := xgW_push 2 (by omega) $$ HW
+  ihave ⟨⟨%v0, Q0⟩, Hf⟩ := slots_succ.1 $$ Hf
+  ihave ⟨⟨%v1, Q1⟩, -⟩ := slots_succ.1 $$ Hf
+  rw [show sp - 56 - BitVec.ofNat 64 (8 * 2) = sp - 72 by bv_omega, show sp - 72 + 8 = sp - 64 by bv_omega]
+  rw [ptsN_eq_bytes 8 (sp - 64) v1, show sp - 64 = sp - 56 - 8 by bv_omega]
+  xstep Hc with Q1 writes (bytesOf 8 (0 : BitVec 64))
+  all_goals try (rw [h4])
+  all_goals try mside
+  xstep Hc
+  xstep Hc
+  rw [ptsN_eq_bytes 8 (sp - 72) v0, show sp - 72 = sp - 56 - 8 - 8 by bv_omega]
+  xstep Hc with Q0 writes (bytesOf 8 (0 : BitVec 64))
+  all_goals try (rw [h4])
+  all_goals try mside
+  xstep Hc
+  clear hzf hsf hpf hcf hof
+  ihave Q0 := ptsN_of_bytes $$ Q0
+  ihave Q1 := ptsN_of_bytes $$ Q1
+  rw [show n - 7 - 2 = n - 9 by omega, show sp - 56 - 8 - 8 = sp - 72 by bv_omega,
+    show sp - 56 - 8 = sp - 64 by bv_omega]
+  have hR3 : XbdR e d bop tgt (f .GPR) := by
+    rw [hgpr]; repeat' apply xbdR_set
+    all_goals first | decide | exact hR
+  have h53 : (f .GPR)[5]!.setWidth 32 = v5 := by xreg; exact h5
+  have h43 : (f .GPR)[4]! = sp - 72 := by xreg; rw [h4]; bv_omega
+  iapply (xbd_uj (e := e) (s := s) (a := 1) (b := 0) (va := 0) (by decide) (by decide) hn hcfg hrip h43 hsp hal hs8
+    (by xreg; rfl) (by xreg; rfl) (by decide) hR3 h53 hbop htgt hbr' hng hv5 hd0 hd
+    hl hF hpm) $$ Hc HP HW Q0 Q1 P7 P6 P5 P4 P3 P2 P1 Hr Hk
+
+set_option maxHeartbeats 16000000 in
+/-- `GE` at `0x41059a`: `UCOMISD(j, XMM0, XMM1)`, `SETCC(j, CC_AE, RAX)`. -/
+theorem xbd_ge {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
+    {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {w7 : BitVec 64}
+    {d : Int} {bop tgt v5 : BitVec 32} {br : Option (Nat × Nat)} {negate : Prop} [Decidable negate]
+    (hn : 56 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x41059a#64) (h4 : (f .GPR)[4]! = sp - 56)
+    (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat)
+    (hR : XbdR e d bop tgt (f .GPR)) (h5 : (f .GPR)[5]!.setWidth 32 = v5)
+    (hbop : bop = match br with | none => 0xffffffff#32 | some b => BitVec.ofNat 32 b.1)
+    (htgt : ∀ b, br = some b → tgt = BitVec.ofNat 32 b.2) (hbr' : XBrOk e.fi.fc.len br)
+    (hng : negate ↔ v5 = 0x18#32) (hv5 : v5 ≠ 0x18#32)
+    (hd0 : 2 ≤ d) (hd : d ≤ e.fi.fc.maxStack)
+    (hl : s.buf.length + 1056 < 2 ^ 29) (hF : s.fix.length < 2 ^ 26) (hpm : pm.r = true) :
+    ⊢ codeAt 0x410260#64 xbdCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
+      ptsN (sp - 56) (.own 1) rwPerm 8 w7 -∗ ptsN (sp - 48) (.own 1) rwPerm 8 Gr[3]! -∗
+      ptsN (sp - 40) (.own 1) rwPerm 8 Gr[5]! -∗ ptsN (sp - 32) (.own 1) rwPerm 8 Gr[12]! -∗
+      ptsN (sp - 24) (.own 1) rwPerm 8 Gr[13]! -∗ ptsN (sp - 16) (.own 1) rwPerm 8 Gr[14]! -∗
+      ptsN (sp - 8) (.own 1) rwPerm 8 Gr[15]! -∗ bytesQ sp dq pm (qword ra) -∗
+      retK E Φ sp ra dq pm Gr (fun f' => iprop(⌜noRes () f'⌝ ∗
+        xgW e n sp (Jit.jexec (Jit.UCOMISD 0 1 >>= fun _ => Jit.SETCC Jit.CC_AE Jit.RAX >>= fun _ =>
+          Jit.MOVZX8 Jit.RAX Jit.RAX >>= fun _ => xbdRest br negate d) e.i s).2)) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #Hc #HP HW P7 P6 P5 P4 P3 P2 P1 Hr Hk
+  have g3 := hR.r3
+  generalize hG : f .GPR = G0 at *
+  ihave ⟨Hf, HW⟩ := xgW_push 2 (by omega) $$ HW
+  ihave ⟨⟨%v0, Q0⟩, Hf⟩ := slots_succ.1 $$ Hf
+  ihave ⟨⟨%v1, Q1⟩, -⟩ := slots_succ.1 $$ Hf
+  rw [show sp - 56 - BitVec.ofNat 64 (8 * 2) = sp - 72 by bv_omega, show sp - 72 + 8 = sp - 64 by bv_omega]
+  rw [ptsN_eq_bytes 8 (sp - 64) v1, show sp - 64 = sp - 56 - 8 by bv_omega]
+  xstep Hc with Q1 writes (bytesOf 8 (0 : BitVec 64))
+  all_goals try (rw [h4])
+  all_goals try mside
+  xstep Hc
+  xstep Hc
+  rw [ptsN_eq_bytes 8 (sp - 72) v0, show sp - 72 = sp - 56 - 8 - 8 by bv_omega]
+  xstep Hc with Q0 writes (bytesOf 8 (1 : BitVec 64))
+  all_goals try (rw [h4])
+  all_goals try mside
+  clear hzf hsf hpf hcf hof
+  ihave Q0 := ptsN_of_bytes $$ Q0
+  ihave Q1 := ptsN_of_bytes $$ Q1
+  rw [show n - 7 - 2 = n - 9 by omega, show sp - 56 - 8 - 8 = sp - 72 by bv_omega,
+    show sp - 56 - 8 = sp - 64 by bv_omega]
+  have hR3 : XbdR e d bop tgt (f .GPR) := by
+    rw [hgpr]; repeat' apply xbdR_set
+    all_goals first | decide | exact hR
+  have h53 : (f .GPR)[5]!.setWidth 32 = v5 := by xreg; exact h5
+  have h43 : (f .GPR)[4]! = sp - 72 := by xreg; rw [h4]; bv_omega
+  iapply (xbd_uj (e := e) (s := s) (a := 0) (b := 1) (va := 1) (by decide) (by decide) hn hcfg hrip h43 hsp hal hs8
+    (by xreg; rfl) (by xreg; rfl) (by decide) hR3 h53 hbop htgt hbr' hng hv5 hd0 hd
+    hl hF hpm) $$ Hc HP HW Q0 Q1 P7 P6 P5 P4 P3 P2 P1 Hr Hk
+
 end SafeJIT.X86.Sep
