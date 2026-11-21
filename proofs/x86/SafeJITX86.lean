@@ -631,6 +631,7 @@ import SafeJITX86.Jit.XG.CheckFactsCode
 import SafeJITX86.Jit.XG.CheckFactsLoop
 import SafeJITX86.Jit.XG.CheckFactsSite
 import SafeJITX86.Jit.XG.CheckFactsArr
+import SafeJITX86.Jit.XG.CheckFactsTag
 import SafeJITX86.BridgeX87Rip
 import SafeJITX86.Sep.ToInt32P
 import SafeJITX86.Jit.Model
