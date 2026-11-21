@@ -730,6 +730,7 @@ import SafeJITX86.Jit.XLiSpec
 -- VSBOX: box_int, box_bool, canon_nan, check_facts, gen_cond_jump, gen_const, gen_get/set_global
 import SafeJITX86.Jit.XG.BoxBool
 import SafeJITX86.Jit.XG.BoxInt
+import SafeJITX86.Jit.XG.GenConst
 
 /- TEMPORARILY REMOVED (regalloc + virtual-operand-stack binary, branch v3).
 The following default targets are stale for the new image (hard-coded JIT addresses/bytes, or
@@ -737,6 +738,7 @@ model-level modules being updated concurrently) and must come back once re-prove
 import SafeJITX86.Sep.Safe
 import SafeJITX86.Jit.XG.BoxBool
 import SafeJITX86.Jit.XG.BoxInt
+import SafeJITX86.Jit.XG.GenConst
 import SafeJITX86.Jit.XG.LoadStack
 import SafeJITX86.Jit.XG.StoreStack
 import SafeJITX86.Jit.XG.GetGlobal
