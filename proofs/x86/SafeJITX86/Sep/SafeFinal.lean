@@ -56,6 +56,7 @@ import SafeJITX86.Jit.XG.UnopGeneric
 import SafeJITX86.Jit.XG.UnopInt
 import SafeJITX86.Jit.XJcSpec
 import SafeJITX86.Jit.XCpDbgFtr
+import SafeJITX86.Jit.XCpDbg
 
 /-! # Unconditional memory safety of the x86 binary
 
@@ -68,8 +69,7 @@ open SafeJIT.Sep
 
 /-! Not yet provided (no `spec_holds` for the current binary): `li_spec`, `branch_fwd_spec`
 (`Jit/Intf/Helpers`), `emit_os_spec` (`Jit/Intf/Emitter`; their old provers `Jit/XLiSpec`,
-`Jit/XBranchFwdSpec`, `Jit/EmitOs` depend on the stale `Jit/AluI8`) and `xcp_dbg`
-(`Jit/Intf/XCpDbg`, the `opt.dump_jit` listing). Importing their provers here closes the
+`Jit/XBranchFwdSpec`, `Jit/EmitOs` depend on the stale `Jit/AluI8`). Importing their provers here closes the
 theorem below. -/
 
 /-! The JIT's code generators, callees first. -/

@@ -811,5 +811,12 @@ import SafeJITX86.Jit.XG.CompilePassA
 import SafeJITX86.Jit.Intf.XCpDbg
 import SafeJITX86.Jit.XCpDbgBase
 import SafeJITX86.Jit.XCpDbgFtr
--- w2: enable after merging all branches and providing li_spec, branch_fwd_spec, emit_os_spec, xcp_dbg:
+import SafeJITX86.BridgeMemAluSib7
+import SafeJITX86.Jit.XCpDbgLib
+import SafeJITX86.Jit.XCpDbgRow
+import SafeJITX86.Jit.XCpDbgIns
+import SafeJITX86.Jit.XCpDbgLine
+import SafeJITX86.Jit.XCpDbgLoop
+import SafeJITX86.Jit.XCpDbg
+-- w2: enable after merging all branches and providing li_spec, branch_fwd_spec, emit_os_spec:
 -- import SafeJITX86.Sep.SafeFinal
