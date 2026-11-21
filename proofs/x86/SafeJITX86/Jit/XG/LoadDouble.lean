@@ -34,6 +34,38 @@ def xldA1 (s3 : Jit.JS) : Nat := (s3.buf ++ Jit.branchFwdB (some 5)).length - 4
 def xldS5 (i : Jit.JIn) (x : Nat) (s3 : Jit.JS) : Jit.JS :=
   (Jit.jexec (Jit.emit 0xf2 0 0xf2a x false 10 0) i { s3 with buf := s3.buf ++ Jit.branchFwdB (some 5) }).2
 
+theorem xld_put32 (i : Jit.JIn) (s : Jit.JS) :
+    Jit.jexec (Jit.put32 (BitVec.ofInt 32 0xFFF9)) i s = ((), { s with buf := s.buf ++ xldBs 0 }) := by
+  simp only [Jit.put32, Jit.jexec_bind, Jit.jexec_put8, List.append_assoc]
+  rfl
+
+theorem xld_jexec (x k : Nat) (i : Jit.JIn) (s : Jit.JS) :
+    Jit.jexec (Jit.loadDouble x k) i s =
+      if (Jit.jexec (Jit.loadStack 10 k) i s).2.stype.getD k 0 = 1 then
+        Jit.jexec (Jit.emit 0xf2 0 0xf2a x false 10 0) i (Jit.jexec (Jit.loadStack 10 k) i s).2
+      else if (Jit.jexec (Jit.loadStack 10 k) i s).2.stype.getD k 0 = 2 then
+        Jit.jexec (Jit.emit 0x66 1 0xf6e x false 10 0) i (Jit.jexec (Jit.loadStack 10 k) i s).2
+      else ((), xldT i x (xldS5 i x (xldS3 i (Jit.jexec (Jit.loadStack 10 k) i s).2))
+        (xldA1 (xldS3 i (Jit.jexec (Jit.loadStack 10 k) i s).2))) := by
+  simp only [Jit.loadDouble, Jit.stypeAt, Jit.jexec_bind, Jit.jexec_get, Jit.jexec_pure, Int.toNat_natCast, Jit.T1, Jit.T0, Jit.R10, Jit.R11, Jit.CC_NE,
+    Jit.CC_AE, Jit.CVTSI2SD32, Jit.MOVQ_XR]
+  generalize (Jit.jexec (Jit.loadStack 10 k) i s).2 = s0
+  by_cases h1 : s0.stype.getD k 0 = 1
+  · rw [if_pos h1, if_pos (by simpa [Jit.AT_INT] using h1)]
+  rw [if_neg h1, if_neg (by simpa [Jit.AT_INT] using h1)]
+  by_cases h2 : s0.stype.getD k 0 = 2
+  · rw [if_pos h2, if_pos (by simpa [Jit.AT_DOUBLE] using h2)]
+  rw [if_neg h2, if_neg (by simpa [Jit.AT_DOUBLE] using h2)]
+  simp only [Jit.ALUI, Jit.ALU_CMP, Jit.TAG_INT]
+  rw [if_neg (show ¬(-128 ≤ (65529 : Int) ∧ (65529 : Int) < 128) by decide)]
+  simp only [Jit.jexec_bind, xld_put32]
+  rw [Jit.jexec_branchFwdB]
+  simp only [Jit.CVTSI2SD32, Jit.MOVQ_XR, Jit.jumpFwd, Jit.jexec_bind]
+  rw [Jit.jexec_branchFwdB]
+  simp only [Jit.patchHere, Jit.patchTo, Jit.len, Jit.jexec_bind, Jit.jexec_map_get,
+    xld_jexec_modify, Jit.jexec_get, Jit.jexec_pure]
+  rfl
+
 variable [SafeJIT.Holds emit_os_spec.Stmt] [SafeJIT.Holds deopt_if_spec.Stmt]
 variable [SafeJIT.Holds xrealloc_spec.Stmt] [SafeJIT.Holds branch_fwd_spec.Stmt]
 variable [SafeJIT.Holds tag_of_spec.Stmt]
