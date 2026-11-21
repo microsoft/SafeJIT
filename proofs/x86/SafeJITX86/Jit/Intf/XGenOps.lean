@@ -214,7 +214,7 @@ spec_theorem gen_new_array_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n :
     {na : Nat} {d : Int}
     (hc : XGC e f &gen_new_array#64) (hn : 48 ≤ n)
     (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 na) (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofInt 32 d)
-    (hna : na < 2 ^ 16) (hd0 : na ≤ d) (hd : d - na < e.fi.fc.maxStack) (hd' : d ≤ e.fi.fc.maxStack)
+    (hna : na < 2 ^ 16) (hd0 : (na : Int) ≤ d) (hd : d - na < e.fi.fc.maxStack) (hd' : d ≤ e.fi.fc.maxStack)
     (hl : s.buf.length + 256 < 2 ^ 29) :
     ⊢ XGSpec e Φ E n f s (Jit.genNewArray na d) noRes
 
