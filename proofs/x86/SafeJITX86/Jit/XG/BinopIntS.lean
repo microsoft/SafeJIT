@@ -223,7 +223,7 @@ spec_holds gen_binop_int_spec := by
       · exact z7) (by omega)
       (by rw [hg', hG5]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact z6)
       (by rw [hg', hG5]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact z2)
-      (by decide) (by omega) (by omega) (fun _ _ => by omega) (by omega))) $$ Hc HP HW
+      (by decide) (by omega) (by omega) (by omega))) $$ Hc HP HW
   iintro %f %⟨hc4, hr4, h44, hk4⟩ HW
   have xI4 := xbiI_ret hk4 (hG5 ▸ zI)
   clear hk4 zI z2 z6 z7 hcfg hrip z4
@@ -258,7 +258,7 @@ spec_holds gen_binop_int_spec := by
       · exact u7) (by omega)
       (by rw [hg', hG7]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact u6)
       (by rw [hg', hG7]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact u2)
-      (by decide) (by omega) (by omega) (fun _ _ => by omega) (by omega))) $$ Hc HP HW
+      (by decide) (by omega) (by omega) (by omega))) $$ Hc HP HW
   iintro %f %⟨hc5, hr5, h45, hk5⟩ HW
   have xI5 := xbiI_ret hk5 (hG7 ▸ uI)
   have hs4l := (Jit.jgr_guardInt Jit.RCX (d - 1)).h e.i s3
