@@ -18,6 +18,7 @@ import SafeJITX86.BridgeMemLoad
 import SafeJITX86.BridgeMemStore
 import SafeJITX86.BridgeMemLea
 import SafeJITX86.BridgeMemSibN
+import SafeJITX86.BridgeMemAbs
 import SafeJITX86.BridgeMemSibX1
 import SafeJITX86.BridgeMemSibX2
 import SafeJITX86.BridgeMemSibX3

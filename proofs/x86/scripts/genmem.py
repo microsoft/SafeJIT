@@ -12,6 +12,7 @@ Usage: genmem.py DOC spec...   where spec = op:pre:mode
   mode ∈ m0 (mod=00, rm ∉ {100,101}), d8 (mod=01), d32 (mod=10),
        sn0/sn8/sn32 (SIB, no index), sx0/sx8/sx32 (SIB with index),
        sxd (SIB with index, no base: mod=00, base=101, [index << scale + disp32]),
+       sabs (SIB, no base, no index: mod=00, [disp32]),
        rr (mod=11), rip (mod=00, rm=101: [rip + disp32])
 Writes the Lean file to stdout.
 """
@@ -39,6 +40,7 @@ for _k in ("0", "8", "32"):
     for _p in ("sn", "sx"):
         MOD[_p + _k], DISP[_p + _k] = MOD[_m], DISP[_m]
 MOD["sxd"], DISP["sxd"] = 0, 4
+MOD["sabs"], DISP["sabs"] = 0, 4
 MOD["rr"], DISP["rr"] = 3, 0
 MOD["rip"], DISP["rip"] = 0, 4
 
@@ -82,7 +84,7 @@ def lemma(op, pre, mode):
         args.append(f"(hb : b.extractLsb' 6 2 = {MOD[mode]}#2) (hb4 : b.extractLsb' 0 3 = 4#3)")
         args.append("(s : BitVec 8)")
         bytes_.append("s")
-        if mode[1] == "n":
+        if mode[1] in ("n", "a"):
             args.append("(hs : s.extractLsb' 3 3 = 4#3)")
             if rex:
                 args.append("(hxx : x.extractLsb' 1 1 = 0#1)")
@@ -91,7 +93,7 @@ def lemma(op, pre, mode):
             args.append("(hs : ¬(s.extractLsb' 3 3 = 4#3 ∧ x.extractLsb' 1 1 = 0#1))")
         else:
             args.append("(hs : s.extractLsb' 3 3 ≠ 4#3)")
-        if mode == "sxd":
+        if mode in ("sxd", "sabs"):
             args.append("(hs5 : s.extractLsb' 0 3 = 5#3)")
         elif MOD[mode] == 0:
             args.append("(hs5 : s.extractLsb' 0 3 ≠ 5#3)")
@@ -127,7 +129,7 @@ def lemma(op, pre, mode):
     idx = sib and mode[1] == "x"
     ln = sum(bsz.get(by, 1) for by in bytes_)
     rip = mode == "rip"
-    ea_raw = f"pc + {ln} + d.signExtend 64" if rip else f"((f .GPR)[{xi}]! <<< s.extractLsb' 6 2) + d.signExtend 64" if mode == "sxd" else f"(f .GPR)[{mi}]!" + (f" + ((f .GPR)[{xi}]! <<< s.extractLsb' 6 2)" if idx else "") + (" + d.signExtend 64" if dn else "")
+    ea_raw = f"pc + {ln} + d.signExtend 64" if rip else "d.signExtend 64" if mode == "sabs" else f"((f .GPR)[{xi}]! <<< s.extractLsb' 6 2) + d.signExtend 64" if mode == "sxd" else f"(f .GPR)[{mi}]!" + (f" + ((f .GPR)[{xi}]! <<< s.extractLsb' 6 2)" if idx else "") + (" + d.signExtend 64" if dn else "")
     ea_hyp = ea_raw
     if not rex:
         for y in ("b.extractLsb' 0 3", "s.extractLsb' 0 3", "s.extractLsb' 3 3"):
@@ -210,8 +212,8 @@ def lemma(op, pre, mode):
     evs += data
     if data and data[0].startswith(".read"):
         orcs.append(f"⟨{dsz}, v⟩")
-    amode = "[index << scale + disp32]" if mode == "sxd" else "r/m" if rr else "[rip + disp32]" if rip else ("[base + index << scale" if idx else "[base") + (" + disp]" if dn else "]")
-    if sib and not idx:
+    amode = "[index << scale + disp32]" if mode == "sxd" else "[disp32]" if mode == "sabs" else "r/m" if rr else "[rip + disp32]" if rip else ("[base + index << scale" if idx else "[base") + (" + disp]" if dn else "]")
+    if sib and not idx and mode != "sabs":
         amode += " (SIB, no index)"
     if alu:
         opcs = f"{opc[0]:02X} /{'r' if form in ('rm', 'mr', 'mr8') else ALU[alu]}" + (" ib" if form in ("mi8", "bi") else "")
@@ -240,7 +242,7 @@ def lemma(op, pre, mode):
            "jmpi": f"`FF /4`: `jmp {amode}` (indirect, 64-bit target)"}[op]
     if lit:
         doc += f" With prefix bytes `{' '.join(litb[i:i + 2] for i in range(0, len(litb), 2)).upper()}`."
-    nom = rip or mode == "sxd"
+    nom = rip or mode in ("sxd", "sabs")
     nrip = ("(f .GPR)[m]!" if rr else "v") if jmpi else f"pc + {ln}"
     lets = ([] if nom else ["m"]) + ([] if sti or jmpi or form in ("mi8", "bi") else ["r"]) + (["ix"] if idx else []) + ([] if rr else ["ea"]) + [n for n, _ in alets]
     return f"""set_option maxHeartbeats 0 in

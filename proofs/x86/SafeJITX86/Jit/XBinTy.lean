@@ -46,21 +46,49 @@ theorem xtk_jumpToPcIf (c : Option Nat) (t : Nat) : XTk (jumpToPcIf c t) := fun 
 theorem xtk_patchHere (a : Nat) : XTk (patchHere a) := fun i s => by
   simp [patchHere, patchTo, jexec_bind, len, xbTys]
 theorem xtk_stypeAt (k : Int) : XTk (stypeAt k) := fun i s => by simp [stypeAt, jexec_map]
-theorem xtk_loadStack (r : Nat) (k : Int) : XTk (loadStack r k) := fun i s => by
-  simp only [loadStack, stackOff, jexec_bind, jexec_read]; exact xtk_emit _ _ _ _ _ _ _ _ _
 theorem xtk_LI (d : Nat) (v : Int) : XTk (LI d v) := fun i s => by
   unfold LI; repeat' split
   all_goals simp [jexec_bind, put64, jexec_emit, xbTys]
+
+theorem xtk_get : XTk (get : JM JS) := fun _ _ => rfl
+theorem xtk_read : XTk (read : JM JIn) := fun _ _ => rfl
+theorem xtk_emitAbs (w opc reg : Nat) (addr : BitVec 64) : XTk (emitAbs w opc reg addr) := by
+  unfold emitAbs; dsimp only
+  have h : XTk (put8 (BitVec.ofNat 8 opc) >>= fun _ => put8 (BitVec.ofNat 8 ((reg % 8) <<< 3 ||| RSP)) >>=
+      fun _ => put8 0x25 >>= fun _ => put32 (addr.setWidth 32)) :=
+    XTk.bind (xtk_put8 _) fun _ => XTk.bind (xtk_put8 _) fun _ => XTk.bind (xtk_put8 _) fun _ => xtk_put32 _
+  split
+  · exact XTk.bind (xtk_put8 _) fun _ => h
+  · exact h
+theorem xtk_spillN (l n : Nat) : XTk (spillN l n) := by
+  induction n generalizing l with
+  | zero => exact XTk.pure _
+  | succ n ih => exact XTk.bind (xtk_emit _ _ _ _ _ _ _) fun _ => ih _
+theorem xtk_fillN (l n : Nat) : XTk (fillN l n) := by
+  induction n generalizing l with
+  | zero => exact XTk.pure _
+  | succ n ih => exact XTk.bind (xtk_emit _ _ _ _ _ _ _) fun _ => ih _
+theorem xtk_nlreg : XTk nlreg := fun _ _ => rfl
+theorem xtk_spillLocals : XTk spillLocals := XTk.bind xtk_nlreg fun _ => xtk_spillN _ _
+theorem xtk_fillLocals : XTk fillLocals := XTk.bind xtk_nlreg fun _ => xtk_fillN _ _
+theorem xtk_callHelper (h : Nat) : XTk (callHelper h) :=
+  XTk.bind xtk_spillLocals fun _ => XTk.bind xtk_read fun _ => xtk_emitAbs _ _ _ _
+
+theorem xtk_loadStack (r : Nat) (k : Int) : XTk (loadStack r k) := by
+  unfold loadStack stackOff loadLocal loadConst
+  exact XTk.bind xtk_get fun _ => XTk.ite (XTk.bind (XTk.bind xtk_read fun _ => XTk.pure _) fun _ => xtk_emit _ _ _ _ _ _ _)
+    (XTk.ite (xtk_emit _ _ _ _ _ _ _) (XTk.ite (XTk.ite (xtk_emit _ _ _ _ _ _ _) (xtk_emit _ _ _ _ _ _ _)) (xtk_LI _ _)))
 
 /-- Prove `XTk m` for a composite emitter. -/
 macro "xtk" : tactic => `(tactic| repeat (with_reducible first
   | exact xtk_emit _ _ _ _ _ _ _ | exact xtk_put8 _ | exact xtk_put32 _ | exact xtk_deoptIf _
   | exact xtk_branchFwd _ | exact xtk_jumpToPcIf _ _ | exact xtk_patchHere _ | exact xtk_stypeAt _
-  | exact xtk_loadStack _ _ | exact xtk_LI _ _ | exact XTk.pure _
+  | exact xtk_loadStack _ _ | exact xtk_LI _ _ | exact XTk.pure _ | exact xtk_get | exact xtk_read
+  | exact xtk_emitAbs _ _ _ _ | exact xtk_callHelper _ | exact xtk_spillLocals | exact xtk_fillLocals
   | apply XTk.bind | apply XTk.ite | apply XTk.map | intro _
   | (simp only [MOV, MOV32, ALU, ALUI, TEST, IMUL, IDIV, CQO, NEG, NOT, SHIFT_CL, SHIFTI, BTC, MOVSXD,
       SETCC, MOVZX8, MOVQ_XR, MOVQ_RX, ADDSD, MULSD, SUBSD, DIVSD, CVTSI2SD32, UCOMISD, tagOf, boxInt,
-      boxBool, setBool, canonNan, jumpFwd, callHelper, CALL_M, put64])))
+      boxBool, setBool, canonNan, jumpFwd, CALL_ABS, LOAD_ABS, STORE_ABS, put64])))
 
 /-! ## Justified type changes -/
 
