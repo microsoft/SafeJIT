@@ -793,6 +793,13 @@ import SafeJITX86.Jit.XG.BinopIntR
 import SafeJITX86.Jit.XG.BinopIntAr
 import SafeJITX86.Jit.XG.BinopIntDisp
 import SafeJITX86.Jit.XG.BinopIntS
+-- group VSARITH: cond_jump/get_global/set_global/stub
+import SafeJITX86.Jit.XG.GenCondJump
+import SafeJITX86.Jit.XG.VsGlobalPut
+import SafeJITX86.Jit.XG.GetGlobalSites
+import SafeJITX86.Jit.XG.GetGlobal
+import SafeJITX86.Jit.XG.SetGlobalSites
+import SafeJITX86.Jit.XG.SetGlobal
 
 /- TEMPORARILY REMOVED (regalloc + virtual-operand-stack binary, branch v3).
 The following default targets are stale for the new image (hard-coded JIT addresses/bytes, or
@@ -802,8 +809,6 @@ import SafeJITX86.Jit.XG.BoxBool
 import SafeJITX86.Jit.XG.BoxInt
 import SafeJITX86.Jit.XG.LoadStack
 import SafeJITX86.Jit.XG.StoreStack
-import SafeJITX86.Jit.XG.GetGlobal
-import SafeJITX86.Jit.XG.SetGlobal
 import SafeJITX86.Jit.XG.GenConst
 import SafeJITX86.Jit.XG.CallHelper
 import SafeJITX86.Jit.XG.CallHelperTop
@@ -820,7 +825,6 @@ import SafeJITX86.Jit.XG.CheckFactsLoop
 import SafeJITX86.Jit.XG.CheckFactsSite
 import SafeJITX86.Jit.XG.CheckFactsArr
 import SafeJITX86.Jit.XG.CheckFactsTag
-import SafeJITX86.Jit.XG.GenCondJump
 import SafeJITX86.Jit.XG.RetPut
 import SafeJITX86.Jit.XG.RetZero
 import SafeJITX86.Jit.XG.RetPatch
