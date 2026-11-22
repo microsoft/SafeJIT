@@ -3,9 +3,9 @@
 
 To test whether the approach depends on the simplicity of RISC-V, we ported
 the engine and the proof to x86-64. The x86 backend (\code{src/x86\_64/jit.c},
-1{,}063 lines) is a port of the RISC-V JIT that keeps its design: the same
-frame layout, strategies, abstract types, guard elimination and deopt
-stubs, but no register allocation, virtual stack or loop facts. The C code
+1{,}395 lines) is a port of the RISC-V JIT that keeps its design: the same
+frame layout, strategies, abstract types, guard elimination, deopt
+stubs, loop facts, register allocation and virtual stack. The C code
 is otherwise shared, and the binary is built with gcc's default
 \code{-march=x86-64}. The x86 proof states the same theorem,
 \lean{memory_safe_final : BinarySafe}, over the Sail x86-64 model, for every
@@ -15,7 +15,9 @@ about \lean{Image.entry} and \lean{Image.segments}, which the script
 \code{proofs/tools/elf2lean\_x86.py} extracts from the executable, so on x86-64 that
 script is part of the trusted base. It took nine days from the
 first commit on the x86 model to the unconditional theorem, plus two days
-for the debugging options.
+for the debugging options. That first version had none of the RISC-V JIT's later
+optimizations (loop facts, register allocation, the virtual stack); porting them
+to the x86 backend, its model and its proof took three more days.
 
 \subsection{The model}
 
@@ -105,7 +107,7 @@ machine code. The structure is the same as on RISC-V, however, and so are the
 specifications, up to the calling convention, so the RISC-V proofs served as a
 blueprint. The x86 JIT has its own Lean model (\lean{x86Jit}), its own differential
 test, and the same two-layer proof. The x86 JIT proof is larger than the RISC-V
-one (101k lines vs.\ 51k), in part because an x86 instruction does more than a
+one (117k lines vs.\ 51k), in part because an x86 instruction does more than a
 RISC-V instruction: a single \code{add} with a memory operand reads memory,
 computes and sets six flags, and the proofs must track the flags that later
 branches depend on.

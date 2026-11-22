@@ -91,12 +91,9 @@ In order of value, the next steps are:
   in this area are subtle: in CVE-2019-8518, loop-invariant code motion
   hoisted an array access ahead of the bounds check that guarded
   it~\cite{cve-2019-8518}.
-\item \textbf{Wider register allocation.} Only five locals live in registers,
+\item \textbf{Wider register allocation.} Only five locals (four on x86-64) live in registers,
   and pending stack slots are flushed at every merge point. Keeping pending state
   across merges would remove most of the remaining frame traffic in loops.
-\item \textbf{Parity for x86-64.} The x86-64 JIT has no register allocation,
-  virtual stack or loop facts. Porting them is mostly a matter of porting the
-  RISC-V model and proofs, which is the kind of work that agents do well.
 \item \textbf{Code reclamation and closures}, as described above.
 \item \textbf{eBPF.} An eBPF verifier and JIT in the same framework would be a
   second demonstrator with immediate practical relevance, and the verifier's range

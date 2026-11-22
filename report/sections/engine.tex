@@ -3,7 +3,7 @@
 
 \safejit is a JavaScript engine written in C: about 2{,}500 lines for the
 compiler, interpreter, runtime and collector, 1{,}400 for the RISC-V JIT
-backend, 1{,}100 for the x86-64 JIT backend, and 1{,}500 for a freestanding C
+backend, 1{,}400 for the x86-64 JIT backend, and 1{,}500 for a freestanding C
 library. \Cref{fig:overview} shows its structure. A single-pass compiler
 translates source code to stack bytecode. An interpreter runs the bytecode and
 records type feedback. Hot functions are compiled to native code that speculates
@@ -212,7 +212,7 @@ because the checks enforce them. If the second pass fails, the compiler falls
 back to compiling without facts.
 
 \paragraph{Register allocation.}
-On RISC-V, the first five locals live in callee-saved registers. Their frame
+On RISC-V, the first five locals live in callee-saved registers (four on x86-64). Their frame
 slots are stale except right after a spill, which happens before every helper
 call (helpers may collect garbage or inspect the frame) and at the deopt exit.
 Within straight-line code, the top of the operand stack is \emph{virtual}: a
@@ -314,8 +314,14 @@ instruction words.
 \subsection{The x86-64 backend}
 
 \code{src/x86\_64/jit.c} is a port of the RISC-V JIT to x86-64. It has the same
-frame layout, strategies, guards, guard elimination, deopt protocol and OSR, but
-neither register allocation nor loop facts. The port has to deal with x86's
+frame layout, strategies, guards, guard elimination, deopt protocol, OSR, loop
+facts and register allocation. All six callee-saved registers of the SysV ABI
+are needed: \code{rbx} holds the slots, \code{rbp} the frame and
+\code{r12}--\code{r15} the first four locals. The binary is not
+position-independent, so the helper table and the globals are addressed with
+absolute 32-bit displacements, and the int tag and \code{false} are loaded with
+\code{movabs} where they are needed. The virtual stack uses a pool of four
+registers (\code{rsi}, \code{rdi}, \code{r8}, \code{r9}) instead of eight. The port has to deal with x86's
 peculiarities. \code{idiv} traps on division by zero and on
 \code{INT\_MIN / -1}, so the divisor is checked first and the division is done
 in 64 bits. Overflow is detected with the OF flag. \code{ucomisd} sets

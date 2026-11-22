@@ -85,8 +85,8 @@ verified LRAT checker.
 would want for a production engine, and it covers the part of a JIT that is
 hardest to get right. \safejit records type feedback in its interpreter,
 compiles hot functions to native code that \emph{speculates} on the observed
-types, eliminates redundant guards using abstract types (within basic blocks and,
-on RISC-V, across loop back-edges), allocates locals and a virtual operand stack
+types, eliminates redundant guards using abstract types (within basic blocks and
+across loop back-edges), allocates locals and a virtual operand stack
 to registers, caches property lookups on hidden classes, \emph{deoptimizes} to
 the interpreter when a guard fails, and enters compiled code in the middle of a
 loop by \emph{on-stack replacement} (OSR). CVE-2021-30632, a missing deopt
