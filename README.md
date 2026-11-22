@@ -98,7 +98,7 @@ The theorem is about the **binary**. It covers everything in it:
 * the interpreter, its type-feedback recording, tier-up, OSR entry and deopt resume;
 * the **JIT compiler** `jit_compile`, and the code it generates for every well-formed function
   and every feedback: speculative int/double/bool/array fast paths, type guards, guard
-  elimination from abstract types, type facts carried across loop back-edges (RISC-V: loop
+  elimination from abstract types, type facts carried across loop back-edges (loop
   heads check assumed local types once, back-edges that imply them skip the checks, and
   `jit_compile` infers the facts in a first compilation pass), fused compare-and-branch,
   register allocation of locals and of a virtual operand stack (with deopt metadata), object
@@ -146,7 +146,8 @@ arrays, objects (with hidden classes and inline caches), recursive functions and
 operators and control flow. It runs the benchmarks 2–20× faster with the JIT than without. It
 is also small: no closures or exceptions, a simple non-moving mark-sweep garbage collector for
 strings, arrays and objects (JIT code is never freed), and only a baseline JIT with simple
-register allocation (five locals and a virtual operand stack).
+register allocation (five locals and a virtual operand stack of up to eight registers on
+RISC-V; four of each on x86-64).
 
 ## Related work
 
@@ -268,8 +269,8 @@ already done. Our assessment of the current proof:
    `gen_get_elem`). Eliminating it when an index is known to be in range (for example a loop
    counter compared against `length`) needs range facts on top of the loop type facts and an invariant
    that the array's length does not shrink in the meantime.
-2. **Wider register allocation.** Only `NLREG = 5` locals are register-allocated, and pending
-   stack slots (at most `NPOOL = 8`) are flushed at every merge point. Keeping pending state
+2. **Wider register allocation.** Only `NLREG = 5` locals (4 on x86-64) are register-allocated,
+   and pending stack slots (at most `NPOOL = 8`, 4 on x86-64) are flushed at every merge point. Keeping pending state
    across merge points (with a join of the register maps) would remove most of the remaining
    frame traffic in loops.
 3. **JIT-code reclamation** (see above), together with collectable functions (closures).
