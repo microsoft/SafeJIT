@@ -728,6 +728,23 @@ import SafeJITX86.Jit.AluI8
 import SafeJITX86.Jit.EmitOs
 import SafeJITX86.Jit.XBranchFwdSpec
 import SafeJITX86.Jit.XLiSpec
+-- VSCORE (virtual-stack / regalloc core GEN functions)
+import SafeJITX86.Jit.XG.LoadConst
+import SafeJITX86.Jit.XG.VsBase
+import SafeJITX86.Jit.XG.LoadLocal
+import SafeJITX86.Jit.XG.SpillLocals
+import SafeJITX86.Jit.XG.FillLocals
+import SafeJITX86.Jit.XG.CallHelper
+import SafeJITX86.Jit.XG.Materialize
+import SafeJITX86.Jit.XG.FlushBelowA
+import SafeJITX86.Jit.XG.FlushBelowT
+import SafeJITX86.Jit.XG.FlushBelowU
+import SafeJITX86.Jit.XG.FlushBelowL
+import SafeJITX86.Jit.XG.FlushBelow
+import SafeJITX86.BridgeVscore
+import SafeJITX86.Jit.XG.LoadStackA
+import SafeJITX86.Jit.XG.LoadStackR
+import SafeJITX86.Jit.XG.LoadStack
 
 -- group VSARITH: binop/unop/guards/load_double
 import SafeJITX86.Jit.XG.VsArithCommon
