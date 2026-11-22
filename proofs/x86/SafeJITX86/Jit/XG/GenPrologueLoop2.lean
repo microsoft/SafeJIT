@@ -1,5 +1,5 @@
 /-
-`gen_prologue`: the loop tests (`0x40edce`, `0x40efee`) and the two loops by induction.
+`gen_prologue`: the loop tests (`0x40dcee`, `0x40dece`) and the two loops by induction.
 -/
 import SafeJITX86.Jit.XG.GenPrologueLoop
 
@@ -14,19 +14,19 @@ open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 theorem xpr_eq6 : ∀ k, k ≤ 6 →
-    (BitVec.ofBool (0x419aa8#64 - BitVec.ofNat 64 (0x419a90 + 4 * k) == 0) = 1#1 ↔ k = 6) := by
+    (BitVec.ofBool (0x419d68#64 - BitVec.ofNat 64 (0x419d50 + 4 * k) == 0) = 1#1 ↔ k = 6) := by
   intro k hk
   rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6) with
     rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
 
 theorem xpr_eq0 : ∀ k, k < 6 →
-    (BitVec.ofBool (0x419a90#64 - BitVec.ofNat 64 (0x419a90 + 4 * k) == 0) = 1#1 ↔ k = 0) := by
+    (BitVec.ofBool (0x419d50#64 - BitVec.ofNat 64 (0x419d50 + 4 * k) == 0) = 1#1 ↔ k = 0) := by
   intro k hk
   rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5) with
     rfl | rfl | rfl | rfl | rfl | rfl <;> decide
 
 theorem xpr_r13p (k : Nat) (h : 0 < k) (h' : k < 6) :
-    BitVec.ofNat 64 (0x419a90 + 4 * k) - 4 = BitVec.ofNat 64 (0x419a90 + 4 * (k - 1)) := by
+    BitVec.ofNat 64 (0x419d50 + 4 * k) - 4 = BitVec.ofNat 64 (0x419d50 + 4 * (k - 1)) := by
   apply BitVec.eq_of_toNat_eq; simp; omega
 
 theorem xpr_dropP : ∀ k, k < 6 → Jit.savedRegs.drop k = xprSaved k :: Jit.savedRegs.drop (k + 1) := by
@@ -51,21 +51,21 @@ variable {E : CoPset} {Φ : Byte → IP}
 
 set_option maxHeartbeats 8000000 in
 theorem xpr_pushCmp {Gr : Vector (BitVec 64) 16} {f : Regs} {S : Addr} {k : Nat}
-    (hk : k ≤ 6) (hI : xprInv Gr S 0x40edce#64 (BitVec.ofNat 64 (0x419a90 + 4 * k)) f)
-    (h14 : Gr[14]! = 0x419aa8#64) :
-    ⊢ codeAt 0x40eda0#64 xprCode -∗
-      (∀ f', ⌜(k = 6 ∧ xprInv Gr S 0x40ee40#64 (BitVec.ofNat 64 (0x419a90 + 4 * k)) f') ∨
-          (k < 6 ∧ xprInv Gr S 0x40edd3#64 (BitVec.ofNat 64 (0x419a90 + 4 * k)) f')⌝ -∗
+    (hk : k ≤ 6) (hI : xprInv Gr S 0x40dcee#64 (BitVec.ofNat 64 (0x419d50 + 4 * k)) f)
+    (h14 : Gr[14]! = 0x419d68#64) :
+    ⊢ codeAt 0x40dcc0#64 xprCode -∗
+      (∀ f', ⌜(k = 6 ∧ xprInv Gr S 0x40dd60#64 (BitVec.ofNat 64 (0x419d50 + 4 * k)) f') ∨
+          (k < 6 ∧ xprInv Gr S 0x40dcf3#64 (BitVec.ofNat 64 (0x419d50 + 4 * k)) f')⌝ -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   obtain ⟨hcfg, hrip, h4, hr, h13⟩ := hI
-  have h14f : (f .GPR)[14]! = 0x419aa8#64 := (hr 14 (by decide) (by decide) (by decide)).trans h14
+  have h14f : (f .GPR)[14]! = 0x419d68#64 := (hr 14 (by decide) (by decide) (by decide)).trans h14
   generalize hG : f .GPR = G0 at *
   iintro #Hc K
   xstep Hc
   xstep Hc
   rw [h14f, h13] at hrip
-  have hI : ∀ a, f .RIP = a → xprInv Gr S a (BitVec.ofNat 64 (0x419a90 + 4 * k)) f := by
+  have hI : ∀ a, f .RIP = a → xprInv Gr S a (BitVec.ofNat 64 (0x419d50 + 4 * k)) f := by
     intro a ha
     exact ⟨hcfg, ha, by rw [hgpr, h4], fun i hi h1 h2 => by rw [hgpr]; exact hr i hi h1 h2, by rw [hgpr, h13]⟩
   by_cases h6 : k = 6
@@ -76,16 +76,16 @@ theorem xpr_pushCmp {Gr : Vector (BitVec 64) 16} {f : Regs} {S : Addr} {k : Nat}
 
 set_option maxHeartbeats 8000000 in
 theorem xpr_popCmp {Gr : Vector (BitVec 64) 16} {f : Regs} {S : Addr} {k : Nat}
-    (hk : k < 6) (hI : xprInv Gr S 0x40efee#64 (BitVec.ofNat 64 (0x419a90 + 4 * k)) f)
-    (h0 : (f .GPR)[0]! = BitVec.ofNat 64 (0x419a90 + 4 * k) - 4)
-    (h5 : Gr[5]! = 0x419a90#64) :
-    ⊢ codeAt 0x40eda0#64 xprCode -∗
-      (∀ f', ⌜(k = 0 ∧ xprInv Gr S 0x40f068#64 (BitVec.ofNat 64 (0x419a90 + 4 * k)) f') ∨
-          (0 < k ∧ xprInv Gr S 0x40eff6#64 (BitVec.ofNat 64 (0x419a90 + 4 * (k - 1))) f')⌝ -∗
+    (hk : k < 6) (hI : xprInv Gr S 0x40dece#64 (BitVec.ofNat 64 (0x419d50 + 4 * k)) f)
+    (h0 : (f .GPR)[0]! = BitVec.ofNat 64 (0x419d50 + 4 * k) - 4)
+    (h5 : Gr[5]! = 0x419d50#64) :
+    ⊢ codeAt 0x40dcc0#64 xprCode -∗
+      (∀ f', ⌜(k = 0 ∧ xprInv Gr S 0x40df48#64 (BitVec.ofNat 64 (0x419d50 + 4 * k)) f') ∨
+          (0 < k ∧ xprInv Gr S 0x40ded6#64 (BitVec.ofNat 64 (0x419d50 + 4 * (k - 1))) f')⌝ -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   obtain ⟨hcfg, hrip, h4, hr, h13⟩ := hI
-  have h5f : (f .GPR)[5]! = 0x419a90#64 := (hr 5 (by decide) (by decide) (by decide)).trans h5
+  have h5f : (f .GPR)[5]! = 0x419d50#64 := (hr 5 (by decide) (by decide) (by decide)).trans h5
   generalize hG : f .GPR = G0 at *
   iintro #Hc K
   xstep Hc
@@ -102,11 +102,11 @@ theorem xpr_popCmp {Gr : Vector (BitVec 64) 16} {f : Regs} {S : Addr} {k : Nat}
       by xreg; rw [h0]; exact xpr_r13p k (by omega) hk⟩)
 
 theorem xpr_pushLoop {Gr : Vector (BitVec 64) 16} {pm : Perm} {S j : Addr}
-    (h14 : Gr[14]! = 0x419aa8#64) (hj : Gr[3]! = j) :
+    (h14 : Gr[14]! = 0x419d68#64) (hj : Gr[3]! = j) :
     ∀ m k (f : Regs) (bs : List Byte), k + m = 6 → 0 < m →
-    xprInv Gr S 0x40edd3#64 (BitVec.ofNat 64 (0x419a90 + 4 * k)) f → bs.length + 2 * m < 2 ^ 29 →
-    ⊢ codeAt 0x40eda0#64 xprCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (S - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
-      (∀ f', ⌜xprInv Gr S 0x40ee40#64 (BitVec.ofNat 64 (0x419a90 + 4 * 6)) f'⌝ -∗
+    xprInv Gr S 0x40dcf3#64 (BitVec.ofNat 64 (0x419d50 + 4 * k)) f → bs.length + 2 * m < 2 ^ 29 →
+    ⊢ codeAt 0x40dcc0#64 xprCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (S - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
+      (∀ f', ⌜xprInv Gr S 0x40dd60#64 (BitVec.ofNat 64 (0x419d50 + 4 * 6)) f'⌝ -∗
         slots (S - 152) 19 -∗ xjOs os -∗ xjBuf j (bs ++ ((Jit.savedRegs.drop k).map Jit.xjPushB).flatten) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -132,11 +132,11 @@ theorem xpr_pushLoop {Gr : Vector (BitVec 64) 16} {pm : Perm} {S j : Addr}
       iexact K
 
 theorem xpr_popLoop {Gr : Vector (BitVec 64) 16} {pm : Perm} {S j : Addr}
-    (h5 : Gr[5]! = 0x419a90#64) (hj : Gr[3]! = j) :
+    (h5 : Gr[5]! = 0x419d50#64) (hj : Gr[3]! = j) :
     ∀ k (f : Regs) (bs : List Byte), k < 6 →
-    xprInv Gr S 0x40eff6#64 (BitVec.ofNat 64 (0x419a90 + 4 * k)) f → bs.length + 2 * (k + 1) < 2 ^ 29 →
-    ⊢ codeAt 0x40eda0#64 xprCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (S - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
-      (∀ f', ⌜xprInv Gr S 0x40f068#64 (BitVec.ofNat 64 (0x419a90 + 4 * 0)) f'⌝ -∗
+    xprInv Gr S 0x40ded6#64 (BitVec.ofNat 64 (0x419d50 + 4 * k)) f → bs.length + 2 * (k + 1) < 2 ^ 29 →
+    ⊢ codeAt 0x40dcc0#64 xprCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (S - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
+      (∀ f', ⌜xprInv Gr S 0x40df48#64 (BitVec.ofNat 64 (0x419d50 + 4 * 0)) f'⌝ -∗
         slots (S - 152) 19 -∗ xjOs os -∗
         xjBuf j (bs ++ (((Jit.savedRegs.take (k + 1)).reverse).map Jit.xjPopB).flatten) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗

@@ -35,7 +35,7 @@ variable [SafeJIT.Holds emit_os_spec.Stmt]
 /-- At the entry of `emit`, called with the stack arguments `va`, `vd` at `T`, `T + 8`. -/
 theorem xpr_emitC {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {M : Nat} {f : Regs} {s : Jit.JS}
     {T ra : Addr} {va vd : BitVec 64} {pfx w opc reg rm : Nat} {mem : Bool} {disp : Int}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40c1c0#64) (h4 : (f .GPR)[4]! = T - 8) (hT : T.toNat % 16 = 0)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40c320#64) (h4 : (f .GPR)[4]! = T - 8) (hT : T.toNat % 16 = 0)
     (hT8 : 8 ≤ T.toNat) (h7 : (f .GPR)[7]! = e.j) (hM : 28 ≤ M)
     (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 pfx)
     (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofNat 32 w) (h1 : (f .GPR)[1]!.setWidth 32 = BitVec.ofNat 32 opc)
@@ -72,7 +72,7 @@ variable [SafeJIT.Holds li_spec.Stmt]
 /-- At the entry of `LI`. -/
 theorem xpr_liC {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {M : Nat} {f : Regs} {s : Jit.JS}
     {T ra : Addr} {d : Nat} {v : Int}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40c680#64) (h4 : (f .GPR)[4]! = T - 8) (hT : T.toNat % 16 = 0)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40c7b0#64) (h4 : (f .GPR)[4]! = T - 8) (hT : T.toNat % 16 = 0)
     (hT8 : 8 ≤ T.toNat) (h7 : (f .GPR)[7]! = e.j) (hM : 38 ≤ M)
     (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 d) (h2 : (f .GPR)[2]! = BitVec.ofInt 64 v)
     (hd : d < 16) (hv1 : -2 ^ 63 ≤ v) (hv2 : v < 2 ^ 63) (hl : s.buf.length + 16 < 2 ^ 29) :
@@ -99,13 +99,15 @@ theorem xpr_de {e : XGEnv} {n : Nat} {sp : Addr} {s : Jit.JS} :
         xgW e n sp { s with deoptExit := s.buf.length }) := by
   unfold xgW xgR xjSt xjDE xjBuf
   iintro ⟨%hk, Hs, Hos, ⟨%hfx, ⟨%b, %cap, %hc, Hb, Hlen, Hcap, Hg⟩, Hpm, Hfx, ⟨Hde, Hep⟩, Hgd, HT, Hf⟩,
-    Hfn, HL, Hfb, %ht⟩
+    Hfn, HL, Hfb, HV, %ht⟩
   iframe Hlen
   isplitl [Hde]
   · iexists _; iexact Hde
   iintro Hlen Hde
+  ihave HV := xjVirt_congr (e := e) (s := s) (s' := { s with deoptExit := s.buf.length })
+    rfl rfl rfl rfl rfl rfl rfl $$ HV
   obtain ⟨t1, t2, t3, t4, t5, ⟨p1, p2, p3, p4, p5⟩⟩ := ht
-  iframe Hs Hos Hpm Hfx Hde Hep Hgd HT Hf Hfn HL Hfb
+  iframe Hs Hos Hpm Hfx Hde Hep Hgd HT Hf Hfn HL Hfb HV
   isplitr; · ipureintro; exact hk
   isplitl [Hb Hlen Hcap Hg]
   · isplitr; · ipureintro; exact hfx
@@ -121,13 +123,15 @@ theorem xpr_ep {e : XGEnv} {n : Nat} {sp : Addr} {s : Jit.JS} :
         xgW e n sp { s with epilogue := s.buf.length }) := by
   unfold xgW xgR xjSt xjDE xjBuf
   iintro ⟨%hk, Hs, Hos, ⟨%hfx, ⟨%b, %cap, %hc, Hb, Hlen, Hcap, Hg⟩, Hpm, Hfx, ⟨Hde, Hep⟩, Hgd, HT, Hf⟩,
-    Hfn, HL, Hfb, %ht⟩
+    Hfn, HL, Hfb, HV, %ht⟩
   iframe Hlen
   isplitl [Hep]
   · iexists _; iexact Hep
   iintro Hlen Hep
+  ihave HV := xjVirt_congr (e := e) (s := s) (s' := { s with epilogue := s.buf.length })
+    rfl rfl rfl rfl rfl rfl rfl $$ HV
   obtain ⟨t1, t2, t3, t4, t5, ⟨p1, p2, p3, p4, p5⟩⟩ := ht
-  iframe Hs Hos Hpm Hfx Hde Hep Hgd HT Hf Hfn HL Hfb
+  iframe Hs Hos Hpm Hfx Hde Hep Hgd HT Hf Hfn HL Hfb HV
   isplitr; · ipureintro; exact hk
   isplitl [Hb Hlen Hcap Hg]
   · isplitr; · ipureintro; exact hfx
