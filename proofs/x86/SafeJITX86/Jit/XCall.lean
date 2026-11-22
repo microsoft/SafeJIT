@@ -5,7 +5,7 @@ import SafeJITX86.Sep.StepTac
 
 /-! # Helper calls in x86 JIT code
 
-`callHelper h` emits `call [r13 + 8h]` (`xjCallB h`); it reads `helpers[h]` off `.rodata`
+`callHelper h` spills the register locals and emits `call [helpers + 8h]` (`xjCallB h`); it reads `helpers[h]` off `.rodata`
 (`rtCtx`) and pushes the return address on the native stack below the JIT code's frame. -/
 
 set_option linter.unusedSectionVars false
