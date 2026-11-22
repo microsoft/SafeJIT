@@ -1,4 +1,7 @@
-import SafeJITX86.Jit.XOpNewArr
+import SafeJITX86.Jit.XOpCall
+import SafeJITX86.Jit.XOpSimple
+import SafeJITX86.Jit.XOpMem
+import SafeJITX86.Jit.Intf.XOps2
 import SafeJITX86.Sep.StepTac
 import SafeJITX86.Sep.Lemmas
 import SafeJITX86.Sep.LeafPtsN
@@ -7,8 +10,8 @@ set_option linter.unusedSectionVars false
 
 /-! # x86 JIT: `CALL`
 
-The code of `CALL argc` moves the frame, the callee's slot and `argc` into the argument registers
-and calls the helper `rt_call` (proved here, `xo_rt_call`), which tail-calls `vm_call`; that call
+The code of `CALL argc` moves the frame, the callee's slot and `argc` into the argument registers,
+spills the register locals and calls the helper `rt_call` (proved here, `xo_rt_call`), which tail-calls `vm_call`; that call
 is justified by `▷ VC`, and the code continues in the heap epoch `vm_call` returns in. -/
 
 namespace SafeJIT.X86.Jit
@@ -32,33 +35,47 @@ theorem xo_ex_CALL {pc : Nat} {i : JIn} {s : JS} {st args : List (BitVec 64)} {c
 section
 variable [G : EngineGS]
 
-theorem xo_ptr_LI_RDX {ε : XJEnv} {s : JS} {R : IP} {A : Regs → Prop} {v : Int}
-    (hv : 0 ≤ v ∧ v ≤ 0xffffffff) (hA : XFr [RDX] A) :
-    XPTr ε s (LI RDX v) R A (fun g => A g ∧ (g .GPR)[RDX]! = BitVec.ofNat 64 v.toNat) := by
-  refine ⟨[0xba, (BitVec.ofInt 32 v).extractLsb' 0 8, (BitVec.ofInt 32 v).extractLsb' 8 8,
-      (BitVec.ofInt 32 v).extractLsb' 16 8, (BitVec.ofInt 32 v).extractLsb' 24 8],
-    by simp [LI, hv, RDX, jexec_bind, le32], by simp, fun E Φ f n hj hfit hr hrip hAf => ?_⟩
-  have hcfg := hr.1
-  iintro #Hc HR HK
-  xjstep Hc hj
-  obtain ⟨hr', F⟩ := xb_fin' hA hr hcfg hgpr (by xjfr) (by decide)
-  iapply HK $$ %f %⟨hr', by rw [hrip]; exact xb_jpc_eq _ (by simp), hA _ _ F hAf, ?_⟩ HR
-  simp only [hgpr]; xjget
-  apply BitVec.eq_of_toNat_eq
-  simp only [BitVec.toNat_setWidth, BitVec.toNat_ofInt, BitVec.toNat_ofNat]
-  omega
+theorem xo_ptr_LI32 {ε : XJEnv} {I : Regs → Prop} {s : JS} {R : IP} {A : Regs → Prop} {rd : Nat} {v : Int}
+    (hrd : rd = RSI ∨ rd = RDX) (hI : XFr [rd] I) (hv : 0 ≤ v ∧ v ≤ 0xffffffff) (hA : XFr [rd] A) :
+    XPTr ε I s (LI rd v) R A (fun g => A g ∧ (g .GPR)[rd]! = BitVec.ofNat 64 v.toNat) := by
+  rcases hrd with rfl | rfl
+  · refine ⟨[0xbe, (BitVec.ofInt 32 v).extractLsb' 0 8, (BitVec.ofInt 32 v).extractLsb' 8 8,
+        (BitVec.ofInt 32 v).extractLsb' 16 8, (BitVec.ofInt 32 v).extractLsb' 24 8],
+      by simp [LI, hv, RSI, jexec_bind, le32], by simp, fun E Φ f n hj hfit hr hrip hAf => ?_⟩
+    have hcfg := hr.1.1
+    iintro #Hc HR HK
+    xjstep Hc hj
+    obtain ⟨hr', F⟩ := xb_finI hr hcfg hgpr (by xjfr) hI (by decide)
+    iapply HK $$ %f %⟨hr', by rw [hrip]; exact xb_jpc_eq _ (by simp), hA _ _ F hAf, ?_⟩ HR
+    simp only [hgpr]; xjget
+    apply BitVec.eq_of_toNat_eq
+    simp only [BitVec.toNat_setWidth, BitVec.toNat_ofInt, BitVec.toNat_ofNat]
+    omega
+  · refine ⟨[0xba, (BitVec.ofInt 32 v).extractLsb' 0 8, (BitVec.ofInt 32 v).extractLsb' 8 8,
+        (BitVec.ofInt 32 v).extractLsb' 16 8, (BitVec.ofInt 32 v).extractLsb' 24 8],
+      by simp [LI, hv, RDX, jexec_bind, le32], by simp, fun E Φ f n hj hfit hr hrip hAf => ?_⟩
+    have hcfg := hr.1.1
+    iintro #Hc HR HK
+    xjstep Hc hj
+    obtain ⟨hr', F⟩ := xb_finI hr hcfg hgpr (by xjfr) hI (by decide)
+    iapply HK $$ %f %⟨hr', by rw [hrip]; exact xb_jpc_eq _ (by simp), hA _ _ F hAf, ?_⟩ HR
+    simp only [hgpr]; xjget
+    apply BitVec.eq_of_toNat_eq
+    simp only [BitVec.toNat_setWidth, BitVec.toNat_ofInt, BitVec.toNat_ofNat]
+    omega
 
-theorem xo_ptr_MOV_RDI_FR {ε : XJEnv} {s : JS} {R : IP} {A : Regs → Prop} (hA : XFr [RDI] A) :
-    XPTr ε s (MOV RDI R_FRAME) R A (fun g => A g ∧ (g .GPR)[RDI]! = ε.fr) := by
+theorem xo_ptr_MOV_RDI_FR {ε : XJEnv} {I : Regs → Prop} {s : JS} {R : IP} {A : Regs → Prop} (hI : XFr [RDI] I)
+    (hA : XFr [RDI] A) :
+    XPTr ε I s (MOV RDI R_FRAME) R A (fun g => A g ∧ (g .GPR)[RDI]! = ε.fr) := by
   refine ⟨[0x48, 0x89, 0xef], by simp [MOV, emit, rexOf, RDI, R_FRAME, RBP, jexec_bind], by simp,
     fun E Φ f n hj hfit hr hrip hAf => ?_⟩
-  have hcfg := hr.1
+  have hcfg := hr.1.1
   iintro #Hc HR HK
   xjstep Hc hj
-  obtain ⟨hr', F⟩ := xb_fin' hA hr hcfg hgpr (by xjfr) (by decide)
+  obtain ⟨hr', F⟩ := xb_finI hr hcfg hgpr (by xjfr) hI (by decide)
   iapply HK $$ %f %⟨hr', by rw [hrip]; exact xb_jpc_eq _ (by simp), hA _ _ F hAf, ?_⟩ HR
   simp only [hgpr]; xjget
-  exact hr.2.2.2.1
+  exact hr.1.2.2.2
 
 /-- The bytes of `rt_call`, `0x405db0`–`0x405dcd`. -/
 def xoRtCallCode : List Byte :=
@@ -201,7 +218,7 @@ theorem xo_ctx_epoch {HG1 : HeapGS} {R : List (BitVec 64)} {ε : XJEnv} {Φ : By
 stack, the values below, the free words above, `vcW` words of native stack and the
 return-address slot, the world and the continuation. They close up again in any heap epoch. -/
 theorem xo_res_call {ε : XJEnv} {Φ : Byte → IP} {ls st args : List (BitVec 64)} {c : BitVec 64} :
-    xjRes ε Φ ls (st ++ c :: args) ⊢ ⌜ls.length + st.length + 1 + args.length ≤ ε.N⌝ ∗
+    xjResM ε Φ ls (st ++ c :: args) ⊢ ⌜ls.length + st.length + 1 + args.length ≤ ε.N⌝ ∗
       ptsN (ε.fr + 8) (.own 1) rwPerm 8 ε.a ∗
       ptsN (ε.a + BitVec.ofNat 64 (8 * (ls.length + st.length))) (.own 1) rwPerm 8 c ∗ □ valOk c ∗
       vstk ε.a (ls ++ st) ∗
@@ -215,8 +232,8 @@ theorem xo_res_call {ε : XJEnv} {Φ : Byte → IP} {ls st args : List (BitVec 6
         slots (ε.sp - 64#64 - BitVec.ofNat 64 (8 * vcW ε.nj (ε.d + 1))) (vcW ε.nj (ε.d + 1)) -∗
         slots (ε.sp - 64#64) 1 -∗
         vstk (HG := HG1) ε.a (ls ++ st) -∗ vmWorld (HG := HG1) ε.nj (ε.d + 1) -∗
-        xjKontR (HG := HG1) ε Φ -∗ xjRes (HG := HG1) ε Φ ls st) := by
-  unfold xjRes xjRes0 xjStk
+        xjKontR (HG := HG1) ε Φ -∗ xjResM (HG := HG1) ε Φ ls st) := by
+  unfold xjResM xjRes0 xjStk
   iintro ⟨⟨%hN, Hra, Hsv, Hpad, Hs, F0, F8, F16, Hv, Hsl, HW, HK⟩, F24⟩
   have hW : vcW ε.nj (ε.d + 1) + 8 ≤ xjW ε := by unfold xjW jeW; omega
   generalize vcW ε.nj (ε.d + 1) = W at hW ⊢
@@ -265,6 +282,23 @@ theorem xo_res_call {ε : XJEnv} {Φ : Byte → IP} {ls st args : List (BitVec 6
     iframe
   · iexact F24
 
+/-- The frame in memory holds all locals: a `xjRes`. -/
+theorem xo_resM_res {ε : XJEnv} {Φ : Byte → IP} {ls st : List (BitVec 64)} :
+    xjResM ε Φ ls st ⊢ xjRes ε Φ ls st := by
+  unfold xjRes xjResM xjRes0
+  iintro ⟨⟨%hN, Hra, Hsv, Hs0, Hstk, P0, P8, P16, Hv, Hsl, HW, HK⟩, F32⟩
+  ihave ⟨Hv, #Hok⟩ := vstk_valOk (ls ++ st) ε.a $$ Hv
+  iexists ls
+  isplitl []; · ipureintro; exact ⟨rfl, fun _ _ => rfl⟩
+  isplitr []
+  · iframe
+    ipureintro; exact hN
+  imodintro
+  iintro %j %v %hj
+  have hj' : j < ls.length := (List.getElem?_eq_some_iff.1 hj).1
+  iapply (BigSepL.bigSepL_lookup (Φ := fun _ v => valOk v)
+    (by rw [List.getElem?_append_left hj']; exact hj)) $$ Hok
+
 end
 
 
@@ -275,33 +309,33 @@ theorem xo_wp_callN {ε : XJEnv} {Φ : Byte → IP} {f : Regs} {n h W : Nat} {Q 
     (hh : h < 11) (hW : W + 8 ≤ xjW ε)
     (hspec : ∀ g : Regs, Cfg g → g .RIP = xjHelperFn h → g .GPR = (f .GPR).set! RSP (ε.sp - 64#64) →
       (g .GPR)[4]!.toNat % 16 = 8 → 8 * W ≤ (g .GPR)[4]!.toNat → ε.nj ≤ 1000 →
-      ⊢ □ rtCtx ε.pm -∗ □ Φ 1 -∗ Q -∗ slots ((g .GPR)[4]! - BitVec.ofNat 64 (8 * W)) W -∗ bytesQ (g .GPR)[4]! (.own 1) rwPerm (qword (jpc ε.B (n + 4))) -∗
-        retK ε.msk Φ (g .GPR)[4]! (jpc ε.B (n + 4)) (.own 1) rwPerm (g .GPR) (fun f' => iprop(
+      ⊢ □ rtCtx ε.pm -∗ □ Φ 1 -∗ Q -∗ slots ((g .GPR)[4]! - BitVec.ofNat 64 (8 * W)) W -∗
+        bytesQ (g .GPR)[4]! (.own 1) rwPerm (qword (jpc ε.B (n + 7))) -∗
+        retK ε.msk Φ (g .GPR)[4]! (jpc ε.B (n + 7)) (.own 1) rwPerm (g .GPR) (fun f' => iprop(
           Q2 f' ∗ slots ((g .GPR)[4]! - BitVec.ofNat 64 (8 * W)) W)) -∗
         WP (AExpr.run g) @ Stuckness.NotStuck; ε.msk {{ Φ }})
-    (hr : XRegsOk ε f) (hrip : f .RIP = jpc ε.B n) (hs : JSeg (compile ε.i).buf n (xjCallB h)) :
+    (hr : XPin ε f) (hrip : f .RIP = jpc ε.B n) (hs : JSeg (compile ε.i).buf n (xjCallB h)) :
     ⊢ xjCtx ε Φ -∗ ▷ Q -∗ slots (ε.sp - 64#64 - BitVec.ofNat 64 (8 * W)) W -∗ slots (ε.sp - 64#64) 1 -∗
-      ▷ (∀ f', ⌜XRegsOk ε f' ∧ f' .RIP = jpc ε.B (n + 4)⌝ -∗ Q2 f' -∗
-        slots (ε.sp - 64#64 - BitVec.ofNat 64 (8 * W)) W -∗ slots (ε.sp - 64#64) 1 -∗ WP (AExpr.run f') @ Stuckness.NotStuck; ε.msk {{ Φ }}) -∗
+      ▷ (∀ f', ⌜XPin ε f' ∧ (∀ r ∈ calleeSaved, (f' .GPR)[r]! = (f .GPR)[r]!) ∧
+          f' .RIP = jpc ε.B (n + 7)⌝ -∗ Q2 f' -∗
+        slots (ε.sp - 64#64 - BitVec.ofNat 64 (8 * W)) W -∗ slots (ε.sp - 64#64) 1 -∗
+        WP (AExpr.run f') @ Stuckness.NotStuck; ε.msk {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; ε.msk {{ Φ }} := by
   unfold xjCtx
   iintro ⟨%hc, #Hc, -, #HC, #HΦ, -⟩ HQ Hl Hra K
-  obtain ⟨hin, hfit, -, -, -, -, h16, hk, hnj, -, -⟩ := hc
+  obtain ⟨-, hfit, -, -, -, -, h16, hk, hnj, -, -⟩ := hc
   ihave ⟨%hpm, #Ht⟩ := xj_rtCtx_helper h hh $$ HC
-  have h13 : (f .GPR)[13]! = helpersAddr := hr.2.2.2.2.2.1.trans hin.2.2.2.1
   have h4 : (f .GPR)[4]! = ε.sp - 56#64 := hr.2.1
   have e64 : (f .GPR)[4]! - 8 = ε.sp - 64#64 := by rw [h4]; bv_omega
   ihave ⟨⟨%w, Hra⟩, -⟩ := slots_succ.1 $$ Hra
   ihave Hra : bytesAt ((f .GPR)[4]! - 8) rwPerm (qword w) $$ [Hra]
   · rw [e64]; iapply xj_pts_qword.1 $$ Hra
-  iapply (wp_jcall (v := xjHelperFn h) (w := w) (by omega) hs hfit hr.1 hrip hpm) $$ Hc [Ht] Hra
-  · rw [h13]; iexact Ht
+  iapply (wp_jcall (v := xjHelperFn h) (w := w) hh hs hfit hr.1 hrip hpm) $$ Hc Ht Hra
   iintro !> Hra %g %hg
   obtain ⟨hgc, hgr, hgg, -⟩ := hg
   have hgg' : g .GPR = (f .GPR).set! RSP (ε.sp - 64#64) := by rw [hgg, e64]; rfl
   have hg4 : (g .GPR)[4]! = ε.sp - 64#64 := by
     rw [hgg']; exact vector_set!_getElem!_self _ _ _ (by decide)
-  have hW8 : 8 * (W + 8) ≤ 8 * xjW ε := by omega
   iapply (hspec g hgc hgr hgg' (by rw [hg4]; bv_omega) (by rw [hg4]; bv_omega) hnj)
     $$ HC HΦ HQ [Hl] [Hra]
   · rw [hg4]; iexact Hl
@@ -311,19 +345,15 @@ theorem xo_wp_callN {ε : XJEnv} {Φ : Byte → IP} {f : Regs} {n h W : Nat} {Q 
   have hcs' : ∀ i ∈ calleeSaved, (f' .GPR)[i]! = (f .GPR)[i]! := fun i hi => by
     rw [hcs i hi, hgg']
     exact vector_set!_getElem!_ne _ _ _ _ (by simp [calleeSaved] at hi; simp only [RSP]; omega)
-  have hr' : XRegsOk ε f' := by
-    obtain ⟨-, -, h3, h5, h12, h13, h14, h15⟩ := hr
-    refine ⟨hc', ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  have hr' : XPin ε f' := by
+    obtain ⟨-, -, h3, h5⟩ := hr
+    refine ⟨hc', ?_, ?_, ?_⟩
     · show (f' .GPR)[4]! = _; rw [hsp', hg4]; bv_omega
     · rw [← h3]; exact hcs' 3 (by decide)
     · rw [← h5]; exact hcs' 5 (by decide)
-    · rw [← h12]; exact hcs' 12 (by decide)
-    · rw [← h13]; exact hcs' 13 (by decide)
-    · rw [← h14]; exact hcs' 14 (by decide)
-    · rw [← h15]; exact hcs' 15 (by decide)
-  iapply K $$ %f' %⟨hr', hrip'⟩ HQ2 [Hl] [Hra]
+  iapply K $$ %f' %⟨hr', hcs', hrip'⟩ HQ2 [Hl] [Hra]
   · rw [hg4]; iexact Hl
-  · iapply (slots_of_ptsN (w := jpc ε.B (n + 4)))
+  · iapply (slots_of_ptsN (w := jpc ε.B (n + 7)))
     rw [← hg4]; iapply xj_pts_qword.2 $$ Hra
 
 theorem xo_ctx_call {ε : XJEnv} {Φ : Byte → IP} :
@@ -377,8 +407,8 @@ theorem xo_call_hspec {ε : XJEnv} {Φ : Byte → IP} {f : Regs} {ls st args : L
       (g .GPR)[4]!.toNat % 16 = 8 → 8 * vcW ε.nj (ε.d + 1) ≤ (g .GPR)[4]!.toNat → ε.nj ≤ 1000 →
       ⊢ □ rtCtx ε.pm -∗ □ Φ 1 -∗ xoCallQ ε ls st args c m -∗
         slots ((g .GPR)[4]! - BitVec.ofNat 64 (8 * vcW ε.nj (ε.d + 1))) (vcW ε.nj (ε.d + 1)) -∗
-        bytesQ (g .GPR)[4]! (.own 1) rwPerm (qword (jpc ε.B (n + 4))) -∗
-        retK ε.msk Φ (g .GPR)[4]! (jpc ε.B (n + 4)) (.own 1) rwPerm (g .GPR) (fun f' => iprop(
+        bytesQ (g .GPR)[4]! (.own 1) rwPerm (qword (jpc ε.B (n + 7))) -∗
+        retK ε.msk Φ (g .GPR)[4]! (jpc ε.B (n + 7)) (.own 1) rwPerm (g .GPR) (fun f' => iprop(
           xoCallQ2 ε ls st args c m f' ∗
           slots ((g .GPR)[4]! - BitVec.ofNat 64 (8 * vcW ε.nj (ε.d + 1))) (vcW ε.nj (ε.d + 1)))) -∗
         WP (AExpr.run g) @ Stuckness.NotStuck; ε.msk {{ Φ }} := by
@@ -414,7 +444,7 @@ theorem xo_call_hspec {ε : XJEnv} {Φ : Byte → IP} {f : Regs} {ls st args : L
     refine ⟨⟨hc', by rw [g4']; exact hal16, by rw [g4']; exact hsl, hnj, by omega, by rw [g2', g2],
       hal, by rw [h6', hrA]; omega, by rw [h6', hrA]; omega, hB.1, by rw [h6', hrA]; simp; omega,
       by simp; omega⟩, hr', rfl⟩
-  ihave HV2 := HV $$ %HG %ε.msk %Φ %(jpc ε.B (n + 4)) %(DFrac.own 1) %rwPerm %g' %ε.nj %(ε.d + 1) %m %ε.pm
+  ihave HV2 := HV $$ %HG %ε.msk %Φ %(jpc ε.B (n + 7)) %(DFrac.own 1) %rwPerm %g' %ε.nj %(ε.d + 1) %m %ε.pm
     %ε.Ee %ε.ob %args %((ε.rs ++ (ls ++ st)) ++ [c]) %ε.Bl %hpre
   iapply HV2 $$ HC HΦ Hro [] Hvr [Ha] [Hsl] [Hs] HW [Hra]
   · rw [h7']; iexact Hok
@@ -448,17 +478,19 @@ spec_holds xwp_CALL := by
   have hle : ls.length + st.length + 1 + args.length ≤ ε.N := by rw [hfc] at hls hms; omega
   ihave ⟨%hN, HR⟩ := xb_res_hN hEe $$ HR
   -- the code
-  obtain ⟨bs1, he1, hne1, hst1⟩ := xo_ptr_MOV_RDI_FR (ε := ε) (s := s)
-    (R := xjRes ε Φ ls (st ++ c :: args)) (A := fun _ => True) (fun _ _ _ h => h)
+  obtain ⟨bs1, he1, hne1, hst1⟩ := xo_ptr_MOV_RDI_FR (ε := ε) (I := fun g => XLocOk g ls) (s := s)
+    (R := xjRes ε Φ ls (st ++ c :: args)) (A := fun _ => True) (XLocOk.fr (by decide)) (fun _ _ _ h => h)
   obtain ⟨c1, c2⟩ := XCF.bind (xap_MOV _ _) (fun _ => XAp.bind (xap_LI _ _) fun _ =>
     XAp.bind (xap_LI _ _) fun _ => XAp.bind (xap_callHelper _) fun _ => xap_storeStack _ _ _) hc
   rw [jexec_bind]
   have k1 : xbTys (jexec (MOV RDI R_FRAME) ε.i s).2 = xbTys s :=
     (xtk_emit _ _ _ _ _ _ _ : XTk (MOV RDI R_FRAME)) ε.i s
+  have v1 : (jexec (MOV RDI R_FRAME) ε.i s).2.virt = s.virt :=
+    (xtk_emit _ _ _ _ _ _ _ : XTk (MOV RDI R_FRAME)).virt ε.i s
   have x1 := xap_MOV RDI R_FRAME ε.i s
   have hj1 : JSeg (compile ε.i).buf s.buf.length bs1 :=
     c1.seg (by rw [he1]) (by rw [he1]) (by rw [he1]) hs.stB hne1
-  generalize hs1 : (jexec (MOV RDI R_FRAME) ε.i s).2 = s1 at c2 he1 k1 x1 ⊢
+  generalize hs1 : (jexec (MOV RDI R_FRAME) ε.i s).2 = s1 at c2 he1 k1 v1 x1 ⊢
   have hs1B : XStB s1 := x1.stB hs.stB
   have hl1 : s1.buf.length = s.buf.length + bs1.length := by rw [he1]; simp
   obtain ⟨c2, c3⟩ := XCF.bind (xap_LI _ _) (fun _ =>
@@ -466,46 +498,51 @@ spec_holds xwp_CALL := by
   rw [jexec_bind]
   have hv2 : 0 ≤ ((ε.i.fc.nlocals : Int) + st.length) ∧ ((ε.i.fc.nlocals : Int) + st.length) ≤ 0xffffffff := by
     rw [hfc] at hls ⊢; omega
-  obtain ⟨bs2, he2, hne2, hst2⟩ := xo_ptr_LI_RSI (ε := ε) (s := s1)
-    (R := xjRes ε Φ ls (st ++ c :: args)) (A := fun g => (g .GPR)[RDI]! = ε.fr) hv2
+  obtain ⟨bs2, he2, hne2, hst2⟩ := xo_ptr_LI32 (ε := ε) (I := fun g => XLocOk g ls) (s := s1) (rd := RSI)
+    (R := xjRes ε Φ ls (st ++ c :: args)) (A := fun g => (g .GPR)[RDI]! = ε.fr) (Or.inl rfl) (XLocOk.fr (by decide)) hv2
     (fun f g hfg hA => (hfg RDI (by decide) (by decide)).trans hA)
   have k2 : xbTys (jexec (LI RSI ((ε.i.fc.nlocals : Int) + st.length)) ε.i s1).2 = xbTys s1 := xtk_LI _ _ ε.i s1
+  have v2 : (jexec (LI RSI ((ε.i.fc.nlocals : Int) + st.length)) ε.i s1).2.virt = s1.virt :=
+    (xtk_LI _ _).virt ε.i s1
   have x2 := xap_LI RSI ((ε.i.fc.nlocals : Int) + st.length) ε.i s1
   have hj2 : JSeg (compile ε.i).buf s1.buf.length bs2 := c2.seg (by rw [he2]) (by rw [he2]) (by rw [he2]) hs1B hne2
-  generalize hs2 : (jexec (LI RSI ((ε.i.fc.nlocals : Int) + st.length)) ε.i s1).2 = s2 at c3 he2 k2 x2 ⊢
+  generalize hs2 : (jexec (LI RSI ((ε.i.fc.nlocals : Int) + st.length)) ε.i s1).2 = s2 at c3 he2 k2 v2 x2 ⊢
   have hs2B : XStB s2 := x2.stB hs1B
   have hl2 : s2.buf.length = s1.buf.length + bs2.length := by rw [he2]; simp
   obtain ⟨c3, c4⟩ := XCF.bind (xap_LI _ _) (fun _ =>
     XAp.bind (xap_callHelper _) fun _ => xap_storeStack _ _ _) c3
   rw [jexec_bind]
   have hv3 : 0 ≤ (args.length : Int) ∧ (args.length : Int) ≤ 0xffffffff := by omega
-  obtain ⟨bs3, he3, hne3, hst3⟩ := xo_ptr_LI_RDX (ε := ε) (s := s2)
+  obtain ⟨bs3, he3, hne3, hst3⟩ := xo_ptr_LI32 (ε := ε) (I := fun g => XLocOk g ls) (s := s2) (rd := RDX)
     (R := xjRes ε Φ ls (st ++ c :: args))
-    (A := fun g => (g .GPR)[RDI]! = ε.fr ∧ (g .GPR)[RSI]! = BitVec.ofNat 64 ((ε.i.fc.nlocals : Int) + st.length).toNat) hv3
+    (A := fun g => (g .GPR)[RDI]! = ε.fr ∧ (g .GPR)[RSI]! = BitVec.ofNat 64 ((ε.i.fc.nlocals : Int) + st.length).toNat)
+    (Or.inr rfl) (XLocOk.fr (by decide)) hv3
     (fun f g hfg hA => ⟨(hfg RDI (by decide) (by decide)).trans hA.1, (hfg RSI (by decide) (by decide)).trans hA.2⟩)
   have k3 : xbTys (jexec (LI RDX (args.length : Int)) ε.i s2).2 = xbTys s2 := xtk_LI _ _ ε.i s2
+  have v3 : (jexec (LI RDX (args.length : Int)) ε.i s2).2.virt = s2.virt := (xtk_LI _ _).virt ε.i s2
   have x3 := xap_LI RDX (args.length : Int) ε.i s2
   have hj3 : JSeg (compile ε.i).buf s2.buf.length bs3 := c3.seg (by rw [he3]) (by rw [he3]) (by rw [he3]) hs2B hne3
-  generalize hs3 : (jexec (LI RDX (args.length : Int)) ε.i s2).2 = s3 at c4 he3 k3 x3 ⊢
+  generalize hs3 : (jexec (LI RDX (args.length : Int)) ε.i s2).2 = s3 at c4 he3 k3 v3 x3 ⊢
   have hs3B : XStB s3 := x3.stB hs2B
   have hl3 : s3.buf.length = s2.buf.length + bs3.length := by rw [he3]; simp
   obtain ⟨c4, c5⟩ := XCF.bind (xap_callHelper _) (fun _ => xap_storeStack _ _ _) c4
   rw [jexec_bind]
-  have e4 : (jexec (callHelper H_CALL) ε.i s3).2 = { s3 with buf := s3.buf ++ xjCallB H_CALL } :=
-    congrArg Prod.snd (jexec_callHelper H_CALL (by decide) ε.i s3)
+  have e4 : (jexec (callHelper H_CALL) ε.i s3).2 = { s3 with buf := s3.buf ++ xjHelperB ε.i H_CALL } :=
+    congrArg Prod.snd (jexec_callHelper H_CALL ε.i hin.2.2.2.1 s3)
   have k4 : xbTys (jexec (callHelper H_CALL) ε.i s3).2 = xbTys s3 := xtk_callHelper _ ε.i s3
   have x4 := xap_callHelper H_CALL ε.i s3
   generalize hs4 : (jexec (callHelper H_CALL) ε.i s3).2 = s4 at c4 c5 e4 k4 x4 ⊢
   have hs4B : XStB s4 := x4.stB hs3B
-  have hj4 : JSeg (compile ε.i).buf s3.buf.length (xjCallB H_CALL) :=
-    c4.seg (by rw [e4]) (by rw [e4]) (by rw [e4]) hs3B (by simp [xjCallB])
-  have hl4 : s4.buf.length = s3.buf.length + 4 := by rw [e4]; simp [xjCallB]
+  have hj4 : JSeg (compile ε.i).buf s3.buf.length (xjHelperB ε.i H_CALL) :=
+    c4.seg (by rw [e4]) (by rw [e4]) (by rw [e4]) hs3B (List.ne_nil_of_length_pos (by simp [xjHelperB]))
+  have hl4 : s4.buf.length = s3.buf.length + (xjHelperB ε.i H_CALL).length := by rw [e4]; simp
+  have hv4 : s4.virt = false := by rw [e4, v3, v2, v1, hvf]
   have he5 : (jexec (storeStack RAX (st.length : Int) AT_UNKNOWN) ε.i s4).2 = { s4 with
       buf := s4.buf ++ stB R_SLOTS ((ε.i.fc.nlocals + (st.length : Int)) * 8) RAX,
       stype := s4.stype.set st.length AT_UNKNOWN, ssrc := s4.ssrc.set st.length (-1) } := by
-    simp [storeStack, stackOff, jexec_bind]
+    simp [storeStack, stackOff, jexec_bind, hv4]
   -- the moves
-  iapply (hst1 ε.msk Φ f s.buf.length hj1 hfit hr hrip trivial) $$ Hc HR
+  iapply (hst1 ε.msk Φ f s.buf.length hj1 hfit (XRk.of_regs hr) hrip trivial) $$ Hc HR
   iintro %f1 %⟨hr1, hrip1, -, hD1⟩ HR
   iapply (hst2 ε.msk Φ f1 s1.buf.length hj2 hfit hr1 (by rw [hrip1, hl1]) hD1) $$ Hc HR
   iintro %f2 %⟨hr2, hrip2, hD2, hS2⟩ HR
@@ -518,6 +555,12 @@ spec_holds xwp_CALL := by
   ihave Hty := xb_ty_pop st.length $$ Hty
   rw [List.take_left' rfl]
   ihave Hty := xb_ty_W (XTyW.of_tys (ls := ls) (st := st) (k3.trans (k2.trans (k1.trans rfl)))) $$ Hty
+  -- the spills
+  iapply (xwp_spill hr3.regs hls (by rw [hrip3, hl3]) hj4.left) $$ Hx HR
+  iintro %f3' %hf3 HR #Hl
+  obtain ⟨hcf, hripS, hgS, -⟩ := hf3
+  have hp : XPin ε f3' := ⟨hcf, by rw [hgS]; exact hr3.1.2.1, by rw [hgS]; exact hr3.1.2.2.1,
+    by rw [hgS]; exact hr3.1.2.2.2⟩
   -- the call
   ihave ⟨%hle', F8, Hc0, #Hok, Hv, Ha, Hsl, HW8, Hra1, HWd, HKR, Hcl⟩ := xo_res_call $$ HR
   ihave ⟨%hB, HB, HKont⟩ := xo_kontR_open $$ HKR
@@ -525,15 +568,20 @@ spec_holds xwp_CALL := by
     (Q := xoCallQ ε ls st args c (ε.N - (ls.length + st.length + 1 + args.length)))
     (Q2 := xoCallQ2 ε ls st args c (ε.N - (ls.length + st.length + 1 + args.length)))
     (by decide) (by unfold xjW jeW; omega)
-    (xo_call_hspec hD3 hS3' hA3' hx2.2 (by omega) (by omega) (by omega) hx2.1 hEe hB)
-    hr3 (by rw [hrip3, hl3]) hj4) $$ Hx [HB Hv Ha Hsl HWd F8 Hc0] HW8 Hra1
+    (xo_call_hspec (by rw [hgS]; exact hD3) (by rw [hgS]; exact hS3') (by rw [hgS]; exact hA3') hx2.2
+      (by omega) (by omega) (by omega) hx2.1 hEe hB)
+    hp hripS hj4.right) $$ Hx [HB Hv Ha Hsl HWd F8 Hc0] HW8 Hra1
   · iintro !>
     simp only [xoCallQ]
     iframe
     isplitl []; · iexact HVC
     isplitl []; · iexact Hro
     iexact Hok
-  iintro !> %f4 %⟨hr4, hrip4⟩ HQ2 HW8 Hra1
+  iintro !> %f4 %⟨hp4, hcs4, hrip4⟩ HQ2 HW8 Hra1
+  have hr4 : XRegsOk ε f4 ls := ⟨hp4, hr3.regs.2.agree fun r h1 h2 => by
+    rw [hcs4 r (by simp [calleeSaved]; omega), hgS]⟩
+  have hrip4' : f4 .RIP = jpc ε.B s4.buf.length := by
+    rw [hrip4, hl4]; congr 1; simp [xjHelperB]; omega
   simp only [xoCallQ2]
   icases HQ2 with ⟨F8, %HG1, #T, #Hv0, HRR, Hsl, HWd⟩
   have hlt : ls.length + st.length < ε.N := by omega
@@ -556,12 +604,13 @@ spec_holds xwp_CALL := by
   ihave HKR := xo_kontR_close (HG := HG1) hB $$ [HB HK1]
   · iframe
   ihave HR := Hcl $$ %HG1 F8 Hsl HW8 Hra1 Hv HWd HKR
+  ihave HR := xo_resM_res (HG := HG1) $$ HR
   ihave #Hx1 := xo_ctx_epoch (HG := HG) (HG1 := HG1) $$ T Hx
   ihave Hty := xo_tyOk_epoch (HG := HG) (HG1 := HG1) (R := (ε.rs ++ (ls ++ st)) ++ [c])
     (fun v hv => List.mem_append_left _ (List.mem_append_right _ hv)) $$ T Hty
   have hJ := c5.seg (bs := stB R_SLOTS ((ε.i.fc.nlocals + (st.length : Int)) * 8) RAX)
     (by rw [he5]) (by rw [he5]) (by rw [he5]) hs4B (by simp [emitB])
-  iapply (xo_wp_push (HG := HG1) (r := 0) (by decide) hls hN hlt rfl hJ hfit hr4 (by rw [hrip4, hl4]))
+  iapply (xo_wp_push (HG := HG1) (r := 0) (by decide) hls hN hlt rfl hJ hfit hr4 hrip4')
     $$ Hc Hv0 HR
   iintro %g %⟨hrg, hripg, -⟩ HR
   ihave Hty := xo_ty_push (HG := HG1) (s' := (jexec (storeStack RAX (st.length : Int) AT_UNKNOWN) ε.i s4).2)
