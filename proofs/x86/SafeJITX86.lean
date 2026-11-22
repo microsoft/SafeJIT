@@ -728,6 +728,17 @@ import SafeJITX86.Jit.AluI8
 import SafeJITX86.Jit.EmitOs
 import SafeJITX86.Jit.XBranchFwdSpec
 import SafeJITX86.Jit.XLiSpec
+-- VSBOX: box_int, box_bool, canon_nan, check_facts, gen_cond_jump, gen_const, gen_get/set_global,
+-- store_stack, virt_keep
+import SafeJITX86.Jit.XG.BoxBool
+import SafeJITX86.Jit.XG.BoxInt
+import SafeJITX86.Jit.XG.GenConst
+import SafeJITX86.Jit.XG.CanonNan
+import SafeJITX86.Jit.XG.Q4CheckFactsSpec
+import SafeJITX86.Jit.XG.StoreStack
+import SafeJITX86.Jit.XG.StoreStackSpec
+import SafeJITX86.Jit.XG.VirtKeepBV
+
 -- VSCORE (virtual-stack / regalloc core GEN functions)
 import SafeJITX86.Jit.XG.LoadConst
 import SafeJITX86.Jit.XG.VsBase
@@ -751,12 +762,8 @@ import SafeJITX86.Jit.XG.LoadStack
 The following default targets are stale for the new image (hard-coded JIT addresses/bytes, or
 model-level modules being updated concurrently) and must come back once re-proved:
 import SafeJITX86.Sep.Safe
-import SafeJITX86.Jit.XG.BoxBool
-import SafeJITX86.Jit.XG.BoxInt
-import SafeJITX86.Jit.XG.StoreStack
 import SafeJITX86.Jit.XG.GetGlobal
 import SafeJITX86.Jit.XG.SetGlobal
-import SafeJITX86.Jit.XG.GenConst
 import SafeJITX86.Jit.XG.CallHelperTop
 import SafeJITX86.Jit.XG.GenPrologue
 import SafeJITX86.Jit.XG.InstallCode
@@ -765,6 +772,37 @@ import SafeJITX86.Jit.XG.GuardBoolPut
 import SafeJITX86.Jit.XG.GuardBool
 import SafeJITX86.Jit.XG.ElemAddrPut
 import SafeJITX86.Jit.XG.ElemAddr
+import SafeJITX86.Jit.XG.GuardIntLoop
+import SafeJITX86.Jit.XG.GuardInt
+import SafeJITX86.Jit.XG.CanonNanPut
+import SafeJITX86.Jit.XG.CanonNanZero
+import SafeJITX86.Jit.XG.CanonNanPatch
+import SafeJITX86.Jit.XG.LoadDoubleLoop
+import SafeJITX86.Jit.XG.LoadDoublePatch
+import SafeJITX86.Jit.XG.LoadDoubleEpi
+import SafeJITX86.Jit.XG.LoadDoubleTail
+import SafeJITX86.Jit.XG.LoadDouble
+import SafeJITX86.Jit.XG.GuardArrayLoop
+import SafeJITX86.Jit.XG.GuardArrayPut
+import SafeJITX86.Jit.XG.GuardArrayChk
+import SafeJITX86.Jit.XG.GuardArrayEnd
+import SafeJITX86.Jit.XG.GuardArrayHead
+import SafeJITX86.Jit.XG.GuardArray
+import SafeJITX86.Jit.XG.CheckFactsCode
+import SafeJITX86.Jit.XG.CheckFactsLoop
+import SafeJITX86.Jit.XG.CheckFactsSite
+import SafeJITX86.Jit.XG.CheckFactsArr
+import SafeJITX86.Jit.XG.CheckFactsTag
+import SafeJITX86.Jit.XG.UnopGeneric
+import SafeJITX86.Jit.XG.GenUnop
+import SafeJITX86.Jit.XG.Q5Len
+import SafeJITX86.Jit.XG.GenCondJump
+import SafeJITX86.Jit.XG.Q5Put
+import SafeJITX86.Jit.XG.UnopBoolPut
+import SafeJITX86.Jit.XG.UnopBool
+import SafeJITX86.Jit.XG.UnopIntPut
+import SafeJITX86.Jit.XG.UnopIntBr
+import SafeJITX86.Jit.XG.UnopInt
 import SafeJITX86.Jit.XG.RetPut
 import SafeJITX86.Jit.XG.RetZero
 import SafeJITX86.Jit.XG.RetPatch
@@ -813,28 +851,6 @@ import SafeJITX86.Jit.XG.SetProp
 
 -- group VSARITH: binop/unop/guards/load_double
 import SafeJITX86.Jit.XG.VsArithCommon
-import SafeJITX86.Jit.XG.GuardIntLoop
-import SafeJITX86.Jit.XG.GuardInt
-import SafeJITX86.Jit.XG.LoadDoubleLoop
-import SafeJITX86.Jit.XG.LoadDoublePatch
-import SafeJITX86.Jit.XG.LoadDoubleEpi
-import SafeJITX86.Jit.XG.LoadDoubleTail
-import SafeJITX86.Jit.XG.LoadDouble
-import SafeJITX86.Jit.XG.GuardArrayLoop
-import SafeJITX86.Jit.XG.GuardArrayPut
-import SafeJITX86.Jit.XG.GuardArrayChk
-import SafeJITX86.Jit.XG.GuardArrayEnd
-import SafeJITX86.Jit.XG.GuardArrayHead
-import SafeJITX86.Jit.XG.GuardArray
-import SafeJITX86.Jit.XG.UnopGeneric
-import SafeJITX86.Jit.XG.GenUnop
-import SafeJITX86.Jit.XG.Q5Len
-import SafeJITX86.Jit.XG.Q5Put
-import SafeJITX86.Jit.XG.UnopBoolPut
-import SafeJITX86.Jit.XG.UnopBool
-import SafeJITX86.Jit.XG.UnopIntPut
-import SafeJITX86.Jit.XG.UnopIntBr
-import SafeJITX86.Jit.XG.UnopInt
 import SafeJITX86.Jit.XG.UnopDblPut
 import SafeJITX86.Jit.XG.UnopDblLoop
 import SafeJITX86.Jit.XG.UnopDblTail
@@ -874,7 +890,6 @@ import SafeJITX86.Jit.XG.BinopIntAr
 import SafeJITX86.Jit.XG.BinopIntDisp
 import SafeJITX86.Jit.XG.BinopIntS
 -- group VSARITH: cond_jump/get_global/set_global/stub
-import SafeJITX86.Jit.XG.GenCondJump
 import SafeJITX86.Jit.XG.VsGlobalPut
 import SafeJITX86.Jit.XG.GetGlobalSites
 import SafeJITX86.Jit.XG.SetGlobalSites
@@ -888,19 +903,10 @@ import SafeJITX86.Jit.XG.StubE
 import SafeJITX86.Jit.XG.Stub
 
 -- VSBOX: box_int, box_bool, canon_nan, check_facts, gen_cond_jump, gen_const, gen_get/set_global
-import SafeJITX86.Jit.XG.CanonNan
 
 /- TEMPORARILY REMOVED (regalloc + virtual-operand-stack binary, branch v3).
 The following default targets are stale for the new image (hard-coded JIT addresses/bytes, or
 model-level modules being updated concurrently) and must come back once re-proved:
-import SafeJITX86.Jit.XG.CanonNanPut
-import SafeJITX86.Jit.XG.CanonNanZero
-import SafeJITX86.Jit.XG.CanonNanPatch
-import SafeJITX86.Jit.XG.CheckFactsCode
-import SafeJITX86.Jit.XG.CheckFactsLoop
-import SafeJITX86.Jit.XG.CheckFactsSite
-import SafeJITX86.Jit.XG.CheckFactsArr
-import SafeJITX86.Jit.XG.CheckFactsTag
 import SafeJITX86.Jit.Emit
 import SafeJITX86.Jit.OpDup
 import SafeJITX86.Jit.Intf.Inv
@@ -959,7 +965,6 @@ import SafeJITX86.Jit.Intf.XJcEnt
 import SafeJITX86.Jit.XG.Q4CheckFactsBool
 import SafeJITX86.Jit.XG.Q4CheckFactsJoin
 import SafeJITX86.Jit.XG.Q4CheckFactsBody
-import SafeJITX86.Jit.XG.Q4CheckFactsSpec
 import SafeJITX86.Jit.XG.SetLocal
 import SafeJITX86.Jit.XG.PutW7
 import SafeJITX86.Jit.XG.DupA
