@@ -127,3 +127,7 @@ $S "Shift by one (\`D1 /n\`), register operand." shr:one:none shr:one:rexw > $O/
 $G "\`mov\` loads $SX" load:rexw:sx32 > $O/BridgeVsArithSx32a.lean
 $G "\`movzx\` byte loads $SX" movzb:rex:sx32 > $O/BridgeVsArithSx32b.lean
 $G 'ALU with a memory operand (`[base + disp32]`, REX).' rm.cmp:rex:d32 > $O/BridgeMemAluVsb.lean
+# group VSTOP (gen_step's snapshot loop)
+$G "Byte stores (\`88 /r\`) $SX" store8:rex:sx32 > $O/BridgeVsTop1.lean
+$G "\`mov\` stores $SX" store:rexw:sx32 > $O/BridgeVsTop2.lean
+$G 'ALU with a memory operand (`[base + disp32]`, REX.W).' rm.add:rexw:d32 > $O/BridgeVsTop3.lean
