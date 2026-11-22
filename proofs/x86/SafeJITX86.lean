@@ -733,6 +733,12 @@ import SafeJITX86.Jit.XG.VslBase
 import SafeJITX86.Jit.XG.GetLocal
 import SafeJITX86.Jit.XG.Dup
 import SafeJITX86.Jit.XG.Dup2
+import SafeJITX86.BridgeVsl
+import SafeJITX86.Jit.XG.SetLocalA
+import SafeJITX86.Jit.XG.SetLocalB
+import SafeJITX86.Jit.XG.SetLocalC
+import SafeJITX86.Jit.XG.SetLocalD
+import SafeJITX86.Jit.XG.SetLocal
 
 /- TEMPORARILY REMOVED (regalloc + virtual-operand-stack binary, branch v3).
 The following default targets are stale for the new image (hard-coded JIT addresses/bytes, or
@@ -928,7 +934,6 @@ import SafeJITX86.Jit.XG.Q4CheckFactsBool
 import SafeJITX86.Jit.XG.Q4CheckFactsJoin
 import SafeJITX86.Jit.XG.Q4CheckFactsBody
 import SafeJITX86.Jit.XG.Q4CheckFactsSpec
-import SafeJITX86.Jit.XG.SetLocal
 import SafeJITX86.Jit.XG.StubA
 import SafeJITX86.Jit.XG.StubB
 import SafeJITX86.Jit.XG.Stub
