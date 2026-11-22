@@ -66,12 +66,13 @@ spec_theorem virt_keep_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat
         (fun x f' => (f' .GPR)[0]!.setWidth 32 = BitVec.ofInt 32 x)
 
 /-- **`gen_stub(j, guard_pc)`**: `Jit.genStub` (with the materialization of the slots pending in
-the snapshot `spb`/`spk`/`spa`). -/
+the snapshot `spb`/`spk`/`spa`). `hd0`: the C computes `depth[pc] - spb` in 32 bits, which
+could wrap for a negative depth and a large `spb`. -/
 spec_theorem gen_stub_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {pc : Nat}
     (hc : XGC e f &gen_stub#64) (hn : 50 ≤ n)
     (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 pc) (hpc : pc < e.fi.fc.len)
-    (hl : s.buf.length + 256 < 2 ^ 29) :
+    (hd0 : 0 ≤ e.fi.fc.depthAt pc) (hl : s.buf.length + 256 < 2 ^ 29) :
     ⊢ XGSpec e Φ E n f s (Jit.genStub pc) noRes
 
 /-- **`gen_step(j, pc)`**: `Jit.genStep` (the code of the instruction at `pc`, a point of the

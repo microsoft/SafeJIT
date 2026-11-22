@@ -849,6 +849,21 @@ import SafeJITX86.Jit.XG.BinopIntR
 import SafeJITX86.Jit.XG.BinopIntAr
 import SafeJITX86.Jit.XG.BinopIntDisp
 import SafeJITX86.Jit.XG.BinopIntS
+-- group VSARITH: cond_jump/get_global/set_global/stub
+import SafeJITX86.Jit.XG.GenCondJump
+import SafeJITX86.Jit.XG.VsGlobalPut
+import SafeJITX86.Jit.XG.GetGlobalSites
+import SafeJITX86.Jit.XG.GetGlobal
+import SafeJITX86.Jit.XG.SetGlobalSites
+import SafeJITX86.Jit.XG.SetGlobal
+import SafeJITX86.BridgeVsArithSx32a
+import SafeJITX86.BridgeVsArithSx32b
+import SafeJITX86.Jit.XG.StubA
+import SafeJITX86.Jit.XG.StubB
+import SafeJITX86.Jit.XG.StubC
+import SafeJITX86.Jit.XG.StubD
+import SafeJITX86.Jit.XG.StubE
+import SafeJITX86.Jit.XG.Stub
 
 -- VSBOX: box_int, box_bool, canon_nan, check_facts, gen_cond_jump, gen_const, gen_get/set_global
 import SafeJITX86.Jit.XG.BoxBool
@@ -862,8 +877,6 @@ model-level modules being updated concurrently) and must come back once re-prove
 import SafeJITX86.Sep.Safe
 import SafeJITX86.Jit.XG.LoadStack
 import SafeJITX86.Jit.XG.StoreStack
-import SafeJITX86.Jit.XG.GetGlobal
-import SafeJITX86.Jit.XG.SetGlobal
 import SafeJITX86.Jit.XG.CallHelper
 import SafeJITX86.Jit.XG.CallHelperTop
 import SafeJITX86.Jit.XG.GenPrologue
@@ -876,7 +889,6 @@ import SafeJITX86.Jit.XG.CheckFactsLoop
 import SafeJITX86.Jit.XG.CheckFactsSite
 import SafeJITX86.Jit.XG.CheckFactsArr
 import SafeJITX86.Jit.XG.CheckFactsTag
-import SafeJITX86.Jit.XG.GenCondJump
 import SafeJITX86.Jit.Emit
 import SafeJITX86.Jit.OpDup
 import SafeJITX86.Jit.Intf.Inv
@@ -937,9 +949,6 @@ import SafeJITX86.Jit.XG.Q4CheckFactsJoin
 import SafeJITX86.Jit.XG.Q4CheckFactsBody
 import SafeJITX86.Jit.XG.Q4CheckFactsSpec
 import SafeJITX86.Jit.XG.SetLocal
-import SafeJITX86.Jit.XG.StubA
-import SafeJITX86.Jit.XG.StubB
-import SafeJITX86.Jit.XG.Stub
 import SafeJITX86.Jit.XG.PutW7
 import SafeJITX86.Jit.XG.DupA
 import SafeJITX86.Jit.XG.DupB
