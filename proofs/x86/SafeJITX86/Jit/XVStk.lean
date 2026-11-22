@@ -450,5 +450,424 @@ theorem xv_wp_loadStack {ε : XJEnv} {Φ0 : Byte → IP} {ls st : List (BitVec 6
     iintro !> %g %⟨hc, hrip', hg⟩
     iapply HK $$ %g %⟨hc, hrip', by rw [hg, hv, BitVec.ofInt_toInt]⟩ HR
 
+
+theorem xv_resP_pend {ε : XJEnv} {Φ0 : Byte → IP} {pk : List Nat} {pa : List (BitVec 64)} {pb : Nat}
+    {f : Regs} {ls st : List (BitVec 64)} :
+    xjResP ε Φ0 pk pa pb f ls st ⊢ ⌜XPendAt pk pa pb f ls st⌝ ∗ xjResP ε Φ0 pk pa pb f ls st := by
+  unfold xjResP; iintro ⟨%h, HR, #Hp⟩
+  isplitl []; · ipureintro; exact h
+  isplitl []; · ipureintro; exact h
+  iframe; iexact Hp
+
+theorem xv_resP_close {ε : XJEnv} {Φ0 : Byte → IP} {pk : List Nat} {pa : List (BitVec 64)} {pb : Nat}
+    {f : Regs} {ls st : List (BitVec 64)} (h : XPendAt pk pa pb f ls st) :
+    xjRes ε Φ0 ls (st.take pb) ∗ xbPV pb st ⊢ xjResP ε Φ0 pk pa pb f ls st := by
+  unfold xjResP; iintro ⟨HR, #Hp⟩
+  isplitl []; · ipureintro; exact h
+  iframe; iexact Hp
+
+theorem xv_resP_agree {ε : XJEnv} {Φ0 : Byte → IP} {pk : List Nat} {pa : List (BitVec 64)} {pb : Nat}
+    {f g : Regs} {ls st : List (BitVec 64)}
+    (hg : ∀ k, pb ≤ k → k < st.length → pk.getD k 0 = P_REG → (g .GPR)[preg k]! = (f .GPR)[preg k]!) :
+    xjResP ε Φ0 pk pa pb f ls st ⊢ xjResP ε Φ0 pk pa pb g ls st := by
+  unfold xjResP; iintro ⟨%h, HR, #Hp⟩
+  isplitl []; · ipureintro; exact h.agree hg
+  iframe; iexact Hp
+
+/-- Pop a slot. -/
+theorem xv_resP_pop {ε : XJEnv} {Φ0 : Byte → IP} {pk : List Nat} {pa : List (BitVec 64)} {pb : Nat}
+    {f : Regs} {ls st : List (BitVec 64)} {v : BitVec 64} :
+    xjResP ε Φ0 pk pa pb f ls (st ++ [v]) ⊢ xjResP ε Φ0 pk pa pb f ls st := by
+  unfold xjResP
+  iintro ⟨%h, R, #Hv⟩
+  isplitr
+  · ipureintro
+    refine ⟨by have := h.1; simp at this; omega, fun k h1 h2 => ?_⟩
+    have := h.2 k h1 (by simp; omega)
+    rwa [List.getElem?_append_left h2] at this
+  isplitl [R]
+  · by_cases hp : pb ≤ st.length
+    · rw [List.take_append_of_le_length hp]; iexact R
+    · rw [List.take_of_length_le (show (st ++ [v]).length ≤ pb by simp; omega)]
+      rw [List.take_of_length_le (show st.length ≤ pb by omega)]
+      ihave R := xb_res_pop (k := st.length) (by simp) $$ R
+      rw [List.take_left' rfl]; iexact R
+  imodintro; iintro %k %w %⟨h1, h2⟩
+  have hk : k < st.length := (List.getElem?_eq_some_iff.1 h2).1
+  iapply Hv $$ %k %w %⟨h1, by rw [List.getElem?_append_left hk]; exact h2⟩
+
+/-- Push a pending slot `v` (whose pending state `XPendAt.push` gives). -/
+theorem xv_resP_push {ε : XJEnv} {Φ0 : Byte → IP} {pk pk' : List Nat} {pa pa' : List (BitVec 64)} {pb : Nat}
+    {f g : Regs} {ls st : List (BitVec 64)} {v : BitVec 64}
+    (h : XPendAt pk' pa' (if st.length < pb then st.length else pb) g ls (st ++ [v])) :
+    xjResP ε Φ0 pk pa pb f ls st ∗ □ valOk v ⊢
+      xjResP ε Φ0 pk' pa' (if st.length < pb then st.length else pb) g ls (st ++ [v]) := by
+  unfold xjResP
+  iintro ⟨⟨-, R, #Hv⟩, #Hw⟩
+  isplitl []; · ipureintro; exact h
+  isplitl [R]
+  · by_cases hp : st.length < pb
+    · rw [if_pos hp, List.take_append_of_le_length (Nat.le_refl _), List.take_length,
+        List.take_of_length_le (show st.length ≤ pb by omega)]
+      iexact R
+    · rw [if_neg hp, List.take_append_of_le_length (by omega)]; iexact R
+  imodintro; iintro %k %w %⟨h1, h2⟩
+  have hk2 : k < st.length + 1 := by have := (List.getElem?_eq_some_iff.1 h2).1; simpa using this
+  by_cases e : k = st.length
+  · subst e
+    rw [List.getElem?_append_right (Nat.le_refl _)] at h2
+    simp at h2; subst h2; iexact Hw
+  · have hk' : k < st.length := by omega
+    rw [List.getElem?_append_left hk'] at h2
+    iapply Hv $$ %k %w %⟨by split at h1 <;> omega, h2⟩
+
+/-- Store `rs`, which holds the pending slot `k`, into the frame. -/
+theorem xv_wp_matPush {ε : XJEnv} {Φ0 : Byte → IP} {pk : List Nat} {pa : List (BitVec 64)}
+    {ls st : List (BitVec 64)} {E : CoPset} {Φ : Byte → IP} {f : Regs} {rs n k : Nat}
+    (hrs : rs < 16) (hk : k < st.length) (hx : (f .GPR)[rs]! = st[k])
+    (hls : ls.length = ε.i.fc.nlocals) (hN : 8 * ε.N ≤ 0x800000) (hlt : ls.length + st.length ≤ ε.N)
+    (hj : JSeg (compile ε.i).buf n (stB R_SLOTS (((ε.i.fc.nlocals : Int) + (k : Int)) * 8) rs))
+    (hfit : x86JitFits ε.B (compile ε.i).buf.length) (hr : XPin ε f) (hrip : f .RIP = jpc ε.B n) :
+    ⊢ codeAt ε.B (compile ε.i).buf -∗ xjResP ε Φ0 pk pa k f ls st -∗
+      (∀ g, ⌜Cfg g ∧ g .RIP = jpc ε.B (n + (stB R_SLOTS (((ε.i.fc.nlocals : Int) + (k : Int)) * 8) rs).length) ∧
+          g .GPR = f .GPR⌝ -∗
+        xjResP ε Φ0 pk pa (k + 1) g ls st -∗ WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #Hc HR HK
+  ihave ⟨#Hv, HR⟩ := xv_resP_val hk $$ HR
+  ihave HR := xb_resP $$ HR
+  icases HR with ⟨%hP, HR, #Hpv⟩
+  have htk : (st.take k).length = k := by simp; omega
+  ihave ⟨%w, Hp, Hcl⟩ := xo_res_push (st := st.take k) (by rw [htk]; omega) $$ HR
+  have L := wp_jstore (E := E) (Φ := Φ) (r := rs) (base := R_SLOTS) (p := rwPerm)
+    (a := ε.a + BitVec.ofNat 64 (8 * (ls.length + (st.take k).length)))
+    (w := w) hrs (by decide) (by decide) (by omega) (by omega) hj hfit hr.1 hrip
+    (xv_slot_addr hr (by rw [htk, hls]; push_cast; omega)) rfl rfl
+  iapply L $$ Hc Hp
+  rw [hx]
+  iintro !> Hp %f1 %h1
+  obtain ⟨hcfg1, hrip1, hg1, -⟩ := h1
+  have e : st.take k ++ [st[k]] = st.take (k + 1) := by
+    rw [List.take_add_one, List.getElem?_eq_getElem hk]; rfl
+  iapply HK $$ %f1 %⟨hcfg1, hrip1, hg1⟩
+  unfold xjResP
+  isplitl []; · ipureintro; exact (hP.agree fun j _ _ _ => by rw [hg1]).mono (Nat.le_succ k)
+  isplitl [Hcl Hp]; · rw [← e]; iapply Hcl $$ Hp Hv
+  imodintro; iintro %j %v %⟨h1, h2⟩; iapply Hpv $$ %j %v %⟨by omega, h2⟩
+
+/-- **`materialize k`**: store the pending slot `k` into the frame (`r10` is scratch). -/
+theorem xv_wp_mat {ε : XJEnv} {Φ0 : Byte → IP} {pk : List Nat} {pa : List (BitVec 64)}
+    {ls st : List (BitVec 64)} {E : CoPset} {Φ : Byte → IP} {f : Regs} {n k : Nat}
+    (hk : k < st.length) (hr : XRegsOk ε f ls)
+    (hls : ls.length = ε.i.fc.nlocals) (hN : 8 * ε.N ≤ 0x800000) (hlt : ls.length + st.length ≤ ε.N)
+    (hj : JSeg (compile ε.i).buf n (xjMatB ε.i.fc.nlocals k (pk.getD k 0) (pa.getD k 0)))
+    (hfit : x86JitFits ε.B (compile ε.i).buf.length) (hrip : f .RIP = jpc ε.B n) :
+    ⊢ codeAt ε.B (compile ε.i).buf -∗ xjResP ε Φ0 pk pa k f ls st -∗
+      (∀ g, ⌜Cfg g ∧ g .RIP = jpc ε.B (n + (xjMatB ε.i.fc.nlocals k (pk.getD k 0) (pa.getD k 0)).length) ∧
+          ∀ r, r ≠ T1 → (g .GPR)[r]! = (f .GPR)[r]!⌝ -∗
+        xjResP ε Φ0 pk pa (k + 1) g ls st -∗ WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #Hc HR HK
+  ihave ⟨%hP, HR⟩ := xv_resP_pend $$ HR
+  have hP1 : st[k] = xpval f ls k (pk.getD k 0) (pa.getD k 0) := by
+    have := (hP.2 k (Nat.le_refl k) hk).1; rw [List.getElem?_eq_getElem hk] at this; exact Option.some.inj this
+  unfold xjMatB at hj ⊢
+  simp only [Int.toNat_natCast] at hj ⊢
+  by_cases hR : pk.getD k 0 = P_REG
+  · rw [if_pos hR] at hj ⊢
+    iapply (xv_wp_matPush (xpreg_lt k) hk (by rw [hP1]; unfold xpval; rw [if_pos hR]) hls hN hlt hj hfit
+      hr.1 hrip) $$ Hc HR
+    iintro %g %⟨h1, h2, h3⟩ HR
+    iapply HK $$ %g %⟨h1, h2, fun r _ => by rw [h3]⟩ HR
+  rw [if_neg hR] at hj ⊢
+  by_cases hL : pk.getD k 0 = P_LOCAL ∧ (pa.getD k 0).toNat < NLREG
+  · rw [if_pos hL] at hj ⊢
+    have hl := (hP.2 k (Nat.le_refl k) hk).2 hL.1
+    iapply (xv_wp_matPush (xlocReg_ge hL.2).2 hk (by
+        rw [hP1]; unfold xpval; rw [if_neg hR, if_pos hL.1, hr.2 _ _ hL.2 (List.getElem?_eq_getElem hl),
+          List.getD_eq_getElem?_getD (l := ls), List.getElem?_eq_getElem hl, Option.getD_some])
+        hls hN hlt hj hfit hr.1 hrip) $$ Hc HR
+    iintro %g %⟨h1, h2, h3⟩ HR
+    iapply HK $$ %g %⟨h1, h2, fun r _ => by rw [h3]⟩ HR
+  rw [if_neg hL] at hj ⊢
+  have c1 := hj.left
+  have c2 := hj.right
+  have hT1 : ∀ j, (Vector.set! (f .GPR) T1 st[k])[preg j]! = (f .GPR)[preg j]! := fun j =>
+    vector_set!_getElem!_ne _ _ _ _ (fun h => by
+      rcases xpreg_cases j with e | e | e | e <;> rw [e] at h <;> simp [T1, R10] at h)
+  have hpin : ∀ g : Regs, Cfg g → g .GPR = (f .GPR).set! T1 st[k] → XPin ε g := fun g hc hg =>
+    hr.1.agree hc (fun r hr => by
+      rw [hg, vector_set!_getElem!_ne _ _ _ _ (by simp [T1, R10]; omega)])
+  have fin : ∀ g, Cfg g → g .RIP = jpc ε.B (n + (if pk.getD k 0 = P_LOCAL then ldB T1 R_SLOTS (localOff (pa.getD k 0).toNat)
+      else xjLiB T1 (constVal (pa.getD k 0)).toInt).length) → g .GPR = (f .GPR).set! T1 st[k] →
+      ⊢ codeAt ε.B (compile ε.i).buf -∗ xjResP ε Φ0 pk pa k g ls st -∗
+        (∀ g, ⌜Cfg g ∧ g .RIP = jpc ε.B (n + ((if pk.getD k 0 = P_LOCAL then ldB T1 R_SLOTS (localOff (pa.getD k 0).toNat)
+          else xjLiB T1 (constVal (pa.getD k 0)).toInt) ++ stB R_SLOTS (((ε.i.fc.nlocals : Int) + (k : Int)) * 8) T1).length) ∧
+          ∀ r, r ≠ T1 → (g .GPR)[r]! = (f .GPR)[r]!⌝ -∗
+        xjResP ε Φ0 pk pa (k + 1) g ls st -∗ WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }}) -∗
+        WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }} := by
+    intro g hc hrip' hg
+    iintro #Hc HR HK
+    iapply (xv_wp_matPush (by decide) hk (by rw [hg, vector_set!_getElem!_self _ _ _ (by decide)]) hls hN hlt c2
+      hfit (hpin g hc hg) hrip') $$ Hc HR
+    iintro %g' %⟨h1, h2, h3⟩ HR
+    iapply HK $$ %g' %⟨h1, by rw [h2, List.length_append, Nat.add_assoc], fun r hr => by
+      rw [h3, hg, vector_set!_getElem!_ne _ _ _ _ (Ne.symm hr)]⟩ HR
+  by_cases hL2 : pk.getD k 0 = P_LOCAL
+  · rw [if_pos hL2] at c1 fin ⊢
+    have hl := (hP.2 k (Nat.le_refl k) hk).2 hL2
+    have hl4 : NLREG ≤ (pa.getD k 0).toNat := by
+      have := hL; simp only [not_and, Nat.not_lt] at this; exact this hL2
+    have hv : st[k] = ls[(pa.getD k 0).toNat] := by
+      rw [hP1]; unfold xpval; rw [if_neg hR, if_pos hL2, List.getD_eq_getElem?_getD,
+        List.getElem?_eq_getElem hl, Option.getD_some]
+    ihave HR := xb_resP $$ HR
+    icases HR with ⟨-, HR, #Hpv⟩
+    iapply (xv_wp_ldSlot (j := (pa.getD k 0).toNat) (v := st[k]) (by decide) (by simp [localOff]) (by omega)
+      (fun lm h1 h2 => by
+        rw [List.getElem?_append_left (by omega), h2 _ hl4, hv, List.getElem?_eq_getElem hl])
+      hN c1 hfit hr.1 hrip) $$ Hc HR
+    iintro %g %⟨hc, hrip', hg⟩ HR
+    iapply (fin g hc hrip' hg) $$ Hc [HR] HK
+    iapply (xv_resP_close (hP.agree fun j _ _ _ => by rw [hg, hT1])) $$ [HR]
+    iframe HR; iexact Hpv
+  · rw [if_neg hL2] at c1 fin ⊢
+    have hv : st[k] = constVal (pa.getD k 0) := by rw [hP1]; unfold xpval; rw [if_neg hR, if_neg hL2]
+    iapply (xv_wp_li (by decide) (xb_toInt_bnd _) c1 hfit hr.1.1 hrip) $$ Hc
+    iintro !> %g %⟨hc, hrip', hg⟩
+    rw [BitVec.ofInt_toInt, ← hv] at hg
+    iapply (fin g hc hrip' hg) $$ Hc [HR] HK
+    iapply (xv_resP_agree fun j _ _ _ => by rw [hg, hT1]) $$ HR
+
+/-- **`flushN k c`**: materialize the pending slots `[k, k + c)`. -/
+theorem xv_wp_flushN {ε : XJEnv} {Φ0 : Byte → IP} {pk : List Nat} {pa : List (BitVec 64)}
+    {ls st : List (BitVec 64)} {E : CoPset} {Φ : Byte → IP} (c : Nat) :
+    ∀ {f : Regs} {n k : Nat}, k + c ≤ st.length → XRegsOk ε f ls →
+    ls.length = ε.i.fc.nlocals → 8 * ε.N ≤ 0x800000 → ls.length + st.length ≤ ε.N →
+    JSeg (compile ε.i).buf n (xjFlushB ε.i.fc.nlocals pk pa k c) →
+    x86JitFits ε.B (compile ε.i).buf.length → f .RIP = jpc ε.B n →
+    ⊢ codeAt ε.B (compile ε.i).buf -∗ xjResP ε Φ0 pk pa k f ls st -∗
+      (∀ g, ⌜Cfg g ∧ g .RIP = jpc ε.B (n + (xjFlushB ε.i.fc.nlocals pk pa k c).length) ∧
+          ∀ r, r ≠ T1 → (g .GPR)[r]! = (f .GPR)[r]!⌝ -∗
+        xjResP ε Φ0 pk pa (k + c) g ls st -∗ WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  induction c with
+  | zero =>
+    intro f n k _ hr _ _ _ _ _ _
+    simp only [xjFlushB, List.length_nil, Nat.add_zero]
+    iintro #Hc HR HK
+    iapply HK $$ %f %⟨hr.1.1, by assumption, fun _ _ => rfl⟩ HR
+  | succ c ih =>
+    intro f n k hkc hr hls hN hlt hj hfit hrip
+    simp only [xjFlushB] at hj ⊢
+    iintro #Hc HR HK
+    iapply (xv_wp_mat (by omega) hr hls hN hlt hj.left hfit hrip) $$ Hc HR
+    iintro %g %⟨hc, hrip', hg⟩ HR
+    have hr' : XRegsOk ε g ls := ⟨hr.1.agree hc (fun r h => hg r (by simp [T1, R10]; omega)),
+      hr.2.agree (fun r h1 h2 => hg r (by simp [T1, R10]; omega))⟩
+    iapply (ih (by omega) hr' hls hN hlt hj.right hfit hrip') $$ Hc HR
+    iintro %g' %⟨hc', hrip'', hg'⟩ HR
+    rw [show k + 1 + c = k + (c + 1) by omega]
+    iapply HK $$ %g' %⟨hc', by rw [hrip'', List.length_append, Nat.add_assoc],
+      fun r h => by rw [hg' r h, hg r h]⟩ HR
+
+/-- **`flushBelow m`**: materialize the pending slots below `m`. -/
+theorem xv_wp_flushBelow {ε : XJEnv} {Φ0 : Byte → IP} {pk : List Nat} {pa : List (BitVec 64)} {pb : Nat}
+    {ls st : List (BitVec 64)} {E : CoPset} {Φ : Byte → IP} {f : Regs} {n : Nat} {m : Int}
+    (hm : m ≤ st.length) (hr : XRegsOk ε f ls)
+    (hls : ls.length = ε.i.fc.nlocals) (hN : 8 * ε.N ≤ 0x800000) (hlt : ls.length + st.length ≤ ε.N)
+    (hj : JSeg (compile ε.i).buf n (xjFlushB ε.i.fc.nlocals pk pa pb (min (m - pb).toNat NPOOL)))
+    (hfit : x86JitFits ε.B (compile ε.i).buf.length) (hrip : f .RIP = jpc ε.B n) :
+    ⊢ codeAt ε.B (compile ε.i).buf -∗ xjResP ε Φ0 pk pa pb f ls st -∗
+      (∀ g, ⌜Cfg g ∧ g .RIP = jpc ε.B (n + (xjFlushB ε.i.fc.nlocals pk pa pb (min (m - pb).toNat NPOOL)).length) ∧
+          ∀ r, r ≠ T1 → (g .GPR)[r]! = (f .GPR)[r]!⌝ -∗
+        xjResP ε Φ0 pk pa (if (pb : Int) < m then m.toNat else pb) g ls st -∗
+        WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #Hc HR HK
+  ihave ⟨%hP, HR⟩ := xv_resP_pend $$ HR
+  by_cases hlt' : (pb : Int) < m
+  · have hc : min (m - pb).toNat NPOOL = (m - pb).toNat := by
+      have := hP.1; simp only [NPOOL] at *; omega
+    rw [hc] at hj ⊢
+    rw [if_pos hlt']
+    iapply (xv_wp_flushN _ (by omega) hr hls hN hlt hj hfit hrip) $$ Hc HR
+    iintro %g %hg HR
+    rw [show pb + (m - pb).toNat = m.toNat by omega]
+    iapply HK $$ %g %hg HR
+  · have hc : min (m - pb).toNat NPOOL = 0 := by omega
+    rw [hc, if_neg hlt']
+    simp only [xjFlushB, List.length_nil, Nat.add_zero]
+    iapply HK $$ %f %⟨hr.1.1, hrip, fun _ _ => rfl⟩ HR
+
+
+end
+
+/-! ## `convLocal` -/
+
+/-- The pending slot `k` is a copy of the local `l`. -/
+abbrev xvIsLoc (l : Nat) (pk : List Nat) (pa : List (BitVec 64)) (k : Nat) : Prop :=
+  pk.getD k 0 = P_LOCAL ∧ pa.getD k 0 = BitVec.ofNat 64 l
+
+/-- The bytes of `loadLocal rd l`. -/
+def xvLdLocB (rd l : Nat) : List Byte :=
+  if l < NLREG then emitB 0 1 0x89 (locReg l) false rd 0 else ldB rd R_SLOTS (localOff l)
+
+/-- The bytes of `convLocal l k c`. -/
+def xvConvB (l : Nat) (pa : List (BitVec 64)) : List Nat → Nat → Nat → List Byte
+  | _, _, 0 => []
+  | pk, k, c + 1 => (if xvIsLoc l pk pa k then xvLdLocB (preg k) l else []) ++
+      xvConvB l pa (if xvIsLoc l pk pa k then pk.set k P_REG else pk) (k + 1) c
+
+/-- The pending kinds after `convLocal l k c`. -/
+def xvConvK (l : Nat) (pa : List (BitVec 64)) : List Nat → Nat → Nat → List Nat
+  | pk, _, 0 => pk
+  | pk, k, c + 1 => xvConvK l pa (if xvIsLoc l pk pa k then pk.set k P_REG else pk) (k + 1) c
+
+theorem xvexec_loadLocal (rd l : Nat) (i : JIn) (s : JS) :
+    jexec (loadLocal rd l) i s = ((), { s with buf := s.buf ++ xvLdLocB rd l }) := by
+  unfold loadLocal xvLdLocB
+  by_cases h : l < NLREG
+  · rw [if_pos h, if_pos h]; simp [MOV, jexec_emit]
+  · rw [if_neg h, if_neg h]; simp
+
+theorem xvexec_convLocal (l : Nat) (i : JIn) (k c : Nat) (s : JS) :
+    jexec (convLocal l k c) i s = ((), { s with
+      buf := s.buf ++ xvConvB l s.parg s.pkind k c, pkind := xvConvK l s.parg s.pkind k c }) := by
+  induction c generalizing k s with
+  | zero => simp [convLocal, xvConvB, xvConvK]
+  | succ c ih =>
+    simp only [convLocal, xvConvB, xvConvK, jexec_bind, jexec_get]
+    by_cases h : xvIsLoc l s.pkind s.parg k
+    · rw [if_pos h, if_pos h, if_pos h]
+      simp only [jexec_bind, xvexec_loadLocal, xjexec_modifyS]
+      rw [ih]; simp [List.append_assoc]
+    · rw [if_neg h, if_neg h, if_neg h]
+      try simp only [jexec_pure]
+      rw [ih]; simp
+
+theorem xvConvK_getD_lt {l : Nat} {pa : List (BitVec 64)} : ∀ (c : Nat) (pk : List Nat) (k j : Nat), j < k →
+    (xvConvK l pa pk k c).getD j 0 = pk.getD j 0
+  | 0, _, _, _, _ => rfl
+  | c + 1, pk, k, j, h => by
+    simp only [xvConvK]; rw [xvConvK_getD_lt c _ (k + 1) j (by omega)]
+    split
+    · simp [List.getD_eq_getElem?_getD, List.getElem?_set_ne (show k ≠ j by omega)]
+    · rfl
+
+theorem xvConvK_getD_ge {l : Nat} {pa : List (BitVec 64)} : ∀ (c : Nat) (pk : List Nat) (k j : Nat), k + c ≤ j →
+    (xvConvK l pa pk k c).getD j 0 = pk.getD j 0
+  | 0, _, _, _, _ => rfl
+  | c + 1, pk, k, j, h => by
+    simp only [xvConvK]; rw [xvConvK_getD_ge c _ (k + 1) j (by omega)]
+    split
+    · simp [List.getD_eq_getElem?_getD, List.getElem?_set_ne (show k ≠ j by omega)]
+    · rfl
+
+/-- After `convLocal l k c`, no slot in `[k, k + c)` is a pending copy of `l`. -/
+theorem xvConvK_noLoc {l : Nat} {pa : List (BitVec 64)} : ∀ (c : Nat) (pk : List Nat) (k j : Nat), k ≤ j →
+    j < k + c → ¬ xvIsLoc l (xvConvK l pa pk k c) pa j
+  | 0, _, _, _, h1, h2 => by omega
+  | c + 1, pk, k, j, h1, h2 => by
+    simp only [xvConvK]
+    by_cases e : j = k
+    · subst e
+      intro hL
+      have := hL.1
+      rw [xvConvK_getD_lt c _ (j + 1) j (by omega)] at this
+      split at this
+      · rename_i hL'
+        have hj : j < pk.length := by
+          refine Nat.lt_of_not_ge fun c => ?_
+          have := hL'.1; rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none c] at this
+          exact absurd this (by decide)
+        simp [List.getD_eq_getElem?_getD, List.getElem?_set_self hj] at this
+        exact absurd this (by decide)
+      · rename_i hL'; exact hL' ⟨this, hL.2⟩
+    · exact xvConvK_noLoc c _ (k + 1) j (by omega) (by omega)
+
+theorem xvConvK_length {l : Nat} {pa : List (BitVec 64)} : ∀ (c : Nat) (pk : List Nat) (k : Nat),
+    (xvConvK l pa pk k c).length = pk.length
+  | 0, _, _ => rfl
+  | c + 1, pk, k => by
+    simp only [xvConvK]; rw [xvConvK_length c]; split <;> simp
+
+section
+variable [G : EngineGS] [HG : HeapGS]
+
+/-- **`loadLocal rd l`** into any register. -/
+theorem xv_wp_ldLoc {ε : XJEnv} {Φ0 : Byte → IP} {ls st : List (BitVec 64)} {E : CoPset} {Φ : Byte → IP}
+    {f : Regs} {rd l n : Nat} (hrd : rd < 16) (hl : l < ls.length) (hr : XRegsOk ε f ls)
+    (hN : 8 * ε.N ≤ 0x800000)
+    (hj : JSeg (compile ε.i).buf n (xvLdLocB rd l)) (hfit : x86JitFits ε.B (compile ε.i).buf.length)
+    (hrip : f .RIP = jpc ε.B n) :
+    ⊢ codeAt ε.B (compile ε.i).buf -∗ xjRes ε Φ0 ls st -∗
+      (∀ g, ⌜Cfg g ∧ g .RIP = jpc ε.B (n + (xvLdLocB rd l).length) ∧ g .GPR = (f .GPR).set! rd ls[l]⌝ -∗
+        xjRes ε Φ0 ls st -∗ WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  unfold xvLdLocB at hj ⊢
+  iintro #Hc HR HK
+  by_cases h4 : l < NLREG
+  · rw [if_pos h4] at hj ⊢
+    iapply (xv_wp_mov hrd (xlocReg_ge h4).2 hj hfit hr.1.1 hrip) $$ Hc
+    iintro !> %g %⟨hc, hrip', hg⟩
+    iapply HK $$ %g %⟨hc, by rw [xv_emitB_mov _ _ (xlocReg_ge h4).2 hrd]; exact hrip',
+      by rw [hg, hr.2 _ _ h4 (List.getElem?_eq_getElem hl)]⟩ HR
+  · rw [if_neg h4] at hj ⊢
+    iapply (xv_wp_ldSlot (j := l) (v := ls[l]) hrd (by simp [localOff]) (by omega)
+      (fun lm h1 h2 => by
+        rw [List.getElem?_append_left (by omega), h2 _ (by omega), List.getElem?_eq_getElem hl])
+      hN hj hfit hr.1 hrip) $$ Hc HR HK
+
+/-- **`convLocal l k c`**: give the pending copies of local `l` in `[k, k + c)` pool registers. -/
+theorem xv_wp_convLocal {ε : XJEnv} {Φ0 : Byte → IP} {pa : List (BitVec 64)} {pb l : Nat}
+    {ls st : List (BitVec 64)} {E : CoPset} {Φ : Byte → IP} (c : Nat) :
+    ∀ {pk : List Nat} {f : Regs} {n k : Nat}, XRegsOk ε f ls →
+    8 * ε.N ≤ 0x800000 → l < ls.length → l < 2 ^ 64 → pb ≤ k → (c = 0 ∨ k + c ≤ st.length) →
+    JSeg (compile ε.i).buf n (xvConvB l pa pk k c) →
+    x86JitFits ε.B (compile ε.i).buf.length → f .RIP = jpc ε.B n →
+    ⊢ codeAt ε.B (compile ε.i).buf -∗ xjResP ε Φ0 pk pa pb f ls st -∗
+      (∀ g, ⌜Cfg g ∧ g .RIP = jpc ε.B (n + (xvConvB l pa pk k c).length) ∧
+          ∀ r, (r < 6 ∨ 9 < r) → (g .GPR)[r]! = (f .GPR)[r]!⌝ -∗
+        xjResP ε Φ0 (xvConvK l pa pk k c) pa pb g ls st -∗ WP (AExpr.run g) @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  induction c with
+  | zero =>
+    intro pk f n k hr _ _ _ _ _ _ _ hrip
+    simp only [xvConvB, xvConvK, List.length_nil, Nat.add_zero]
+    iintro #Hc HR HK
+    iapply HK $$ %f %⟨hr.1.1, hrip, fun _ _ => rfl⟩ HR
+  | succ c ih =>
+    intro pk f n k hr hN hl hl64 hkb hkc hj hfit hrip
+    replace hkc := hkc.resolve_left (Nat.succ_ne_zero c)
+    simp only [xvConvB, xvConvK] at hj ⊢
+    iintro #Hc HR HK
+    by_cases hL : xvIsLoc l pk pa k
+    · simp only [if_pos hL] at hj ⊢
+      ihave ⟨%hP, HR⟩ := xv_resP_pend $$ HR
+      ihave HR := xb_resP $$ HR
+      icases HR with ⟨-, HR, #Hpv⟩
+      iapply (xv_wp_ldLoc (xpreg_lt k) hl hr hN hj.left hfit hrip) $$ Hc HR
+      iintro %g %⟨hc, hrip', hg⟩ HR
+      have hne : ∀ r, (r < 6 ∨ 9 < r) → (g .GPR)[r]! = (f .GPR)[r]! := fun r h => by
+        rw [hg, vector_set!_getElem!_ne _ _ _ _ (fun e => by
+          rcases xpreg_cases k with e' | e' | e' | e' <;> omega)]
+      have hr' : XRegsOk ε g ls := ⟨hr.1.agree hc (fun r h => hne r (by omega)),
+        hr.2.agree (fun r h1 h2 => hne r (by omega))⟩
+      have hP' : XPendAt (pk.set k P_REG) pa pb g ls st := hP.conv hkb (by omega) hL.1
+        (by rw [hg, vector_set!_getElem!_self _ _ _ (xpreg_lt k), hL.2, BitVec.toNat_ofNat,
+              Nat.mod_eq_of_lt hl64, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hl, Option.getD_some])
+        (fun j h1 h2 hjk _ => by
+          rw [hg, vector_set!_getElem!_ne _ _ _ _ (fun e => hjk ?_)]
+          have := xpreg_mod e.symm; have := hP.1; unfold NPOOL at *; omega)
+      ihave HR : xjResP ε Φ0 (pk.set k P_REG) pa pb g ls st $$ [HR]
+      · iapply (xv_resP_close hP'); iframe HR; iexact Hpv
+      iapply (ih hr' hN hl hl64 (by omega) (by omega) hj.right hfit hrip') $$ Hc HR
+      iintro %g' %⟨hc', hrip'', hg'⟩ HR
+      iapply HK $$ %g' %⟨hc', by rw [hrip'', List.length_append, Nat.add_assoc],
+        fun r h => by rw [hg' r h, hne r h]⟩ HR
+    · simp only [if_neg hL, List.nil_append] at hj ⊢
+      iapply (ih hr hN hl hl64 (by omega) (by omega) hj hfit hrip) $$ Hc HR HK
+
 end
 end SafeJIT.X86.Jit
