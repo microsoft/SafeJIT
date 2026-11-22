@@ -214,6 +214,5 @@ theorem xfb_loop {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {Gr : Vec
     subst hB
     iapply (xfb_tail (s := s) (d := d) (B := b ++ bm) hpm hn hn8 hd0 hd htg f2 hcfg hrip t4 t3 t6' t13 tk) $$
       HP HW Hs1 P3 P5 P12 P13 Hr Hk
-  all_goals sorry
 
 end SafeJIT.X86.Sep
