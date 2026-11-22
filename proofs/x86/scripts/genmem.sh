@@ -122,3 +122,6 @@ S="python3 scripts/gengrp3.py"
 $S "Byte \`cmp\` (\`38 /r\`) and further \`test\` immediates (\`F6 /0 ib\` with REX, \`F7 /0 id\`), register operands." cmp8:none cmp8:rex testi8:rex testi32:none > $O/BridgeCmp8.lean
 S="python3 scripts/genshift.py"
 $S "Shift by one (\`D1 /n\`), register operand." shr:one:none shr:one:rexw > $O/BridgeShift1.lean
+# group VSARITH (gen_stub's materialize loop)
+$G "\`mov\` loads $SX" load:rexw:sx32 > $O/BridgeVsArithSx32a.lean
+$G "\`movzx\` byte loads $SX" movzb:rex:sx32 > $O/BridgeVsArithSx32b.lean

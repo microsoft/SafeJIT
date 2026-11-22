@@ -1,6 +1,6 @@
 import SafeJITX86.Jit.XG.BinopIntPS
 
-/-! `gen_binop_int`: `MUL` (`0x410880`), and the final `MOV RAX, RDX` at `0x41096c` (shared with
+/-! `gen_binop_int`: `MUL` (`0x410b30`), and the final `MOV RAX, RDX` at `0x410c1c` (shared with
 `MOD`). -/
 
 set_option linter.unusedSectionVars false
@@ -24,14 +24,14 @@ def xbiMulA : Jit.JM Unit := do
   Jit.deoptIf (some 0)
 
 set_option maxHeartbeats 16000000 in
-/-- `MUL` from `0x410880` to `0x4108ca`: `MOV RDX, RAX`, `IMUL`, `deopt_if(j, CC_O)`. -/
+/-- `MUL` from `0x410b30` to `0x410b7a`: `MOV RDX, RAX`, `IMUL`, `deopt_if(j, CC_O)`. -/
 theorem xbi_mulA {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs} {s : Jit.JS}
     {c : Addr} {d : Int}
-    (hN : 33 ≤ N) (hcfg : Cfg f) (hrip : f .RIP = 0x410880#64) (h4 : (f .GPR)[4]! = c)
+    (hN : 33 ≤ N) (hcfg : Cfg f) (hrip : f .RIP = 0x410b30#64) (h4 : (f .GPR)[4]! = c)
     (hal : c.toNat % 16 = 0) (hs8 : 8 * N ≤ c.toNat) (hR : XbiR e d (f .GPR))
     (hl : s.buf.length + 256 < 2 ^ 29) :
-    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ xgW e N c s -∗
-      xbiK E Φ e N c d 0x4108ca#64 (Jit.jexec xbiMulA e.i s).2 -∗
+    ⊢ codeAt 0x410900#64 xbinCode -∗ gP e Φ -∗ xgW e N c s -∗
+      xbiK E Φ e N c d 0x410b7a#64 (Jit.jexec xbiMulA e.i s).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K
   have g3 := hR.r3
@@ -70,7 +70,7 @@ theorem xbi_mulA {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs
   rw [hm]
   have hlen := (Jit.jgr_emit 0 1 0x89 0 false 2 0).h e.i s
   clear hgpr hcfg hrip hm g3 hR
-  have hrip : f2 .RIP = 0x41089e#64 := by rw [hrip2]; decide
+  have hrip : f2 .RIP = 0x410b4e#64 := by rw [hrip2]; decide
   have hcfg := hcfg2
   clear hrip2 hcfg2
   generalize (Jit.jexec (Jit.emit 0 1 0x89 0 false 2 0) e.i s).2 = s1 at *
@@ -112,7 +112,7 @@ theorem xbi_mulA {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs
   rw [hm]
   have hlen2 := (Jit.jgr_emit 0 0 0x0faf 2 false 1 0).h e.i s1
   clear hgpr hcfg hrip hm g3 hR2
-  have hrip : f3 .RIP = 0x4108bc#64 := by rw [hrip3]; decide
+  have hrip : f3 .RIP = 0x410b6c#64 := by rw [hrip3]; decide
   have hcfg := hcfg3
   clear hrip3 hcfg3
   generalize (Jit.jexec (Jit.emit 0 0 0x0faf 2 false 1 0) e.i s1).2 = s2 at *
@@ -186,15 +186,15 @@ def xbiMulB : Jit.JM Unit := do
 
 
 set_option maxHeartbeats 32000000 in
-/-- `MUL` from `0x4108ca` to `0x41096c`: `TEST`, `branch_fwd(NE)`, `MOV T0, RAX`, `OR T0, RCX`,
+/-- `MUL` from `0x410b7a` to `0x410c1c`: `TEST`, `branch_fwd(NE)`, `MOV T0, RAX`, `OR T0, RCX`,
 `deopt_if(S)` and `patch_here`. -/
 theorem xbi_mulB {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs} {s : Jit.JS}
     {c : Addr} {d : Int}
-    (hN : 33 ≤ N) (hcfg : Cfg f) (hrip : f .RIP = 0x4108ca#64) (h4 : (f .GPR)[4]! = c)
+    (hN : 33 ≤ N) (hcfg : Cfg f) (hrip : f .RIP = 0x410b7a#64) (h4 : (f .GPR)[4]! = c)
     (hal : c.toNat % 16 = 0) (hs8 : 8 * N ≤ c.toNat) (hR : XbiR e d (f .GPR))
     (hl : s.buf.length + 200 < 2 ^ 29) :
-    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ xgW e N c s -∗
-      xbiK E Φ e N c d 0x41096c#64 (Jit.jexec xbiMulB e.i s).2 -∗
+    ⊢ codeAt 0x410900#64 xbinCode -∗ gP e Φ -∗ xgW e N c s -∗
+      xbiK E Φ e N c d 0x410c1c#64 (Jit.jexec xbiMulB e.i s).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K
   have g3 := hR.r3
@@ -233,7 +233,7 @@ theorem xbi_mulB {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs
   rw [hm]
   have hlen := (Jit.jgr_emit 0 0 0x85 2 false 2 0).h e.i s
   clear hgpr hcfg hrip hm g3 g13 hR
-  have hrip : f2 .RIP = 0x4108e8#64 := by rw [hrip2]; decide
+  have hrip : f2 .RIP = 0x410b98#64 := by rw [hrip2]; decide
   have hcfg := hcfg2
   clear hrip2 hcfg2
   generalize (Jit.jexec (Jit.emit 0 0 0x85 2 false 2 0) e.i s).2 = s1 at *
@@ -255,7 +255,7 @@ theorem xbi_mulB {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs
   have hlen2 := (Jit.jgr_branchFwd (some 5)).h e.i s1
   have hb := xbi_bflen 5 e.i s1
   clear hgpr hcfg hrip hm g3 g13 hR2
-  have hrip : f3 .RIP = 0x4108f5#64 := by rw [hrip3]; decide
+  have hrip : f3 .RIP = 0x410ba5#64 := by rw [hrip3]; decide
   have hcfg := hcfg3
   clear hrip3 hcfg3
   generalize (Jit.jexec (Jit.branchFwd (some 5)) e.i s1).1 = nz at *
@@ -306,7 +306,7 @@ theorem xbi_mulB {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs
   have hge3 := xbi_emge 0 1 0x89 0 false 11 0 e.i s2
   rw [h5] at h54
   clear hgpr hcfg hrip hm g3 g13 hR3 h5
-  have hrip : f4 .RIP = 0x410915#64 := by rw [hrip4]; decide
+  have hrip : f4 .RIP = 0x410bc5#64 := by rw [hrip4]; decide
   have hcfg := hcfg4
   clear hrip4 hcfg4
   generalize (Jit.jexec (Jit.emit 0 1 0x89 0 false 11 0) e.i s2).2 = s3 at *
@@ -371,7 +371,7 @@ theorem xbi_mulB {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs
   have h5 : (f5 .GPR)[5]! = BitVec.ofNat 64 nz := by
     rw [h55]; xreg; exact h5'
   clear hgpr hcfg hrip hm g3' g13' hR4 h55 h5'
-  have hrip : f5 .RIP = 0x410937#64 := by rw [hrip5]; decide
+  have hrip : f5 .RIP = 0x410be7#64 := by rw [hrip5]; decide
   have hcfg := hcfg5
   clear hrip5 hcfg5
   generalize (Jit.jexec (Jit.emit 0 0 9 1 false 11 0) e.i s3).2 = s4 at *
@@ -400,14 +400,14 @@ theorem xbi_mulB {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs
 
 
 set_option maxHeartbeats 16000000 in
-/-- From `0x41096c` (`MUL`, `MOD`): `MOV RAX, RDX`, then to `0x410758`. -/
+/-- From `0x410c1c` (`MUL`, `MOD`): `MOV RAX, RDX`, then to `0x410a08`. -/
 theorem xbi_mrd {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs} {s : Jit.JS}
     {c : Addr} {d : Int}
-    (hN : 33 ≤ N) (hcfg : Cfg f) (hrip : f .RIP = 0x41096c#64) (h4 : (f .GPR)[4]! = c)
+    (hN : 33 ≤ N) (hcfg : Cfg f) (hrip : f .RIP = 0x410c1c#64) (h4 : (f .GPR)[4]! = c)
     (hal : c.toNat % 16 = 0) (hs8 : 8 * N ≤ c.toNat) (hR : XbiR e d (f .GPR))
     (hl : s.buf.length + 16 < 2 ^ 29) :
-    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ xgW e N c s -∗
-      xbiK E Φ e N c d 0x410758#64 (Jit.jexec (Jit.emit 0 1 0x89 2 false 0 0) e.i s).2 -∗
+    ⊢ codeAt 0x410900#64 xbinCode -∗ gP e Φ -∗ xgW e N c s -∗
+      xbiK E Φ e N c d 0x410a08#64 (Jit.jexec (Jit.emit 0 1 0x89 2 false 0 0) e.i s).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K
   have g3 := hR.r3
@@ -442,14 +442,14 @@ theorem xbi_mrd {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs}
     (by decide) (by decide) (by omega)) $$ Hc HP HW Q0 Q1
   iintro %f2 %⟨hcfg2, hrip2, h42, hR2⟩ HW Q0 Q1
   clear hgpr hcfg hrip g3 g13 hR
-  have hrip : f2 .RIP = 0x41098d#64 := by rw [hrip2]; decide
+  have hrip : f2 .RIP = 0x410c3d#64 := by rw [hrip2]; decide
   have hcfg := hcfg2
   clear hrip2 hcfg2
   generalize (Jit.jexec (Jit.emit 0 1 0x89 2 false 0 0) e.i s).2 = s1 at *
   generalize hG2 : f2 .GPR = G2 at *
   have g3 := hR2.r3
   have g13 := hR2.r13
-  -- pop %r10; pop %r11; jmp 0x410758
+  -- pop %r10; pop %r11; jmp 0x410a08
   rw [ptsN_eq_bytes 8 (c - 16) 0]
   xstep Hc with Q0 (v := (0 : BitVec 64))
   all_goals try (rw [h42])
@@ -474,14 +474,14 @@ theorem xbi_gia_mul : Jit.genIntArith Jit.Op.MUL =
     (xbiMulA >>= fun _ => xbiMulB >>= fun _ => Jit.emit 0 1 0x89 2 false 0 0) := rfl
 
 set_option maxHeartbeats 16000000 in
-/-- `MUL` from `0x410880`. -/
+/-- `MUL` from `0x410b30`. -/
 theorem xbi_mul {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs} {s : Jit.JS}
     {c : Addr} {d : Int}
-    (hN : 33 ≤ N) (hcfg : Cfg f) (hrip : f .RIP = 0x410880#64) (h4 : (f .GPR)[4]! = c)
+    (hN : 33 ≤ N) (hcfg : Cfg f) (hrip : f .RIP = 0x410b30#64) (h4 : (f .GPR)[4]! = c)
     (hal : c.toNat % 16 = 0) (hs8 : 8 * N ≤ c.toNat) (hR : XbiR e d (f .GPR))
     (hl : s.buf.length + 256 < 2 ^ 29) :
-    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ xgW e N c s -∗
-      xbiK E Φ e N c d 0x410758#64 (Jit.jexec (Jit.genIntArith Jit.Op.MUL) e.i s).2 -∗
+    ⊢ codeAt 0x410900#64 xbinCode -∗ gP e Φ -∗ xgW e N c s -∗
+      xbiK E Φ e N c d 0x410a08#64 (Jit.jexec (Jit.genIntArith Jit.Op.MUL) e.i s).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K
   rw [xbi_gia_mul, show Jit.jexec (xbiMulA >>= fun _ => xbiMulB >>= fun _ => Jit.emit 0 1 0x89 2 false 0 0) e.i s =

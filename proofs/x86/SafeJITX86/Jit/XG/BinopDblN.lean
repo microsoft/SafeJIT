@@ -2,7 +2,7 @@ import SafeJITX86.Jit.XG.BinopDblT
 import SafeJITX86.Jit.XG.BinopDblP
 
 /-! `gen_binop_double`: the negated compare (`NE`, `SNE`) without a fused branch, from
-`0x4104d5`: `ALUI(j, ALU_XOR, 0, RAX, 1)` (`emit` and an inlined `put8`), then `box_bool` and the
+`0x410785`: `ALUI(j, ALU_XOR, 0, RAX, 1)` (`emit` and an inlined `put8`), then `box_bool` and the
 store. -/
 
 set_option linter.unusedSectionVars false
@@ -23,11 +23,11 @@ set_option maxHeartbeats 16000000 in
 theorem xbd_neg {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {w7 : BitVec 64}
     {d : Int} {bop tgt : BitVec 32}
-    (hn : 56 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x4104d5#64) (h4 : (f .GPR)[4]! = sp - 56)
+    (hn : 56 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x410785#64) (h4 : (f .GPR)[4]! = sp - 56)
     (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat)
     (hR : XbdR e d bop tgt (f .GPR)) (hd0 : 2 ≤ d) (hd : d ≤ e.fi.fc.maxStack)
     (hl : s.buf.length + 512 < 2 ^ 29) (hpm : pm.r = true) :
-    ⊢ codeAt 0x410260#64 xbdCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
+    ⊢ codeAt 0x410510#64 xbdCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
       ptsN (sp - 56) (.own 1) rwPerm 8 w7 -∗ ptsN (sp - 48) (.own 1) rwPerm 8 Gr[3]! -∗
       ptsN (sp - 40) (.own 1) rwPerm 8 Gr[5]! -∗ ptsN (sp - 32) (.own 1) rwPerm 8 Gr[12]! -∗
       ptsN (sp - 24) (.own 1) rwPerm 8 Gr[13]! -∗ ptsN (sp - 16) (.own 1) rwPerm 8 Gr[14]! -∗
@@ -82,7 +82,7 @@ theorem xbd_neg {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs}
   rw [hm]
   have hlen := (Jit.jgr_emit 0 0 0x83 6 false 0 0).h e.i s
   clear hgpr hcfg hrip hk2 hm g3 hR
-  have hrip : f2 .RIP = 0x4104f3#64 := by rw [hrip2]; decide
+  have hrip : f2 .RIP = 0x4107a3#64 := by rw [hrip2]; decide
   have hcfg := hcfg2
   clear hrip2 hcfg2
   generalize hs1 : (Jit.jexec (Jit.emit 0 0 0x83 6 false 0 0) e.i s).2 = s1 at *

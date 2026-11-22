@@ -26,17 +26,17 @@ def xgaSl (i : Jit.JIn) (r : Nat) (s : Jit.JS) : Jit.JS :=
   { s2 with buf := s2.buf ++ xgaBs 0 }
 
 set_option maxHeartbeats 32000000 in
-/-- The slow path from `0x40f5f0`: `tag_of`, `emit` (`cmp`), the `put32` loop, `deopt_if`, then
+/-- The slow path from `0x40e490`: `tag_of`, `emit` (`cmp`), the `put32` loop, `deopt_if`, then
 `xga_sh`. -/
 theorem xga_slow {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {r k : Nat}
-    (hn : 46 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40f5f0#64) (h4 : (f .GPR)[4]! = sp - 72)
+    (hn : 46 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40e490#64) (h4 : (f .GPR)[4]! = sp - 72)
     (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat) (h3 : (f .GPR)[3]! = e.j)
     (h7 : (f .GPR)[7]! = e.j) (h5 : (f .GPR)[5]! = BitVec.ofNat 64 r)
     (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 r) (h12 : (f .GPR)[12]! = BitVec.ofNat 64 k)
     (h13 : (f .GPR)[13]! = BitVec.ofNat 64 k) (hr : r < 16)
     (hk : (k : Int) < e.fi.fc.maxStack) (hl : s.buf.length + 512 < 2 ^ 29) (hpm : pm.r = true) :
-    ⊢ codeAt 0x40f520#64 xgaCode -∗ gP e Φ -∗ xgW e (n - 9) (sp - 72) s -∗
+    ⊢ codeAt 0x40e3c0#64 xgaCode -∗ gP e Φ -∗ xgW e (n - 9) (sp - 72) s -∗
       slots (sp - 72) 3 -∗ xgiFr Gr sp -∗ bytesQ sp dq pm (qword ra) -∗
       xgaRK e Φ E n sp ra dq pm Gr
         (xgaE e.i r k (xgaH e.i r (Jit.jexec (Jit.deoptIf (some 5)) e.i (xgaSl e.i r s)).2)) -∗
@@ -47,7 +47,7 @@ theorem xga_slow {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
   rw [show n - 9 = n - 10 + 1 by omega]
   ihave ⟨⟨%w0, Q0⟩, HW⟩ := xgW_call $$ HW
   rw [ptsN_eq_bytes 8 (sp - 72 - 8) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40f5f5#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40e495#64 := ⟨_, rfl⟩
   xstep Hc with Q0 writes (bytesOf 8 ra1)
   all_goals try (first | rw [h4] | (xreg; rw [h4]))
   all_goals try (subst hra1; mside)
@@ -100,7 +100,7 @@ theorem xga_slow {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
   xstep Hc
   xstep Hc
   rw [ptsN_eq_bytes 8 (sp - 72 - 8 - 8 - 8) w1]
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40f61c#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40e4bc#64 := ⟨_, rfl⟩
   xstep Hc with Q1 writes (bytesOf 8 ra2)
   all_goals try (simp only [h42])
   all_goals try (subst hra2; mside)
@@ -201,7 +201,7 @@ theorem xga_slow {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
   rw [show n - 9 = n - 10 + 1 by omega]
   ihave ⟨⟨%w0, Q0⟩, HW⟩ := xgW_call $$ HW
   rw [ptsN_eq_bytes 8 (sp - 72 - 8) w0]
-  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x40f657#64 := ⟨_, rfl⟩
+  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x40e4f7#64 := ⟨_, rfl⟩
   xstep Hc with Q0 writes (bytesOf 8 ra3)
   all_goals try (first | rw [h44] | (xreg; rw [h44]))
   all_goals try (subst hra3; mside)
@@ -218,9 +218,9 @@ theorem xga_slow {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
   iintro %f5 %⟨⟨hcfg5, hrip5, h45, hk5⟩, -⟩ HW
   subst hra3
   rw [show n - 10 + 1 = n - 9 by omega]
-  have hl4 := xea_deopt_len 5 e.i s3
+  have hl4 := vsarith_deopt_len 5 e.i s3
   generalize hG5 : f5 .GPR = G5 at *
-  -- jmp 0x40f54b
+  -- jmp 0x40e3eb
   xstep Hc
   iapply (xga_sh (s := (Jit.jexec (Jit.deoptIf (some 5)) e.i s3).2) (r := r) (k := k) hn hcfg hrip
     (by rw [hgpr, h45]; (try rw [h4d]); bv_omega) hsp hal hs8
@@ -257,7 +257,7 @@ spec_holds guard_array_spec := by
   unfold XGSpec XGSpecR
   rw [xga_jexec]
   have hcfg := hc.cfg
-  have hrip : f .RIP = 0x40f520#64 := hc.rip
+  have hrip : f .RIP = 0x40e3c0#64 := hc.rip
   have hal := hc.al
   have h7 := hc.r7
   generalize hG : f .GPR = Gr at *

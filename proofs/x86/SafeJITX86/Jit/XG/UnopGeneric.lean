@@ -1,6 +1,7 @@
 import SafeJITX86.Jit.XGenBuf
 import SafeJITX86.Jit.XG.Arr
-import SafeJITX86.Jit.XG.GenConst
+import SafeJITX86.Jit.XG.VsArithCommon
+import SafeJITX86.Jit.XG.BinopLen
 import SafeJITX86.Jit.Intf.XGenLeaf
 import SafeJITX86.Jit.Intf.XGenOps
 import SafeJITX86.Sep.StepTac
@@ -20,21 +21,22 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-/-- The bytes of `gen_unop_generic`, `0x40d720`–`0x40d772`. -/
+/-- The bytes of `gen_unop_generic`, `0x40ff60`–`0x40ffb2`. -/
 def xugCode : List Byte :=
   [0x41, 0x54, 0x41, 0x89, 0xf4, 0x55, 0x8d, 0x6a, 0xff, 0x48, 0x63, 0xd6, 0xbe, 0x07, 0x00, 0x00,
-   0x00, 0x53, 0x48, 0x89, 0xfb, 0xe8, 0x46, 0xef, 0xff, 0xff, 0x89, 0xea, 0x48, 0x89, 0xdf, 0xbe,
-   0x06, 0x00, 0x00, 0x00, 0xe8, 0xe7, 0xf8, 0xff, 0xff, 0x48, 0x89, 0xdf, 0xbe, 0x01, 0x00, 0x00,
-   0x00, 0xe8, 0x1a, 0xe8, 0xff, 0xff, 0x31, 0xc9, 0x41, 0x83, 0xfc, 0x1c, 0x89, 0xea, 0x0f, 0x94,
-   0xc1, 0x48, 0x89, 0xdf, 0x31, 0xf6, 0x5b, 0x8d, 0x0c, 0x49, 0x5d, 0x41, 0x5c, 0xe9, 0xee, 0xf4,
+   0x00, 0x53, 0x48, 0x89, 0xfb, 0xe8, 0x36, 0xc8, 0xff, 0xff, 0x89, 0xea, 0x48, 0x89, 0xdf, 0xbe,
+   0x06, 0x00, 0x00, 0x00, 0xe8, 0xe7, 0xea, 0xff, 0xff, 0x48, 0x89, 0xdf, 0xbe, 0x01, 0x00, 0x00,
+   0x00, 0xe8, 0x1a, 0xcd, 0xff, 0xff, 0x31, 0xc9, 0x41, 0x83, 0xfc, 0x1c, 0x89, 0xea, 0x0f, 0x94,
+   0xc1, 0x48, 0x89, 0xdf, 0x31, 0xf6, 0x5b, 0x8d, 0x0c, 0x49, 0x5d, 0x41, 0x5c, 0xe9, 0xce, 0xd6,
    0xff, 0xff]
 
 theorem xg_callHelper_len (h : Nat) (i : Jit.JIn) (s : Jit.JS) :
-    (Jit.jexec (Jit.callHelper h) i s).2.buf.length ≤ s.buf.length + 10 := xg_emit_len ..
+    (Jit.jexec (Jit.callHelper h) i s).2.buf.length ≤ s.buf.length + 48 :=
+  ((Jit.jgr_callHelper h).h i s).1
 
 variable [G : EngineGS]
 
-theorem xugCode_code : textCode ⊢ codeAt 0x40d720#64 xugCode := textCode_code (by decide +kernel)
+theorem xugCode_code : textCode ⊢ codeAt 0x40ff60#64 xugCode := textCode_code (by decide +kernel)
 
 variable [SafeJIT.Holds li_spec.Stmt] [SafeJIT.Holds load_stack_spec.Stmt]
   [SafeJIT.Holds call_helper_spec.Stmt] [SafeJIT.Holds store_stack_spec.Stmt]
@@ -48,7 +50,7 @@ spec_holds gen_unop_generic_spec := by
   unfold XGSpec XGSpecR
   rw [hm]
   have hcfg := hc.cfg
-  have hrip : f .RIP = 0x40d720#64 := hc.rip
+  have hrip : f .RIP = 0x40ff60#64 := hc.rip
   have hal := hc.al
   have h7 := hc.r7
   have hms := e.hms
@@ -114,7 +116,7 @@ spec_holds gen_unop_generic_spec := by
   rw [show n - 3 = n - 4 + 1 by omega]
   ihave ⟨⟨%w0, P0⟩, HW⟩ := xgW_call $$ HW
   rw [ptsN_eq_bytes 8 (sp - 24 - 8) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40d73a#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40ff7a#64 := ⟨_, rfl⟩
   xstep Hc with P0 writes (bytesOf 8 ra1)
   all_goals try (xreg; done)
   all_goals try (subst hra1; mside)
@@ -140,7 +142,7 @@ spec_holds gen_unop_generic_spec := by
   subst hra1
   generalize hs1 : (Jit.jexec (Jit.LI 7 (op : Int)) e.i s).2 = s1 at *
   have hl1 : s1.buf.length ≤ s.buf.length + 14 := by
-    have := xg_li_len 7 (op : Int) e.i s; rw [hs1] at this; omega
+    have := vsarith_li_len 7 (op : Int) e.i s; rw [hs1] at this; omega
   clear hs1
   have e5 : gpr32 f2 5 = BitVec.ofInt 32 (d - 1) := by unfold gpr32; exact g5
   generalize hG2 : f2 .GPR = G2 at *
@@ -152,7 +154,7 @@ spec_holds gen_unop_generic_spec := by
   -- call load_stack
   ihave ⟨⟨%w0, P0⟩, HW⟩ := xgW_call $$ HW
   rw [ptsN_eq_bytes 8 (sp - 24 - 8) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40d749#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40ff89#64 := ⟨_, rfl⟩
   xstep Hc with P0 writes (bytesOf 8 ra1)
   all_goals try (first | (xreg; rw [h42]; done) | rw [h42])
   all_goals try (subst hra1; mside)
@@ -161,7 +163,7 @@ spec_holds gen_unop_generic_spec := by
   have hce : XGC e f2 &load_stack#64 := ⟨hcfg, hrip, by rw [h4d]; bv_omega, by xreg; exact g3⟩
   ihave HS := load_stack_spec (e := e) (Φ := Φ) (E := E) (n := n - 4) (f := f2) (s := s1) (rd := 6)
     (k := d - 1) hce (by omega) (by xreg; rfl) (by xreg; generalize BitVec.ofInt 32 (d - 1) = x; bv_omega)
-    (by decide) (by omega) (by omega) (by omega)
+    (by decide) (by omega) (by omega) (fun _ _ => by omega) (by omega)
   iapply (xgspec_call (ra := ra1) h4d (by bv_omega)) $$ HS HP HW P0
   iintro %f3 %⟨⟨hcfg3, hrip3, h43, hk3⟩, -⟩ HW
   have g3' : (f3 .GPR)[3]! = e.j := by rw [hk3 3 (by decide)]; xreg; exact g3
@@ -187,7 +189,7 @@ spec_holds gen_unop_generic_spec := by
   -- call call_helper
   ihave ⟨⟨%w0, P0⟩, HW⟩ := xgW_call $$ HW
   rw [ptsN_eq_bytes 8 (sp - 24 - 8) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40d756#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40ff96#64 := ⟨_, rfl⟩
   xstep Hc with P0 writes (bytesOf 8 ra1)
   all_goals try (first | (xreg; rw [h43]; done) | rw [h43])
   all_goals try (subst hra1; mside)

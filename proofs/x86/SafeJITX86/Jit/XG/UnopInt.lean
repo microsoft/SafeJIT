@@ -22,15 +22,15 @@ variable [SafeJIT.Holds load_stack_spec.Stmt] [SafeJIT.Holds guard_int_spec.Stmt
   [SafeJIT.Holds emit_os_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
-/-- `INC`/`DEC` (`0x41007a`, `r12d` = 31 if `b`, else 32): `emit` of `add`/`sub $1,%eax` (`put8 1` in
+/-- `INC`/`DEC` (`0x40f03a`, `r12d` = 31 if `b`, else 32): `emit` of `add`/`sub $1,%eax` (`put8 1` in
 `xui_s`), `deopt_if(j, CC_O)`, then `xui_box`. -/
 theorem xui_incdec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {k : Int} (b : Bool)
-    (hJ : xuiJ e Gr sp k 0x41007a#64 f)
+    (hJ : xuiJ e Gr sp k 0x40f03a#64 f)
     (h12 : (f .GPR)[12]!.setWidth 32 = if b then 31#32 else 32#32)
-    (hn : 44 ≤ n) (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat)
+    (hn : 50 ≤ n) (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat)
     (hk0 : 0 ≤ k) (hk : k < e.fi.fc.maxStack) (hl : s.buf.length + 512 < 2 ^ 29) (hpm : pm.r = true) :
-    ⊢ codeAt 0x40ffb0#64 xuiCode -∗ gP e Φ -∗ xgW e (n - 3) (sp - 24) s -∗
+    ⊢ codeAt 0x40ef70#64 xuiCode -∗ gP e Φ -∗ xgW e (n - 3) (sp - 24) s -∗
       ptsN (sp - 24) (.own 1) rwPerm 8 Gr[3]! -∗ ptsN (sp - 16) (.own 1) rwPerm 8 Gr[5]! -∗
       ptsN (sp - 8) (.own 1) rwPerm 8 Gr[12]! -∗ bytesQ sp dq pm (qword ra) -∗
       retK E Φ sp ra dq pm Gr (fun f' => iprop(⌜noRes () f'⌝ ∗ xgW e n sp
@@ -74,7 +74,7 @@ theorem xui_incdec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Re
   xstep Hc
   -- call emit
   rw [ptsN_eq_bytes 8 (sp - 48) v0, show sp - 48 = sp - 24 - 8 - 8 - 8 by bv_omega]
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x41009f#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40f05f#64 := ⟨_, rfl⟩
   xstep Hc with Q0 writes (bytesOf 8 ra2)
   all_goals try (subst hra2; mside)
   rw [bytesOf_qword ra2]
@@ -127,7 +127,7 @@ theorem xui_incdec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Re
   rw [show n - 3 = n - 4 + 1 by omega]
   ihave ⟨⟨%w1, R1⟩, HW⟩ := xgW_call $$ HW
   rw [ptsN_eq_bytes 8 (sp - 24 - 8) w1]
-  obtain ⟨ra5, hra5⟩ : ∃ v : BitVec 64, v = 0x4100c7#64 := ⟨_, rfl⟩
+  obtain ⟨ra5, hra5⟩ : ∃ v : BitVec 64, v = 0x40f087#64 := ⟨_, rfl⟩
   xstep Hc with R1 writes (bytesOf 8 ra5)
   all_goals try (first | (xreg; rw [h43]; done) | rw [h43])
   all_goals try (subst hra5; mside)
@@ -162,6 +162,7 @@ macro "xuir" h:term : tactic => `(tactic| first
 abbrev xuiS2 (d : Int) (i : Jit.JIn) (s : Jit.JS) : Jit.JS :=
   (Jit.jexec (Jit.guardInt Jit.RAX (d - 1)) i (Jit.jexec (Jit.loadStack Jit.RAX (d - 1)) i s).2).2
 
+set_option maxHeartbeats 4000000 in
 theorem xui_m_not (d : Int) (i : Jit.JIn) (s : Jit.JS) :
     Jit.jexec (Jit.genUnopInt 28 d) i s =
       Jit.jexec (Jit.storeStack Jit.RAX (d - 1) Jit.AT_BOOL) i (Jit.jexec (Jit.boxBool Jit.RAX) i
@@ -249,7 +250,7 @@ set_option maxHeartbeats 32000000 in
 spec_holds gen_unop_int_spec := by
   unfold XGSpec XGSpecR
   have hcfg := hc.cfg
-  have hrip : f .RIP = 0x40ffb0#64 := hc.rip
+  have hrip : f .RIP = 0x40ef70#64 := hc.rip
   have hal := hc.al
   have h7 := hc.r7
   have hms := e.hms
@@ -310,7 +311,7 @@ spec_holds gen_unop_int_spec := by
   rw [show n - 3 = n - 4 + 1 by omega]
   ihave ⟨⟨%w0, P0⟩, HW⟩ := xgW_call $$ HW
   rw [ptsN_eq_bytes 8 (sp - 24 - 8) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40ffc6#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40ef86#64 := ⟨_, rfl⟩
   xstep Hc with P0 writes (bytesOf 8 ra1)
   all_goals try (xreg; done)
   all_goals try (subst hra1; mside)
@@ -319,7 +320,7 @@ spec_holds gen_unop_int_spec := by
   have hce : XGC e f &load_stack#64 := ⟨hcfg, hrip, by rw [h4d]; bv_omega, by xreg; exact h7⟩
   ihave HS := load_stack_spec (e := e) (Φ := Φ) (E := E) (n := n - 4) (f := f) (s := s) (rd := Jit.RAX)
     (k := d - 1) hce (by omega) (by xreg; rfl) (by xreg; generalize BitVec.ofInt 32 (d - 1) = x; bv_omega)
-    (by decide) (by omega) (by omega) (by omega)
+    (by decide) (by omega) (by omega) (fun _ _ => by omega) (by omega)
   iapply (xgspec_call (ra := ra1) h4d (by bv_omega)) $$ HS HP HW P0
   iintro %f2 %⟨⟨hcfg2, hrip2, h42, hk2⟩, -⟩ HW
   have g3 : (f2 .GPR)[3]! = e.j := by rw [hk2 3 (by decide)]; xreg; exact h7
@@ -347,7 +348,7 @@ spec_holds gen_unop_int_spec := by
   -- call guard_int
   ihave ⟨⟨%w0, P0⟩, HW⟩ := xgW_call $$ HW
   rw [ptsN_eq_bytes 8 (sp - 24 - 8) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40ffd2#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40ef92#64 := ⟨_, rfl⟩
   xstep Hc with P0 writes (bytesOf 8 ra1)
   all_goals try (first | (xreg; rw [h42]; done) | rw [h42])
   all_goals try (subst hra1; mside)

@@ -18,11 +18,11 @@ variable [SafeJIT.Holds emit_os_spec.Stmt] [SafeJIT.Holds store_stack_spec.Stmt]
   [SafeJIT.Holds box_bool_spec.Stmt] [SafeJIT.Holds xrealloc_spec.Stmt] [SafeJIT.Holds jump_to_pc_if_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
-/-- `GT` at `0x410390`: `UCOMISD(j, XMM0, XMM1)`, `SETCC(j, CC_A, RAX)` (and `ebp` := `0x15`). -/
+/-- `GT` at `0x410640`: `UCOMISD(j, XMM0, XMM1)`, `SETCC(j, CC_A, RAX)` (and `ebp` := `0x15`). -/
 theorem xbd_gt {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {w7 : BitVec 64}
     {d : Int} {bop tgt : BitVec 32} {br : Option (Nat × Nat)} {negate : Prop} [Decidable negate]
-    (hn : 56 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x410390#64) (h4 : (f .GPR)[4]! = sp - 56)
+    (hn : 56 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x410640#64) (h4 : (f .GPR)[4]! = sp - 56)
     (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat)
     (hR : XbdR e d bop tgt (f .GPR))
     (hbop : bop = match br with | none => 0xffffffff#32 | some b => BitVec.ofNat 32 b.1)
@@ -30,7 +30,7 @@ theorem xbd_gt {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
     (hng : ¬ negate)
     (hd0 : 2 ≤ d) (hd : d ≤ e.fi.fc.maxStack)
     (hl : s.buf.length + 1056 < 2 ^ 29) (hF : s.fix.length < 2 ^ 26) (hpm : pm.r = true) :
-    ⊢ codeAt 0x410260#64 xbdCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
+    ⊢ codeAt 0x410510#64 xbdCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
       ptsN (sp - 56) (.own 1) rwPerm 8 w7 -∗ ptsN (sp - 48) (.own 1) rwPerm 8 Gr[3]! -∗
       ptsN (sp - 40) (.own 1) rwPerm 8 Gr[5]! -∗ ptsN (sp - 32) (.own 1) rwPerm 8 Gr[12]! -∗
       ptsN (sp - 24) (.own 1) rwPerm 8 Gr[13]! -∗ ptsN (sp - 16) (.own 1) rwPerm 8 Gr[14]! -∗
@@ -93,7 +93,7 @@ theorem xbd_gt {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
   rw [hm]
   have hlen := (Jit.jgr_emit 0x66 0 0xf2e 0 false 1 0).h e.i s
   clear hgpr hcfg hrip hk2 hm g3 hR h5
-  have hrip : f2 .RIP = 0x4103b3#64 := by rw [hrip2]; decide
+  have hrip : f2 .RIP = 0x410663#64 := by rw [hrip2]; decide
   have hcfg := hcfg2
   clear hrip2 hcfg2
   generalize hs1 : (Jit.jexec (Jit.emit 0x66 0 0xf2e 0 false 1 0) e.i s).2 = s1 at *
@@ -149,7 +149,7 @@ theorem xbd_gt {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
   rw [hm]
   have hlen2 := (Jit.jgr_emit 0 0 0xf97 0 false 0 0).h e.i s1
   clear hcfg hrip hk3 hm hR3 h53 hR2 h52 b4 b7 b6 b2 b1 b8 b9
-  have hrip : f3 .RIP = 0x4103ce#64 := by rw [hrip3]; decide
+  have hrip : f3 .RIP = 0x41067e#64 := by rw [hrip3]; decide
   have hcfg := hcfg3
   clear hrip3 hcfg3
   generalize hs2 : (Jit.jexec (Jit.emit 0 0 0xf97 0 false 0 0) e.i s1).2 = s2 at *

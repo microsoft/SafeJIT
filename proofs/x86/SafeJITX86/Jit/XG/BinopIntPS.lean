@@ -56,15 +56,15 @@ theorem xbi_ps3 (nz : Nat) (h : nz < 2 ^ 29) :
   apply BitVec.eq_of_toNat_eq; simp; omega
 
 set_option maxHeartbeats 32000000 in
-/-- `MUL` from `0x410944`: the setup of the patch loop at `0x410954` and the loop. -/
+/-- `MUL` from `0x410bf4`: the setup of the patch loop at `0x410c04` and the loop. -/
 theorem xbi_psM {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs} {s : Jit.JS}
     {c : Addr} {d : Int} {nz : Nat} {v0 v1 : BitVec 64}
-    (hN : 2 ≤ N) (hcfg : Cfg f) (hrip : f .RIP = 0x410944#64) (h4 : (f .GPR)[4]! = c - 16)
+    (hN : 2 ≤ N) (hcfg : Cfg f) (hrip : f .RIP = 0x410bf4#64) (h4 : (f .GPR)[4]! = c - 16)
     (hc16 : 16 ≤ c.toNat) (hR : XbiR e d (f .GPR)) (h5 : (f .GPR)[5]! = BitVec.ofNat 64 nz)
     (hnz : nz + 4 ≤ s.buf.length) :
-    ⊢ codeAt 0x410650#64 xbinCode -∗ xgW e (N - 2) (c - 16) s -∗
+    ⊢ codeAt 0x410900#64 xbinCode -∗ xgW e (N - 2) (c - 16) s -∗
       ptsN (c - 16) (.own 1) rwPerm 8 v0 -∗ ptsN (c - 8) (.own 1) rwPerm 8 v1 -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x41096c#64 ∧ (f' .GPR)[4]! = c ∧ XbiR e d (f' .GPR)⌝ -∗
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x410c1c#64 ∧ (f' .GPR)[4]! = c ∧ XbiR e d (f' .GPR)⌝ -∗
         xgW e N c (Jit.jexec (Jit.patchHere nz) e.i s).2 -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc HW Q0 Q1 K
@@ -110,7 +110,7 @@ theorem xbi_psM {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs}
   have r0 : (f .GPR)[0]! = BitVec.ofNat 64 (nz + 0) := by xreg; exact xbi_ps3 _ (by omega)
   have r1 : (f .GPR)[1]! = BitVec.ofNat 64 (8 * 0) := by xreg
   have r7 : gpr32 f 7 = Jit.relTo nz s.buf.length := by simp only [gpr32]; xreg; exact xbi_ps2 _ _
-  have q1 : (0x410954#64 : Addr) ∈ xbiPH := by simp [xbiPH]
+  have q1 : (0x410c04#64 : Addr) ∈ xbiPH := by simp [xbiPH]
   have q2 : (f .GPR)[4]! = c := by xreg; rw [h4]; bv_omega
   have q3 : XbiR e d (f .GPR) := by
     exact ⟨by xreg; exact g3, by xreg; exact g13⟩
@@ -119,15 +119,15 @@ theorem xbi_psM {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs}
   iapply K $$ %f' %⟨hc', by rw [hr']; decide, h4', hR'⟩ HW
 
 set_option maxHeartbeats 32000000 in
-/-- `DIV` from `0x410a2d`: the setup of the patch loop at `0x410a3e` and the loop. -/
+/-- `DIV` from `0x410cdd`: the setup of the patch loop at `0x410cee` and the loop. -/
 theorem xbi_psD {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs} {s : Jit.JS}
     {c : Addr} {d : Int} {nz : Nat} {v0 v1 : BitVec 64}
-    (hN : 2 ≤ N) (hcfg : Cfg f) (hrip : f .RIP = 0x410a2d#64) (h4 : (f .GPR)[4]! = c - 16)
+    (hN : 2 ≤ N) (hcfg : Cfg f) (hrip : f .RIP = 0x410cdd#64) (h4 : (f .GPR)[4]! = c - 16)
     (hc16 : 16 ≤ c.toNat) (hR : XbiR e d (f .GPR)) (h5 : (f .GPR)[5]! = BitVec.ofNat 64 nz)
     (hnz : nz + 4 ≤ s.buf.length) :
-    ⊢ codeAt 0x410650#64 xbinCode -∗ xgW e (N - 2) (c - 16) s -∗
+    ⊢ codeAt 0x410900#64 xbinCode -∗ xgW e (N - 2) (c - 16) s -∗
       ptsN (c - 16) (.own 1) rwPerm 8 v0 -∗ ptsN (c - 8) (.own 1) rwPerm 8 v1 -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x410a56#64 ∧ (f' .GPR)[4]! = c ∧ XbiR e d (f' .GPR)⌝ -∗
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x410d06#64 ∧ (f' .GPR)[4]! = c ∧ XbiR e d (f' .GPR)⌝ -∗
         xgW e N c (Jit.jexec (Jit.patchHere nz) e.i s).2 -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc HW Q0 Q1 K
@@ -172,7 +172,7 @@ theorem xbi_psD {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs}
   have r0 : (f .GPR)[0]! = BitVec.ofNat 64 (nz + 0) := by xreg; exact xbi_ps3 _ (by omega)
   have r1 : (f .GPR)[1]! = BitVec.ofNat 64 (8 * 0) := by xreg
   have r7 : gpr32 f 7 = Jit.relTo nz s.buf.length := by simp only [gpr32]; xreg; exact xbi_ps2 _ _
-  have q1 : (0x410a3e#64 : Addr) ∈ xbiPH := by simp [xbiPH]
+  have q1 : (0x410cee#64 : Addr) ∈ xbiPH := by simp [xbiPH]
   have q2 : (f .GPR)[4]! = c := by xreg; rw [h4]; bv_omega
   have q3 : XbiR e d (f .GPR) := by
     exact ⟨by xreg; exact g3, by xreg; exact g13⟩
@@ -181,15 +181,15 @@ theorem xbi_psD {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs}
   iapply K $$ %f' %⟨hc', by rw [hr']; decide, h4', hR'⟩ HW
 
 set_option maxHeartbeats 32000000 in
-/-- `MOD` from `0x410c41`: the setup of the patch loop at `0x410c50` and the loop. -/
+/-- `MOD` from `0x410ef1`: the setup of the patch loop at `0x410f00` and the loop. -/
 theorem xbi_psR {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs} {s : Jit.JS}
     {c : Addr} {d : Int} {nz : Nat} {v0 v1 : BitVec 64}
-    (hN : 2 ≤ N) (hcfg : Cfg f) (hrip : f .RIP = 0x410c41#64) (h4 : (f .GPR)[4]! = c - 16)
+    (hN : 2 ≤ N) (hcfg : Cfg f) (hrip : f .RIP = 0x410ef1#64) (h4 : (f .GPR)[4]! = c - 16)
     (hc16 : 16 ≤ c.toNat) (hR : XbiR e d (f .GPR)) (h5 : (f .GPR)[5]! = BitVec.ofNat 64 nz)
     (hnz : nz + 4 ≤ s.buf.length) :
-    ⊢ codeAt 0x410650#64 xbinCode -∗ xgW e (N - 2) (c - 16) s -∗
+    ⊢ codeAt 0x410900#64 xbinCode -∗ xgW e (N - 2) (c - 16) s -∗
       ptsN (c - 16) (.own 1) rwPerm 8 v0 -∗ ptsN (c - 8) (.own 1) rwPerm 8 v1 -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x410c68#64 ∧ (f' .GPR)[4]! = c ∧ XbiR e d (f' .GPR)⌝ -∗
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x410f18#64 ∧ (f' .GPR)[4]! = c ∧ XbiR e d (f' .GPR)⌝ -∗
         xgW e N c (Jit.jexec (Jit.patchHere nz) e.i s).2 -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc HW Q0 Q1 K
@@ -234,7 +234,7 @@ theorem xbi_psR {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs}
   have r0 : (f .GPR)[0]! = BitVec.ofNat 64 (nz + 0) := by xreg; exact xbi_ps3 _ (by omega)
   have r1 : (f .GPR)[1]! = BitVec.ofNat 64 (8 * 0) := by xreg
   have r7 : gpr32 f 7 = Jit.relTo nz s.buf.length := by simp only [gpr32]; xreg; exact xbi_ps2 _ _
-  have q1 : (0x410c50#64 : Addr) ∈ xbiPH := by simp [xbiPH]
+  have q1 : (0x410f00#64 : Addr) ∈ xbiPH := by simp [xbiPH]
   have q2 : (f .GPR)[4]! = c := by xreg; rw [h4]; bv_omega
   have q3 : XbiR e d (f .GPR) := by
     exact ⟨by xreg; exact g3, by xreg; exact g13⟩

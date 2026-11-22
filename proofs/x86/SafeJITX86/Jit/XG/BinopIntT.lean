@@ -1,7 +1,7 @@
 import SafeJITX86.Jit.XG.BinopIntBase
 
 /-! `gen_binop_int`: the continuation of the code segments (`xbiK`), and the tails (the store of
-the result at `0x410767`, `box_int` and the store at `0x410758`). -/
+the result at `0x410a17`, `box_int` and the store at `0x410a08`). -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -37,16 +37,16 @@ abbrev xbiRet (E : CoPset) (Φ : Byte → IP) (e : XGEnv) (n : Nat) (sp ra : Add
 variable [SafeJIT.Holds store_stack_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
-/-- From `0x410767` (`ecx = t`): pop the frame and tail-call `store_stack(j, 0, d - 2, t)`. -/
+/-- From `0x410a17` (`ecx = t`): pop the frame and tail-call `store_stack(j, 0, d - 2, t)`. -/
 theorem xbi_st {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {w7 : BitVec 64}
     {d : Int} {t : Nat}
-    (hn : 52 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x410767#64) (h4 : (f .GPR)[4]! = sp - 56)
+    (hn : 52 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x410a17#64) (h4 : (f .GPR)[4]! = sp - 56)
     (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat)
     (hR : XbiR e d (f .GPR)) (h1 : (f .GPR)[1]!.setWidth 32 = BitVec.ofNat 32 t) (ht : t < 256)
     (hd0 : 2 ≤ d) (hd : d ≤ e.fi.fc.maxStack)
     (hl : s.buf.length + 128 < 2 ^ 29) (hpm : pm.r = true) :
-    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗ xbiFr Gr sp w7 -∗
+    ⊢ codeAt 0x410900#64 xbinCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗ xbiFr Gr sp w7 -∗
       xbiRet E Φ e n sp ra dq pm Gr (Jit.jexec (Jit.storeStack 0 (d - 2) t) e.i s).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW ⟨P7, P6, P5, P4, P3, P2, P1⟩ ⟨Hr, Hk⟩
@@ -124,15 +124,15 @@ theorem xbi_st {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
 variable [SafeJIT.Holds box_int_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
-/-- From `0x410758`: `box_int(j, 0)`, then the store tail (`t = AT_INT`). -/
+/-- From `0x410a08`: `box_int(j, 0)`, then the store tail (`t = AT_INT`). -/
 theorem xbi_bi {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {w7 : BitVec 64}
     {d : Int}
-    (hn : 52 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x410758#64) (h4 : (f .GPR)[4]! = sp - 56)
+    (hn : 54 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x410a08#64) (h4 : (f .GPR)[4]! = sp - 56)
     (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat)
     (hR : XbiR e d (f .GPR)) (hd0 : 2 ≤ d) (hd : d ≤ e.fi.fc.maxStack)
     (hl : s.buf.length + 256 < 2 ^ 29) (hpm : pm.r = true) :
-    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗ xbiFr Gr sp w7 -∗
+    ⊢ codeAt 0x410900#64 xbinCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗ xbiFr Gr sp w7 -∗
       xbiRet E Φ e n sp ra dq pm Gr
         (Jit.jexec (do Jit.boxInt Jit.RAX; Jit.storeStack Jit.RAX (d - 2) Jit.AT_INT) e.i s).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -143,7 +143,7 @@ theorem xbi_bi {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
   xstep Hc
   clear hzf hsf hpf hcf hof
   rw [show n - 7 = (n - 8) + 1 by omega]
-  have hS : ∀ f', Cfg f' → f' .RIP = 0x40cc10#64 → f' .GPR = (f .GPR).set! 4 (sp - 56 - 8) →
+  have hS : ∀ f', Cfg f' → f' .RIP = 0x40cbe0#64 → f' .GPR = (f .GPR).set! 4 (sp - 56 - 8) →
       ⊢ XGSpec e Φ E (n - 8) f' s (Jit.boxInt 0) noRes := fun f' hc' hr' hg' =>
     box_int_spec ⟨hc', hr', by
         rw [hg']; simp (disch := decide) only [vector_set!_getElem!_self]; bv_omega,
@@ -164,13 +164,13 @@ theorem xbi_bi {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
   have hlen := (Jit.jgr_boxInt 0).h e.i s
   generalize (Jit.jexec (Jit.boxInt 0) e.i s).2 = s1 at *
   clear hgpr hrip hcfg hR hm hk1
-  have hrip : f1 .RIP = 0x410762#64 := by rw [hr1]; decide
+  have hrip : f1 .RIP = 0x410a12#64 := by rw [hr1]; decide
   have hcfg := hc1
   clear hr1 hc1
   generalize hG1 : f1 .GPR = G1 at *
   xstep Hc
   rw [show n - 8 + 1 = n - 7 by omega]
-  iapply (xbi_st (e := e) (t := 1) hn hcfg hrip (by xreg; exact h41) hsp hal hs8
+  iapply (xbi_st (e := e) (t := 1) (by omega) hcfg hrip (by xreg; exact h41) hsp hal hs8
     (by rw [hgpr]; exact xbiR_set (by decide) (by decide) hR1) (by xreg; rfl) (by decide) hd0 hd
     (by omega) hpm) $$ Hc HP HW Fr Ret
 

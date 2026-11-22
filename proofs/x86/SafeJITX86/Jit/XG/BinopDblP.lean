@@ -3,8 +3,8 @@ import SafeJITX86.Sep.CompState
 import SafeJITX86.Sep.Intf.Runtime
 import SafeJITX86.Sep.Intf.Heap
 
-/-! `gen_binop_double`: the inlined `put8(j, 1)` of `ALUI(j, ALU_XOR, 0, RAX, 1)` at `0x4104f4`
-(room: `0x410506`, grow: `0x410618`–`0x410646`), returning to `0x4103f8`. -/
+/-! `gen_binop_double`: the inlined `put8(j, 1)` of `ALUI(j, ALU_XOR, 0, RAX, 1)` at `0x4107a4`
+(room: `0x4107b6`, grow: `0x4108c8`–`0x4108f6`), returning to `0x4106a8`. -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -138,10 +138,10 @@ theorem xbd_xrealloc_os {ra : Addr} {dq' : DFrac} {pm' : Perm}
 set_option maxHeartbeats 8000000 in
 theorem xbp_t1 {Np : BitVec 64 → Prop} {Gr : Vector (BitVec 64) 16} {f : Regs} {s j b : Addr}
     {cap : Nat} {code : List Byte}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x410506#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x4107b6#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
     (h0 : (f .GPR)[0]! = b) (h2 : (f .GPR)[2]! = BitVec.ofNat 64 code.length)
-    (hr : xbpK Gr f) (hlt : code.length < cap) (hN : Np 0x4103f8#64) :
-    ⊢ codeAt 0x410260#64 xbdCode -∗
+    (hr : xbpK Gr f) (hlt : code.length < cap) (hN : Np 0x4106a8#64) :
+    ⊢ codeAt 0x410510#64 xbdCode -∗
       ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 code.length) -∗ gbuf b cap code -∗
       (∀ f', ⌜xbpPost Gr s Np f'⌝ -∗
         ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 (code.length + 1)) -∗
@@ -185,10 +185,10 @@ theorem xbp_t1 {Np : BitVec 64 → Prop} {Gr : Vector (BitVec 64) 16} {f : Regs}
 set_option maxHeartbeats 8000000 in
 theorem xbp_g1 {Np : BitVec 64 → Prop} {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm}
     {s j b : Addr} {nc : Nat} {code : List Byte} {wc : BitVec 32}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x410621#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x4108d1#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
     (h2 : (f .GPR)[2]! = BitVec.ofNat 64 nc) (h6 : (f .GPR)[6]! = BitVec.ofNat 64 nc)
-    (hr : xbpK Gr f) (hn : code.length < nc) (hn1 : nc < 2 ^ 31) (hN : Np 0x4103f8#64) :
-    ⊢ codeAt 0x410260#64 xbdCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗
+    (hr : xbpK Gr f) (hn : code.length < nc) (hn1 : nc < 2 ^ 31) (hN : Np 0x4106a8#64) :
+    ⊢ codeAt 0x410510#64 xbdCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗
       ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 code.length) -∗
       ptsN (j + 20#64) (.own 1) rwPerm 4 wc -∗ gbuf b code.length code -∗
@@ -220,7 +220,7 @@ theorem xbp_g1 {Np : BitVec 64 → Prop} {Gr : Vector (BitVec 64) 16} {f : Regs}
     first | (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h4]) | rw [h4]
   have e1 := hgpr
   generalize hG1 : f .GPR = G1 at *
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x41062d#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x4108dd#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (rw [hs8])
   all_goals try (subst hra1; mside)
@@ -277,14 +277,14 @@ theorem xbp_g1 {Np : BitVec 64 → Prop} {Gr : Vector (BitVec 64) 16} {f : Regs}
 
 set_option maxHeartbeats 8000000 in
 theorem xbp_s1 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Addr} {bs : List Byte}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x4104f4#64) (h4 : (f .GPR)[4]! = s - 8) (hj : Gr[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x4107a4#64) (h4 : (f .GPR)[4]! = s - 8) (hj : Gr[3]! = j)
     (hr : xbpK Gr f) (hl : bs.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x410260#64 xbdCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
-      (∀ f', ⌜xbpPost Gr s (fun r => r = 0x4103f8#64) f'⌝ -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j (bs ++ [0x01#8]) -∗
+    ⊢ codeAt 0x410510#64 xbdCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
+      (∀ f', ⌜xbpPost Gr s (fun r => r = 0x4106a8#64) f'⌝ -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j (bs ++ [0x01#8]) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   have h3 : (f .GPR)[3]! = j := (hr 3 (by decide)).trans hj
-  generalize hNp : (fun r => r = 0x4103f8#64) = Np at *
+  generalize hNp : (fun r => r = 0x4106a8#64) = Np at *
   unfold xbpK at hr
   generalize hG : f .GPR = G0 at *
   iintro #Hc #HR #HΦ Hs HW HB K

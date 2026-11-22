@@ -1,7 +1,7 @@
 import SafeJITX86.Jit.XG.BinopIntM
 import SafeJITX86.Jit.XG.BinopIntCqo
 
-/-! `gen_binop_int`: `DIV` (`0x4109a0`). -/
+/-! `gen_binop_int`: `DIV` (`0x410c50`). -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -24,14 +24,14 @@ def xbiDivA : Jit.JM Unit := do
   Jit.emit 0 1 0x85 0 false 0 0
 
 set_option maxHeartbeats 16000000 in
-/-- `DIV` from `0x4109a0` to `0x4109f0`. -/
+/-- `DIV` from `0x410c50` to `0x410ca0`. -/
 theorem xbi_divA {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs} {s : Jit.JS}
     {c : Addr} {d : Int}
-    (hN : 33 ≤ N) (hcfg : Cfg f) (hrip : f .RIP = 0x4109a0#64) (h4 : (f .GPR)[4]! = c)
+    (hN : 33 ≤ N) (hcfg : Cfg f) (hrip : f .RIP = 0x410c50#64) (h4 : (f .GPR)[4]! = c)
     (hal : c.toNat % 16 = 0) (hs8 : 8 * N ≤ c.toNat) (hR : XbiR e d (f .GPR))
     (hl : s.buf.length + 160 < 2 ^ 29) :
-    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ xgW e N c s -∗
-      xbiK E Φ e N c d 0x4109f0#64 (Jit.jexec xbiDivA e.i s).2 -∗
+    ⊢ codeAt 0x410900#64 xbinCode -∗ gP e Φ -∗ xgW e N c s -∗
+      xbiK E Φ e N c d 0x410ca0#64 (Jit.jexec xbiDivA e.i s).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K
   have g3 := hR.r3
@@ -70,7 +70,7 @@ theorem xbi_divA {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs
   rw [hm]
   have hlen := (Jit.jgr_emit 0 1 0x85 1 false 1 0).h e.i s
   clear hgpr hcfg hrip hm g3 g13 hR
-  have hrip : f2 .RIP = 0x4109c1#64 := by rw [hrip2]; decide
+  have hrip : f2 .RIP = 0x410c71#64 := by rw [hrip2]; decide
   have hcfg := hcfg2
   clear hrip2 hcfg2
   generalize (Jit.jexec (Jit.emit 0 1 0x85 1 false 1 0) e.i s).2 = s1 at *
@@ -90,7 +90,7 @@ theorem xbi_divA {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs
   rw [hm]
   have hlen2 := (Jit.jgr_deoptIf (some 4)).h e.i s1
   clear hgpr hcfg hrip hm g3 g13 hR2
-  have hrip : f3 .RIP = 0x4109ce#64 := by rw [hrip3]; decide
+  have hrip : f3 .RIP = 0x410c7e#64 := by rw [hrip3]; decide
   have hcfg := hcfg3
   clear hrip3 hcfg3
   generalize (Jit.jexec (Jit.deoptIf (some 4)) e.i s1).2 = s2 at *
@@ -128,7 +128,7 @@ theorem xbi_divA {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs
     (by decide) (by decide) (by omega)) $$ Hc HP HW R0 R1
   iintro %f4 %⟨hcfg4, hrip4, h44, hR4⟩ HW R0 R1
   clear hgpr hcfg hrip g3 g13 hR3
-  have hrip : f4 .RIP = 0x4109ec#64 := by rw [hrip4]; decide
+  have hrip : f4 .RIP = 0x410c9c#64 := by rw [hrip4]; decide
   have hcfg := hcfg4
   clear hrip4 hcfg4
   generalize hG4 : f4 .GPR = G4 at *
@@ -163,14 +163,14 @@ def xbiDivB : Jit.JM Unit := do
   xbiDivB2 nz
 
 set_option maxHeartbeats 32000000 in
-/-- `DIV` from `0x4109f0` to `0x410a56`: `branch_fwd(NE)`, `TEST`, `deopt_if(S)`, `patch_here`. -/
+/-- `DIV` from `0x410ca0` to `0x410d06`: `branch_fwd(NE)`, `TEST`, `deopt_if(S)`, `patch_here`. -/
 theorem xbi_divB {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs} {s : Jit.JS}
     {c : Addr} {d : Int}
-    (hN : 33 ≤ N) (hcfg : Cfg f) (hrip : f .RIP = 0x4109f0#64) (h4 : (f .GPR)[4]! = c)
+    (hN : 33 ≤ N) (hcfg : Cfg f) (hrip : f .RIP = 0x410ca0#64) (h4 : (f .GPR)[4]! = c)
     (hal : c.toNat % 16 = 0) (hs8 : 8 * N ≤ c.toNat) (hR : XbiR e d (f .GPR))
     (hl : s.buf.length + 160 < 2 ^ 29) :
-    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ xgW e N c s -∗
-      xbiK E Φ e N c d 0x410a56#64 (Jit.jexec xbiDivB e.i s).2 -∗
+    ⊢ codeAt 0x410900#64 xbinCode -∗ gP e Φ -∗ xgW e N c s -∗
+      xbiK E Φ e N c d 0x410d06#64 (Jit.jexec xbiDivB e.i s).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K
   have g3 := hR.r3
@@ -193,7 +193,7 @@ theorem xbi_divB {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs
   have hlen2 := (Jit.jgr_branchFwd (some 5)).h e.i s
   have hb := xbi_bflen 5 e.i s
   clear hgpr hcfg hrip hm g3 g13 hR
-  have hrip : f3 .RIP = 0x4109fd#64 := by rw [hrip3]; decide
+  have hrip : f3 .RIP = 0x410cad#64 := by rw [hrip3]; decide
   have hcfg := hcfg3
   clear hrip3 hcfg3
   generalize (Jit.jexec (Jit.branchFwd (some 5)) e.i s).1 = nz at *
@@ -241,7 +241,7 @@ theorem xbi_divB {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs
   have hge3 := xbi_emge 0 1 0x85 1 false 1 0 e.i s2
   rw [h5] at h54
   clear hgpr hcfg hrip hm g3 g13 hR3 h5
-  have hrip : f4 .RIP = 0x410a20#64 := by rw [hrip4]; decide
+  have hrip : f4 .RIP = 0x410cd0#64 := by rw [hrip4]; decide
   have hcfg := hcfg4
   clear hrip4 hcfg4
   generalize (Jit.jexec (Jit.emit 0 1 0x85 1 false 1 0) e.i s2).2 = s3 at *

@@ -23,14 +23,14 @@ abbrev xgaC (i : Jit.JIn) (r : Nat) (s : Jit.JS) : Jit.JS :=
   (Jit.jexec (Jit.emit 0 0 0x83 7 false 11 0) i (Jit.jexec (Jit.emit 0 0 0x8b 11 true r 0) i s).2).2
 
 set_option maxHeartbeats 32000000 in
-/-- From `0x40f690`: two `emit`s, the `put8` site, `xga_tail3`/`xga_grow3`. -/
+/-- From `0x40e530`: two `emit`s, the `put8` site, `xga_tail3`/`xga_grow3`. -/
 theorem xga_chk {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {r k : Nat}
-    (hn : 46 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40f690#64) (h4 : (f .GPR)[4]! = sp - 72)
+    (hn : 46 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40e530#64) (h4 : (f .GPR)[4]! = sp - 72)
     (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat) (h3 : (f .GPR)[3]! = e.j)
     (h5 : (f .GPR)[5]! = BitVec.ofNat 64 r) (h12 : (f .GPR)[12]! = BitVec.ofNat 64 k) (hr : r < 16)
     (hk : (k : Int) < e.fi.fc.maxStack) (hl : s.buf.length + 200 < 2 ^ 29) (hpm : pm.r = true) :
-    ⊢ codeAt 0x40f520#64 xgaCode -∗ gP e Φ -∗ xgW e (n - 9) (sp - 72) s -∗
+    ⊢ codeAt 0x40e3c0#64 xgaCode -∗ gP e Φ -∗ xgW e (n - 9) (sp - 72) s -∗
       slots (sp - 72) 3 -∗ xgiFr Gr sp -∗ bytesQ sp dq pm (qword ra) -∗
       xgaRK e Φ E n sp ra dq pm Gr
         (Jit.jexec (Jit.refine k 4) e.i (Jit.jexec (Jit.deoptIf (some 5)) e.i (xgaS1 (xgaC e.i r s))).2).2 -∗
@@ -60,7 +60,7 @@ theorem xga_chk {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs}
   xstep Hc
   xstep Hc
   rw [ptsN_eq_bytes 8 (sp - 72 - 8 - 8 - 8) w1]
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40f6b0#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40e550#64 := ⟨_, rfl⟩
   xstep Hc with Q1 writes (bytesOf 8 ra2)
   all_goals try (first | rw [h4] | (xreg; rw [h4]))
   all_goals try (subst hra2; mside)
@@ -122,7 +122,7 @@ theorem xga_chk {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs}
   xstep Hc
   xstep Hc
   rw [ptsN_eq_bytes 8 (sp - 88 - 8 - 8 - 8) w2]
-  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x40f6ce#64 := ⟨_, rfl⟩
+  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x40e56e#64 := ⟨_, rfl⟩
   xstep Hc with Q2 writes (bytesOf 8 ra3)
   all_goals try (first | rw [h42] | (xreg; rw [h42]))
   all_goals try (subst hra3; mside)

@@ -18,7 +18,7 @@ variable [G : EngineGS]
 
 /-- `patch_here(j, a)` on `s`. -/
 def xldP (s : Jit.JS) (a : Nat) : Jit.JS :=
-  { s with buf := xcnPB s.buf a (Jit.relTo a s.buf.length) 4 }
+  { s with buf := vsarithPB s.buf a (Jit.relTo a s.buf.length) 4 }
 
 theorem xld_lea (a : Nat) (_h : a + 4 < 2 ^ 32) :
     BitVec.setWidth 32 (BitVec.setWidth 64 (BitVec.setWidth 32 (BitVec.ofNat 64 a + 4#64))) =
@@ -35,14 +35,14 @@ theorem xld_a2 (L L3 : Nat) (h1 : 4 ≤ L) :
   simp only [BitVec.toNat_setWidth, BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofInt]; omega
 
 set_option maxHeartbeats 32000000 in
-/-- From `0x40e095` (after the `movq` `emit`): the second `patch_here`, restore and return. -/
+/-- From `0x40f3f5` (after the `movq` `emit`): the second `patch_here`, restore and return. -/
 theorem xld_t2 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s9 : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {a2 : Nat} {v1 v2 : BitVec 64}
-    (hn : 42 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40e095#64) (h4 : (f .GPR)[4]! = sp - 56)
+    (hn : 42 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40f3f5#64) (h4 : (f .GPR)[4]! = sp - 56)
     (hsp : Gr[4]! = sp) (hs8 : 8 * n ≤ sp.toNat) (h3 : (f .GPR)[3]! = e.j)
     (h13 : (f .GPR)[13]! = BitVec.ofNat 64 a2) (h15 : (f .GPR)[15]! = Gr[15]!) (hpm : pm.r = true)
     (ha : a2 + 4 ≤ s9.buf.length) :
-    ⊢ codeAt 0x40df60#64 xldCode -∗ xgW e (n - 7) (sp - 56) s9 -∗
+    ⊢ codeAt 0x40f2c0#64 xldCode -∗ xgW e (n - 7) (sp - 56) s9 -∗
       ptsN (sp - 56) (.own 1) rwPerm 8 v1 -∗ ptsN (sp - 48) (.own 1) rwPerm 8 v2 -∗ xldFr Gr sp -∗
       bytesQ sp dq pm (qword ra) -∗
       retK E Φ sp ra dq pm Gr (fun f' => iprop(⌜noRes () f'⌝ ∗ xgW e n sp (xldP s9 a2))) -∗
@@ -93,20 +93,20 @@ theorem xld_t2 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
   have q3 : (f .GPR)[3]! = e.j := by xreg; exact h3
   have q4 : (f .GPR)[4]! = sp - 40 := by xreg; simp only [h4, b1, b1']; bv_omega
   have q15 : (f .GPR)[15]! = Gr[15]! := by xreg; exact h15
-  have hPL : xldPL 0x40e0a5#64 (f .GPR) (Jit.relTo a2 s9.buf.length) a2 0 f :=
+  have hPL : xldPL 0x40f405#64 (f .GPR) (Jit.relTo a2 s9.buf.length) a2 0 f :=
     ⟨hcfg, by simpa using hrip, q1, q0, q7, fun _ _ => rfl⟩
   ihave ⟨%hle, Bc⟩ := xg8_gbuf_len $$ Bc
   have hP := xld_ploop (E := E) (Φ := Φ) (b := b) (.inr rfl) ha hle q3 4 0 f rfl hPL
-  rw [show xcnPB s9.buf a2 (Jit.relTo a2 s9.buf.length) 0 = s9.buf from rfl] at hP
+  rw [show vsarithPB s9.buf a2 (Jit.relTo a2 s9.buf.length) 0 = s9.buf from rfl] at hP
   iapply hP $$ Hc Hpb Bc
   iintro %f3 %⟨hcfg3, hrip3, -, -, -, hk3⟩ Hpb Bc
   have hLe : BitVec.ofNat 32 s9.buf.length = BitVec.ofNat 32
-      (xcnPB s9.buf a2 (Jit.relTo a2 s9.buf.length) 4).length := by
-    rw [xcnPB_length]
+      (vsarithPB s9.buf a2 (Jit.relTo a2 s9.buf.length) 4).length := by
+    rw [vsarithPB_length]
   rw [hLe]
-  ihave HB := xg8_close_buf (by rw [xcnPB_length]; exact hc1) (by rw [xcnPB_length]; exact hc2) $$
+  ihave HB := xg8_close_buf (by rw [vsarithPB_length]; exact hc1) (by rw [vsarithPB_length]; exact hc2) $$
     Hpb Hlen Hcap Bc
-  ihave HW := Cl $$ %_ %(by rw [xcnPB_length]; exact Nat.le_refl _) Hs Hos HB
+  ihave HW := Cl $$ %_ %(by rw [vsarithPB_length]; exact Nat.le_refl _) Hs Hos HB
   ihave HW := (xgW_pop (e := e) (n := n - 5) (sp := sp - 40) 2 (by omega) (by bv_omega)) $$ [T1 T2 HW]
   · rw [show sp - 40 - BitVec.ofNat 64 (8 * 2) = sp - 56 by bv_omega, show n - 5 - 2 = n - 7 by omega]
     iframe HW
@@ -147,15 +147,15 @@ theorem xld_emit_ge (pfx w opc reg : Nat) (mem : Bool) (rm : Nat) (disp : Int) (
 variable [SafeJIT.Holds emit_os_spec.Stmt] [SafeJIT.Holds deopt_if_spec.Stmt]
 
 set_option maxHeartbeats 32000000 in
-/-- From `0x40e067`: `deopt_if(j, CC_AE)`, the `movq` `emit`, then `xld_t2`. -/
+/-- From `0x40f3c7`: `deopt_if(j, CC_AE)`, the `movq` `emit`, then `xld_t2`. -/
 theorem xld_mid2 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {x a2 : Nat}
-    (hn : 42 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40e067#64) (h4 : (f .GPR)[4]! = sp - 40)
+    (hn : 42 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40f3c7#64) (h4 : (f .GPR)[4]! = sp - 40)
     (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat) (h3 : (f .GPR)[3]! = e.j)
     (h5 : (f .GPR)[5]! = BitVec.ofNat 64 x) (hx : x < 16)
     (h13 : (f .GPR)[13]! = BitVec.ofNat 64 a2) (h15 : (f .GPR)[15]! = Gr[15]!) (hpm : pm.r = true)
     (ha : a2 + 4 ≤ s.buf.length) (hl : s.buf.length + 160 < 2 ^ 29) :
-    ⊢ codeAt 0x40df60#64 xldCode -∗ gP e Φ -∗ xgW e (n - 5) (sp - 40) s -∗ xldFr Gr sp -∗
+    ⊢ codeAt 0x40f2c0#64 xldCode -∗ gP e Φ -∗ xgW e (n - 5) (sp - 40) s -∗ xldFr Gr sp -∗
       bytesQ sp dq pm (qword ra) -∗
       retK E Φ sp ra dq pm Gr (fun f' => iprop(⌜noRes () f'⌝ ∗ xgW e n sp
         (xldP (Jit.jexec (Jit.emit 0x66 1 0xf6e x false 10 0) e.i
@@ -169,7 +169,7 @@ theorem xld_mid2 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
   rw [show n - 5 = n - 6 + 1 by omega]
   ihave ⟨⟨%w0, Q0⟩, HW⟩ := xgW_call $$ HW
   rw [ptsN_eq_bytes 8 (sp - 40 - 8) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40e074#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40f3d4#64 := ⟨_, rfl⟩
   xstep Hc with Q0 writes (bytesOf 8 ra1)
   all_goals try (first | rw [h4] | (xreg; rw [h4]))
   all_goals try (subst hra1; mside)
@@ -221,7 +221,7 @@ theorem xld_mid2 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
   rw [e5] at hgpr
   xstep Hc
   rw [ptsN_eq_bytes 8 (sp - 40 - 8 - 8 - 8) w1]
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40e095#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40f3f5#64 := ⟨_, rfl⟩
   xstep Hc with Q1 writes (bytesOf 8 ra2)
   all_goals try (simp only [h42])
   all_goals try (subst hra2; mside)
@@ -270,16 +270,16 @@ def xldT (i : Jit.JIn) (x : Nat) (s5 : Jit.JS) (a1 : Nat) : Jit.JS :=
 variable [SafeJIT.Holds branch_fwd_spec.Stmt]
 
 set_option maxHeartbeats 32000000 in
-/-- From `0x40e02d` (after the `cvtsi2sd` `emit`): `jumpFwd`, the first `patch_here`, then
+/-- From `0x40f38d` (after the `cvtsi2sd` `emit`): `jumpFwd`, the first `patch_here`, then
 `xld_mid2`. -/
 theorem xld_mid1 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {x a1 : Nat} {v1 v2 : BitVec 64}
-    (hn : 42 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40e02d#64) (h4 : (f .GPR)[4]! = sp - 56)
+    (hn : 42 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40f38d#64) (h4 : (f .GPR)[4]! = sp - 56)
     (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat) (h3 : (f .GPR)[3]! = e.j)
     (h5 : (f .GPR)[5]! = BitVec.ofNat 64 x) (hx : x < 16)
     (h12 : (f .GPR)[12]! = BitVec.ofNat 64 a1) (h15 : (f .GPR)[15]! = Gr[15]!) (hpm : pm.r = true)
     (ha : a1 + 4 ≤ s.buf.length) (hl : s.buf.length + 200 < 2 ^ 29) :
-    ⊢ codeAt 0x40df60#64 xldCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
+    ⊢ codeAt 0x40f2c0#64 xldCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗
       ptsN (sp - 56) (.own 1) rwPerm 8 v1 -∗ ptsN (sp - 48) (.own 1) rwPerm 8 v2 -∗ xldFr Gr sp -∗
       bytesQ sp dq pm (qword ra) -∗
       retK E Φ sp ra dq pm Gr (fun f' => iprop(⌜noRes () f'⌝ ∗ xgW e n sp (xldT e.i x s a1))) -∗
@@ -292,7 +292,7 @@ theorem xld_mid1 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
   rw [show n - 7 = n - 8 + 1 by omega]
   ihave ⟨⟨%w0, Q0⟩, HW⟩ := xgW_call $$ HW
   rw [ptsN_eq_bytes 8 (sp - 56 - 8) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40e03a#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40f39a#64 := ⟨_, rfl⟩
   xstep Hc with Q0 writes (bytesOf 8 ra1)
   all_goals try (first | rw [h4] | (xreg; rw [h4]))
   all_goals try (subst hra1; mside)
@@ -371,20 +371,20 @@ theorem xld_mid1 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
   have q13 : (f2 .GPR)[13]! = BitVec.ofNat 64 a2 := by
     xreg; apply BitVec.eq_of_toNat_eq; simp <;> omega
   have q15 : (f2 .GPR)[15]! = Gr[15]! := by xreg; exact g15
-  have hPL : xldPL 0x40e04f#64 (f2 .GPR) (Jit.relTo a1 s6.buf.length) a1 0 f2 :=
+  have hPL : xldPL 0x40f3af#64 (f2 .GPR) (Jit.relTo a1 s6.buf.length) a1 0 f2 :=
     ⟨hcfg, by simpa using hrip, q1, q0, q7, fun _ _ => rfl⟩
   ihave ⟨%hle, Bc⟩ := xg8_gbuf_len $$ Bc
   have hP := xld_ploop (E := E) (Φ := Φ) (b := b) (.inl rfl) (by omega) hle q3 4 0 f2 rfl hPL
-  rw [show xcnPB s6.buf a1 (Jit.relTo a1 s6.buf.length) 0 = s6.buf from rfl] at hP
+  rw [show vsarithPB s6.buf a1 (Jit.relTo a1 s6.buf.length) 0 = s6.buf from rfl] at hP
   iapply hP $$ Hc Hpb Bc
   iintro %f3 %⟨hcfg3, hrip3, -, -, -, hk3⟩ Hpb Bc
   have hLe : BitVec.ofNat 32 s6.buf.length = BitVec.ofNat 32
-      (xcnPB s6.buf a1 (Jit.relTo a1 s6.buf.length) 4).length := by
-    rw [xcnPB_length]
+      (vsarithPB s6.buf a1 (Jit.relTo a1 s6.buf.length) 4).length := by
+    rw [vsarithPB_length]
   rw [hLe]
-  ihave HB := xg8_close_buf (by rw [xcnPB_length]; exact hc1) (by rw [xcnPB_length]; exact hc2) $$
+  ihave HB := xg8_close_buf (by rw [vsarithPB_length]; exact hc1) (by rw [vsarithPB_length]; exact hc2) $$
     Hpb Hlen Hcap Bc
-  ihave HW := Cl $$ %_ %(by rw [xcnPB_length]; exact Nat.le_refl _) Hs Hos HB
+  ihave HW := Cl $$ %_ %(by rw [vsarithPB_length]; exact Nat.le_refl _) Hs Hos HB
   ihave HW := (xgW_pop (e := e) (n := n - 5) (sp := sp - 40) 2 (by omega) (by bv_omega)) $$ [T1 T2 HW]
   · rw [show sp - 40 - BitVec.ofNat 64 (8 * 2) = sp - 56 by bv_omega, show n - 5 - 2 = n - 7 by omega]
     iframe HW
@@ -404,7 +404,7 @@ theorem xld_mid1 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
   iapply (xld_mid2 (s := xldP s6 a1) (a2 := a2) hn hcfg3 (by simpa using hrip3) (by rw [hk3 4 (by decide)]; exact q4) hsp hal hs8
     (by rw [hk3 3 (by decide)]; exact q3) (by rw [hk3 5 (by decide)]; exact q5) hx
     (by rw [hk3 13 (by decide)]; exact q13) (by rw [hk3 15 (by decide)]; exact q15) hpm
-    (by unfold xldP; simp only [xcnPB_length]; omega) (by unfold xldP; simp only [xcnPB_length]; omega))
+    (by unfold xldP; simp only [vsarithPB_length]; omega) (by unfold xldP; simp only [vsarithPB_length]; omega))
     $$ Hc HP [HW] Fr Hr Hk
   unfold xldP; iexact HW
 

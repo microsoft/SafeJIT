@@ -107,16 +107,34 @@ macro_rules
     | (with_reducible_and_instances apply jgr_ite_le; (· jgr); (· jgr); (· jgr_le))
     | (intro _; jgr))
 
-theorem jgr_loadStack (rd : Nat) (k : Int) : JGr 10 (loadStack rd k) := by
-  unfold loadStack stackOff LOAD; jgr
+theorem jgr_loadStack (rd : Nat) (k : Int) : JGr 14 (loadStack rd k) := by
+  unfold loadStack stackOff loadLocal loadConst LOAD MOV; jgr
 macro_rules | `(tactic| jgr_leaf) => `(tactic| with_reducible_and_instances exact jgr_loadStack _ _)
 
 theorem jgr_storeStack (rs : Nat) (k : Int) (t : Nat) : JGr 10 (storeStack rs k t) := by
-  unfold storeStack stackOff STORE; jgr
+  unfold storeStack stackOff STORE MOV setPending; jgr
 macro_rules | `(tactic| jgr_leaf) => `(tactic| with_reducible_and_instances exact jgr_storeStack _ _ _)
 
-theorem jgr_callHelper (h : Nat) : JGr 10 (callHelper h) := by
-  unfold callHelper CALL_M; exact jgr_E
+theorem jgr_spillN : ∀ (l n : Nat), JGr (10 * n) (spillN l n)
+  | _, 0 => by unfold spillN; exact jgr_pure _
+  | l, n + 1 => by
+    unfold spillN STORE
+    exact jgr_bind_le jgr_E (fun _ => jgr_spillN (l + 1) n) (by omega)
+
+theorem jgr_emitAbs (w opc reg : Nat) (addr : BitVec 64) : JGr 8 (emitAbs w opc reg addr) := by
+  unfold emitAbs; jgr
+
+theorem jgr_spillLocals : JGr 40 spillLocals := ⟨fun i s => by
+  have e : jexec spillLocals i s = jexec (spillN 0 (min i.fc.nlocals NLREG)) i s := rfl
+  rw [e]
+  have := (jgr_spillN 0 (min i.fc.nlocals NLREG)).h i s
+  have hm : min i.fc.nlocals NLREG ≤ 4 := Nat.min_le_right _ _
+  exact ⟨by omega, this.2⟩⟩
+
+theorem jgr_callHelper (h : Nat) : JGr 48 (callHelper h) := by
+  unfold callHelper CALL_ABS
+  exact jgr_bind_le (a := 40) (b := 8) jgr_spillLocals
+    (fun _ => jgr_bind_le (a := 0) (b := 8) jgr_read (fun _ => jgr_emitAbs ..) (by omega)) (by omega)
 macro_rules | `(tactic| jgr_leaf) => `(tactic| with_reducible_and_instances exact jgr_callHelper _)
 
 theorem jgr_deoptIf (cc : Option Nat) : JGr 6 (deoptIf cc) := by
@@ -147,15 +165,15 @@ theorem jgr_loadDouble (x : Nat) (k : Int) : JGr 100 (loadDouble x k) := by
   unfold loadDouble stypeAt CVTSI2SD32 MOVQ_XR jumpFwd; jgr
 macro_rules | `(tactic| jgr_leaf) => `(tactic| with_reducible_and_instances exact jgr_loadDouble _ _)
 
-theorem jgr_canonNan (r : Nat) : JGr 30 (canonNan r) := by
+theorem jgr_canonNan (r : Nat) : JGr 44 (canonNan r) := by
   unfold canonNan ALU; jgr
 macro_rules | `(tactic| jgr_leaf) => `(tactic| with_reducible_and_instances exact jgr_canonNan _)
 
-theorem jgr_boxInt (r : Nat) : JGr 20 (boxInt r) := by
+theorem jgr_boxInt (r : Nat) : JGr 34 (boxInt r) := by
   unfold boxInt MOV32 ALU; jgr
 macro_rules | `(tactic| jgr_leaf) => `(tactic| with_reducible_and_instances exact jgr_boxInt _)
 
-theorem jgr_boxBool (r : Nat) : JGr 10 (boxBool r) := by
+theorem jgr_boxBool (r : Nat) : JGr 24 (boxBool r) := by
   unfold boxBool ALU; jgr
 macro_rules | `(tactic| jgr_leaf) => `(tactic| with_reducible_and_instances exact jgr_boxBool _)
 

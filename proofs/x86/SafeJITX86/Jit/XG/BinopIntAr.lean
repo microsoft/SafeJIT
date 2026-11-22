@@ -2,7 +2,7 @@ import SafeJITX86.Jit.XG.BinopIntR
 import SafeJITX86.Jit.XG.BinopIntA
 import SafeJITX86.BridgeJmpIndRex
 
-/-! `gen_binop_int`: the dispatch of the arithmetic operations through the jump table (`0x410720`). -/
+/-! `gen_binop_int`: the dispatch of the arithmetic operations through the jump table (`0x4109d0`). -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -42,15 +42,15 @@ theorem xbi_gia_dflt (op : Nat) (h : op < 8 ∨ 18 < op) (i : Jit.JIn) (s : Jit.
   rfl
 
 set_option maxHeartbeats 16000000 in
-/-- From `0x410720` (an arithmetic `op` in `r15d`): the jump table, then the code of `op`. -/
+/-- From `0x4109d0` (an arithmetic `op` in `r15d`): the jump table, then the code of `op`. -/
 theorem xbi_ar {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs} {s : Jit.JS}
     {c : Addr} {d : Int} {op : Nat}
-    (hN : 33 ≤ N) (hcfg : Cfg f) (hrip : f .RIP = 0x410720#64) (h4 : (f .GPR)[4]! = c)
+    (hN : 33 ≤ N) (hcfg : Cfg f) (hrip : f .RIP = 0x4109d0#64) (h4 : (f .GPR)[4]! = c)
     (hal : c.toNat % 16 = 0) (hs8 : 8 * N ≤ c.toNat) (hR : XbiR e d (f .GPR))
     (h15 : (f .GPR)[15]!.setWidth 32 = BitVec.ofNat 32 op) (hop : op < 256) (hnc : op < 19 ∨ 26 < op)
     (hl : s.buf.length + 256 < 2 ^ 29) :
-    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ xgW e N c s -∗
-      xbiK E Φ e N c d 0x410758#64 (Jit.jexec (Jit.genIntArith op) e.i s).2 -∗
+    ⊢ codeAt 0x410900#64 xbinCode -∗ gP e Φ -∗ xgW e N c s -∗
+      xbiK E Φ e N c d 0x410a08#64 (Jit.jexec (Jit.genIntArith op) e.i s).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K
   ihave #HR := gP_ctx $$ HP
@@ -78,7 +78,7 @@ theorem xbi_ar {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs} 
     have hz : (f .GPR)[15]! = BitVec.ofNat 64 (op - 8) := by
       rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_self]
       rcases hops with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide
-    have had : BitVec.ofNat 64 (op - 8) <<< 3#2 + 4298656#64 = BitVec.ofNat 64 (4298656 + 8 * (op - 8)) := by
+    have had : BitVec.ofNat 64 (op - 8) <<< 3#2 + 4299352#64 = BitVec.ofNat 64 (4299352 + 8 * (op - 8)) := by
       rcases hops with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide
     ihave #Hj := xbi_jt (pm := e.pm) (k := op - 8) (by omega) $$ HR
     clear hgpr
@@ -103,11 +103,11 @@ theorem xbi_ar {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Nat} {f : Regs} 
     · obtain rfl : op = Jit.Op.MOD := h
       iapply (xbi_mod (by omega) hcfg (by rw [hrip]; decide) h4'' hal hs8 hR'' (by omega)) $$ Hc HP HW K
     · obtain rfl : op = Jit.Op.BAND := h
-      iapply (xbi_bw (a := 0x410c70#64) (opc := 0x21) (by decide) (by omega) hcfg (by rw [hrip]; decide) h4'' hal hs8 hR'' (by omega)) $$ Hc HP HW K
+      iapply (xbi_bw (a := 0x410f20#64) (opc := 0x21) (by decide) (by omega) hcfg (by rw [hrip]; decide) h4'' hal hs8 hR'' (by omega)) $$ Hc HP HW K
     · obtain rfl : op = Jit.Op.BOR := h
-      iapply (xbi_bw (a := 0x410c90#64) (opc := 0x09) (by decide) (by omega) hcfg (by rw [hrip]; decide) h4'' hal hs8 hR'' (by omega)) $$ Hc HP HW K
+      iapply (xbi_bw (a := 0x410f40#64) (opc := 0x09) (by decide) (by omega) hcfg (by rw [hrip]; decide) h4'' hal hs8 hR'' (by omega)) $$ Hc HP HW K
     · obtain rfl : op = Jit.Op.BXOR := h
-      iapply (xbi_bw (a := 0x410cb0#64) (opc := 0x31) (by decide) (by omega) hcfg (by rw [hrip]; decide) h4'' hal hs8 hR'' (by omega)) $$ Hc HP HW K
+      iapply (xbi_bw (a := 0x410f60#64) (opc := 0x31) (by decide) (by omega) hcfg (by rw [hrip]; decide) h4'' hal hs8 hR'' (by omega)) $$ Hc HP HW K
     · obtain rfl : op = Jit.Op.SHL := h
       iapply (xbi_shl (by omega) hcfg (by rw [hrip]; decide) h4'' hal hs8 hR'' (by omega)) $$ Hc HP HW K
     · obtain rfl : op = Jit.Op.SHR := h

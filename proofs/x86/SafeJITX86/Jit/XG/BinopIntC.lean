@@ -1,6 +1,6 @@
 import SafeJITX86.Jit.XG.BinopIntT
 
-/-! `gen_binop_int`: the comparisons (`0x4106b6`): `cmp`, then the fused branch
+/-! `gen_binop_int`: the comparisons (`0x410966`): `cmp`, then the fused branch
 (`jump_to_pc_if`) or `setcc`, `movzx`, `box_bool` and the store. -/
 
 set_option linter.unusedSectionVars false
@@ -42,18 +42,18 @@ theorem xbi_ccx_lt (cc : Nat) (hcc : cc < 16) : cc ^^^ 1 < 16 := by
   exact h ⟨cc, hcc⟩
 
 set_option maxHeartbeats 16000000 in
-/-- From `0x4106e2` (the fused branch `b1`, `b2`; `ebp = cc`): restore and tail-call
+/-- From `0x410992` (the fused branch `b1`, `b2`; `ebp = cc`): restore and tail-call
 `jump_to_pc_if(j, b1 == JMP_IF_TRUE ? cc : cc ^ 1, b2)`. -/
 theorem xbi_fu {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {w7 : BitVec 64}
     {d : Int} {b1 b2 cc : Nat}
-    (hn : 52 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x4106e2#64) (h4 : (f .GPR)[4]! = sp - 56)
+    (hn : 52 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x410992#64) (h4 : (f .GPR)[4]! = sp - 56)
     (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat)
     (hR : XbiR e d (f .GPR)) (h5 : (f .GPR)[5]!.setWidth 32 = BitVec.ofNat 32 cc) (hcc : cc < 16)
     (h12 : (f .GPR)[12]!.setWidth 32 = BitVec.ofNat 32 b1) (h14 : (f .GPR)[14]!.setWidth 32 = BitVec.ofNat 32 b2)
     (hb1 : b1 = Op.JMP_IF_FALSE ∨ b1 = Op.JMP_IF_TRUE) (hb2 : b2 < e.fi.fc.len)
     (hl : s.buf.length + 128 < 2 ^ 29) (hF : s.fix.length < 2 ^ 26) (hpm : pm.r = true) :
-    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗ xbiFr Gr sp w7 -∗
+    ⊢ codeAt 0x410900#64 xbinCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗ xbiFr Gr sp w7 -∗
       xbiRet E Φ e n sp ra dq pm Gr
         (Jit.jexec (Jit.jumpToPcIf (some (if b1 = Op.JMP_IF_TRUE then cc else cc ^^^ 1)) b2) e.i s).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -171,16 +171,16 @@ theorem xbi_or_lt (cc : Nat) (hcc : cc < 16) : 0xf90 ||| cc < 65536 := by
   exact h ⟨cc, hcc⟩
 
 set_option maxHeartbeats 16000000 in
-/-- From `0x410788` (`ebp = cc`, no fused branch): `SETCC`, `MOVZX8`, `box_bool` and the store. -/
+/-- From `0x410a38` (`ebp = cc`, no fused branch): `SETCC`, `MOVZX8`, `box_bool` and the store. -/
 theorem xbi_nf {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {w7 : BitVec 64}
     {d : Int} {cc : Nat}
-    (hn : 52 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x410788#64) (h4 : (f .GPR)[4]! = sp - 56)
+    (hn : 52 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x410a38#64) (h4 : (f .GPR)[4]! = sp - 56)
     (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat)
     (hR : XbiR e d (f .GPR)) (h5 : (f .GPR)[5]!.setWidth 32 = BitVec.ofNat 32 cc) (hcc : cc < 16)
     (hd0 : 2 ≤ d) (hd : d ≤ e.fi.fc.maxStack)
     (hl : s.buf.length + 512 < 2 ^ 29) (hpm : pm.r = true) :
-    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗ xbiFr Gr sp w7 -∗
+    ⊢ codeAt 0x410900#64 xbinCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗ xbiFr Gr sp w7 -∗
       xbiRet E Φ e n sp ra dq pm Gr
         (Jit.jexec (do Jit.setBool cc; Jit.storeStack Jit.RAX (d - 2) Jit.AT_BOOL) e.i s).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -235,7 +235,7 @@ theorem xbi_nf {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
   rw [hm]
   have hlen := (Jit.jgr_emit 0 0 (0xf90 ||| cc) 0 false 0 0).h e.i s
   clear hgpr hcfg hrip hk2 hm g3 hR h5
-  have hrip : f2 .RIP = 0x4107a6#64 := by rw [hrip2]; decide
+  have hrip : f2 .RIP = 0x410a56#64 := by rw [hrip2]; decide
   have hcfg := hcfg2
   clear hrip2 hcfg2
   generalize hs1 : (Jit.jexec (Jit.emit 0 0 (0xf90 ||| cc) 0 false 0 0) e.i s).2 = s1 at *
@@ -284,7 +284,7 @@ theorem xbi_nf {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
   rw [hm]
   have hlen2 := (Jit.jgr_emit 0 0 0xfb6 0 false 0 0).h e.i s1
   clear hgpr hcfg hrip hk3 hm g3 hR2
-  have hrip : f3 .RIP = 0x4107c1#64 := by rw [hrip3]; decide
+  have hrip : f3 .RIP = 0x410a71#64 := by rw [hrip3]; decide
   have hcfg := hcfg3
   clear hrip3 hcfg3
   generalize hs2 : (Jit.jexec (Jit.emit 0 0 0xfb6 0 false 0 0) e.i s1).2 = s2 at *
@@ -315,7 +315,7 @@ theorem xbi_nf {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
   xstep Hc
   clear hzf hsf hpf hcf hof
   rw [show n - 7 = (n - 8) + 1 by omega]
-  have hS : ∀ f', Cfg f' → f' .RIP = 0x40c650#64 → f' .GPR = (f3 .GPR).set! 4 (sp - 56 - 8) →
+  have hS : ∀ f', Cfg f' → f' .RIP = 0x40cb00#64 → f' .GPR = (f3 .GPR).set! 4 (sp - 56 - 8) →
       ⊢ XGSpec e Φ E (n - 8) f' s2 (Jit.boxBool 0) noRes := fun f' hc' hr' hg' =>
     box_bool_spec ⟨hc', hr', by
         rw [hg']; simp (disch := decide) only [vector_set!_getElem!_self]; bv_omega,
@@ -333,11 +333,11 @@ theorem xbi_nf {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
   have hlen3 := (Jit.jgr_boxBool 0).h e.i s2
   generalize (Jit.jexec (Jit.boxBool 0) e.i s2).2 = s3 at *
   clear hgpr hrip hcfg hR3 hk4
-  have hrip : f4 .RIP = 0x4107cf#64 := by rw [hr4]; decide
+  have hrip : f4 .RIP = 0x410a7f#64 := by rw [hr4]; decide
   have hcfg := hc4
   clear hr4 hc4
   generalize hG4 : f4 .GPR = G4 at *
-  -- mov $3,%ecx; jmp 0x410767
+  -- mov $3,%ecx; jmp 0x410a17
   xstep Hc
   xstep Hc
   rw [show n - 8 + 1 = n - 7 by omega]
@@ -346,17 +346,17 @@ theorem xbi_nf {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
     (by omega) hpm) $$ Hc HP HW Fr Ret
 
 set_option maxHeartbeats 16000000 in
-/-- From `0x4106b6` (`ebp = cc`): `CMP`, then the fused branch or the boolean result. -/
+/-- From `0x410966` (`ebp = cc`): `CMP`, then the fused branch or the boolean result. -/
 theorem xbi_cmp {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {w7 : BitVec 64}
     {d : Int} {cc : Nat} {br : Option (Nat × Nat)}
-    (hn : 52 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x4106b6#64) (h4 : (f .GPR)[4]! = sp - 56)
+    (hn : 52 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x410966#64) (h4 : (f .GPR)[4]! = sp - 56)
     (hsp : Gr[4]! = sp) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat)
     (hR : XbiR e d (f .GPR)) (h5 : (f .GPR)[5]!.setWidth 32 = BitVec.ofNat 32 cc) (hcc : cc < 16)
     (hbr : XBr f 12 14 br) (hbr' : XBrOk e.fi.fc.len br)
     (hd0 : 2 ≤ d) (hd : d ≤ e.fi.fc.maxStack)
     (hl : s.buf.length + 1024 < 2 ^ 29) (hF : s.fix.length < 2 ^ 26) (hpm : pm.r = true) :
-    ⊢ codeAt 0x410650#64 xbinCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗ xbiFr Gr sp w7 -∗
+    ⊢ codeAt 0x410900#64 xbinCode -∗ gP e Φ -∗ xgW e (n - 7) (sp - 56) s -∗ xbiFr Gr sp w7 -∗
       xbiRet E Φ e n sp ra dq pm Gr (Jit.jexec (xbiCmp br cc d) e.i s).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW Fr Ret
@@ -413,7 +413,7 @@ theorem xbi_cmp {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs}
   have hlen := (Jit.jgr_emit 0 1 0x39 1 false 0 0).h e.i s
   have hF1 : (Jit.jexec (Jit.emit 0 1 0x39 1 false 0 0) e.i s).2.fix = s.fix := rfl
   clear hgpr hcfg hrip hk2 hm g3 hR h5 h12 h14
-  have hrip : f2 .RIP = 0x4106d7#64 := by rw [hrip2]; decide
+  have hrip : f2 .RIP = 0x410987#64 := by rw [hrip2]; decide
   have hcfg := hcfg2
   clear hrip2 hcfg2
   generalize hs1 : (Jit.jexec (Jit.emit 0 1 0x39 1 false 0 0) e.i s).2 = s1 at *
@@ -441,7 +441,7 @@ theorem xbi_cmp {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs}
     iapply slots_zero
   have e12 : gpr32 f2 12 = xbiBop br := by
     unfold gpr32; xreg; exact h122
-  -- test %r12d,%r12d; js 0x410788
+  -- test %r12d,%r12d; js 0x410a38
   xstep Hc
   xstep Hc
   rw [e12] at hrip
