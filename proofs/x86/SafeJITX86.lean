@@ -727,12 +727,16 @@ import SafeJITX86.Jit.AluI8
 import SafeJITX86.Jit.EmitOs
 import SafeJITX86.Jit.XBranchFwdSpec
 import SafeJITX86.Jit.XLiSpec
--- VSBOX: box_int, box_bool, canon_nan, check_facts, gen_cond_jump, gen_const, gen_get/set_global
+-- VSBOX: box_int, box_bool, canon_nan, check_facts, gen_cond_jump, gen_const, gen_get/set_global,
+-- store_stack, virt_keep
 import SafeJITX86.Jit.XG.BoxBool
 import SafeJITX86.Jit.XG.BoxInt
 import SafeJITX86.Jit.XG.GenConst
 import SafeJITX86.Jit.XG.CanonNan
 import SafeJITX86.Jit.XG.Q4CheckFactsSpec
+import SafeJITX86.Jit.XG.StoreStack
+import SafeJITX86.Jit.XG.StoreStackSpec
+import SafeJITX86.Jit.XG.VirtKeepBV
 
 -- VSCORE (virtual-stack / regalloc core GEN functions)
 import SafeJITX86.Jit.XG.LoadConst
@@ -747,7 +751,6 @@ The following default targets are stale for the new image (hard-coded JIT addres
 model-level modules being updated concurrently) and must come back once re-proved:
 import SafeJITX86.Sep.Safe
 import SafeJITX86.Jit.XG.LoadStack
-import SafeJITX86.Jit.XG.StoreStack
 import SafeJITX86.Jit.XG.GetGlobal
 import SafeJITX86.Jit.XG.SetGlobal
 import SafeJITX86.Jit.XG.CallHelperTop

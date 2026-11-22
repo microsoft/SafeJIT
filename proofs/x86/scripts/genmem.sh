@@ -121,3 +121,4 @@ S="python3 scripts/gengrp3.py"
 $S "Byte \`cmp\` (\`38 /r\`) and further \`test\` immediates (\`F6 /0 ib\` with REX, \`F7 /0 id\`), register operands." cmp8:none cmp8:rex testi8:rex testi32:none > $O/BridgeCmp8.lean
 S="python3 scripts/genshift.py"
 $S "Shift by one (\`D1 /n\`), register operand." shr:one:none shr:one:rexw > $O/BridgeShift1.lean
+$G 'ALU with a memory operand (`[base + disp32]`, REX).' rm.cmp:rex:d32 > $O/BridgeMemAluVsb.lean
