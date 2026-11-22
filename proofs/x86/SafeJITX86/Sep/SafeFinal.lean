@@ -9,7 +9,7 @@ import SafeJITX86.Jit.XG.BinopIntS
 import SafeJITX86.Jit.XG.BoxBool
 import SafeJITX86.Jit.XG.BoxInt
 import SafeJITX86.Jit.XG.Call
-import SafeJITX86.Jit.XG.CallHelperTop
+import SafeJITX86.Jit.XG.CallHelper
 import SafeJITX86.Jit.XG.CanonNan
 import SafeJITX86.Jit.XG.CompilePassA
 import SafeJITX86.Jit.XG.DeoptIf
@@ -46,7 +46,14 @@ import SafeJITX86.Jit.XG.SetElem
 import SafeJITX86.Jit.XG.SetGlobal
 import SafeJITX86.Jit.XG.SetLocal
 import SafeJITX86.Jit.XG.SetProp
-import SafeJITX86.Jit.XG.StoreStack
+import SafeJITX86.Jit.XG.StoreStackSpec
+import SafeJITX86.Jit.XG.SpillLocals
+import SafeJITX86.Jit.XG.FillLocals
+import SafeJITX86.Jit.XG.LoadLocal
+import SafeJITX86.Jit.XG.LoadConst
+import SafeJITX86.Jit.XG.Materialize
+import SafeJITX86.Jit.XG.FlushBelow
+import SafeJITX86.Jit.XG.VirtKeepTop
 import SafeJITX86.Jit.XG.Strategy
 import SafeJITX86.Jit.XG.Stub
 import SafeJITX86.Jit.XG.TagOf
@@ -95,6 +102,12 @@ spec_link_x86 SafeJIT.X86.Sep.jump_to_pc_if_spec
 spec_link_x86 SafeJIT.X86.Sep.load_stack_spec
 spec_link_x86 SafeJIT.X86.Sep.load_double_spec
 spec_link_x86 SafeJIT.X86.Sep.store_stack_spec
+spec_link_x86 SafeJIT.X86.Sep.spill_locals_spec
+spec_link_x86 SafeJIT.X86.Sep.fill_locals_spec
+spec_link_x86 SafeJIT.X86.Sep.load_local_spec
+spec_link_x86 SafeJIT.X86.Sep.load_const_spec
+spec_link_x86 SafeJIT.X86.Sep.materialize_spec
+spec_link_x86 SafeJIT.X86.Sep.flush_below_spec
 spec_link_x86 SafeJIT.X86.Sep.gen_binop_double_spec
 spec_link_x86 SafeJIT.X86.Sep.gen_binop_generic_spec
 spec_link_x86 SafeJIT.X86.Sep.guard_int_spec
@@ -128,6 +141,7 @@ spec_link_x86 SafeJIT.X86.Sep.gen_unop_generic_spec
 spec_link_x86 SafeJIT.X86.Sep.gen_unop_int_spec
 spec_link_x86 SafeJIT.X86.Sep.gen_unop_spec
 spec_link_x86 SafeJIT.X86.Sep.gen_insn_spec
+spec_link_x86 SafeJIT.X86.Sep.virt_keep_spec
 spec_link_x86 SafeJIT.X86.Sep.gen_stub_spec
 spec_link_x86 SafeJIT.X86.Sep.gen_step_spec
 spec_link_x86 SafeJIT.X86.Sep.install_code_spec

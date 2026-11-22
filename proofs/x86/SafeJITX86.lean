@@ -968,14 +968,9 @@ import SafeJITX86.Jit.Intf.XJcEnt
 import SafeJITX86.Jit.XG.InsnModel
 import SafeJITX86.Jit.XG.StepModel
 
-/- TEMPORARILY REMOVED (regalloc + virtual-operand-stack binary, branch v3).
-The following default targets are stale for the new image (hard-coded JIT addresses/bytes, or
-model-level modules being updated concurrently) and must come back once re-proved:
-import SafeJITX86.Jit.XG.CallHelperTop
-import SafeJITX86.Jit.XG.InstallCode
-import SafeJITX86.Jit.XG.CanonNanPut
-import SafeJITX86.Jit.XG.CanonNanZero
-import SafeJITX86.Jit.XG.CanonNanPatch
+-- VSTOP: top level (gen_insn, gen_step, compile_pass, jit_compile, install_code, dump_jit) and
+-- the closed `memory_safe_final`.
+-- check_facts chain (built through `Q4CheckFactsSpec`)
 import SafeJITX86.Jit.XG.CheckFactsCode
 import SafeJITX86.Jit.XG.CheckFactsLoop
 import SafeJITX86.Jit.XG.CheckFactsSite
@@ -984,7 +979,10 @@ import SafeJITX86.Jit.XG.CheckFactsTag
 import SafeJITX86.Jit.XG.Q4CheckFactsBool
 import SafeJITX86.Jit.XG.Q4CheckFactsJoin
 import SafeJITX86.Jit.XG.Q4CheckFactsBody
-import SafeJITX86.Jit.XG.PutW7
+import SafeJITX86.BridgeMovsxSib2
+import SafeJITX86.BridgeVsTop1
+import SafeJITX86.BridgeVsTop2
+import SafeJITX86.BridgeVsTop3
 import SafeJITX86.Jit.XG.GenInsn
 import SafeJITX86.Jit.XG.GenInsnCases
 import SafeJITX86.Jit.XG.GenInsnBin
@@ -996,14 +994,16 @@ import SafeJITX86.Jit.XG.GenStepA
 import SafeJITX86.Jit.XG.GenStepB
 import SafeJITX86.Jit.XG.GenStepC
 import SafeJITX86.Jit.XG.GenStepD
+import SafeJITX86.Jit.XG.GenStepM
 import SafeJITX86.Jit.XG.GenStepE
 import SafeJITX86.Jit.XG.GenStep
-import SafeJITX86.Jit.XG.JitCompileA
-import SafeJITX86.Jit.XG.JitCompileB
-import SafeJITX86.Jit.XG.JitCompileC
-import SafeJITX86.Jit.XG.JitCompileD
-import SafeJITX86.Jit.XG.JitCompileE
-import SafeJITX86.Jit.XJcSpec
+import SafeJITX86.Jit.XG.InstallCodeBase
+import SafeJITX86.Jit.XG.InstallCodeLoop
+import SafeJITX86.Jit.XG.InstallCodeS1
+import SafeJITX86.Jit.XG.InstallCodeS2
+import SafeJITX86.Jit.XG.InstallCodeS3
+import SafeJITX86.Jit.XG.InstallCodeEnd
+import SafeJITX86.Jit.XG.InstallCode
 import SafeJITX86.Jit.XG.PcObl
 import SafeJITX86.Jit.XG.PcAg
 import SafeJITX86.Jit.XG.CpModel
@@ -1017,7 +1017,14 @@ import SafeJITX86.Jit.XG.CompilePassE
 import SafeJITX86.Jit.XG.CompilePassG
 import SafeJITX86.Jit.XG.CompilePassH
 import SafeJITX86.Jit.XG.CompilePassI
+import SafeJITX86.Jit.XG.CompilePassM
 import SafeJITX86.Jit.XG.CompilePassA
+import SafeJITX86.Jit.XG.JitCompileA
+import SafeJITX86.Jit.XG.JitCompileB
+import SafeJITX86.Jit.XG.JitCompileC
+import SafeJITX86.Jit.XG.JitCompileD
+import SafeJITX86.Jit.XG.JitCompileE
+import SafeJITX86.Jit.XJcSpec
 import SafeJITX86.Jit.XCpDbgBase
 import SafeJITX86.Jit.XCpDbgFtr
 import SafeJITX86.Jit.XCpDbgLib
@@ -1027,4 +1034,12 @@ import SafeJITX86.Jit.XCpDbgLine
 import SafeJITX86.Jit.XCpDbgLoop
 import SafeJITX86.Jit.XCpDbg
 import SafeJITX86.Sep.SafeFinal
+
+/- Superseded by the new-binary proofs (`CallHelper`, `CanonNan`, `Q4CheckFactsSpec`); not
+default targets:
+import SafeJITX86.Jit.XG.CallHelperTop
+import SafeJITX86.Jit.XG.CanonNanPut
+import SafeJITX86.Jit.XG.CanonNanZero
+import SafeJITX86.Jit.XG.CanonNanPatch
+import SafeJITX86.Jit.XG.PutW7
 -/
