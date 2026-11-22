@@ -734,19 +734,22 @@ import SafeJITX86.Jit.XG.GenConst
 import SafeJITX86.Jit.XG.CanonNan
 import SafeJITX86.Jit.XG.Q4CheckFactsSpec
 
+-- VSCORE (virtual-stack / regalloc core GEN functions)
+import SafeJITX86.Jit.XG.LoadConst
+import SafeJITX86.Jit.XG.VsBase
+import SafeJITX86.Jit.XG.LoadLocal
+import SafeJITX86.Jit.XG.SpillLocals
+import SafeJITX86.Jit.XG.FillLocals
+import SafeJITX86.Jit.XG.CallHelper
+
 /- TEMPORARILY REMOVED (regalloc + virtual-operand-stack binary, branch v3).
 The following default targets are stale for the new image (hard-coded JIT addresses/bytes, or
 model-level modules being updated concurrently) and must come back once re-proved:
 import SafeJITX86.Sep.Safe
-import SafeJITX86.Jit.XG.BoxBool
-import SafeJITX86.Jit.XG.BoxInt
-import SafeJITX86.Jit.XG.GenConst
 import SafeJITX86.Jit.XG.LoadStack
 import SafeJITX86.Jit.XG.StoreStack
 import SafeJITX86.Jit.XG.GetGlobal
 import SafeJITX86.Jit.XG.SetGlobal
-import SafeJITX86.Jit.XG.GenConst
-import SafeJITX86.Jit.XG.CallHelper
 import SafeJITX86.Jit.XG.CallHelperTop
 import SafeJITX86.Jit.XG.GenPrologue
 import SafeJITX86.Jit.XG.InstallCode
@@ -760,7 +763,6 @@ import SafeJITX86.Jit.XG.GuardInt
 import SafeJITX86.Jit.XG.CanonNanPut
 import SafeJITX86.Jit.XG.CanonNanZero
 import SafeJITX86.Jit.XG.CanonNanPatch
-import SafeJITX86.Jit.XG.CanonNan
 import SafeJITX86.Jit.XG.LoadDoubleLoop
 import SafeJITX86.Jit.XG.LoadDoublePatch
 import SafeJITX86.Jit.XG.LoadDoubleEpi
@@ -928,7 +930,6 @@ import SafeJITX86.Jit.XG.BinopIntS
 import SafeJITX86.Jit.XG.Q4CheckFactsBool
 import SafeJITX86.Jit.XG.Q4CheckFactsJoin
 import SafeJITX86.Jit.XG.Q4CheckFactsBody
-import SafeJITX86.Jit.XG.Q4CheckFactsSpec
 import SafeJITX86.Jit.XG.SetLocal
 import SafeJITX86.Jit.XG.StubA
 import SafeJITX86.Jit.XG.StubB
