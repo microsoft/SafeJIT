@@ -74,6 +74,33 @@ theorem xb_seg_jmpG {i : JIn} {q : Nat} {s : JS} {g : Nat}
 
 section
 variable [G : EngineGS] [HG : HeapGS]
+
+/-- A fall-through with the pending base above the stack needs no pending slots. -/
+theorem xb_kfp_kf {ε : XJEnv} {Φ : Byte → IP} {s : JS} {n : Nat} (h : n ≤ s.pb) :
+    xjKFP ε Φ s n ⊢ xjKF ε Φ s n := by
+  unfold xjKFP xjKF
+  iintro HK %f %ls %st %hh Hty HR HVC
+  ihave HR := xb_resP_of_le (pk := s.pkind) (pa := s.parg) (pb := s.pb) (f := f) (by omega) $$ HR
+  iapply HK $$ %f %ls %st %hh Hty HR HVC
+
+theorem xb_kdp_kd {ε : XJEnv} {Φ : Byte → IP} {q : Nat} {s p : JS} {ls st : List (BitVec 64)}
+    (h : st.length ≤ p.pb) : xjKDP ε Φ q s p ls st ⊢ xjKD ε Φ q s ls st := by
+  unfold xjKDP xjKD
+  iintro HK %hg %f %hf HR
+  ihave HR := xb_resP_of_le (pk := p.pkind) (pa := p.parg) (pb := p.pb) (f := f) h $$ HR
+  iapply HK $$ %hg %f %hf HR
+
+theorem xb_resP_res {ε : XJEnv} {Φ : Byte → IP} {pk : List Nat} {pa : List (BitVec 64)} {pb : Nat}
+    {f : Regs} {ls st : List (BitVec 64)} (h : st.length ≤ pb) :
+    xjResP ε Φ pk pa pb f ls st ⊢ xjRes ε Φ ls st := by
+  refine xb_resP.trans ?_
+  rw [List.take_of_length_le h]
+  iintro ⟨-, HR, -⟩; iexact HR
+
+end
+
+section
+variable [G : EngineGS] [HG : HeapGS]
 variable [SafeJIT.Holds xwp_rtCall.Stmt] [SafeJIT.Holds rt_binop_spec.Stmt]
 variable [SafeJIT.Holds rt_unop_spec.Stmt]
 set_option maxRecDepth 100000
@@ -108,29 +135,6 @@ theorem jexec_genUnop_gen_pb {pc op : Nat} {d : Int} {i : JIn} {s : JS}
   rw [jexec_storeStack_pb_nv _ _ _ _ _ (by
       rw [(xtk_callHelper _).virt, (xtk_xbUnPre op d).virt, hv]),
     (xtk_callHelper _).pb, (xtk_xbUnPre op d).pb]
-
-/-- A fall-through with the pending base above the stack needs no pending slots. -/
-theorem xb_kfp_kf {ε : XJEnv} {Φ : Byte → IP} {s : JS} {n : Nat} (h : n ≤ s.pb) :
-    xjKFP ε Φ s n ⊢ xjKF ε Φ s n := by
-  unfold xjKFP xjKF
-  iintro HK %f %ls %st %hh Hty HR HVC
-  ihave HR := xb_resP_of_le (pk := s.pkind) (pa := s.parg) (pb := s.pb) (f := f) (by omega) $$ HR
-  iapply HK $$ %f %ls %st %hh Hty HR HVC
-
-theorem xb_kdp_kd {ε : XJEnv} {Φ : Byte → IP} {q : Nat} {s p : JS} {ls st : List (BitVec 64)}
-    (h : st.length ≤ p.pb) : xjKDP ε Φ q s p ls st ⊢ xjKD ε Φ q s ls st := by
-  unfold xjKDP xjKD
-  iintro HK %hg %f %hf HR
-  ihave HR := xb_resP_of_le (pk := p.pkind) (pa := p.parg) (pb := p.pb) (f := f) h $$ HR
-  iapply HK $$ %hg %f %hf HR
-
-theorem xb_resP_res {ε : XJEnv} {Φ : Byte → IP} {pk : List Nat} {pa : List (BitVec 64)} {pb : Nat}
-    {f : Regs} {ls st : List (BitVec 64)} (h : st.length ≤ pb) :
-    xjResP ε Φ pk pa pb f ls st ⊢ xjRes ε Φ ls st := by
-  refine xb_resP.trans ?_
-  rw [List.take_of_length_le h]
-  iintro ⟨-, HR, -⟩; iexact HR
-
 
 spec_holds xwp_NOFB := by
   rw [jexec_genInsn_nofb h] at hc ⊢
