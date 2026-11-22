@@ -199,6 +199,106 @@ theorem xgs_cf {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
     (by rw [hg]; exact c13) (by rw [hg]; exact c14) (by rw [hg]; exact c12) hw hpc (by omega) (by omega)
     rfl (by rw [hR]; rfl)) $$ Hc HP Hs HW Hfr
 
+set_option maxHeartbeats 32000000 in
+/-- `0x411421`: `pc_map[pc] = len`, then `check_facts` at a jump target (`xgs_cf`) or `xgs_mid`. -/
+theorem xgs_pl {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
+    {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {pc : Nat} {R : Nat × Jit.JS}
+    (hn : 76 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x411421#64) (h4 : (f .GPR)[4]! = sp - 88)
+    (hsp : Gr[4]! = sp) (hs8 : 8 * n ≤ sp.toNat) (hal : sp.toNat % 16 = 8) (hpm : pm.r = true)
+    (h0 : (f .GPR)[0]! = e.pmp + BitVec.ofNat 64 (4 * pc))
+    (h6 : (f .GPR)[6]! = e.fi.tgtP + BitVec.ofNat 64 pc)
+    (h2 : (f .GPR)[2]! = BitVec.ofNat 64 pc)
+    (h3 : (f .GPR)[3]! = e.j) (h5 : (f .GPR)[5]! = BitVec.ofNat 64 pc) (h15 : (f .GPR)[15]! = e.fp)
+    (h13 : (f .GPR)[13]!.setWidth 8 = BitVec.ofNat 8 (e.fi.fc.byte pc))
+    (h14 : (f .GPR)[14]!.setWidth 32 = BitVec.ofInt 32 (e.fi.fc.depthAt pc))
+    (h12 : (f .GPR)[12]!.setWidth 32 = BitVec.ofNat 32 (opSize (e.fi.fc.byte pc)))
+    (hw : e.fi.fc.Walk pc) (hpc : pc < e.fi.fc.len)
+    (hl : s.buf.length + 18432 < 2 ^ 29) (hF : s.fix.length < 2 ^ 26)
+    (hR : R = xgsP e pc s) :
+    ⊢ codeAt 0x411360#64 xgsCode -∗ gP e Φ -∗ xgsSl (sp - 88) (BitVec.ofNat 32 (e.fi.fc.byte pc)) -∗
+      xgW e (n - 11) (sp - 88) s -∗
+      xgsFr E Φ sp ra dq pm Gr (fun f' => iprop(⌜eaxRes R.1 f'⌝ ∗ xgW e n sp R.2)) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #Hc #HP Hs HW Hfr
+  ihave #Hfn := gP_fn $$ HP
+  ihave #Hro := xgins_fnro $$ Hfn
+  ipure Hro
+  obtain ⟨-, -, -, htl, -⟩ := Hro
+  generalize hG : f .GPR = G0 at *
+  -- mov 0x10(%rbx),%edi
+  ihave ⟨%hb, H16, K16⟩ := xgs_len $$ HW
+  rw [ptsN_eq_bytes 4 (e.j + 16#64) (BitVec.ofNat 32 s.buf.length)]
+  xstep Hc with H16 (v := BitVec.ofNat 32 s.buf.length)
+  all_goals try (rw [h3])
+  all_goals try pside
+  rw [← ptsN_eq_bytes 4 (e.j + 16#64) (BitVec.ofNat 32 s.buf.length)]
+  ihave HW := K16 $$ H16
+  have a0 : (f .GPR)[0]! = e.pmp + BitVec.ofNat 64 (4 * pc) := by xreg; exact h0
+  have a2 : (f .GPR)[2]! = BitVec.ofNat 64 pc := by xreg; exact h2
+  have a3 : (f .GPR)[3]! = e.j := by xreg; exact h3
+  have a4 : (f .GPR)[4]! = sp - 88 := by xreg; exact h4
+  have a5 : (f .GPR)[5]! = BitVec.ofNat 64 pc := by xreg; exact h5
+  have a6 : (f .GPR)[6]! = e.fi.tgtP + BitVec.ofNat 64 pc := by xreg; exact h6
+  have a7 : (f .GPR)[7]!.setWidth 32 = BitVec.ofNat 32 s.buf.length := by
+    xreg; apply BitVec.eq_of_toNat_eq; simp
+  have a12 : (f .GPR)[12]!.setWidth 32 = BitVec.ofNat 32 (opSize (e.fi.fc.byte pc)) := by xreg; exact h12
+  have a13 : (f .GPR)[13]!.setWidth 8 = BitVec.ofNat 8 (e.fi.fc.byte pc) := by xreg; exact h13
+  have a14 : (f .GPR)[14]!.setWidth 32 = BitVec.ofInt 32 (e.fi.fc.depthAt pc) := by xreg; exact h14
+  have a15 : (f .GPR)[15]! = e.fp := by xreg; exact h15
+  clear hgpr
+  generalize hG1 : f .GPR = G1 at a0 a2 a3 a4 a5 a6 a7 a12 a13 a14 a15
+  -- mov %edi,(%rax)
+  ihave ⟨%htl2, H8, Hm, K⟩ := xgs_pm $$ HW
+  have hpl : pc < s.pcMap.length := by rw [htl2.2.2.2.1, e.hfc]; exact hpc
+  ihave ⟨Hx, Kx⟩ := xg_mset32 (k := pc) (by simp; omega) $$ Hm
+  rw [ptsN_eq_bytes 4 (e.pmp + BitVec.ofNat 64 (4 * pc))]
+  have g7 : gpr32 f 7 = BitVec.ofNat 32 s.buf.length := by unfold gpr32; rw [hG1, a7]
+  xstep Hc with Hx writes (bytesOf 4 (BitVec.ofNat 32 s.buf.length))
+  all_goals try (rw [a0])
+  all_goals try (rw [g7])
+  all_goals try xgside4
+  have hg : f .GPR = G1 := by rw [hgpr]
+  clear hgpr
+  ihave Hx := ptsN_of_bytes $$ Hx
+  ihave Hm := Kx $$ %(BitVec.ofNat 32 s.buf.length) Hx
+  have hP : (s.pcMap.set pc (s.buf.length : Int)).length = s.pcMap.length := by simp
+  ihave Hm := xg_cv (P := mblock e.pmp (4 * s.pcMap.length) (xjI32 ((s.pcMap.map (BitVec.ofInt 32)).set pc
+      (BitVec.ofNat 32 s.buf.length))))
+    (Q := mblock e.pmp (4 * (s.pcMap.set pc (s.buf.length : Int)).length)
+      (xjI32 ((s.pcMap.set pc (s.buf.length : Int)).map (BitVec.ofInt 32))))
+    (by rw [hP, List.map_set, BitVec.ofInt_natCast]) $$ Hm
+  ihave HW := K $$ %(s.pcMap.set pc (s.buf.length : Int)) %hP H8 Hm
+  -- cmpb $0x0,(%rsi); jne 0x4115c0
+  ihave #Ht := xgins_tgt_1 (i := pc) (by omega) $$ Hfn
+  xstep Hc with Ht (v := e.fi.tgts.getD pc 0)
+  all_goals try (rw [hg, a6])
+  all_goals try (rw [a6])
+  all_goals try pside
+  have hg2 : f .GPR = G1 := by first | rw [hgpr] | rw [hgpr, hg]
+  clear hgpr hg
+  xstep Hc
+  have hg3 : f .GPR = G1 := by first | rw [hgpr] | rw [hgpr, hg2]
+  clear hgpr hg2
+  split at hrip
+  · rename_i hje
+    have ht : e.i.tgts.getD pc 0 ≠ 0 := by
+      rw [e.htgts]; intro h; rw [h] at hje; exact absurd hje (by decide)
+    iapply (xgs_cf (s := { s with pcMap := s.pcMap.set pc (s.buf.length : Int) }) hn hcfg hrip
+      (by rw [hg3]; exact a4) hsp hs8 hal hpm
+      (by rw [hg3]; exact a2) (by rw [hg3]; exact a3) (by rw [hg3]; exact a5) (by rw [hg3]; exact a15)
+      (by rw [hg3]; exact a13) (by rw [hg3]; exact a14) (by rw [hg3]; exact a12) hw hpc hl hF
+      (by rw [hR, xgsP, xgsCF, if_pos ht])) $$ Hc HP Hs HW Hfr
+  · rename_i hje
+    have ht : ¬ e.i.tgts.getD pc 0 ≠ 0 := by
+      rw [e.htgts]; intro h; apply hje
+      rw [show (e.fi.tgts.getD pc 0 == 0) = false by simpa using h]; rfl
+    iapply (xgs_mid (s := { s with pcMap := s.pcMap.set pc (s.buf.length : Int) })
+      (t := xgsT1 e pc { s with pcMap := s.pcMap.set pc (s.buf.length : Int) }) hn hcfg hrip
+      (by rw [hg3]; exact a4) hsp hs8 hal hpm
+      (by rw [hg3]; exact a2) (by rw [hg3]; exact a3) (by rw [hg3]; exact a5) (by rw [hg3]; exact a15)
+      (by rw [hg3]; exact a13) (by rw [hg3]; exact a14) (by rw [hg3]; exact a12) hw hpc (by simp; omega)
+      (by simpa using hF) rfl (by rw [hR, xgsP, xgsCF, if_neg ht]; rfl)) $$ Hc HP Hs HW Hfr
+
 end
 
 end SafeJIT.X86.Sep
