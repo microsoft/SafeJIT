@@ -305,7 +305,7 @@ theorem xgs_tail {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
     (h3 : (f .GPR)[3]! = e.j) (h5 : (f .GPR)[5]! = BitVec.ofNat 64 pc)
     (h13 : (f .GPR)[13]! = BitVec.ofNat 64 (pc + N))
     (h12 : (f .GPR)[12]!.setWidth 32 = BitVec.ofNat 32 N)
-    (hN : 1 ≤ N) (hpc : pc < e.fi.fc.len) (hpcN : pc + N ≤ e.fi.fc.len)
+    (hN : 1 ≤ N) (hpc : pc < e.fi.fc.len) (hd0 : 0 ≤ e.fi.fc.depthAt pc) (hpcN : pc + N ≤ e.fi.fc.len)
     (hl : t.buf.length + 256 < 2 ^ 29) :
     ⊢ codeAt 0x411360#64 xgsCode -∗ gP e Φ -∗ slots (sp - 88) 5 -∗ xgW e (n - 11) (sp - 88) t -∗
       xgsFr E Φ sp ra dq pm Gr (fun f' => iprop(⌜eaxRes N f'⌝ ∗ xgW e n sp (xgsT e pc N t))) -∗
@@ -339,7 +339,7 @@ theorem xgs_tail {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
   have h4e : (f .GPR)[4]! = sp - 88 - 8 := by xreg; rw [k4]
   have hce2 : XGC e f &gen_stub#64 := ⟨hcfg, hrip, by rw [h4e]; bv_omega, by xreg; rw [k7]⟩
   ihave HS2 := gen_stub_spec (e := e) (Φ := Φ) (E := E) (n := n - 12) (f := f) (s := t)
-    (pc := pc) hce2 (by omega) (by xreg; exact k6) hpc hl
+    (pc := pc) hce2 (by omega) (by xreg; exact k6) hpc hd0 hl
   iapply (xgspec_call (ra := ra2) h4e (by bv_omega)) $$ HS2 HP HW P1
   iintro %f3 %⟨⟨hcfg3, hrip3, h43, hk3'⟩, -⟩ HW
   rw [show n - 12 + 1 = n - 11 by omega]
@@ -365,7 +365,7 @@ theorem xgs_nx {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
     (hsp : Gr[4]! = sp) (hs8 : 8 * n ≤ sp.toNat) (hal : sp.toNat % 16 = 8) (hpm : pm.r = true)
     (h3 : (f .GPR)[3]! = e.j) (h5 : (f .GPR)[5]! = BitVec.ofNat 64 pc) (h15 : (f .GPR)[15]! = e.fp)
     (h12 : (f .GPR)[12]!.setWidth 32 = BitVec.ofNat 32 N)
-    (hN : 1 ≤ N) (hpc : pc < e.fi.fc.len) (hpcN : pc + N ≤ e.fi.fc.len)
+    (hN : 1 ≤ N) (hpc : pc < e.fi.fc.len) (hd0 : 0 ≤ e.fi.fc.depthAt pc) (hpcN : pc + N ≤ e.fi.fc.len)
     (hdn : pc + N < e.fi.fc.len → 0 ≤ e.fi.fc.depthAt (pc + N) ∧ e.fi.fc.depthAt (pc + N) ≤ e.fi.fc.maxStack)
     (hl : t.buf.length + 512 < 2 ^ 29) :
     ⊢ codeAt 0x411360#64 xgsCode -∗ gP e Φ -∗ slots (sp - 88) 5 -∗ xgW e (n - 11) (sp - 88) t -∗
@@ -402,7 +402,7 @@ theorem xgs_nx {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }} := by
     intro u f' hu c r a b d g k
     iintro #Hc #HP Hs HW Hfr
-    iapply (xgs_tail (t := u) hn c r a hsp hs8 hal hpm b d g k hN hpc hpcN hu) $$ Hc HP Hs HW Hfr
+    iapply (xgs_tail (t := u) hn c r a hsp hs8 hal hpm b d g k hN hpc hd0 hpcN hu) $$ Hc HP Hs HW Hfr
   -- cmp %r13d,0x28(%r15); jg 0x411590
   have hfl := xgins_fn_len (p := e.fp) (fi := e.fi)
   rw [ptsN_eq_bytes] at hfl
@@ -426,7 +426,7 @@ theorem xgs_nx {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
     iapply (hTail t f (by omega) hcfg hrip (by rw [hg2]; exact k4) (by rw [hg2]; exact k3)
       (by rw [hg2]; exact k5) (by rw [hg2]; exact k13) (by rw [hg2]; exact k12)) $$ Hc HP Hs HW Hfr
   rename_i hc; have hc := hj.1 hc
-  obtain ⟨hd0, hdm⟩ := hdn hc
+  obtain ⟨hdN0, hdm⟩ := hdn hc
   -- mov 0x48(%r15),%rdx
   have htp := xgins_fn_tgtP (p := e.fp) (fi := e.fi)
   rw [ptsN_eq_bytes] at htp
@@ -520,7 +520,7 @@ theorem xgs_nx {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
   have h4e : (f .GPR)[4]! = sp - 88 - 8 := by xreg; rw [p4]
   have hce2 : XGC e f &flush_below#64 := ⟨hcfg, hrip, by rw [h4e]; bv_omega, by xreg; rw [p7]⟩
   ihave HS2 := flush_below_spec (e := e) (Φ := Φ) (E := E) (n := n - 12) (f := f) (s := t)
-    (d := e.i.fc.depthAt (pc + N)) hce2 (by omega) (by rw [e.hfc]; xreg; exact p6) (by rw [e.hfc]; exact hd0)
+    (d := e.i.fc.depthAt (pc + N)) hce2 (by omega) (by rw [e.hfc]; xreg; exact p6) (by rw [e.hfc]; exact hdN0)
     (by rw [e.hfc]; exact hdm) (by omega)
   iapply (xgspec_call (ra := ra2) h4e (by bv_omega)) $$ HS2 HP HW P1
   iintro %f3 %⟨⟨hcfg3, hrip3, h43, hk3'⟩, -⟩ HW
@@ -732,7 +732,7 @@ theorem xgs_post {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
       (a5 : (f' .GPR)[5]! = BitVec.ofNat 64 pc) (a15 : (f' .GPR)[15]! = e.fp)
       (a12 : (f' .GPR)[12]!.setWidth 32 = BitVec.ofNat 32 (opSize (e.fi.fc.byte pc) + r1.1)) =>
     xgs_nx (e := e) (Φ := Φ) (E := E) (t := u) (Gr := Gr) (ra := ra) (dq := dq) (pc := pc)
-      (N := opSize (e.fi.fc.byte pc) + r1.1) hn c r a4 hsp hs8 hal hpm a3 a5 a15 a12 hN1 hpc hpcN.1 hpcN.2 hu
+      (N := opSize (e.fi.fc.byte pc) + r1.1) hn c r a4 hsp hs8 hal hpm a3 a5 a15 a12 hN1 hpc hd0 hpcN.1 hpcN.2 hu
   ihave Hs := (xgsSl_slots (a := sp - 88) (o := BitVec.ofNat 32 (e.fi.fc.byte pc))) $$ [S0 S8 S12 S16]
   · unfold xgsSl; iframe S0 S8 S12 S16
   rcases Bool.eq_false_or_eq_true r1.2.virt |>.symm with hv | hv
