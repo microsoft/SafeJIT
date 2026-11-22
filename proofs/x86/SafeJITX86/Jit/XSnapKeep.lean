@@ -233,6 +233,73 @@ theorem genInsn_specB (pc op d) (h : (isBinop op ∧ σ.b ≤ (d - 2).toNat) ∨
 
 end XSK
 
+/-! A non-virtual op keeps any lower bound of the pending base up to its depth (it stores the
+stack slots it writes to the frame, so `setPending` is only reached by the always-virtual ops,
+which push). -/
+namespace XSKN
+variable {σ : XSnapK}
+
+attribute [local spec] XSK.put8_spec XSK.put32_spec XSK.put64_spec XSK.emit_spec XSK.fail_spec
+  XSK.patchTo_spec XSK.branchFwd_spec XSK.setPcMap_spec XSK.patchHere_spec XSK.LI_spec XSK.jumpFwd_spec
+  XSK.jumpBack_spec XSK.jumpToPcIf_spec XSK.deoptIf_spec XSK.emitAbs_spec XSK.spillN_spec XSK.fillN_spec
+  XSK.spillLocals_spec XSK.loadLocal_spec XSK.loadConst_spec XSK.setPending_spec XSK.materialize_spec
+  XSK.flushN_spec XSK.stubN_spec XSK.convLocal_spec XSK.flushBelow_spec XSK.virtKeep_spec
+  XSK.callHelper_spec XSK.loadStack_spec XSK.refine_spec XSK.tagOf_spec XSK.guardInt_spec
+  XSK.guardBool_spec XSK.guardArray_spec XSK.loadDouble_spec XSK.canonNan_spec XSK.boxInt_spec
+  XSK.boxBool_spec XSK.setBool_spec XSK.genIntArith_spec XSK.genDblCompare_spec XSK.genCondJump_spec
+  XSK.elemAddr_spec XSK.patchAll_spec XSK.genIcCheck_spec
+
+theorem storeStack_spec (r k t) :
+    ⦃fun _ s => ⌜XSK σ s ∧ σ.virt = false⌝⦄ (storeStack r k t)
+    ⦃⇓ _ _ s => ⌜XSK σ s⌝⦄ := by
+  mvcgen [storeStack] <;> sk
+  all_goals (rename_i h _ _; have := h.1.2.2.2.2.symm.trans h.2; simp at this)
+attribute [local spec] storeStack_spec
+theorem genBinop_spec (pc op d br) :
+    ⦃fun _ s => ⌜XSK σ s ∧ σ.virt = false⌝⦄ (genBinop pc op d br)
+    ⦃⇓ _ _ s => ⌜XSK σ s⌝⦄ := by
+  rcases br with _ | ⟨_, _⟩ <;> mvcgen [genBinop, genBinopInt, genBinopDouble, genBinopGeneric] <;> sk
+theorem genUnop_spec (pc op d) :
+    ⦃fun _ s => ⌜XSK σ s ∧ σ.virt = false⌝⦄ (genUnop pc op d)
+    ⦃⇓ _ _ s => ⌜XSK σ s⌝⦄ := by
+  mvcgen [genUnop, genUnopInt, genUnopBool, genUnopDouble, genUnopGeneric] <;> sk
+theorem genGetElem_spec (pc d) :
+    ⦃fun _ s => ⌜XSK σ s ∧ σ.virt = false⌝⦄ (genGetElem pc d)
+    ⦃⇓ _ _ s => ⌜XSK σ s⌝⦄ := by
+  mvcgen [genGetElem] <;> sk
+theorem genSetElem_spec (pc d) :
+    ⦃fun _ s => ⌜XSK σ s ∧ σ.virt = false⌝⦄ (genSetElem pc d)
+    ⦃⇓ _ _ s => ⌜XSK σ s⌝⦄ := by
+  mvcgen [genSetElem] <;> sk
+theorem genGetLength_spec (pc d) :
+    ⦃fun _ s => ⌜XSK σ s ∧ σ.virt = false⌝⦄ (genGetLength pc d)
+    ⦃⇓ _ _ s => ⌜XSK σ s⌝⦄ := by
+  mvcgen [genGetLength] <;> sk
+theorem genGetProp_spec (pc d) :
+    ⦃fun _ s => ⌜XSK σ s ∧ σ.virt = false⌝⦄ (genGetProp pc d)
+    ⦃⇓ _ _ s => ⌜XSK σ s⌝⦄ := by
+  mvcgen [genGetProp] <;> sk
+theorem genSetProp_spec (pc d) :
+    ⦃fun _ s => ⌜XSK σ s ∧ σ.virt = false⌝⦄ (genSetProp pc d)
+    ⦃⇓ _ _ s => ⌜XSK σ s⌝⦄ := by
+  mvcgen [genSetProp] <;> sk
+attribute [local spec] genBinop_spec genUnop_spec genGetElem_spec genSetElem_spec genGetLength_spec
+  genGetProp_spec genSetProp_spec
+theorem genObjOp_spec (pc d) :
+    ⦃fun _ s => ⌜XSK σ s ∧ σ.virt = false⌝⦄ (genObjOp pc d)
+    ⦃⇓ _ _ s => ⌜XSK σ s⌝⦄ := by
+  mvcgen [genObjOp] <;> sk
+attribute [local spec] genObjOp_spec
+
+set_option maxRecDepth 10000 in
+theorem genInsn_spec (pc op d) :
+    ⦃fun _ s => ⌜XSK σ s ∧ σ.virt = false ∧ σ.b ≤ d.toNat⌝⦄ (genInsn pc op d)
+    ⦃⇓ _ _ s => ⌜XSK σ s⌝⦄ := by
+  mvcgen [genInsn, genConst, genDup, genDup2, genGetLocal, genSetLocal, genGetGlobal, genSetGlobal,
+    genCall, genReturn, genNewArray] <;> sk
+
+end XSKN
+
 
 /-- The pending and snapshot lists keep their lengths (`n` for the pending ones). -/
 def XLN (i : JIn) (s : JS) : Prop :=

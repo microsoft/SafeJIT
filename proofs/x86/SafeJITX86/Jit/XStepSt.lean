@@ -92,6 +92,14 @@ theorem S1_pb {b : Nat} (hb : b ≤ (sP i p).pb)
   (xsk_exec' (σ := ⟨b, (sP i p).spb, (sP i p).spk, (sP i p).spa, (sP i p).virt⟩)
     (XSK.genInsn_specB _ _ _ h) i (sP i p) ⟨hb, rfl, rfl, rfl, rfl⟩).1
 
+/-- A non-virtual op keeps any lower bound of the pending base up to its depth. -/
+theorem S1_pb_nv {b : Nat} (hb : b ≤ (sP i p).pb) (hv : (sP i p).virt = false)
+    (hd : b ≤ (i.fc.depthAt p.1).toNat) : b ≤ (S1 i p).pb :=
+  (xsk_exec (σ := ⟨b, (sP i p).spb, (sP i p).spk, (sP i p).spa, false⟩)
+    (P := fun _ => (⟨b, (sP i p).spb, (sP i p).spk, (sP i p).spa, false⟩ : XSnapK).virt = false ∧
+      (⟨b, (sP i p).spb, (sP i p).spk, (sP i p).spa, false⟩ : XSnapK).b ≤ (i.fc.depthAt p.1).toNat)
+    (XSKN.genInsn_spec _ _ _) i (sP i p) ⟨hb, rfl, rfl, rfl, hv⟩ ⟨rfl, hd⟩).1
+
 theorem S2_pb : (S2 i p).pb = if (S1 i p).virt = false then INT_MAX else (S1 i p).pb := by
   rw [S2_eq]; cases (S1 i p).virt <;> rfl
 
