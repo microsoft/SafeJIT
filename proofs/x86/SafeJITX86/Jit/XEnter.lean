@@ -1,13 +1,15 @@
 import SafeJITX86.Jit.XPro
 import SafeJITX86.Jit.XPcMap
+import SafeJITX86.Jit.XBinRun
+import SafeJITX86.Jit.XOpCallVM
 import SafeJITX86.Sep.Intf.JitEntry
 import SafeJITX86.Sep.BignumLemmas
 import SafeJITX86.Sep.Text
 
 /-! # Entering x86 JIT code: `jit_has_entry` and `jit_enter`
 
-`jit_has_entry(jc, pc)` (`0x411880`) tests the sign of `jc->pc_map[pc]`; `jit_enter(jc, fr, pc)`
-(`0x411890`) tail-jumps to the prologue with `rdi = fr` and `rsi = jc->mem + jc->pc_map[pc]`. -/
+`jit_has_entry(jc, pc)` (`0x411cc0`) tests the sign of `jc->pc_map[pc]`; `jit_enter(jc, fr, pc)`
+(`0x411cd0`) tail-jumps to the prologue with `rdi = fr` and `rsi = jc->mem + jc->pc_map[pc]`. -/
 
 set_option linter.unusedSectionVars false
 
@@ -27,8 +29,8 @@ section
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : EngineGS]
 
-theorem xj_has_entry_code : textCode ⊢ codeAt 0x411880#64 xjHasEntryCode := textCode_code (by decide +kernel)
-theorem xj_enter_code : textCode ⊢ codeAt 0x411890#64 xjEnterCode := textCode_code (by decide +kernel)
+theorem xj_has_entry_code : textCode ⊢ codeAt 0x411cc0#64 xjHasEntryCode := textCode_code (by decide +kernel)
+theorem xj_enter_code : textCode ⊢ codeAt 0x411cd0#64 xjEnterCode := textCode_code (by decide +kernel)
 
 /-- The `pc_map` address of `pc` as `jit_has_entry`/`jit_enter` compute it. -/
 theorem xj_pm_addr (pmA : Addr) {pc : Nat} (h : pc < 2 ^ 31) :
@@ -45,7 +47,7 @@ set_option maxHeartbeats 4000000 in
 /-- **`jit_has_entry(jc, pc)`**, for any JIT model: nonzero in `al` only at an entry. -/
 theorem xjit_has_entry [J : JitModel] {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm}
     {f : Regs} {p : Addr} {fi : FnInfo} {pc : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x411880#64) (hpr' : pm'.r = true)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x411cc0#64) (hpr' : pm'.r = true)
     (hpc : (f .GPR)[6]! = BitVec.ofNat 64 pc) (hl : pc < fi.fc.len) (h31 : pc < 2 ^ 31) :
     ⊢ textCode -∗ jitCode p fi (f .GPR)[7]! -∗ bytesQ (f .GPR)[4]! dq' pm' (qword ra) -∗
       retK E Φ (f .GPR)[4]! ra dq' pm' (f .GPR) (fun f' =>
@@ -172,9 +174,9 @@ theorem xj_tyOk_pre0 (i : JIn) {ls st : List (BitVec 64)} :
   by_cases ht : i.tgts.getD 0 0 ≠ 0
   · exact xj_tyOk_tgt ht
   · have h := xj_fa_unk i (initState i)
-    exact xj_tyOk_unk (by simp only [xjPreInsn, if_neg ht, xjStart_eq]; exact h.1)
-      (by simp only [xjPreInsn, if_neg ht, xjStart_eq]; exact h.2.1)
-      (by simp only [xjPreInsn, if_neg ht, xjStart_eq]; exact h.2.2)
+    exact xj_tyOk_unk (by simp only [xjPreInsn, if_neg ht, xjStart_eq]; split <;> exact h.1)
+      (by simp only [xjPreInsn, if_neg ht, xjStart_eq]; split <;> exact h.2.1)
+      (by simp only [xjPreInsn, if_neg ht, xjStart_eq]; split <;> exact h.2.2)
 
 theorem xj_sext_len {L : Nat} (h : L < 2 ^ 31) :
     BitVec.signExtend 64 (BitVec.ofInt 32 (L : Int)) = BitVec.ofNat 64 L := by
@@ -194,7 +196,7 @@ code of `pc`. -/
 theorem xjit_enter {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm' : Perm}
     {f : Regs} {nj d : Nat} {pm : Perm} {Ee : Addr} {ob : List Byte} {p : Addr} {fi : FnInfo}
     {a : Addr} {pc : Nat} {ls st : List (BitVec 64)} {n : Nat} {B : Addr} {rs : List (BitVec 64)}
-    (hrip : f .RIP = 0x411890#64) (hpr' : pm'.r = true)
+    (hrip : f .RIP = 0x411cd0#64) (hpr' : pm'.r = true)
     (hpre : JePre f nj d Ee fi a pc ls st n B rs) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ vmRo Ee ob -∗ ▷ VC (G := G) (J := x86Jit) -∗ objAt p (.fn fi) -∗
       jitCode p fi (f .GPR)[7]! -∗
@@ -286,11 +288,13 @@ theorem xjit_enter {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm
   have hrip0 : f .RIP = jpc mem 0 := by rw [hrip]; simp [jpc]
   have hK : 7 ≤ jeW + vcW nj (d + 1) := by unfold jeW; omega
   ihave ⟨Hs, H7⟩ := (slots_split_top 7 hK rfl).1 $$ Hs
+  have hnlR : xjNl i ≤ (ls ++ st).length := by
+    simp only [xjNl, List.length_append]; rw [hfc]; omega
   iapply (xwp_pro (E := E) (Φ := Φ) (i := i) (B := mem) (f := f) (sp := Gr[4]!) (fr := Gr[6]!) (sl := a)
-    (dq := .own 1) (pm := rwPerm) hok hhl hgl hfit hcfg hrip0 h4 h7 (by decide)) $$ Hcode [H7] [F8]
+    (dq := .own 1) (pm := rwPerm) (R := ls ++ st) hok hfit hcfg hrip0 h4 h7 (by decide) hnlR) $$ Hcode [H7] [F8] Hv
   · iapply slots_mv (by unfold jeW at hK ⊢; bv_omega) $$ H7
   · iexact F8
-  iintro %f' %hP Hw H1 F8
+  iintro %f' %hP Hw H1 F8 Hv
   let ε : XJEnv := ⟨i, mem, Gr[6]!, p, fi, a, ls.length + st.length + n, Gr[4]!, ra, dq', pm', f .GPR,
     E, nj, d, pm, Ee, ob, B, rs⟩
   ihave #HJ : xjCtx ε Φ $$ []
@@ -303,12 +307,20 @@ theorem xjit_enter {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm
     iexact HRo
   ihave #HS := (XSS_all (ε := ε) (Φ := Φ)) $$ HJ
   ihave #HSm := HS $$ %m
-  have hRO : XRegsOk ε f' := ⟨hP.1, hP.2.2.1, hP.2.2.2.1, hP.2.2.2.2.1, hP.2.2.2.2.2.1, hP.2.2.2.2.2.2.1,
-    hP.2.2.2.2.2.2.2.1, hP.2.2.2.2.2.2.2.2⟩
+  have hRO : XRegsOk ε f' ls := by
+    refine ⟨⟨hP.1, hP.2.2.1, hP.2.2.2.1, hP.2.2.2.2.1⟩, fun j v hj hjv => ?_⟩
+    have hjl : j < ls.length := (List.getElem?_eq_some_iff.1 hjv).1
+    rw [hP.2.2.2.2.2 j (by simp only [xjNl]; rw [hfc]; omega), List.getElem?_append_left hjl, hjv]; rfl
   have hrp : f' .RIP = jpc ε.B (xjTraj ε.i m).2.buf.length := hP.2.1.trans hA
   have hP1 : (xjTraj i m).1 < i.fc.len := by rw [hm1, hfc]; exact hpcl
   have hP2 : i.fc.depthAt (xjTraj i m).1 = st.length := by rw [hm1, hfc]; exact hdp
   have hP3 : ls.length = i.fc.nlocals := by rw [hfc]; exact hls
+  ihave %hob := objAt_fn $$ Ho
+  have hpb : st.length ≤ (xjPreInsn (xjTraj i m).1 i (xjTraj i m).2).pb := by
+    by_cases h0 : pc = 0
+    · have h := hob.1.1; rw [hm1, h0, hfc, h] at hP2; omega
+    · have ht : i.tgts.getD (xjTraj i m).1 0 ≠ 0 := by rw [hm1]; exact hv.2.resolve_left h0
+      unfold xjPreInsn; dsimp only; rw [if_pos ht]; split <;> (dsimp only [xjFaState]; omega)
   unfold XSS
   iapply HSm $$ %f' %ls %st %⟨hP1, hP2, hRO, hrp, hP3⟩ [] [Hr Hw H1 Hs F0 F8 F16 F20 F24 Hv Hsl HW K HL] [HV]
   · by_cases h0 : pc = 0
@@ -317,7 +329,8 @@ theorem xjit_enter {E : CoPset} {Φ : Byte → IP} {ra : Addr} {dq' : DFrac} {pm
       dsimp only [ε]; rw [e]; iapply xj_tyOk_pre0
     · iapply xj_tyOk_tgt; show i.tgts.getD (xjTraj i m).1 0 ≠ 0
       rw [hm1]; exact hv.2.resolve_left h0
-  · unfold xjRes xjRes0 xjSaved xjStk xjW
+  · iapply (xb_resP_of_le hpb); iapply xo_resM_res
+    unfold xjResM xjRes0 xjSaved xjStk xjW
     isplitl [Hr Hw H1 Hs F0 F8 F16 F20 Hv Hsl HW K HL]
     · isplitr; · ipureintro; dsimp only [ε]; omega
       isplitl [Hr]; · iexact Hr
