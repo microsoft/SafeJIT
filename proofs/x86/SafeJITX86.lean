@@ -800,6 +800,14 @@ import SafeJITX86.Jit.XG.GetGlobalSites
 import SafeJITX86.Jit.XG.GetGlobal
 import SafeJITX86.Jit.XG.SetGlobalSites
 import SafeJITX86.Jit.XG.SetGlobal
+import SafeJITX86.BridgeVsArithSx32a
+import SafeJITX86.BridgeVsArithSx32b
+import SafeJITX86.Jit.XG.StubA
+import SafeJITX86.Jit.XG.StubB
+import SafeJITX86.Jit.XG.StubC
+import SafeJITX86.Jit.XG.StubD
+import SafeJITX86.Jit.XG.StubE
+import SafeJITX86.Jit.XG.Stub
 
 /- TEMPORARILY REMOVED (regalloc + virtual-operand-stack binary, branch v3).
 The following default targets are stale for the new image (hard-coded JIT addresses/bytes, or
@@ -930,9 +938,6 @@ import SafeJITX86.Jit.XG.Q4CheckFactsJoin
 import SafeJITX86.Jit.XG.Q4CheckFactsBody
 import SafeJITX86.Jit.XG.Q4CheckFactsSpec
 import SafeJITX86.Jit.XG.SetLocal
-import SafeJITX86.Jit.XG.StubA
-import SafeJITX86.Jit.XG.StubB
-import SafeJITX86.Jit.XG.Stub
 import SafeJITX86.Jit.XG.PutW7
 import SafeJITX86.Jit.XG.DupA
 import SafeJITX86.Jit.XG.DupB
