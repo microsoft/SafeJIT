@@ -20,14 +20,14 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 section
 variable [G : EngineGS] [HG : HeapGS]
 
-/-- Take the free slot above the stack, to push onto it. -/
-theorem xo_res_push {ε : XJEnv} {Φ : Byte → IP} {ls st : List (BitVec 64)}
+/-- Take the free slot above the stack, to push onto it (`xjRes0`). -/
+theorem xo_res0_push {ε : XJEnv} {Φ : Byte → IP} {ls st : List (BitVec 64)}
     (hlt : ls.length + st.length < ε.N) :
-    xjRes ε Φ ls st ⊢ ∃ w : BitVec 64, ptsN (ε.a + BitVec.ofNat 64 (8 * (ls.length + st.length))) (.own 1) rwPerm 8 w ∗
+    xjRes0 ε Φ ls st ⊢ ∃ w : BitVec 64, ptsN (ε.a + BitVec.ofNat 64 (8 * (ls.length + st.length))) (.own 1) rwPerm 8 w ∗
       ∀ v, ptsN (ε.a + BitVec.ofNat 64 (8 * (ls.length + st.length))) (.own 1) rwPerm 8 v -∗ □ valOk v -∗
-        xjRes ε Φ ls (st ++ [v]) := by
-  unfold xjRes xjRes0
-  iintro ⟨⟨%hN, H1, H2, H3, H4, H5, H6, H7, Hv, Hsl, H9, H10⟩, H11⟩
+        xjRes0 ε Φ ls (st ++ [v]) := by
+  unfold xjRes0
+  iintro ⟨%hN, H1, H2, H3, H4, H5, H6, H7, Hv, Hsl, H9, H10⟩
   rw [show ε.N - (ls.length + st.length) = (ε.N - (ls.length + st.length + 1)) + 1 by omega]
   ihave ⟨⟨%w, Hp⟩, Hsl⟩ := slots_succ.1 $$ Hsl
   iexists w
@@ -44,34 +44,103 @@ theorem xo_res_push {ε : XJEnv} {Φ : Byte → IP} {ls st : List (BitVec 64)}
   iframe
   ipureintro; omega
 
-/-- Local `j`, to read or write it. -/
-theorem xo_res_local {ε : XJEnv} {Φ : Byte → IP} {ls st : List (BitVec 64)} {j : Nat} (hj : j < ls.length) :
+/-- Take the free slot above the stack, to push onto it. -/
+theorem xo_res_push {ε : XJEnv} {Φ : Byte → IP} {ls st : List (BitVec 64)}
+    (hlt : ls.length + st.length < ε.N) :
+    xjRes ε Φ ls st ⊢ ∃ w : BitVec 64, ptsN (ε.a + BitVec.ofNat 64 (8 * (ls.length + st.length))) (.own 1) rwPerm 8 w ∗
+      ∀ v, ptsN (ε.a + BitVec.ofNat 64 (8 * (ls.length + st.length))) (.own 1) rwPerm 8 v -∗ □ valOk v -∗
+        xjRes ε Φ ls (st ++ [v]) := by
+  unfold xjRes xjResM
+  iintro ⟨%lm, %hlm, ⟨H0, Ha⟩, #Hok⟩
+  ihave ⟨%w, Hp, Hk⟩ := xo_res0_push (by rw [hlm.1]; exact hlt) $$ H0
+  rw [hlm.1]
+  iexists w; iframe Hp
+  iintro %v Hp #Hv
+  ihave H0 := Hk $$ %v Hp Hv
+  iexists lm
+  isplitr; · ipureintro; exact hlm
+  iframe
+  iexact Hok
+
+/-- The locals are valid. -/
+theorem xo_res_lval {ε : XJEnv} {Φ : Byte → IP} {ls st : List (BitVec 64)} {j : Nat} (hj : j < ls.length) :
+    xjRes ε Φ ls st ⊢ □ valOk ls[j] := by
+  unfold xjRes
+  iintro ⟨%lm, %hlm, -, #Hok⟩
+  imodintro; iapply Hok; ipureintro; exact List.getElem?_eq_getElem hj
+
+/-- Local `j` (in the frame, not a register local), to read or write it. -/
+theorem xo_res_local {ε : XJEnv} {Φ : Byte → IP} {ls st : List (BitVec 64)} {j : Nat} (hj : j < ls.length)
+    (hjr : NLREG ≤ j) :
     xjRes ε Φ ls st ⊢ ptsN (ε.a + BitVec.ofNat 64 (8 * j)) (.own 1) rwPerm 8 ls[j] ∗ □ valOk ls[j] ∗
       ∀ w, ptsN (ε.a + BitVec.ofNat 64 (8 * j)) (.own 1) rwPerm 8 w -∗ □ valOk w -∗
         xjRes ε Φ (ls.set j w) st := by
-  unfold xjRes xjRes0
-  iintro ⟨⟨%hN, H1, H2, H3, H4, H5, H6, H7, Hv, Hsl, H9, H10⟩, H11⟩
-  have hj' : j < (ls ++ st).length := by simp; omega
-  ihave ⟨Hp, #Hok, Hcl⟩ := vstk_get (ls ++ st) j ε.a hj' $$ Hv
-  have e : (ls ++ st)[j] = ls[j] := List.getElem_append_left hj
+  iintro HR
+  ihave #Hl := xo_res_lval hj $$ HR
+  unfold xjRes xjResM xjRes0
+  icases HR with ⟨%lm, %hlm, ⟨⟨%hN, H1, H2, H3, H4, H5, H6, H7, Hv, Hsl, H9, H10⟩, H11⟩, #Hok⟩
+  have hjm : j < lm.length := by omega
+  have hj' : j < (lm ++ st).length := by simp; omega
+  ihave ⟨Hp, -, Hcl⟩ := vstk_get (lm ++ st) j ε.a hj' $$ Hv
+  have e : (lm ++ st)[j] = ls[j] := by
+    rw [List.getElem_append_left hjm]
+    have := hlm.2 j hjr
+    rw [List.getElem?_eq_getElem hjm, List.getElem?_eq_getElem hj] at this
+    exact Option.some.inj this
   rw [e]
-  iframe Hp; isplitr; · iexact Hok
+  iframe Hp; isplitr; · iexact Hl
   iintro %w Hp #Hw
   ihave Hv := Hcl $$ Hp Hw
-  rw [List.set_append_left _ _ hj]
-  simp only [List.length_set]
+  rw [List.set_append_left _ _ hjm]
+  iexists lm.set j w
+  isplitr
+  · ipureintro
+    refine ⟨by simp [hlm.1], fun k hk => ?_⟩
+    by_cases hkj : k = j
+    · subst hkj; simp [hjm, hj]
+    · rw [List.getElem?_set_ne (Ne.symm hkj), List.getElem?_set_ne (Ne.symm hkj)]; exact hlm.2 k hk
+  isplitr [Hok]
+  · simp only [List.length_set]
+    iframe
+    ipureintro; simpa using hN
+  · imodintro; iintro %k %v %hv
+    by_cases hkj : k = j
+    · subst hkj; rw [List.getElem?_set_self hj] at hv; cases hv; iexact Hw
+    · rw [List.getElem?_set_ne (Ne.symm hkj)] at hv; iapply Hok; ipureintro; exact hv
+
+/-- Overwrite the register local `j` (its frame slot is stale). -/
+theorem xo_res_lsetR {ε : XJEnv} {Φ : Byte → IP} {ls st : List (BitVec 64)} {j : Nat} {w : BitVec 64}
+    (hj : j < NLREG) :
+    xjRes ε Φ ls st ⊢ □ valOk w -∗ xjRes ε Φ (ls.set j w) st := by
+  unfold xjRes
+  iintro ⟨%lm, %hlm, H, #Hok⟩ #Hw
+  iexists lm
+  isplitr
+  · ipureintro
+    refine ⟨by simp [hlm.1], fun k hk => ?_⟩
+    rw [List.getElem?_set_ne (by omega)]; exact hlm.2 k hk
   iframe
-  ipureintro; simpa using hN
+  imodintro; iintro %k %v %hv
+  by_cases hkj : k = j
+  · subst hkj
+    by_cases hl : k < ls.length
+    · rw [List.getElem?_set_self hl] at hv; cases hv; iexact Hw
+    · rw [List.getElem?_eq_none (by simp; omega)] at hv; cases hv
+  · rw [List.getElem?_set_ne (Ne.symm hkj)] at hv; iapply Hok; ipureintro; exact hv
 
 /-- The runtime world and the globals of `xjRes`. -/
 theorem xo_res_world {ε : XJEnv} {Φ : Byte → IP} {ls st : List (BitVec 64)} :
     xjRes ε Φ ls st ⊢ rtWorld ∗ globalsInv ∗ (rtWorld -∗ globalsInv -∗ xjRes ε Φ ls st) := by
-  unfold xjRes xjRes0 vmWorld
-  iintro ⟨⟨%hN, H1, H2, H3, H4, H5, H6, H7, Hv, Hsl, ⟨HW, HG, HJ, HD⟩, H10⟩, H11⟩
+  unfold xjRes xjResM xjRes0 vmWorld
+  iintro ⟨%lm, %hlm, ⟨⟨%hN, H1, H2, H3, H4, H5, H6, H7, Hv, Hsl, ⟨HW, HG, HJ, HD⟩, H10⟩, H11⟩, #Hok⟩
   iframe HW HG
   iintro HW HG
-  iframe
-  ipureintro; exact hN
+  iexists lm
+  isplitr; · ipureintro; exact hlm
+  isplitr [Hok]
+  · iframe
+    ipureintro; exact hN
+  · iexact Hok
 
 /-- Global `u`, to read it. -/
 theorem xo_res_gget {ε : XJEnv} {Φ : Byte → IP} {ls st : List (BitVec 64)} {u : Nat} (hu : u < 4096) :

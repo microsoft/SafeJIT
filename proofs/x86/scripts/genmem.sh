@@ -10,6 +10,7 @@ $G '`mov` loads from `[base + disp]`.' load:rexw:m0 load:rexw:d8 load:rexw:d32 l
 $G '`mov` stores to `[base + disp]`.' store:rexw:m0 store:rexw:d8 store:rexw:d32 store:rex:m0 store:rex:d8 store:rex:d32 store:none:m0 store:none:d8 store:none:d32 > $O/BridgeMemStore.lean
 $G '`lea` and `movsxd` with `[base + disp]` operands.' lea:rexw:m0 lea:rexw:d8 lea:rexw:d32 movsxd:rexw:m0 movsxd:rexw:d8 movsxd:rexw:d32 > $O/BridgeMemLea.lean
 $G '`mov`, `lea` and `movsxd` with SIB operands without an index (e.g. `[rsp + disp]`).' load:rexw:sn0 load:rexw:sn8 load:rexw:sn32 load:none:sn8 load:none:sn32 store:rexw:sn0 store:rexw:sn8 store:rexw:sn32 store:none:sn8 store:none:sn32 lea:rexw:sn8 lea:rexw:sn32 movsxd:rexw:sn8 > $O/BridgeMemSibN.lean
+$G 'Absolute `mov` loads and stores `[disp32]` (SIB without base and index).' load:rexw:sabs store:rexw:sabs > $O/BridgeMemAbs.lean
 SX='with indexed SIB operands `[base + index << scale + disp]`.'
 $G "\`mov\` loads $SX" load:rexw:sx0 load:rexw:sx8 > $O/BridgeMemSibX1.lean
 $G "\`mov\` loads $SX" load:rex:sx0 load:none:sx0 > $O/BridgeMemSibX2.lean

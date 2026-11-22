@@ -37,16 +37,16 @@ spec_theorem xwp_NOFB {ε : XJEnv} {Φ : Byte → IP} {f : Regs} {ls st : List (
       WP (AExpr.run f) @ Stuckness.NotStuck; ε.msk {{ Φ }}
 
 /-- `genBinop`/`genUnop` at `pc` take their operands pending only with the `S_INT`/`S_DOUBLE`
-(or, for unary operators, `S_BOOL`) strategies. -/
-def xbVirtOk (i : JIn) (pc : Nat) (s : JS) : Prop :=
-  strategy i pc ≠ S_INT → strategy i pc ≠ S_DOUBLE → strategy i pc ≠ S_BOOL → s.virt = false
+(or, for unary operators, `S_BOOL`) strategies (`virtKeep`). -/
+def xbVirtOk (i : JIn) (pc op : Nat) (s : JS) : Prop :=
+  strategy i pc ≠ S_INT → strategy i pc ≠ S_DOUBLE → (isBinop op ∨ strategy i pc ≠ S_BOOL) → s.virt = false
 
 /-- **A binary operator not fused with a conditional jump**, whatever the strategy. -/
 spec_theorem xwp_BinN {ε : XJEnv} {Φ : Byte → IP} {f : Regs} {ls st : List (BitVec 64)} {q pc op : Nat}
     {s : JS} (hb : isBinop op) (hfb : fbAt ε.i pc ≠ 0) (hn : ¬ xbFused ε.i pc op)
     (h2 : 2 ≤ st.length) (hms : st.length ≤ ε.i.fc.maxStack) (hq : q < 2 ^ 31) (hr : XRegsOk ε f ls)
     (hrip : f .RIP = jpc ε.B s.buf.length) (hls : ls.length = ε.i.fc.nlocals) (hs : XStW s)
-    (hV : XVOk ε.i s st.length) (hvs : xbVirtOk ε.i pc s)
+    (hV : XVOk ε.i s st.length) (hvs : xbVirtOk ε.i pc op s)
     (hc : XCF ε.i q s (jexec (genInsn pc op st.length) ε.i s).2) :
     ⊢ xjCtx ε Φ -∗ xjKFP ε Φ (jexec (genInsn pc op st.length) ε.i s).2 (st.length - 1) -∗
       xjKDP ε Φ q (jexec (genInsn pc op st.length) ε.i s).2 s ls st -∗ xtyOk s ls st -∗
@@ -61,7 +61,7 @@ spec_theorem xwp_BinF {ε : XJEnv} {Φ : Byte → IP} {f : Regs} {ls st : List (
     (h2 : 2 ≤ st.length) (hms : st.length ≤ ε.i.fc.maxStack)
     (hdep : ε.i.fc.depthAt (ε.i.fc.u16 (pc + 2)) = ((st.length - 2 : Nat) : Int))
     (hq : q < 2 ^ 31) (hr : XRegsOk ε f ls) (hrip : f .RIP = jpc ε.B s.buf.length)
-    (hls : ls.length = ε.i.fc.nlocals) (hs : XStW s) (hV : XVOk ε.i s st.length) (hvs : xbVirtOk ε.i pc s)
+    (hls : ls.length = ε.i.fc.nlocals) (hs : XStW s) (hV : XVOk ε.i s st.length) (hvs : xbVirtOk ε.i pc op s)
     (hc : XCF ε.i q s (jexec (genInsn pc op st.length) ε.i s).2) :
     ⊢ xjCtx ε Φ -∗ xjKF ε Φ (jexec (genInsn pc op st.length) ε.i s).2 (st.length - 2) -∗
       ▷ xjKJ ε Φ (ε.i.fc.u16 (pc + 2)) s.head -∗
@@ -74,7 +74,7 @@ spec_theorem xwp_Un {ε : XJEnv} {Φ : Byte → IP} {f : Regs} {ls st : List (Bi
     {s : JS} (ho1 : Sep.Op.NEG ≤ op) (ho2 : op ≤ Sep.Op.DEC) (hfb : fbAt ε.i pc ≠ 0)
     (h1 : 1 ≤ st.length) (hms : st.length ≤ ε.i.fc.maxStack) (hq : q < 2 ^ 31) (hr : XRegsOk ε f ls)
     (hrip : f .RIP = jpc ε.B s.buf.length) (hls : ls.length = ε.i.fc.nlocals) (hs : XStW s)
-    (hV : XVOk ε.i s st.length) (hvs : xbVirtOk ε.i pc s)
+    (hV : XVOk ε.i s st.length) (hvs : xbVirtOk ε.i pc op s)
     (hc : XCF ε.i q s (jexec (genInsn pc op st.length) ε.i s).2) :
     ⊢ xjCtx ε Φ -∗ xjKFP ε Φ (jexec (genInsn pc op st.length) ε.i s).2 st.length -∗
       xjKDP ε Φ q (jexec (genInsn pc op st.length) ε.i s).2 s ls st -∗ xtyOk s ls st -∗

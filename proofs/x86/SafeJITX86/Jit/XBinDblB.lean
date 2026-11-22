@@ -43,8 +43,8 @@ section
 variable [G : EngineGS]
 
 set_option maxHeartbeats 8000000 in
-theorem xtr_dblCmp01 {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {A : Regs → Prop} {op : Nat}
-    (hA : XFr [RAX, RCX] A) : XTr ε q s (genDblCompare op >>= fun _ => MOVZX8 RAX RAX) R A
+theorem xtr_dblCmp01 {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {I A : Regs → Prop} {op : Nat}
+    (hA : XFr [RAX, RCX] A) : XTr ε I q s (genDblCompare op >>= fun _ => MOVZX8 RAX RAX) R A
       (fun g => A g ∧ ((g .GPR)[RAX]! = 0 ∨ (g .GPR)[RAX]! = 1)) := by
   unfold genDblCompare
   repeat' split
@@ -60,8 +60,8 @@ theorem xtr_dblCmp01 {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {A : Regs → Prop
       try generalize gprAt _ 1 = y
       bv_decide
 
-theorem xtr_xor01 {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {A : Regs → Prop} (hA : XFr [RAX] A) :
-    XTr ε q s (ALUI ALU_XOR 0 RAX 1) R (fun g => A g ∧ ((g .GPR)[RAX]! = 0 ∨ (g .GPR)[RAX]! = 1))
+theorem xtr_xor01 {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {I A : Regs → Prop} (hA : XFr [RAX] A) :
+    XTr ε I q s (ALUI ALU_XOR 0 RAX 1) R (fun g => A g ∧ ((g .GPR)[RAX]! = 0 ∨ (g .GPR)[RAX]! = 1))
       (fun g => A g ∧ ((g .GPR)[RAX]! = 0 ∨ (g .GPR)[RAX]! = 1)) := by
   xjplain
   obtain ⟨hr', F⟩ := xb_fin (rs := [RAX]) hr hcfg hgpr (by xjfr) (by decide)
@@ -69,21 +69,6 @@ theorem xtr_xor01 {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {A : Regs → Prop} (
   have hb := hAf.2
   simp only [hgpr]; xjget
   simp only [RAX] at hb
-  rcases hb with h | h <;> rw [h] <;> decide
-
-theorem xtr_box01 {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {A : Regs → Prop} (hA : XFr [RAX] A) :
-    XTr ε q s (boxBool RAX) R (fun g => A g ∧ ((g .GPR)[RAX]! = 0 ∨ (g .GPR)[RAX]! = 1))
-      (fun g => A g ∧ xbBool (g .GPR)[RAX]!) := by
-  xjplain
-  obtain ⟨hr', F⟩ := xb_fin (rs := [RAX]) hr hcfg hgpr (by xjfr) (by decide)
-  iapply HK $$ %f %⟨hr', by rw [hrip]; exact xb_jpc_eq _ (by simp), hA _ _ F hAf.1, ?_⟩ HR
-  have hb := hAf.2
-  have h15 := hr.2.2.2.2.2.2.2
-  simp only [R_FALSE, R15] at h15
-  simp only [hgpr]; xjget
-  rw [h15]
-  simp only [RAX] at hb
-  unfold xbBool V_TRUE V_FALSE
   rcases hb with h | h <;> rw [h] <;> decide
 
 theorem xap_genDblCompare (op : Nat) : XAp (genDblCompare op) := by unfold genDblCompare; xap
@@ -100,8 +85,8 @@ theorem xap_xbBinDblOp (op : Nat) : XAp (xbBinDblOp op) := by
 theorem xtk_xbBinDblOp (op : Nat) : XTk (xbBinDblOp op) := by
   unfold xbBinDblOp xbDblArith xbDblCmpBool genDblCompare; xtk
 
-theorem xtr_dblCmpBool {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {op : Nat} :
-    XTr ε q s (xbDblCmpBool op) R (fun _ => True) (fun g => xbBool (g .GPR)[RAX]!) := by
+theorem xtr_dblCmpBool {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {I : Regs → Prop} {op : Nat} :
+    XTr ε I q s (xbDblCmpBool op) R (fun _ => True) (fun g => xbBool (g .GPR)[RAX]!) := by
   have T : ∀ {rs}, XFr rs (fun _ : Regs => True) := fun _ _ _ h => h
   refine xtr_of_meq (m' := (genDblCompare op >>= fun _ => MOVZX8 RAX RAX) >>= fun _ =>
     (if op = Op.NE ∨ op = Sep.Op.SNE then ALUI ALU_XOR 0 RAX 1 else pure ()) >>= fun _ => boxBool RAX)
@@ -109,13 +94,13 @@ theorem xtr_dblCmpBool {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {op : Nat} :
   refine XTr.bind (XAp.bind (xap_genDblCompare op) fun _ => xap_MOVZX8 _ _)
     (fun _ => XAp.bind (by split <;> xap) fun _ => by unfold boxBool; xap) (xtr_dblCmp01 T) ?_
   refine XTr.bind (by split <;> xap) (fun _ => by unfold boxBool; xap) (Q := fun g => xbBool (g .GPR)[RAX]!) ?_
-    ((xtr_box01 T).conseq (fun _ h => h) (fun _ h => h.2))
+    ((xtr_boxBool T).conseq (fun _ h => h) (fun _ h => h.2))
   split
   · exact xtr_xor01 T
   · exact XTr.nocode (by simp)
 
-theorem xtr_xbDblArith {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {op : Nat} :
-    XTr ε q s (xbDblArith op) R (fun _ => True) (fun g => IsNum (g .GPR)[RAX]!) := by
+theorem xtr_xbDblArith {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {I : Regs → Prop} {op : Nat} :
+    XTr ε I q s (xbDblArith op) R (fun _ => True) (fun g => IsNum (g .GPR)[RAX]!) := by
   have T : ∀ {rs}, XFr rs (fun _ : Regs => True) := fun _ _ _ h => h
   unfold xbDblArith
   refine XTr.bind (S := fun _ => True) (by xap) (fun _ => XAp.bind (by xap) fun _ => xap_canonNan _) ?_ ?_
@@ -129,8 +114,8 @@ theorem xtr_xbDblArith {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {op : Nat} :
   refine XTr.bind (by xap) (fun _ => xap_canonNan _) (xtr_dclob (by simp) T) ?_
   exact (xtr_canonNan T).conseq (fun _ h => h) (fun _ h => h.2)
 
-theorem xtr_xbBinDblOp {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {op : Nat} :
-    XTr ε q s (xbBinDblOp op) R (fun _ => True)
+theorem xtr_xbBinDblOp {ε : XJEnv} {q : Nat} {s : JS} {R : IP} {I : Regs → Prop} {op : Nat} :
+    XTr ε I q s (xbBinDblOp op) R (fun _ => True)
       (fun g => (xbIsArith op → IsNum (g .GPR)[RAX]!) ∧ (¬ xbIsArith op → xbBool (g .GPR)[RAX]!)) := by
   unfold xbBinDblOp
   split
@@ -178,21 +163,39 @@ theorem jexec_genBinop_dblF {pc op b t : Nat} {d : Int} {i : JIn} {s : JS} (hst 
 section
 variable [HG : HeapGS]
 
+/-- `loadDouble` in a state `s1` with the pending state of `s`. -/
+theorem xtr_loadDoubleP {ε : XJEnv} {Φ0 : Byte → IP} {ls st : List (BitVec 64)} {q : Nat} {s s1 : JS}
+    {A : Regs → Prop} {x : Nat} {k : Int} (hpe : xbPend s1 = xbPend s) (hx : x = XMM0 ∨ x = XMM1)
+    (hA : XFr [T0, T1] A) (hnv : s.virt = false → st.length ≤ s.pb)
+    (hls : ls.length = ε.i.fc.nlocals) (hk0 : 0 ≤ k) (hk : k.toNat < st.length) (hN : 8 * ε.N ≤ 0x800000) :
+    XTr ε (xbI s ls st) q s1 (loadDouble x k) (xjRes ε Φ0 ls (st.take s.pb)) A A := by
+  simp only [xbPend, Prod.mk.injEq] at hpe
+  obtain ⟨p1, p2, p3, p4⟩ := hpe
+  have := xtr_loadDouble (Φ0 := Φ0) (q := q) (s := s1) (I := xbI s ls st) (ls := ls) (st := st) hx hA
+    (fun g h => by rw [p1, p2, p3]; exact h) (by rw [p4, p3]; exact hnv) hls hk0 hk hN
+  rwa [p3] at this
+
 theorem xtr_xbBinDblLd {ε : XJEnv} {Φ0 : Byte → IP} {ls st : List (BitVec 64)} {q : Nat} {s : JS} {ka kb : Int}
+    (hnv : s.virt = false → st.length ≤ s.pb)
     (hls : ls.length = ε.i.fc.nlocals) (ha0 : 0 ≤ ka) (hka : ka.toNat < st.length) (hb0 : 0 ≤ kb)
     (hkb : kb.toNat < st.length) (hN : 8 * ε.N ≤ 0x800000) :
-    XTr ε q s (xbBinDblLd ka kb) (xjRes ε Φ0 ls st) (fun _ => True) (fun _ => True) :=
+    XTr ε (xbI s ls st) q s (xbBinDblLd ka kb) (xjRes ε Φ0 ls (st.take s.pb)) (fun _ => True) (fun _ => True) :=
   XTr.bind (xap_loadDouble _ _) (fun _ => xap_loadDouble _ _)
-    (xtr_loadDouble (Or.inl rfl) (fun _ _ _ h => h) hls ha0 hka hN)
-    (xtr_loadDouble (Or.inr rfl) (fun _ _ _ h => h) hls hb0 hkb hN)
+    (xtr_loadDoubleP rfl (Or.inl rfl) (fun _ _ _ h => h) hnv hls ha0 hka hN)
+    (xtr_loadDoubleP ((xtk_loadDouble _ _).pend ε.i s) (Or.inr rfl) (fun _ _ _ h => h) hnv hls hb0 hkb hN)
+
+theorem xpk_xbBinDblLd (ka kb : Int) : XPk (xbBinDblLd ka kb) :=
+  XPk.bind (XPk.of_tk (xtk_loadDouble _ _)) fun _ => XPk.of_tk (xtk_loadDouble _ _)
 
 /-- **Non-fused binop with double feedback.** -/
 theorem xwp_binDbl {ε : XJEnv} {Φ : Byte → IP} {f : Regs} {ls st : List (BitVec 64)} {q pc op : Nat}
     {d : Int} {s : JS} (hst : strategy ε.i pc = S_DOUBLE) (hd2 : 2 ≤ d) (hd : st.length = d.toNat)
-    (hq : q < 2 ^ 31) (hr : XRegsOk ε f) (hrip : f .RIP = jpc ε.B s.buf.length)
-    (hls : ls.length = ε.i.fc.nlocals) (hs : XStW s) (hc : XCF ε.i q s (jexec (genBinop pc op d none) ε.i s).2) :
-    ⊢ xjCtx ε Φ -∗ xjKF ε Φ (jexec (genBinop pc op d none) ε.i s).2 (d.toNat - 1) -∗
-      xjKD ε Φ q (jexec (genBinop pc op d none) ε.i s).2 ls st -∗ xtyOk s ls st -∗ xjRes ε Φ ls st -∗
+    (hq : q < 2 ^ 31) (hr : XRegsOk ε f ls) (hrip : f .RIP = jpc ε.B s.buf.length)
+    (hls : ls.length = ε.i.fc.nlocals) (hs : XStW s) (hpk : (d - 2).toNat < s.pkind.length)
+    (hnv : s.virt = false → st.length ≤ s.pb) (hc : XCF ε.i q s (jexec (genBinop pc op d none) ε.i s).2) :
+    ⊢ xjCtx ε Φ -∗ xjKFP ε Φ (jexec (genBinop pc op d none) ε.i s).2 (d.toNat - 1) -∗
+      xjKDP ε Φ q (jexec (genBinop pc op d none) ε.i s).2 s ls st -∗ xtyOk s ls st -∗
+      xjResP ε Φ s.pkind s.parg s.pb f ls st -∗
       ▷ VC (G := G) (J := x86Jit) -∗ WP (AExpr.run f) @ Stuckness.NotStuck; ε.msk {{ Φ }} := by
   rw [jexec_genBinop_dbl hst] at hc ⊢
   have hka : (d - 2).toNat < st.length := by omega
@@ -202,10 +205,11 @@ theorem xwp_binDbl {ε : XJEnv} {Φ : Byte → IP} {f : Regs} {ls st : List (Bit
   refine xwp_tyStore (kb := 0) (P := fun _ => True)
     (Q := fun g => (xbIsArith op → IsNum (g .GPR)[RAX]!) ∧ (¬ xbIsArith op → xbBool (g .GPR)[RAX]!))
     (fun hN => XTr.bind (xap_xbBinDblLd _ _) (fun _ => xap_xbBinDblOp op)
-      (xtr_xbBinDblLd hls (by omega) hka (by omega) hkb hN) xtr_xbBinDblOp)
-    (XAp.bind (xap_xbBinDblLd _ _) fun _ => xap_xbBinDblOp op) ?_
-    (fun g h => ?_) (fun g h ht => ?_) (by split <;> decide) (fun _ => trivial) (by decide) (by omega) hka
-    hq hr hrip hls hs hc
+      (xtr_xbBinDblLd hnv hls (by omega) hka (by omega) hkb hN) xtr_xbBinDblOp)
+    (XAp.bind (xap_xbBinDblLd _ _) fun _ => xap_xbBinDblOp op)
+    ((XPk.bind (xpk_xbBinDblLd _ _) fun _ => XPk.of_tk (xtk_xbBinDblOp op)) ε.i s) ?_
+    (fun g h => ?_) (fun g h ht => ?_) (by split <;> decide) (fun _ => trivial) (by simp) (by omega) hka
+    hpk hnv hq hr hrip hls hs hc
   · intro g _ ha
     exact XTyM.bind (XTyM.bind (XTyM.of_tk (xtk_loadDouble _ _)) fun _ => XTyM.of_tk (xtk_loadDouble _ _))
       (fun _ => XTyM.of_tk (xtk_xbBinDblOp op)) ε.i s ha
@@ -220,12 +224,13 @@ theorem xwp_binDbl {ε : XJEnv} {Φ : Byte → IP} {f : Regs} {ls st : List (Bit
 theorem xwp_binDblF {ε : XJEnv} {Φ : Byte → IP} {f : Regs} {ls st : List (BitVec 64)} {q pc op b t : Nat}
     {d : Int} {s : JS} (hst : strategy ε.i pc = S_DOUBLE) (hcmp : isCompare op) (hd2 : 2 ≤ d)
     (hd : st.length = d.toNat) (hq : q < 2 ^ 31) (hdep : ε.i.fc.depthAt t = d.toNat - 2)
-    (hlab : xjLab ε.i t < 2 ^ 31) (hr : XRegsOk ε f) (hrip : f .RIP = jpc ε.B s.buf.length)
-    (hls : ls.length = ε.i.fc.nlocals) (hs : XStW s)
+    (hlab : xjLab ε.i t < 2 ^ 31) (hr : XRegsOk ε f ls) (hrip : f .RIP = jpc ε.B s.buf.length)
+    (hls : ls.length = ε.i.fc.nlocals) (hs : XStW s) (hpb : d.toNat ≤ s.pb + 2)
+    (hnv : s.virt = false → st.length ≤ s.pb)
     (hc : XCF ε.i q s (jexec (genBinop pc op d (some (b, t))) ε.i s).2) :
     ⊢ xjCtx ε Φ -∗ xjKF ε Φ (jexec (genBinop pc op d (some (b, t))) ε.i s).2 (d.toNat - 2) -∗
-      ▷ xjKJ ε Φ t s.head -∗ xjKD ε Φ q (jexec (genBinop pc op d (some (b, t))) ε.i s).2 ls st -∗
-      xtyOk s ls st -∗ xjRes ε Φ ls st -∗
+      ▷ xjKJ ε Φ t s.head -∗ xjKDP ε Φ q (jexec (genBinop pc op d (some (b, t))) ε.i s).2 s ls st -∗
+      xtyOk s ls st -∗ xjResP ε Φ s.pkind s.parg s.pb f ls st -∗
       ▷ VC (G := G) (J := x86Jit) -∗ WP (AExpr.run f) @ Stuckness.NotStuck; ε.msk {{ Φ }} := by
   obtain ⟨cc, hcc, e, -⟩ := jexec_genBinop_dblF (b := b) (t := t) (d := d) (op := op) (i := ε.i) (s := s) hst hcmp
   rw [e] at hc ⊢
@@ -235,13 +240,13 @@ theorem xwp_binDblF {ε : XJEnv} {Φ : Byte → IP} {f : Regs} {ls st : List (Bi
   refine xwp_tyJump (kb := 0) (P := fun _ => True) (Q := fun _ => True)
     (fun hN => XTr.bind (xap_xbBinDblLd _ _) (fun _ => XAp.bind (xap_genDblCompare op) fun _ =>
         XAp.bind (xap_MOVZX8 _ _) fun _ => xap_TEST _ _ _)
-      (xtr_xbBinDblLd hls (by omega) hka (by omega) hkb hN)
+      (xtr_xbBinDblLd hnv hls (by omega) hka (by omega) hkb hN)
       (xtr_of_meq (m' := (genDblCompare op >>= fun _ => MOVZX8 RAX RAX) >>= fun _ => TEST 0 RAX RAX)
         (by simp only [bind_assoc])
         (XTr.bind (XAp.bind (xap_genDblCompare op) fun _ => xap_MOVZX8 _ _) (fun _ => xap_TEST _ _ _)
           ((xtr_dblCmp01 T).conseq (fun _ h => h) (fun _ _ => trivial)) (xtr_raxop (by simp) T))))
     (XAp.bind (xap_xbBinDblLd _ _) fun _ => XAp.bind (xap_genDblCompare op) fun _ =>
-        XAp.bind (xap_MOVZX8 _ _) fun _ => xap_TEST _ _ _) ?_ (fun _ => trivial) ?_ (by omega)
+        XAp.bind (xap_MOVZX8 _ _) fun _ => xap_TEST _ _ _) ?_ (fun _ => trivial) ?_ (by omega) (by omega)
     (by rw [hdep]; omega) hlab hq hr hrip hls hs hc
   · intro g _ ha
     exact XTyM.bind (XTyM.bind (XTyM.of_tk (xtk_loadDouble _ _)) fun _ => XTyM.of_tk (xtk_loadDouble _ _))
