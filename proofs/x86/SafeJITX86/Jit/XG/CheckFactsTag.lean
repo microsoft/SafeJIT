@@ -20,14 +20,14 @@ variable [SafeJIT.Holds deopt_if_spec.Stmt]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt]
 variable [SafeJIT.Holds tag_of_spec.Stmt] [SafeJIT.Holds refine_spec.Stmt]
 
-theorem vsb_jexec_modify (g : Jit.JS → Jit.JS) (i : Jit.JIn) (s : Jit.JS) :
+theorem vsb_cft_jexec_modify (g : Jit.JS → Jit.JS) (i : Jit.JIn) (s : Jit.JS) :
     Jit.jexec (modify g : Jit.JM Unit) i s = ((), g s) := rfl
 
 theorem vsb_deopt_len (c : Nat) (i : Jit.JIn) (s : Jit.JS) :
     (Jit.jexec (Jit.deoptIf (some c)) i s).2.buf.length ≤ s.buf.length + 6 := by
   by_cases h : s.guards.length = 64
-  · simp [Jit.deoptIf, Jit.jexec_bind, h, Jit.fail, vsb_jexec_modify]
-  · simp [Jit.deoptIf, Jit.jexec_bind, h, vsb_jexec_modify, Jit.branchFwd, Jit.put8, Jit.len,
+  · simp [Jit.deoptIf, Jit.jexec_bind, h, Jit.fail, vsb_cft_jexec_modify]
+  · simp [Jit.deoptIf, Jit.jexec_bind, h, vsb_cft_jexec_modify, Jit.branchFwd, Jit.put8, Jit.len,
       Jit.le32]
 
 /-- The two `mov $cc,%esi; mov %rbx,%rdi; call deopt_if` of the tag check. -/
