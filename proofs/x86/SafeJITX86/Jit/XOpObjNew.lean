@@ -1,4 +1,5 @@
 import SafeJITX86.Jit.XOpElemGen
+import SafeJITX86.Jit.Intf.XOps2
 import SafeJITX86.Sep.Intf.NewObject
 import SafeJITX86.Sep.Intf.Array
 import SafeJIT.Sep.Model.InterpProp
@@ -114,109 +115,54 @@ theorem xo_res_root {ε : XJEnv} {Φ : Byte → IP} {ls st : List (BitVec 64)} :
   iapply Hcl $$ HW HG
 
 
-/-- **A helper call whose result is pushed**: the call of helper `h` at the start of `s1` with
-the resource `Q`, then the push of `rax` (a valid value, with type `AT_UNKNOWN`). -/
-theorem xo_wp_cpush {ε : XJEnv} {Φ : Byte → IP} {f : Regs} {ls st : List (BitVec 64)}
-    {q h W : Nat} {s1 : JS} {Q : IP} {Q2 : Regs → IP}
-    (hh : h < 11) (hW : W + 8 ≤ xjW ε)
-    (hspec : ∀ g : Regs, Cfg g → g .RIP = xjHelperFn h →
-      g .GPR = (f .GPR).set! RSP (ε.sp - 64#64) →
-      (g .GPR)[4]!.toNat % 16 = 8 → 8 * W ≤ (g .GPR)[4]!.toNat → ε.nj ≤ 1000 →
-      ⊢ □ rtCtx ε.pm -∗ □ Φ 1 -∗ Q -∗ slots ((g .GPR)[4]! - BitVec.ofNat 64 (8 * W)) W -∗ rtWorld -∗
-        joinSt ε.nj -∗
-        bytesQ (g .GPR)[4]! (.own 1) rwPerm (qword (jpc ε.B (s1.buf.length + 4))) -∗
-        retK ε.msk Φ (g .GPR)[4]! (jpc ε.B (s1.buf.length + 4)) (.own 1) rwPerm (g .GPR)
-          (fun f' => iprop(Q2 f' ∗ slots ((g .GPR)[4]! - BitVec.ofNat 64 (8 * W)) W ∗ rtWorld ∗
-            joinSt ε.nj)) -∗
-        WP (AExpr.run g) @ Stuckness.NotStuck; ε.msk {{ Φ }})
-    (hQ2 : ∀ f2, Q2 f2 ⊢ □ valOk (f2 .GPR)[RAX]!)
-    (hr : XRegsOk ε f) (hrip : f .RIP = jpc ε.B s1.buf.length)
-    (hls : ls.length = ε.i.fc.nlocals) (hlt : ls.length + st.length < ε.N) (hs1B : XStB s1)
-    (hc : XCF ε.i q s1 (jexec (callHelper h >>= fun _ => storeStack RAX (st.length : Int) AT_UNKNOWN) ε.i s1).2) :
-    ⊢ xjCtx ε Φ -∗ Q -∗
-      xjKF ε Φ (jexec (callHelper h >>= fun _ => storeStack RAX (st.length : Int) AT_UNKNOWN) ε.i s1).2
-        (st.length + 1) -∗
-      xtyOk s1 ls st -∗ xjRes ε Φ ls st -∗ ▷ VC (G := G) (J := x86Jit) -∗
-      WP (AExpr.run f) @ Stuckness.NotStuck; ε.msk {{ Φ }} := by
-  obtain ⟨c2, c3⟩ := XCF.bind (xap_callHelper _) (fun _ => xap_storeStack _ _ _) hc
-  rw [jexec_bind]
-  have e2 : (jexec (callHelper h) ε.i s1).2 = { s1 with buf := s1.buf ++ xjCallB h } :=
-    congrArg Prod.snd (jexec_callHelper h hh ε.i s1)
-  have k2 : xbTys (jexec (callHelper h) ε.i s1).2 = xbTys s1 := xtk_callHelper _ ε.i s1
-  have x2 := xap_callHelper h ε.i s1
-  generalize hs2 : (jexec (callHelper h) ε.i s1).2 = s2 at c2 c3 e2 k2 x2 ⊢
-  have hs2B : XStB s2 := x2.stB hs1B
-  have hj2 : JSeg (compile ε.i).buf s1.buf.length (xjCallB h) :=
-    c2.seg (by rw [e2]) (by rw [e2]) (by rw [e2]) hs1B (by simp [xjCallB])
-  have hl2 : s2.buf.length = s1.buf.length + 4 := by rw [e2]; simp [xjCallB]
-  have he3 : (jexec (storeStack RAX (st.length : Int) AT_UNKNOWN) ε.i s2).2 = { s2 with
-      buf := s2.buf ++ stB R_SLOTS ((ε.i.fc.nlocals + (st.length : Int)) * 8) RAX,
-      stype := s2.stype.set st.length AT_UNKNOWN, ssrc := s2.ssrc.set st.length (-1) } := by
-    simp [storeStack, stackOff, jexec_bind]
-  iintro #Hx HQ HKF Hty HR HVC
-  ihave ⟨%hx, #Hc⟩ := xb_ctx $$ Hx
-  obtain ⟨hin, hfit, hEe, hnj⟩ := hx
-  ihave ⟨%hN, HR⟩ := xb_res_hN hEe $$ HR
-  iapply (xo_wp_callR (ε := ε) (Φ := Φ) (ls := ls) (st := st) (h := h) (W := W) (Q := Q)
-    (Q2 := Q2) hh hW hspec hr hrip hj2) $$ Hx HQ HR
-  iintro !> %f2 %⟨hr2, hrip2⟩ HQ2 HR
-  ihave #Hv := (hQ2 f2) $$ HQ2
-  have hJ := c3.seg (bs := stB R_SLOTS ((ε.i.fc.nlocals + (st.length : Int)) * 8) RAX)
-    (by rw [he3]) (by rw [he3]) (by rw [he3]) hs2B (by simp [emitB])
-  iapply (xo_wp_push (r := RAX) (by decide) hls hN hlt rfl hJ hfit hr2 (by rw [hrip2, hl2])) $$ Hc Hv HR
-  iintro %g %⟨hrg, hripg, -⟩ HR
-  ihave Hty := xb_ty_W (XTyW.of_tys (ls := ls) (st := st) k2) $$ Hty
-  ihave Hty := xo_ty_push (s' := (jexec (storeStack RAX (st.length : Int) AT_UNKNOWN) ε.i s2).2)
-    (t := AT_UNKNOWN) (src := -1) (v := (f2 .GPR)[RAX]!) (by rw [he3]) (by rw [he3]) (by rw [he3])
-    (fun h => absurd h (by decide)) $$ Hty []
-  · imodintro; unfold xtyV; rw [if_neg (by decide)]; isplitr
-    · iempintro
-    ipureintro; intro h; cases h
-  unfold xjKF
-  iapply HKF $$ %g %ls %_ %⟨hrg, by rw [hripg, he3]; exact xb_jpc_eq _ (by simp), hls, by simp⟩ Hty HR HVC
+/-- The empty prefix. -/
+theorem vsm2_xtr_pure {ε : XJEnv} {I : Regs → Prop} {q : Nat} {s : JS} {R : IP} :
+    XTr ε I q s (pure () : JM Unit) R (fun _ => True) (fun _ => True) := by
+  intro E Φ f _ _ _ _ _ hr hrip _
+  iintro #Hc HR HK
+  icases HK with ⟨-, HK⟩
+  iapply HK $$ %f %⟨hr, by simpa using hrip, trivial⟩ HR
 
-
-theorem xo_no_hspec [SafeJIT.Holds rt_new_object_spec.Stmt] {ε : XJEnv} {Φ : Byte → IP} {f : Regs} {n : Nat} :
+theorem xo_no_hspec [SafeJIT.Holds rt_new_object_spec.Stmt] {ε : XJEnv} {Φ : Byte → IP} {f : Regs}
+    {ra : Addr} :
     ∀ g : Regs, Cfg g → g .RIP = xjHelperFn H_NEW_OBJECT → g .GPR = (f .GPR).set! RSP (ε.sp - 64#64) →
       (g .GPR)[4]!.toNat % 16 = 8 → 8 * 16 ≤ (g .GPR)[4]!.toNat → ε.nj ≤ 1000 →
       ⊢ □ rtCtx ε.pm -∗ □ Φ 1 -∗ □ shapeAt rootShapeA [] -∗
         slots ((g .GPR)[4]! - BitVec.ofNat 64 (8 * 16)) 16 -∗ rtWorld -∗
-        joinSt ε.nj -∗ bytesQ (g .GPR)[4]! (.own 1) rwPerm (qword (jpc ε.B (n + 4))) -∗
-        retK ε.msk Φ (g .GPR)[4]! (jpc ε.B (n + 4)) (.own 1) rwPerm (g .GPR) (fun f' => iprop(
-          (∃ p, ⌜(f' .GPR)[0]! = objTag ||| p⌝ ∗ objAt p .obj) ∗
-          slots ((g .GPR)[4]! - BitVec.ofNat 64 (8 * 16)) 16 ∗ rtWorld ∗ joinSt ε.nj)) -∗
+        joinSt ε.nj -∗ bytesQ (g .GPR)[4]! (.own 1) rwPerm (qword ra) -∗
+        xjRtK ε Φ g ra 16 (fun _ => True) -∗
         WP (AExpr.run g) @ Stuckness.NotStuck; ε.msk {{ Φ }} := by
   intro g hcfg hrip hg hal hsl _
-  have M := rt_new_object_spec (E := ε.msk) (Φ := Φ) (ra := jpc ε.B (n + 4)) (dq' := .own 1) (pm' := rwPerm)
+  have M := rt_new_object_spec (E := ε.msk) (Φ := Φ) (ra := ra) (dq' := .own 1) (pm' := rwPerm)
     (pm := ε.pm) hcfg (by rw [hrip]; rfl) rfl
   iintro #HC #HΦ #Hsh Hs HW HJ Hra HK
   iapply M $$ HC HΦ Hsh Hs HW Hra
   iintro %f' %hret ⟨%p, %hp, #Ho, Hs, HW⟩ Hra
   iapply HK $$ %f' %hret [Hs HW HJ] Hra
   isplitr
-  · iexists p; isplitr
-    · ipureintro; exact hp
-    · iexact Ho
+  · rw [hp]; imodintro; iapply objAt_valOk $$ Ho
+  isplitr
+  · ipureintro; trivial
   iframe
 
-
 section
-variable [SafeJIT.Holds rt_new_object_spec.Stmt]
+variable [SafeJIT.Holds xwp_rtCall.Stmt] [SafeJIT.Holds rt_new_object_spec.Stmt]
+
+-- `NEW_OBJECT` (nothing pending): calls `rt_new_object` and pushes the new object.
 spec_holds xwp_NEW_OBJECT := by
   rw [xo_ex_NO hop] at hc ⊢
-  iintro #Hx HK Hty HR HVC
-  ihave ⟨%hx, -⟩ := xo_ctx $$ Hx
+  iintro #Hx HKF Hty HR HVC
+  ihave ⟨%hx, -⟩ := vsm2_ctx $$ Hx
   obtain ⟨hin, -, hNN, -⟩ := hx
   have hfc : ε.i.fc = ε.fi.fc := hin.1
   have hlt : ls.length + st.length < ε.N := by rw [hfc] at hls hms1; omega
   ihave ⟨#Hsh, HR⟩ := xo_res_root $$ HR
-  iapply (xo_wp_cpush (h := H_NEW_OBJECT) (W := 16) (Q := iprop(□ shapeAt rootShapeA []))
-    (Q2 := fun f' => iprop(∃ p, ⌜(f' .GPR)[0]! = objTag ||| p⌝ ∗ objAt p .obj))
-    (by decide) (by unfold xjW vcW vcR; omega) xo_no_hspec
-    (fun f2 => by
-      iintro ⟨%p, %hp, #Ho⟩
-      rw [show RAX = 0 from rfl, hp]; imodintro; iapply objAt_valOk $$ Ho)
-    hr hrip hls hlt hs.stB hc) $$ Hx Hsh HK Hty HR HVC
+  rw [jexec_bind]
+  iapply (vsm2_wp_callStore (s0 := s) (s1 := s) (h := H_NEW_OBJECT) (W := 16) (k := st.length)
+    (t := AT_UNKNOWN) (Q := iprop(□ shapeAt rootShapeA [])) (Pv := fun _ => True) (by decide)
+    (by unfold xjW vcW vcR; omega) xo_no_hspec (le_refl _) hlt
+    (fun _ _ => by iintro -; rw [show AT_UNKNOWN = 0 from rfl]; iapply xo_tyV0) rfl hr hrip hls hs.stB hvf hc)
+    $$ Hx Hsh HKF Hty HR HVC
 end
 
 end
