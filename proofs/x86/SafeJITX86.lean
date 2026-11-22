@@ -783,6 +783,7 @@ import SafeJITX86.Jit.XG.Q4CheckFactsSpec
 import SafeJITX86.Jit.XG.StoreStack
 import SafeJITX86.Jit.XG.StoreStackSpec
 import SafeJITX86.Jit.XG.VirtKeepBV
+import SafeJITX86.Jit.XG.VirtKeepTop
 
 -- VSCORE (virtual-stack / regalloc core GEN functions)
 import SafeJITX86.Jit.XG.LoadConst
