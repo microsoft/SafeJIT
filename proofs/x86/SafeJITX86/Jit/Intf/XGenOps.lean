@@ -268,7 +268,7 @@ spec_theorem gen_set_local_spec {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n :
     (hc : XGC e f &gen_set_local#64) (hn : 50 ≤ n)
     (h6 : (f .GPR)[6]!.setWidth 32 = BitVec.ofNat 32 l) (h2 : (f .GPR)[2]!.setWidth 32 = BitVec.ofInt 32 d)
     (hlo : l < e.fi.fc.nlocals) (hd0 : 1 ≤ d) (hd : d ≤ e.fi.fc.maxStack)
-    (hl : s.buf.length + 128 < 2 ^ 29) :
+    (hl : s.buf.length + 256 < 2 ^ 29) :
     ⊢ XGSpec e Φ E n f s (Jit.genSetLocal l d) noRes
 
 /-- **`gen_get_global(j, g, d)`**: `Jit.genGetGlobal`. -/

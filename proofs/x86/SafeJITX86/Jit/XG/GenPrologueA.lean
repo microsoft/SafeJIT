@@ -23,10 +23,10 @@ section sA
 set_option maxHeartbeats 8000000 in
 theorem xpr_tA {Np : BitVec 64 → Prop} {Gr : Vector (BitVec 64) 16} {f : Regs} {s j b : Addr}
     {cap : Nat} {code : List Byte}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40ee21#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40dd41#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
     (h7 : (f .GPR)[7]! = b) (h2 : (f .GPR)[2]! = BitVec.ofNat 64 code.length)
-    (hr : xgpK Gr f) (hlt : code.length < cap) (hN : Np 0x40eddd#64) :
-    ⊢ codeAt 0x40eda0#64 xprCode -∗
+    (hr : xgpK Gr f) (hlt : code.length < cap) (hN : Np 0x40dcfd#64) :
+    ⊢ codeAt 0x40dcc0#64 xprCode -∗
       ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 code.length) -∗ gbuf b cap code -∗
       (∀ f', ⌜xgpPost Gr s Np f'⌝ -∗
         ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 (code.length + 1)) -∗
@@ -69,11 +69,11 @@ theorem xpr_tA {Np : BitVec 64 → Prop} {Gr : Vector (BitVec 64) 16} {f : Regs}
 set_option maxHeartbeats 8000000 in
 theorem xpr_gA {Np : BitVec 64 → Prop} {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm}
     {s j b : Addr} {nc : Nat} {code : List Byte} {wc : BitVec 32}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40f0c6#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40dfa6#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
     (h2 : (f .GPR)[2]! = BitVec.ofNat 64 nc) (h6 : (f .GPR)[6]! = BitVec.ofNat 64 nc)
     (h7 : (f .GPR)[7]! = b)
-    (hr : xgpK Gr f) (hn : code.length < nc) (hn1 : nc < 2 ^ 31) (hN : Np 0x40eddd#64) :
-    ⊢ codeAt 0x40eda0#64 xprCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗
+    (hr : xgpK Gr f) (hn : code.length < nc) (hn1 : nc < 2 ^ 31) (hN : Np 0x40dcfd#64) :
+    ⊢ codeAt 0x40dcc0#64 xprCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗
       ptsN (j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 code.length) -∗
       ptsN (j + 20#64) (.own 1) rwPerm 4 wc -∗ gbuf b code.length code -∗
@@ -102,7 +102,7 @@ theorem xpr_gA {Np : BitVec 64 → Prop} {Gr : Vector (BitVec 64) 16} {f : Regs}
     first | (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h4]) | rw [h4] | (rw [hgpr, h4])
   have e1 := hgpr
   generalize hG1 : f .GPR = G1 at *
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40f0ce#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40dfae#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (rw [hs8])
   all_goals try (subst hra1; mside)
@@ -159,14 +159,14 @@ theorem xpr_gA {Np : BitVec 64 → Prop} {Gr : Vector (BitVec 64) 16} {f : Regs}
 
 set_option maxHeartbeats 8000000 in
 theorem xpr_sA {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {s j : Addr} {bs : List Byte}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40ee10#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40dd30#64) (h4 : (f .GPR)[4]! = s) (hj : Gr[3]! = j)
     (hr : xgpK Gr f) (hl : bs.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x40eda0#64 xprCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
-      (∀ f', ⌜xgpPost Gr s (fun r => r = 0x40eddd#64) f'⌝ -∗ slots (s - 152) 19 -∗ xjOs os -∗
+    ⊢ codeAt 0x40dcc0#64 xprCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (s - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
+      (∀ f', ⌜xgpPost Gr s (fun r => r = 0x40dcfd#64) f'⌝ -∗ slots (s - 152) 19 -∗ xjOs os -∗
         xjBuf j (bs ++ [0x41#8]) -∗ WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   have h3 : (f .GPR)[3]! = j := (hr 3 (by decide)).trans hj
-  generalize hNp : (fun r => r = 0x40eddd#64) = Np at *
+  generalize hNp : (fun r => r = 0x40dcfd#64) = Np at *
   unfold xgpK at hr
   generalize hG : f .GPR = G0 at *
   iintro #Hc #HR #HΦ Hs HW HB K

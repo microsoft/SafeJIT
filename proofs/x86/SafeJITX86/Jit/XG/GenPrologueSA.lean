@@ -1,5 +1,5 @@
 /-
-`gen_prologue`, `0x40ee40`–`0x40ee91`: `emit(j, 0, 1, 0x83, 5, false, RSP, 0)` and the byte `8`.
+`gen_prologue`, `0x40dd60`–`0x40ddb1`: `emit(j, 0, 1, 0x83, 5, false, RSP, 0)` and the byte `8`.
 -/
 import SafeJITX86.Jit.XG.GenPrologueMid
 import SafeJITX86.Jit.XG.GenPrologueB
@@ -20,10 +20,10 @@ variable {E : CoPset} {Φ : Byte → IP}
 
 set_option maxHeartbeats 8000000 in
 theorem xpr_segA {e : XGEnv} {N : Nat} {f : Regs} {S : Addr} {s : Jit.JS} {Gr : Vector (BitVec 64) 16}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40ee40#64) (h4 : (f .GPR)[4]! = S) (hS : S.toNat % 16 = 0)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40dd60#64) (h4 : (f .GPR)[4]! = S) (hS : S.toNat % 16 = 0)
     (hk : xgpK Gr f) (hj : Gr[3]! = e.j) (hN : 43 ≤ N) (hl : s.buf.length + 32 < 2 ^ 29) :
     ⊢ gP e Φ -∗ xgW e N S s -∗
-      (∀ f', ⌜xprS1P Gr S (fun r => r = 0x40ee91#64) e.j f'⌝ -∗
+      (∀ f', ⌜xprS1P Gr S (fun r => r = 0x40ddb1#64) e.j f'⌝ -∗
         xgW e N S { (Jit.jexec (Jit.emit 0 1 0x83 5 false 4 0) e.i s).2 with
           buf := (Jit.jexec (Jit.emit 0 1 0x83 5 false 4 0) e.i s).2.buf ++ [8#8] } -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
@@ -57,7 +57,7 @@ theorem xpr_segA {e : XGEnv} {N : Nat} {f : Regs} {S : Addr} {s : Jit.JS} {Gr : 
   xstep Hc
   xstep Hc
   rw [ptsN_eq_bytes 8 (S - 24) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40ee61#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40dd81#64 := ⟨_, rfl⟩
   xstep Hc with P0 writes (bytesOf 8 ra1)
   all_goals try (rw [h4])
   all_goals try (rw [show S - 8 - 8 - 8 = S - 24 by bv_omega])

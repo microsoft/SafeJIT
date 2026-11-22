@@ -758,6 +758,19 @@ import SafeJITX86.Jit.XG.LoadStackR
 import SafeJITX86.Jit.XG.LoadStack
 
 -- group VSOBJ (call / prop / obj_op / ic_check / new_array / return / elem)
+-- group VSLOC
+import SafeJITX86.Jit.XG.VslBase
+import SafeJITX86.Jit.XG.GetLocal
+import SafeJITX86.Jit.XG.Dup
+import SafeJITX86.Jit.XG.Dup2
+import SafeJITX86.BridgeVsl
+import SafeJITX86.Jit.XG.SetLocalA
+import SafeJITX86.Jit.XG.SetLocalB
+import SafeJITX86.Jit.XG.SetLocalC
+import SafeJITX86.Jit.XG.SetLocalD
+import SafeJITX86.Jit.XG.SetLocal
+import SafeJITX86.Jit.XG.GenPrologue
+
 /- TEMPORARILY REMOVED (regalloc + virtual-operand-stack binary, branch v3).
 The following default targets are stale for the new image (hard-coded JIT addresses/bytes, or
 model-level modules being updated concurrently) and must come back once re-proved:
@@ -765,7 +778,6 @@ import SafeJITX86.Sep.Safe
 import SafeJITX86.Jit.XG.GetGlobal
 import SafeJITX86.Jit.XG.SetGlobal
 import SafeJITX86.Jit.XG.CallHelperTop
-import SafeJITX86.Jit.XG.GenPrologue
 import SafeJITX86.Jit.XG.InstallCode
 import SafeJITX86.Jit.XG.Put8
 import SafeJITX86.Jit.XG.GuardBoolPut
@@ -965,23 +977,7 @@ import SafeJITX86.Jit.Intf.XJcEnt
 import SafeJITX86.Jit.XG.Q4CheckFactsBool
 import SafeJITX86.Jit.XG.Q4CheckFactsJoin
 import SafeJITX86.Jit.XG.Q4CheckFactsBody
-import SafeJITX86.Jit.XG.SetLocal
 import SafeJITX86.Jit.XG.PutW7
-import SafeJITX86.Jit.XG.DupA
-import SafeJITX86.Jit.XG.DupB
-import SafeJITX86.Jit.XG.DupC
-import SafeJITX86.Jit.XG.DupD
-import SafeJITX86.Jit.XG.Dup
-import SafeJITX86.Jit.XG.GetLocalA
-import SafeJITX86.Jit.XG.GetLocalB
-import SafeJITX86.Jit.XG.GetLocalC
-import SafeJITX86.Jit.XG.GetLocalD
-import SafeJITX86.Jit.XG.GetLocal
-import SafeJITX86.Jit.XG.Dup2A
-import SafeJITX86.Jit.XG.Dup2B
-import SafeJITX86.Jit.XG.Dup2C
-import SafeJITX86.Jit.XG.Dup2D
-import SafeJITX86.Jit.XG.Dup2
 import SafeJITX86.Jit.XG.InsnModel
 import SafeJITX86.Jit.XG.GenInsn
 import SafeJITX86.Jit.XG.GenInsnCases

@@ -1,5 +1,5 @@
 /-
-`gen_prologue`, `0x40ef5f`–`0x40eff6`: `emit(j, 0, 0, 0x89, 1, true, RBP, 20)`, `LI(j, 0, 1)`,
+`gen_prologue`, `0x40de3d`–`0x40ded6`: `emit(j, 0, 0, 0x89, 1, true, RBP, 20)`, `LI(j, 0, 1)`,
 `epilogue = len`, `emit(j, 0, 1, 0x83, 0, false, RSP, 0)` and the byte `8`.
 -/
 import SafeJITX86.Jit.XG.GenPrologueSD
@@ -30,10 +30,10 @@ macro "mside4e" : tactic => `(tactic| first
 
 set_option maxHeartbeats 8000000 in
 theorem xpr_segE {e : XGEnv} {N : Nat} {f : Regs} {S : Addr} {s : Jit.JS} {Gr : Vector (BitVec 64) 16}
-    (hp : xgpPost Gr S (fun r => r = 0x40ef5f#64) f) (hS : S.toNat % 16 = 0)
+    (hp : xgpPost Gr S (fun r => r = 0x40de3d#64) f) (hS : S.toNat % 16 = 0)
     (hj : Gr[3]! = e.j) (hN : 43 ≤ N) (hl : s.buf.length + 64 < 2 ^ 29) :
     ⊢ gP e Φ -∗ xgW e N S s -∗
-      (∀ f', ⌜xgpPost (Gr.set! 13 0x419aa4#64) S (fun r => r = 0x40eff6#64) f'⌝ -∗
+      (∀ f', ⌜xgpPost (Gr.set! 13 0x419d64#64) S (fun r => r = 0x40ded6#64) f'⌝ -∗
         xgW e N S
           { (Jit.jexec (Jit.emit 0 1 0x83 0 false 4 0) e.i
               { (Jit.jexec (Jit.LI 0 1) e.i (Jit.jexec (Jit.emit 0 0 0x89 1 true 5 20) e.i s).2).2 with
@@ -74,7 +74,7 @@ theorem xpr_segE {e : XGEnv} {N : Nat} {f : Regs} {S : Addr} {s : Jit.JS} {Gr : 
   all_goals try mside
   xstep Hc
   rw [ptsN_eq_bytes 8 (S - 24) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40ef80#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40de5e#64 := ⟨_, rfl⟩
   xstep Hc with P0 writes (bytesOf 8 ra1)
   all_goals try (rw [h4])
   all_goals try (rw [show S - 8 - 8 - 8 = S - 24 by bv_omega])
@@ -113,7 +113,7 @@ theorem xpr_segE {e : XGEnv} {N : Nat} {f : Regs} {S : Addr} {s : Jit.JS} {Gr : 
   xstep Hc
   rw [show S - 16 - 8 + 8 = S - 16 by bv_omega] at h41
   rw [ptsN_eq_bytes 8 (S - 16 - 8) w3]
-  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x40ef8f#64 := ⟨_, rfl⟩
+  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x40de6d#64 := ⟨_, rfl⟩
   xstep Hc with P3 writes (bytesOf 8 ra3)
   all_goals try (rw [h41])
   all_goals try (subst hra3; mside)
@@ -178,7 +178,7 @@ theorem xpr_segE {e : XGEnv} {N : Nat} {f : Regs} {S : Addr} {s : Jit.JS} {Gr : 
   all_goals try (rw [h44, show S - 16 - 8 - 8 = S - 32 by bv_omega])
   all_goals try mside
   rw [ptsN_eq_bytes 8 (S - 40) w0]
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40efb3#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40de91#64 := ⟨_, rfl⟩
   xstep Hc with P0 writes (bytesOf 8 ra2)
   all_goals try (rw [h44, show S - 16 - 8 - 8 - 8 = S - 40 by bv_omega])
   all_goals try (subst hra2; mside)

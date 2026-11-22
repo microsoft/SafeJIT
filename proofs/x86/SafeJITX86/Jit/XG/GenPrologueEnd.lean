@@ -1,5 +1,5 @@
 /-
-`gen_prologue`, `0x40f083`–`0x40f08b`: the pops of the callee-saved registers and `ret`.
+`gen_prologue`, `0x40df63`–`0x40df6b`: the pops of the callee-saved registers and `ret`.
 -/
 import SafeJITX86.Jit.XG.GenPrologueBase
 
@@ -18,9 +18,9 @@ variable {E : CoPset} {Φ : Byte → IP}
 
 set_option maxHeartbeats 8000000 in
 theorem xpr_end {Gr : Vector (BitVec 64) 16} {f : Regs} {sp ra : Addr} {dq' : DFrac} {pm' : Perm}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40f083#64) (h4 : (f .GPR)[4]! = sp - 40)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40df63#64) (h4 : (f .GPR)[4]! = sp - 40)
     (h15 : (f .GPR)[15]! = Gr[15]!) (hpr' : pm'.r = true) :
-    ⊢ codeAt 0x40eda0#64 xprCode -∗
+    ⊢ codeAt 0x40dcc0#64 xprCode -∗
       bytesQ (sp - 40) (.own 1) rwPerm (bytesOf 8 Gr[3]!) -∗ bytesQ (sp - 32) (.own 1) rwPerm (bytesOf 8 Gr[5]!) -∗
       bytesQ (sp - 24) (.own 1) rwPerm (bytesOf 8 Gr[12]!) -∗ bytesQ (sp - 16) (.own 1) rwPerm (bytesOf 8 Gr[13]!) -∗
       bytesQ (sp - 8) (.own 1) rwPerm (bytesOf 8 Gr[14]!) -∗
