@@ -301,4 +301,209 @@ theorem xgs_pl {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
 
 end
 
+theorem xgs_dlt (fc : FnCode) (pc : Nat) : fc.depthAt pc < 2 ^ 31 := by
+  unfold FnCode.depthAt; split
+  · have := BitVec.toInt_lt (x := fc.depth.getD pc 0); simp at this ⊢; omega
+  · omega
+
+section
+variable [SafeJIT.Holds gen_insn_spec.Stmt] [SafeJIT.Holds gen_stub_spec.Stmt]
+  [SafeJIT.Holds flush_below_spec.Stmt] [SafeJIT.Holds virt_keep_spec.Stmt]
+  [SafeJIT.Holds check_facts_spec.Stmt] [SafeJIT.Holds forget_all_spec.Stmt]
+
+set_option maxHeartbeats 32000000 in
+/-- `0x4113f3`: `pb := d`, `forget_all(j)`, then `xgs_pl`. -/
+theorem xgs_fa {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
+    {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {pc : Nat} {R : Nat × Jit.JS}
+    (hn : 76 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x4113f3#64) (h4 : (f .GPR)[4]! = sp - 88)
+    (hsp : Gr[4]! = sp) (hs8 : 8 * n ≤ sp.toNat) (hal : sp.toNat % 16 = 8) (hpm : pm.r = true)
+    (h8 : (f .GPR)[8]! = BitVec.ofNat 64 (4 * pc))
+    (h2 : (f .GPR)[2]! = BitVec.ofNat 64 pc)
+    (h3 : (f .GPR)[3]! = e.j) (h5 : (f .GPR)[5]! = BitVec.ofNat 64 pc) (h15 : (f .GPR)[15]! = e.fp)
+    (h13 : (f .GPR)[13]!.setWidth 8 = BitVec.ofNat 8 (e.fi.fc.byte pc))
+    (h14 : (f .GPR)[14]!.setWidth 32 = BitVec.ofInt 32 (e.fi.fc.depthAt pc))
+    (h12 : (f .GPR)[12]!.setWidth 32 = BitVec.ofNat 32 (opSize (e.fi.fc.byte pc)))
+    (hd0 : 0 ≤ e.fi.fc.depthAt pc) (hw : e.fi.fc.Walk pc) (hpc : pc < e.fi.fc.len)
+    (hl : s.buf.length + 18432 < 2 ^ 29) (hF : s.fix.length < 2 ^ 26)
+    (hR : R = xgsP e pc (Jit.xjFaState e.i { s with pb := (e.fi.fc.depthAt pc).toNat })) :
+    ⊢ codeAt 0x411360#64 xgsCode -∗ gP e Φ -∗ xgsSl (sp - 88) (BitVec.ofNat 32 (e.fi.fc.byte pc)) -∗
+      xgW e (n - 11) (sp - 88) s -∗
+      xgsFr E Φ sp ra dq pm Gr (fun f' => iprop(⌜eaxRes R.1 f'⌝ ∗ xgW e n sp R.2)) -∗
+      WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #Hc #HP Hs HW Hfr
+  ihave #Hfn := gP_fn $$ HP
+  have hal1 : (sp - 88 - 8 : Addr).toNat % 16 = 8 := by bv_omega
+  have h8c : 8 ≤ (sp - 88 : Addr).toNat := by bv_omega
+  have h16 : sp - 88 + 16#64 = sp - 72 := by bv_omega
+  have h72 : sp - 88 + 16#64 = sp - 72 := h16
+  have h24 : sp - 88 + 24#64 = sp - 72 + 8#64 := by bv_omega
+  have hdl := xgs_dlt e.fi.fc pc
+  have hdn : (e.fi.fc.depthAt pc).toNat < 2 ^ 31 := by omega
+  unfold xgsSl
+  icases Hs with ⟨S0, S8, S12, S16⟩
+  ihave ⟨%w2, %w3, A, B, C⟩ := xgs_sl3 $$ S16
+  rw [h16]
+  generalize hG : f .GPR = G0 at *
+  -- mov %r14d,0x17c(%rbx)
+  ihave ⟨%hpb, H377, H380, Kvp⟩ := xgs_vp $$ HW
+  rw [ptsN_eq_bytes 4 (e.j + 380#64)]
+  have g14 : gpr32 f 14 = BitVec.ofNat 32 (e.fi.fc.depthAt pc).toNat := by
+    unfold gpr32; rw [hG, h14, ← BitVec.ofInt_natCast, Int.toNat_of_nonneg hd0]
+  xstep Hc with H380 writes (bytesOf 4 (BitVec.ofNat 32 (e.fi.fc.depthAt pc).toNat))
+  all_goals try (rw [h3])
+  all_goals try (rw [g14])
+  all_goals try xgside4
+  ihave H380 := ptsN_of_bytes $$ H380
+  ihave HW := Kvp $$ %(e.fi.fc.depthAt pc).toNat %hdn H377 H380
+  have hg : f .GPR = G0 := by rw [hgpr]
+  clear hgpr
+  -- mov %rbx,%rdi
+  xstep Hc
+  have a2 : (f .GPR)[2]! = BitVec.ofNat 64 pc := by xreg; first | exact h2 | rw [hg, h2]
+  have a3 : (f .GPR)[3]! = e.j := by xreg; first | exact h3 | rw [hg, h3]
+  have a4 : (f .GPR)[4]! = sp - 88 := by xreg; first | exact h4 | rw [hg, h4]
+  have a5 : (f .GPR)[5]! = BitVec.ofNat 64 pc := by xreg; first | exact h5 | rw [hg, h5]
+  have a7 : (f .GPR)[7]! = e.j := by xreg; first | exact h3 | rw [hg, h3]
+  have a8 : (f .GPR)[8]! = BitVec.ofNat 64 (4 * pc) := by xreg; first | exact h8 | rw [hg, h8]
+  have a12 : (f .GPR)[12]!.setWidth 32 = BitVec.ofNat 32 (opSize (e.fi.fc.byte pc)) := by
+    xreg; first | exact h12 | rw [hg, h12]
+  have a13 : (f .GPR)[13]!.setWidth 8 = BitVec.ofNat 8 (e.fi.fc.byte pc) := by xreg; first | exact h13 | rw [hg, h13]
+  have a14 : (f .GPR)[14]!.setWidth 32 = BitVec.ofInt 32 (e.fi.fc.depthAt pc) := by
+    xreg; first | exact h14 | rw [hg, h14]
+  have a15 : (f .GPR)[15]! = e.fp := by xreg; first | exact h15 | rw [hg, h15]
+  clear hgpr hg
+  generalize hG1 : f .GPR = G1 at a2 a3 a4 a5 a7 a8 a12 a13 a14 a15
+  -- mov %rdx,0x10(%rsp)
+  xstep Hc with A writes (bytesOf 8 (BitVec.ofNat 64 pc))
+  all_goals try (rw [a4, h72])
+  all_goals try (rw [a2])
+  all_goals try mside
+  have hg : f .GPR = G1 := by rw [hgpr]
+  clear hgpr
+  -- mov %r8,0x18(%rsp)
+  xstep Hc with B writes (bytesOf 8 (BitVec.ofNat 64 (4 * pc)))
+  all_goals try (rw [hg, a4, h24])
+  all_goals try (rw [a4, h24])
+  all_goals try (rw [hg, a8])
+  all_goals try (rw [a8])
+  all_goals try mside
+  have hg2 : f .GPR = G1 := by first | rw [hgpr] | rw [hgpr, hg]
+  clear hgpr hg
+  -- call forget_all
+  rw [show n - 11 = n - 12 + 1 by omega]
+  ihave ⟨⟨%w0, P0⟩, HW⟩ := xgW_call $$ HW
+  rw [ptsN_eq_bytes 8 (sp - 88 - 8) w0]
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x41140c#64 := ⟨_, rfl⟩
+  xstep Hc with P0 writes (bytesOf 8 ra1)
+  all_goals try (rw [hg2, a4])
+  all_goals try (rw [a4])
+  all_goals try (subst hra1; mside)
+  rw [bytesOf_qword ra1]
+  have h4d : (f .GPR)[4]! = sp - 88 - 8 := by xreg; first | rw [a4] | rw [hg2, a4]
+  have hce : XGC e f &forget_all#64 := ⟨hcfg, hrip, by rw [h4d]; bv_omega, by xreg; first | exact a7 | rw [hg2, a7]⟩
+  ihave HS := forget_all_spec (e := e) (Φ := Φ) (E := E) (n := n - 12) (f := f)
+    (s := { s with pb := (e.fi.fc.depthAt pc).toNat }) hce (by omega)
+  iapply (xgspec_call (ra := ra1) h4d h8c) $$ HS HP HW P0
+  iintro %f2 %⟨⟨hcfg2, hrip2, h42, hk2⟩, -⟩ HW
+  have g3 : (f2 .GPR)[3]! = e.j := by rw [hk2 3 (by decide)]; xreg; first | exact a3 | rw [hg2, a3]
+  have g5 : (f2 .GPR)[5]! = BitVec.ofNat 64 pc := by rw [hk2 5 (by decide)]; xreg; first | exact a5 | rw [hg2, a5]
+  have g12 : (f2 .GPR)[12]!.setWidth 32 = BitVec.ofNat 32 (opSize (e.fi.fc.byte pc)) := by
+    rw [hk2 12 (by decide)]; xreg; first | exact a12 | rw [hg2, a12]
+  have g13 : (f2 .GPR)[13]!.setWidth 8 = BitVec.ofNat 8 (e.fi.fc.byte pc) := by
+    rw [hk2 13 (by decide)]; xreg; first | exact a13 | rw [hg2, a13]
+  have g14 : (f2 .GPR)[14]!.setWidth 32 = BitVec.ofInt 32 (e.fi.fc.depthAt pc) := by
+    rw [hk2 14 (by decide)]; xreg; first | exact a14 | rw [hg2, a14]
+  have g15 : (f2 .GPR)[15]! = e.fp := by rw [hk2 15 (by decide)]; xreg; first | exact a15 | rw [hg2, a15]
+  replace h42 : (f2 .GPR)[4]! = sp - 88 := by rw [h42]; exact BitVec.sub_add_cancel _ _
+  rw [show n - 12 + 1 = n - 11 by omega]
+  clear hk2 hcfg hrip hce h4d
+  subst hra1
+  rw [Jit.jexec_forgetAll]
+  generalize hG4 : f2 .GPR = G4 at g3 g5 g12 g13 g14 g15 h42
+  -- mov 0x10(%rsp),%rdx
+  xstep Hc with A (v := BitVec.ofNat 64 pc)
+  all_goals try (rw [h42, h72])
+  all_goals try pside
+  have c2 : (f2 .GPR)[2]! = BitVec.ofNat 64 pc := by xreg
+  have c3 : (f2 .GPR)[3]! = e.j := by xreg; exact g3
+  have c4 : (f2 .GPR)[4]! = sp - 88 := by xreg; exact h42
+  have c5 : (f2 .GPR)[5]! = BitVec.ofNat 64 pc := by xreg; exact g5
+  have c12 : (f2 .GPR)[12]!.setWidth 32 = BitVec.ofNat 32 (opSize (e.fi.fc.byte pc)) := by xreg; exact g12
+  have c13 : (f2 .GPR)[13]!.setWidth 8 = BitVec.ofNat 8 (e.fi.fc.byte pc) := by xreg; exact g13
+  have c14 : (f2 .GPR)[14]!.setWidth 32 = BitVec.ofInt 32 (e.fi.fc.depthAt pc) := by xreg; exact g14
+  have c15 : (f2 .GPR)[15]! = e.fp := by xreg; exact g15
+  clear hgpr
+  generalize hG5 : f2 .GPR = G5 at c2 c3 c4 c5 c12 c13 c14 c15
+  -- mov 0x48(%r15),%rsi
+  have htp := xgins_fn_tgtP (p := e.fp) (fi := e.fi)
+  rw [ptsN_eq_bytes] at htp
+  ihave #Htp := htp $$ Hfn
+  xstep Hc with Htp (v := e.fi.tgtP)
+  all_goals try (rw [c15])
+  all_goals try pside
+  have d2 : (f2 .GPR)[2]! = BitVec.ofNat 64 pc := by xreg; exact c2
+  have d3 : (f2 .GPR)[3]! = e.j := by xreg; exact c3
+  have d4 : (f2 .GPR)[4]! = sp - 88 := by xreg; exact c4
+  have d5 : (f2 .GPR)[5]! = BitVec.ofNat 64 pc := by xreg; exact c5
+  have d6 : (f2 .GPR)[6]! = e.fi.tgtP := by xreg
+  have d12 : (f2 .GPR)[12]!.setWidth 32 = BitVec.ofNat 32 (opSize (e.fi.fc.byte pc)) := by xreg; exact c12
+  have d13 : (f2 .GPR)[13]!.setWidth 8 = BitVec.ofNat 8 (e.fi.fc.byte pc) := by xreg; exact c13
+  have d14 : (f2 .GPR)[14]!.setWidth 32 = BitVec.ofInt 32 (e.fi.fc.depthAt pc) := by xreg; exact c14
+  have d15 : (f2 .GPR)[15]! = e.fp := by xreg; exact c15
+  clear hgpr
+  generalize hG6 : f2 .GPR = G6 at d2 d3 d4 d5 d6 d12 d13 d14 d15
+  -- mov 0x18(%rsp),%rax
+  xstep Hc with B (v := BitVec.ofNat 64 (4 * pc))
+  all_goals try (rw [d4, h24])
+  all_goals try pside
+  have e0 : (f2 .GPR)[0]! = BitVec.ofNat 64 (4 * pc) := by xreg
+  have e2 : (f2 .GPR)[2]! = BitVec.ofNat 64 pc := by xreg; exact d2
+  have e3 : (f2 .GPR)[3]! = e.j := by xreg; exact d3
+  have e4 : (f2 .GPR)[4]! = sp - 88 := by xreg; exact d4
+  have e5 : (f2 .GPR)[5]! = BitVec.ofNat 64 pc := by xreg; exact d5
+  have e6 : (f2 .GPR)[6]! = e.fi.tgtP := by xreg; exact d6
+  have e12 : (f2 .GPR)[12]!.setWidth 32 = BitVec.ofNat 32 (opSize (e.fi.fc.byte pc)) := by xreg; exact d12
+  have e13 : (f2 .GPR)[13]!.setWidth 8 = BitVec.ofNat 8 (e.fi.fc.byte pc) := by xreg; exact d13
+  have e14 : (f2 .GPR)[14]!.setWidth 32 = BitVec.ofInt 32 (e.fi.fc.depthAt pc) := by xreg; exact d14
+  have e15 : (f2 .GPR)[15]! = e.fp := by xreg; exact d15
+  clear hgpr
+  generalize hG7 : f2 .GPR = G7 at e0 e2 e3 e4 e5 e6 e12 e13 e14 e15
+  -- add 0x18(%rbx),%rax
+  ihave ⟨H24, K24⟩ := xgs_pmp $$ HW
+  rw [ptsN_eq_bytes 8 (e.j + 24#64) e.pmp]
+  xstep Hc with H24 (v := e.pmp)
+  all_goals try (rw [e3])
+  all_goals try pside
+  rw [← ptsN_eq_bytes 8 (e.j + 24#64) e.pmp]
+  ihave HW := K24 $$ H24
+  have o0 : (f2 .GPR)[0]! = e.pmp + BitVec.ofNat 64 (4 * pc) := by xreg; rw [e0, BitVec.add_comm]
+  have o2 : (f2 .GPR)[2]! = BitVec.ofNat 64 pc := by xreg; exact e2
+  have o3 : (f2 .GPR)[3]! = e.j := by xreg; exact e3
+  have o4 : (f2 .GPR)[4]! = sp - 88 := by xreg; exact e4
+  have o5 : (f2 .GPR)[5]! = BitVec.ofNat 64 pc := by xreg; exact e5
+  have o6 : (f2 .GPR)[6]! = e.fi.tgtP := by xreg; exact e6
+  have o12 : (f2 .GPR)[12]!.setWidth 32 = BitVec.ofNat 32 (opSize (e.fi.fc.byte pc)) := by xreg; exact e12
+  have o13 : (f2 .GPR)[13]!.setWidth 8 = BitVec.ofNat 8 (e.fi.fc.byte pc) := by xreg; exact e13
+  have o14 : (f2 .GPR)[14]!.setWidth 32 = BitVec.ofInt 32 (e.fi.fc.depthAt pc) := by xreg; exact e14
+  have o15 : (f2 .GPR)[15]! = e.fp := by xreg; exact e15
+  clear hgpr
+  generalize hG8 : f2 .GPR = G8 at o0 o2 o3 o4 o5 o6 o12 o13 o14 o15
+  -- add %rdx,%rsi
+  xstep Hc
+  have hg : ∀ i, i ≠ 6 → (f2 .GPR)[i]! = G8[i]! := fun i hi => by
+    rw [hgpr, vector_set!_getElem!_ne _ _ _ _ (Ne.symm hi)]
+  have p6 : (f2 .GPR)[6]! = e.fi.tgtP + BitVec.ofNat 64 pc := by xreg; rw [o6, o2]
+  rw [← h72]
+  ihave S16 := xgs_sl3c (a := sp - 88 + 16#64) $$ [A B C]
+  · iframe A B C
+  ihave Hs : xgsSl (sp - 88) (BitVec.ofNat 32 (e.fi.fc.byte pc)) $$ [S0 S8 S12 S16]
+  · unfold xgsSl; iframe S0 S8 S12 S16
+  iapply (xgs_pl (s := Jit.xjFaState e.i { s with pb := (e.fi.fc.depthAt pc).toNat }) hn hcfg hrip
+    (by rw [hg 4 (by decide), o4]) hsp hs8 hal hpm (by rw [hg 0 (by decide), o0]) p6
+    (by rw [hg 2 (by decide), o2]) (by rw [hg 3 (by decide), o3]) (by rw [hg 5 (by decide), o5])
+    (by rw [hg 15 (by decide), o15]) (by rw [hg 13 (by decide), o13]) (by rw [hg 14 (by decide), o14])
+    (by rw [hg 12 (by decide), o12]) hw hpc hl hF hR) $$ Hc HP Hs HW Hfr
+
+end
+
 end SafeJIT.X86.Sep
