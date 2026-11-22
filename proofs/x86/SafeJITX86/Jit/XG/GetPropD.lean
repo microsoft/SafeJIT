@@ -18,14 +18,14 @@ variable [G : EngineGS]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.call_helper_spec.Stmt]
 
 set_option maxHeartbeats 32000000 in
-/-- `0x40ed14`–`0x40ed48`: `callHelper H_GET_PROP; patchHere done`. -/
+/-- `0x40fb74`–`0x40fba8`: `callHelper H_GET_PROP; patchHere done`. -/
 theorem xgp_t {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
-    {c : Addr} {G0 : Vector (BitVec 64) 16} {dn : Nat} (hm : 30 ≤ m)
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40ed14#64) (h4 : (f .GPR)[4]! = c) (hal : c.toNat % 16 = 0)
+    {c : Addr} {G0 : Vector (BitVec 64) 16} {dn : Nat} (hm : 45 ≤ m)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40fb74#64) (h4 : (f .GPR)[4]! = c) (hal : c.toNat % 16 = 0)
     (hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j) (h12 : G0[12]! = BitVec.ofNat 64 dn)
     (hdn : dn + 4 ≤ s.buf.length) (hl : s.buf.length + 128 < 2 ^ 29) :
-    ⊢ codeAt 0x40eb40#64 xgpCode -∗ gP e Φ -∗ xgW e m c s -∗
-      xq6K e Φ E m c G0 0x40ed48#64 (Jit.jexec (Jit.patchHere dn) e.i (Jit.jexec (Jit.callHelper 9) e.i s).2).2 -∗
+    ⊢ codeAt 0x40f9a0#64 xgpCode -∗ gP e Φ -∗ xgW e m c s -∗
+      xq6K e Φ E m c G0 0x40fba8#64 (Jit.jexec (Jit.patchHere dn) e.i (Jit.jexec (Jit.callHelper 9) e.i s).2).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K
   have h3' : (f .GPR)[3]! = e.j := by rw [hk 3 (by decide), h3]
@@ -37,7 +37,7 @@ theorem xgp_t {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {
   rw [show m = m - 1 + 1 by omega]
   ihave ⟨⟨%w0, P0⟩, HW⟩ := xgW_call $$ HW
   rw [ptsN_eq_bytes 8 (c - 8) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40ed21#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40fb81#64 := ⟨_, rfl⟩
   xstep Hc with P0 writes (bytesOf 8 ra1)
   all_goals try (rw [h4])
   all_goals try (subst hra1; mside)
@@ -61,7 +61,7 @@ theorem xgp_t {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {
   clear hgpr hcfg hrip hce hfk hk5 h4d hk
   subst hra1
   have hl3 := xq6_callHelper_len 9 e.i s
-  have hl3' : s.buf.length ≤ (Jit.jexec (Jit.callHelper 9) e.i s).2.buf.length := Jit.xmono_emit 0 0 0xff 2 true 13 (9 * 8) e.i s
+  have hl3' : s.buf.length ≤ (Jit.jexec (Jit.callHelper 9) e.i s).2.buf.length := Jit.xmono_callHelper 9 e.i s
   generalize hs3 : (Jit.jexec (Jit.callHelper 9) e.i s).2 = s3 at *
   replace h45 : (f5 .GPR)[4]! = c := by rw [h45]; bv_omega
   rw [show m - 1 + 1 = m by omega]
@@ -89,7 +89,7 @@ theorem xgp_t {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {
   xstep Hc
   rw [hx12, cs_sext_ofNat (by omega)] at hgpr
   ihave HW := Cl $$ Hlen
-  iapply xp_patch (ca := 0x40eb40#64) (C := xgpCode) (h := 0x40ed30#64) (nz := dn) (by simp [xpPH]) hcfg hrip
+  iapply xp_patch (ca := 0x40f9a0#64) (C := xgpCode) (h := 0x40fb90#64) (nz := dn) (by simp [xpPH]) hcfg hrip
     (by xreg; exact g3) (by xreg) (by xreg; rfl) ?_ (by omega) $$ Hc HW
   · simp only [gpr32]; rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self]
     rw [← xp_rel dn s3.buf.length (by omega) (by omega)]

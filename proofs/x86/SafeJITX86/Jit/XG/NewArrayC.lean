@@ -30,14 +30,14 @@ theorem xq6_zfne {n cap : Nat} (h1 : n < 2 ^ 32) (h2 : cap < 2 ^ 32) (h : n ≠ 
 variable [G : EngineGS] [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
-/-- The `put8(j, 0x8d)` from `0x40cd95`. -/
+/-- The `put8(j, 0x8d)` from `0x40da25`. -/
 theorem xna_s2 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
     {c : Addr} {G0 : Vector (BitVec 64) 16} (hm : 19 ≤ m)
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40cd95#64) (h4 : (f .GPR)[4]! = c)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40da25#64) (h4 : (f .GPR)[4]! = c)
     (hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j)
     (hl : s.buf.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x40cd50#64 xnaCode -∗ gP e Φ -∗ xgW e m c s -∗
-      xq6K e Φ E m c G0 0x40cdb0#64 { s with buf := s.buf ++ [0x8d#8] } -∗
+    ⊢ codeAt 0x40d9e0#64 xnaCode -∗ gP e Φ -∗ xgW e m c s -∗
+      xq6K e Φ E m c G0 0x40da40#64 { s with buf := s.buf ++ [0x8d#8] } -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K
   have h3' : (f .GPR)[3]! = e.j := by rw [hk 3 (by decide), h3]
@@ -122,14 +122,14 @@ theorem xna_s2 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} 
       (by omega) hc1 hl $$ Hc Hs Hos Hpb Hlen Hcap Bc Cl K
 
 set_option maxHeartbeats 16000000 in
-/-- The `put8(j, disp8)` from `0x40ce82` (the byte in `r13b`), then to `0x40cdd2`. -/
+/-- The `put8(j, disp8)` from `0x40db12` (the byte in `r13b`), then to `0x40da62`. -/
 theorem xna_s5 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
     {c : Addr} {G0 : Vector (BitVec 64) 16} {y : Byte} (hm : 19 ≤ m)
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40ce82#64) (h4 : (f .GPR)[4]! = c)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40db12#64) (h4 : (f .GPR)[4]! = c)
     (hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j)
     (hy : G0[13]!.setWidth 8 = y) (hl : s.buf.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x40cd50#64 xnaCode -∗ gP e Φ -∗ xgW e m c s -∗
-      xq6K e Φ E m c G0 0x40cdd2#64 { s with buf := s.buf ++ [y] } -∗
+    ⊢ codeAt 0x40d9e0#64 xnaCode -∗ gP e Φ -∗ xgW e m c s -∗
+      xq6K e Φ E m c G0 0x40da62#64 { s with buf := s.buf ++ [y] } -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K
   have h3' : (f .GPR)[3]! = e.j := by rw [hk 3 (by decide), h3]
@@ -215,19 +215,19 @@ theorem xna_s5 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} 
       (by rw [hG1]; exact hk2) hy (by omega) hc1 hl $$ Hc Hs Hos Hpb Hlen Hcap Bc Cl K
 
 set_option maxHeartbeats 16000000 in
-/-- The `put8(j, 0x48)` from `0x40cd82`, with the code buffer open (`rdi` the buffer, `rdx` its
+/-- The `put8(j, 0x48)` from `0x40da12`, with the code buffer open (`rdi` the buffer, `rdx` its
 length). -/
 theorem xna_s1 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
     {c b : Addr} {cap : Nat} {G0 : Vector (BitVec 64) 16}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40cd82#64) (h4 : (f .GPR)[4]! = c)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40da12#64) (h4 : (f .GPR)[4]! = c)
     (hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j)
     (h7 : (f .GPR)[7]! = b) (h2 : (f .GPR)[2]! = BitVec.ofNat 64 s.buf.length)
     (hle : s.buf.length ≤ cap) (hc1 : cap ≤ max 4096 (2 * s.buf.length)) (hl : s.buf.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x40cd50#64 xnaCode -∗ gP e Φ -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
+    ⊢ codeAt 0x40d9e0#64 xnaCode -∗ gP e Φ -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
       ptsN (e.j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
       ptsN (e.j + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf b cap s.buf -∗
-      xq6Cl e m c s -∗ xq6K e Φ E m c G0 0x40cd95#64 { s with buf := s.buf ++ [0x48#8] } -∗
+      xq6Cl e m c s -∗ xq6K e Φ E m c G0 0x40da25#64 { s with buf := s.buf ++ [0x48#8] } -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP Hs Hos Hpb Hlen Hcap Bc Cl K
   have h3' : (f .GPR)[3]! = e.j := by rw [hk 3 (by decide), h3]

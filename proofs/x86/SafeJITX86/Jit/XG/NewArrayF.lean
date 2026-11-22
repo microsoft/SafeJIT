@@ -24,11 +24,11 @@ theorem xna_shr (v : BitVec 32) : ∀ i < 4,
 variable [G : EngineGS] [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
-/-- One iteration of the loop from `0x40ce38`: `put8(j, off >> 8i)`. -/
+/-- One iteration of the loop from `0x40dac8`: `put8(j, off >> 8i)`. -/
 theorem xna_lit {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
     {c a5 a12 : Addr} {v : BitVec 32} {i : Nat} (hm : 19 ≤ m) (hi : i < 4) (hL : xnaL c e.j a5 a12 v i f)
     (hl : s.buf.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x40cd50#64 xnaCode -∗ gP e Φ -∗ xgW e m c s -∗ xnaLK e Φ E m c a5 a12 v i s -∗
+    ⊢ codeAt 0x40d9e0#64 xnaCode -∗ gP e Φ -∗ xgW e m c s -∗ xnaLK e Φ E m c a5 a12 v i s -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K
   obtain ⟨hcfg, hrip, h4, h3, h5, h12, h14, h13⟩ := hL
@@ -149,12 +149,12 @@ theorem xnaBs_succ {v : BitVec 32} {i : Nat} (hi : i < 4) : xnaBs v i = xnaB v i
 theorem xnaBs_zero (v : BitVec 32) : xnaBs v 0 = Jit.le32 v := by
   simp [xnaBs, xnaB, Jit.le32, List.range']
 
-/-- The loop, from iteration `i` (`k = 4 - i` iterations left) to `0x40ce66`. -/
+/-- The loop, from iteration `i` (`k = 4 - i` iterations left) to `0x40daf6`. -/
 theorem xna_loop {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {c a5 a12 : Addr} {v : BitVec 32}
     (hm : 19 ≤ m) :
     ∀ (k i : Nat) (s : Jit.JS) (f : Regs), i + k = 4 → xnaL c e.j a5 a12 v i f →
       s.buf.length + k < 2 ^ 29 →
-      ⊢ codeAt 0x40cd50#64 xnaCode -∗ gP e Φ -∗ xgW e m c s -∗
+      ⊢ codeAt 0x40d9e0#64 xnaCode -∗ gP e Φ -∗ xgW e m c s -∗
         (∀ f', ⌜xnaL c e.j a5 a12 v 4 f'⌝ -∗ xgW e m c { s with buf := s.buf ++ xnaBs v i } -∗
           WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
         WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by

@@ -15,19 +15,19 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : EngineGS] [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
-/-- The grow path of the `put8(j, 0x48)` from `0x40cfb9`. -/
+/-- The grow path of the `put8(j, 0x48)` from `0x40dc49`. -/
 theorem xna_g1 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
     {c b : Addr} {nc : Nat} {wc : BitVec 32} {G0 : Vector (BitVec 64) 16}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40cfb9#64) (h4 : (f .GPR)[4]! = c)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40dc49#64) (h4 : (f .GPR)[4]! = c)
     (hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j)
     (h7 : (f .GPR)[7]! = b)
     (hx2 : gpr32 f 2 = BitVec.ofNat 32 nc) (h6 : (f .GPR)[6]! = BitVec.ofNat 64 nc)
     (hlt : s.buf.length < nc) (hcap : nc ≤ max 4096 (2 * s.buf.length)) (hl : s.buf.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x40cd50#64 xnaCode -∗ gP e Φ -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
+    ⊢ codeAt 0x40d9e0#64 xnaCode -∗ gP e Φ -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
       ptsN (e.j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
       ptsN (e.j + 20#64) (.own 1) rwPerm 4 wc -∗ gbuf b s.buf.length s.buf -∗
-      xq6Cl e m c s -∗ xq6K e Φ E m c G0 0x40cd95#64 { s with buf := s.buf ++ [0x48#8] } -∗
+      xq6Cl e m c s -∗ xq6K e Φ E m c G0 0x40da25#64 { s with buf := s.buf ++ [0x48#8] } -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP Hs Hos Hpb Hlen Hcap Bc Cl K
   ihave #HR := gP_ctx $$ HP
@@ -41,7 +41,7 @@ theorem xna_g1 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} 
   all_goals try (rw [h3'])
   all_goals try (rw [hx2])
   all_goals try pside
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40cfc1#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40dc51#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (first | (rw [hgpr]; rw [h4]) | rw [h4])
   all_goals try (subst hra1; mside)
@@ -91,18 +91,18 @@ theorem xna_g1 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} 
     hlt hcap hl $$ Hc Hs Hos Hpb Hlen Hcap Bc Cl K
 
 set_option maxHeartbeats 16000000 in
-/-- The grow path of the `put8(j, 0x8d)` from `0x40ceb6`. -/
+/-- The grow path of the `put8(j, 0x8d)` from `0x40db46`. -/
 theorem xna_g2 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
     {c b : Addr} {nc : Nat} {wc : BitVec 32} {G0 : Vector (BitVec 64) 16}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40ceb6#64) (h4 : (f .GPR)[4]! = c)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40db46#64) (h4 : (f .GPR)[4]! = c)
     (hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j)
     (hx2 : gpr32 f 2 = BitVec.ofNat 32 nc) (h6 : (f .GPR)[6]! = BitVec.ofNat 64 nc)
     (hlt : s.buf.length < nc) (hcap : nc ≤ max 4096 (2 * s.buf.length)) (hl : s.buf.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x40cd50#64 xnaCode -∗ gP e Φ -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
+    ⊢ codeAt 0x40d9e0#64 xnaCode -∗ gP e Φ -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
       ptsN (e.j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
       ptsN (e.j + 20#64) (.own 1) rwPerm 4 wc -∗ gbuf b s.buf.length s.buf -∗
-      xq6Cl e m c s -∗ xq6K e Φ E m c G0 0x40cdb0#64 { s with buf := s.buf ++ [0x8d#8] } -∗
+      xq6Cl e m c s -∗ xq6K e Φ E m c G0 0x40da40#64 { s with buf := s.buf ++ [0x8d#8] } -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP Hs Hos Hpb Hlen Hcap Bc Cl K
   ihave #HR := gP_ctx $$ HP
@@ -121,7 +121,7 @@ theorem xna_g2 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} 
   all_goals try (first | rw [h3'] | (xreg; rw [h3']))
   all_goals try mside
   ihave Hpb := ptsN_of_bytes $$ Hpb
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40cec2#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40db52#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (first | (rw [hgpr]; rw [h4]) | rw [h4])
   all_goals try (subst hra1; mside)
@@ -170,20 +170,20 @@ theorem xna_g2 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} 
     hlt hcap hl $$ Hc Hs Hos Hpb Hlen Hcap Bc Cl K
 
 set_option maxHeartbeats 16000000 in
-/-- The grow path of the `put8(j, disp8)` from `0x40cf82`. -/
+/-- The grow path of the `put8(j, disp8)` from `0x40dc12`. -/
 theorem xna_g5 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
     {c b : Addr} {nc : Nat} {wc : BitVec 32} {G0 : Vector (BitVec 64) 16} {y : Byte}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40cf82#64) (h4 : (f .GPR)[4]! = c)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40dc12#64) (h4 : (f .GPR)[4]! = c)
     (hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j)
     (h7 : (f .GPR)[7]! = b)
     (hx2 : gpr32 f 2 = BitVec.ofNat 32 nc) (h6 : (f .GPR)[6]! = BitVec.ofNat 64 nc)
     (hy : G0[13]!.setWidth 8 = y)
     (hlt : s.buf.length < nc) (hcap : nc ≤ max 4096 (2 * s.buf.length)) (hl : s.buf.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x40cd50#64 xnaCode -∗ gP e Φ -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
+    ⊢ codeAt 0x40d9e0#64 xnaCode -∗ gP e Φ -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
       ptsN (e.j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
       ptsN (e.j + 20#64) (.own 1) rwPerm 4 wc -∗ gbuf b s.buf.length s.buf -∗
-      xq6Cl e m c s -∗ xq6K e Φ E m c G0 0x40cdd2#64 { s with buf := s.buf ++ [y] } -∗
+      xq6Cl e m c s -∗ xq6K e Φ E m c G0 0x40da62#64 { s with buf := s.buf ++ [y] } -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP Hs Hos Hpb Hlen Hcap Bc Cl K
   ihave #HR := gP_ctx $$ HP
@@ -197,7 +197,7 @@ theorem xna_g5 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} 
   all_goals try (rw [h3'])
   all_goals try (rw [hx2])
   all_goals try pside
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40cf8a#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40dc1a#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (first | (rw [hgpr]; rw [h4]) | rw [h4])
   all_goals try (subst hra1; mside)

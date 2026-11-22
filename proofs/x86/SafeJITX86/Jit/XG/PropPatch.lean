@@ -29,9 +29,9 @@ theorem xpPB_length (bs : List Byte) (a : Nat) (v : BitVec 32) (i : Nat) :
 
 /-- The patch loops: the function's start and code, and the loop head. -/
 def xpPH : List (Addr × List Byte × Addr) :=
-  [(0x40eb40#64, xgpCode, 0x40ecf3#64), (0x40eb40#64, xgpCode, 0x40ed30#64),
-   (0x40f1c0#64, xspCode, 0x40f3a2#64), (0x40f1c0#64, xspCode, 0x40f408#64),
-   (0x40f1c0#64, xspCode, 0x40f444#64)]
+  [(0x40f9a0#64, xgpCode, 0x40fb53#64), (0x40f9a0#64, xgpCode, 0x40fb90#64),
+   (0x40fc00#64, vsobj_xspCode, 0x40fde2#64), (0x40fc00#64, vsobj_xspCode, 0x40fe48#64),
+   (0x40fc00#64, vsobj_xspCode, 0x40fe84#64)]
 
 /-- The registers kept by the patch loops. -/
 def xpKeep : List Nat := [3, 4, 5, 8, 9, 12, 13, 14, 15]

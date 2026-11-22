@@ -1,7 +1,7 @@
 import SafeJITX86.Jit.XG.GetPropD
 
 /-! `gen_get_prop` (`src/x86_64/jit.c`), part E: everything between the `gen_ic_check` call and
-the `store_stack` call (`0x40eb9c`–`0x40ed48`). -/
+the `store_stack` call (`0x40f9fc`–`0x40fba8`). -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -64,19 +64,19 @@ variable [SafeJIT.Holds emit_os_spec.Stmt] [SafeJIT.Holds branch_fwd_spec.Stmt]
   [SafeJIT.Holds xrealloc_spec.Stmt] [SafeJIT.Holds call_helper_spec.Stmt]
 
 set_option maxHeartbeats 32000000 in
-/-- `0x40eb9c`–`0x40ed48`: from the return of `gen_ic_check` to the `store_stack` call. -/
+/-- `0x40f9fc`–`0x40fba8`: from the return of `gen_ic_check` to the `store_stack` call. -/
 theorem xgp_mid {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
-    {c : Addr} {G0 : Vector (BitVec 64) 16} {a b d : Nat} {w : BitVec 32} (hm : 33 ≤ m)
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40eb9c#64) (h4 : (f .GPR)[4]! = c) (hal : c.toNat % 16 = 0)
+    {c : Addr} {G0 : Vector (BitVec 64) 16} {a b d : Nat} {w : BitVec 32} (hm : 45 ≤ m)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40f9fc#64) (h4 : (f .GPR)[4]! = c) (hal : c.toNat % 16 = 0)
     (hk : ∀ i ∈ calleeSaved, i ≠ 13 → i ≠ 14 → (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j)
     (h13 : G0[13]! = 3#64) (h14 : G0[14]! = 3#64) (h0 : (f .GPR)[0]!.setWidth 32 = 3#32)
     (hms : ∀ g ∈ [a, b, d], g + 4 ≤ s.buf.length) (hl : s.buf.length + 1024 < 2 ^ 29) :
-    ⊢ codeAt 0x40eb40#64 xgpCode -∗ gP e Φ -∗ xgW e m c s -∗
+    ⊢ codeAt 0x40f9a0#64 xgpCode -∗ gP e Φ -∗ xgW e m c s -∗
       ptsN (c + BitVec.ofNat 64 (4 * 0)) (.own 1) rwPerm 4 (BitVec.ofNat 32 a) -∗
       ptsN (c + BitVec.ofNat 64 (4 * 1)) (.own 1) rwPerm 4 (BitVec.ofNat 32 b) -∗
       ptsN (c + BitVec.ofNat 64 (4 * 2)) (.own 1) rwPerm 4 (BitVec.ofNat 32 d) -∗
       ptsN (c + BitVec.ofNat 64 (4 * 3)) (.own 1) rwPerm 4 w -∗
-      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40ed48#64 ∧ (f' .GPR)[4]! = c ∧
+      (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40fba8#64 ∧ (f' .GPR)[4]! = c ∧
           ∀ i ∈ calleeSaved, i ≠ 12 → (f' .GPR)[i]! = G0[i]!⌝ -∗
         xgpCells c -∗ xgW e m c (xgpMid [a, b, d] e.i s) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗

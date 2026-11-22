@@ -1,5 +1,5 @@
 import SafeJITX86.Jit.XG.GetPropF
-import SafeJITX86.Jit.XG.GetLength
+import SafeJITX86.Jit.XG.Strat
 
 /-! `gen_get_prop` (`src/x86_64/jit.c`): proof of `gen_get_prop_spec`. The prologue loads the
 receiver (`load_stack`), computes the inline cache's address from the `u16` operand and emits it
@@ -34,7 +34,7 @@ spec_holds gen_get_prop_spec := by
   unfold XGSpec XGSpecR
   rw [xgp_hm]
   have hcfg := hc.cfg
-  have hrip : f .RIP = 0x40eb40#64 := hc.rip
+  have hrip : f .RIP = 0x40f9a0#64 := hc.rip
   have hal := hc.al
   have h7 := hc.r7
   have hms := e.hms
@@ -103,7 +103,7 @@ spec_holds gen_get_prop_spec := by
   rw [show n - 7 = n - 8 + 1 by omega]
   ihave ⟨⟨%v0, Q0⟩, HW⟩ := xgW_call $$ HW
   rw [ptsN_eq_bytes 8 (sp - 56 - 8) v0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40eb61#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40f9c1#64 := ⟨_, rfl⟩
   xstep Hc with Q0 writes (bytesOf 8 ra1)
   all_goals try (xreg; bv_omega)
   all_goals try (subst hra1; mside)
@@ -112,7 +112,7 @@ spec_holds gen_get_prop_spec := by
   have hce : XGC e f &load_stack#64 := ⟨hcfg, hrip, by rw [h4d]; bv_omega, by xreg; exact h7⟩
   ihave HS := load_stack_spec (e := e) (Φ := Φ) (E := E) (n := n - 8) (f := f) (s := s) (rd := 7)
     (k := d - 1) hce (by omega) (by xreg; rfl)
-    (by xreg; generalize BitVec.ofInt 32 (d - 1) = x; bv_omega) (by decide) (by omega) (by omega) (by omega)
+    (by xreg; generalize BitVec.ofInt 32 (d - 1) = x; bv_omega) (by decide) (by omega) (by omega) (fun _ _ => by omega) (by omega)
   iapply (xgspec_call (ra := ra1) h4d (by bv_omega)) $$ HS HP HW Q0
   iintro %f1 %⟨⟨hcfg1, hrip1, h41, hk1⟩, -⟩ HW
   have hfk : ∀ i ∈ calleeSaved, i ≠ 3 → i ≠ 5 → i ≠ 12 → (f .GPR)[i]! = Gr[i]! := by
@@ -193,14 +193,14 @@ spec_holds gen_get_prop_spec := by
   generalize hH1 : f1 .GPR = H1 at *
   ihave ⟨⟨%v1, Q1⟩, HW⟩ := xgW_call $$ HW
   rw [ptsN_eq_bytes 8 (sp - 56 - 8) v1]
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40eb87#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40f9e7#64 := ⟨_, rfl⟩
   xstep Hc with Q1 writes (bytesOf 8 ra2)
   all_goals try (first | rw [g4'] | (xreg; rw [g4']))
   all_goals try (subst hra2; mside)
   rw [bytesOf_qword ra2]
   have h4d : (f1 .GPR)[4]! = sp - 56 - 8 := by xreg; rw [g4']
   have hce : XGC e f1 &LI#64 := ⟨hcfg, hrip, by rw [h4d]; bv_omega, by xreg; exact g7''⟩
-  have hl2 := xg_li_len 6 (Jit.icAddr e.i pc) e.i s1
+  have hl2 := Jit.xgrow_LI 6 (Jit.icAddr e.i pc) e.i s1
   ihave HS := li_g (e := e) (Φ := Φ) (E := E) (n := n - 8) (f := f1) (s := s1) (d := 6)
     (v := Jit.icAddr e.i pc) hce (by omega) (by xreg; exact g6'') (by xreg; rw [g2]) (by decide)
     (by unfold Jit.icAddr; have := BitVec.le_toInt (e.i.ics + BitVec.ofNat 64 (Jit.IC_SIZE * e.i.fc.u16 (pc + 1))); simpa using this)
@@ -228,7 +228,7 @@ spec_holds gen_get_prop_spec := by
   xstep Hc
   ihave ⟨⟨%v2, Q2⟩, HW⟩ := xgW_call $$ HW
   rw [ptsN_eq_bytes 8 (sp - 56 - 8) v2]
-  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x40eb9c#64 := ⟨_, rfl⟩
+  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x40f9fc#64 := ⟨_, rfl⟩
   xstep Hc with Q2 writes (bytesOf 8 ra3)
   all_goals try (first | rw [h42] | (xreg; rw [h42]))
   all_goals try (subst hra3; mside)
@@ -301,7 +301,7 @@ spec_holds gen_get_prop_spec := by
   xstep Hc
   ihave ⟨⟨%v3, Q3⟩, HW⟩ := xgW_call $$ HW
   rw [ptsN_eq_bytes 8 (sp - 56 - 8) v3]
-  obtain ⟨ra4, hra4⟩ : ∃ v : BitVec 64, v = 0x40ed56#64 := ⟨_, rfl⟩
+  obtain ⟨ra4, hra4⟩ : ∃ v : BitVec 64, v = 0x40fbb6#64 := ⟨_, rfl⟩
   xstep Hc with Q3 writes (bytesOf 8 ra4)
   all_goals try (first | rw [h44] | (xreg; rw [h44]))
   all_goals try (subst hra4; mside)

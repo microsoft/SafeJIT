@@ -1,4 +1,4 @@
-import SafeJITX86.Jit.XG.GenConst
+import SafeJITX86.Jit.XG.Arr
 import SafeJITX86.Jit.Intf.Helpers
 
 /-! Bounds on how much a compiler action appends to the code buffer (`XGrow`), for the room
@@ -37,7 +37,8 @@ theorem xgrow_put8 (b : BitVec 8) : XGrow 1 (put8 b) := fun _ _ => by simp
 theorem xgrow_put32 (v : BitVec 32) : XGrow 4 (put32 v) := fun _ _ => by simp [le32]
 theorem xgrow_emit (pfx w opc reg : Nat) (mem : Bool) (rm : Nat) (disp : Int) :
     XGrow 10 (emit pfx w opc reg mem rm disp) := fun i s => Sep.xg_emit_len pfx w opc reg mem rm disp i s
-theorem xgrow_LI (d : Nat) (v : Int) : XGrow 14 (LI d v) := fun i s => Sep.xg_li_len d v i s
+theorem xgrow_LI (d : Nat) (v : Int) : XGrow 14 (LI d v) := fun i s => by
+  rw [jexec_LI]; have := Sep.xg_liB_len d v; simp only [List.length_append]; omega
 theorem xgrow_MOV (d s : Nat) : XGrow 10 (MOV d s) := xgrow_emit _ _ _ _ _ _ _
 theorem xgrow_MOV32 (d s : Nat) : XGrow 10 (MOV32 d s) := xgrow_emit _ _ _ _ _ _ _
 theorem xgrow_MOVSXD (d s : Nat) : XGrow 10 (MOVSXD d s) := xgrow_emit _ _ _ _ _ _ _
@@ -45,8 +46,20 @@ theorem xgrow_LOAD (d b : Nat) (o : Int) : XGrow 10 (LOAD d b o) := xgrow_emit _
 theorem xgrow_LOAD32 (d b : Nat) (o : Int) : XGrow 10 (LOAD32 d b o) := xgrow_emit _ _ _ _ _ _ _
 theorem xgrow_STORE (b : Nat) (o : Int) (r : Nat) : XGrow 10 (STORE b o r) := xgrow_emit _ _ _ _ _ _ _
 theorem xgrow_ALU (op w d s : Nat) : XGrow 10 (ALU op w d s) := xgrow_emit _ _ _ _ _ _ _
-theorem xgrow_CALL_M (b : Nat) (o : Int) : XGrow 10 (CALL_M b o) := xgrow_emit _ _ _ _ _ _ _
-theorem xgrow_callHelper (h : Nat) : XGrow 10 (callHelper h) := xgrow_emit _ _ _ _ _ _ _
+theorem xgrow_CALL_ABS (a : BitVec 64) : XGrow 8 (CALL_ABS a) := fun i s => by
+  rw [jexec_CALL_ABS]; simp only [emitAbsB, List.length_append]; split <;> simp [le32]
+theorem xgrow_spillN : ∀ l n, XGrow (10 * n) (spillN l n)
+  | _, 0 => xgrow_pure ()
+  | l, n + 1 => xgrow_of (xgrow_bind (xgrow_emit _ _ _ _ _ _ _) fun _ => xgrow_spillN (l + 1) n)
+      (by omega)
+theorem xgrow_spillLocals : XGrow 40 spillLocals := fun i s => by
+  unfold spillLocals nlreg
+  simp only [jexec_bind, jexec_read, jexec_pure]
+  have := xgrow_spillN 0 (min i.fc.nlocals NLREG) i s
+  have : min i.fc.nlocals NLREG ≤ 4 := Nat.min_le_right _ _
+  omega
+theorem xgrow_callHelper (h : Nat) : XGrow 48 (callHelper h) :=
+  xgrow_bind xgrow_spillLocals fun _ => xgrow_bind xgrow_read fun _ => xgrow_CALL_ABS _
 theorem xgrow_len : XGrow 0 len := fun _ s => Nat.le_refl s.buf.length
 theorem xgrow_stypeAt (k : Int) : XGrow 0 (stypeAt k) := fun _ s => Nat.le_refl s.buf.length
 theorem xgrow_SHIFTI (kind w r sh : Nat) : XGrow 11 (SHIFTI kind w r sh) :=
@@ -84,7 +97,7 @@ macro "xgrow" : tactic => `(tactic| ((try dsimp only); repeat' (first
   | with_reducible exact xgrow_MOVSXD .. | with_reducible exact xgrow_LOAD ..
   | with_reducible exact xgrow_LOAD32 .. | with_reducible exact xgrow_STORE ..
   | with_reducible exact xgrow_ALU .. | with_reducible exact xgrow_ALUI ..
-  | with_reducible exact xgrow_SHIFTI .. | with_reducible exact xgrow_CALL_M ..
+  | with_reducible exact xgrow_SHIFTI .. | with_reducible exact xgrow_CALL_ABS ..
   | with_reducible exact xgrow_callHelper .. | with_reducible exact xgrow_len
   | with_reducible exact xgrow_stypeAt .. | with_reducible exact xgrow_branchFwd ..
   | with_reducible exact xgrow_deoptIf .. | with_reducible exact xgrow_refine ..
@@ -99,9 +112,9 @@ theorem xgrow_guardArray (r : Nat) (k : Int) : XGrow 128 (guardArray r k) :=
 theorem xgrow_guardInt (r : Nat) (k : Int) : XGrow 64 (guardInt r k) :=
   xgrow_of (by unfold guardInt; xgrow) (by omega)
 theorem xgrow_elemAddr : XGrow 80 elemAddr := xgrow_of (by unfold elemAddr; xgrow) (by omega)
-theorem xgrow_boxInt (r : Nat) : XGrow 20 (boxInt r) := xgrow_of (by unfold boxInt; xgrow) (by omega)
+theorem xgrow_boxInt (r : Nat) : XGrow 40 (boxInt r) := xgrow_of (by unfold boxInt; xgrow) (by omega)
 theorem xgrow_loadStack (r : Nat) (k : Int) : XGrow 10 (loadStack r k) := fun i s => Sep.xg_loadStack_len r k i s
 theorem xgrow_storeStack (r : Nat) (k : Int) (t : Nat) : XGrow 10 (storeStack r k t) :=
-  xgrow_of (by unfold storeStack stackOff; xgrow) (by omega)
+  xgrow_of (by unfold storeStack stackOff setPending; xgrow) (by omega)
 
 end SafeJIT.X86.Jit

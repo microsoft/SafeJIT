@@ -106,7 +106,7 @@ spec_holds gen_ic_check_spec := by
   rw [xicc_hm]
   dsimp only [xiccRest]
   have hcfg := hc.cfg
-  have hrip : f .RIP = 0x40e820#64 := hc.rip
+  have hrip : f .RIP = 0x40e0a0#64 := hc.rip
   have hal := hc.al
   have h7 := hc.r7
   generalize hG : f .GPR = Gr at *
@@ -190,7 +190,7 @@ spec_holds gen_ic_check_spec := by
   rw [show n - 9 = n - 10 + 1 by omega]
   ihave ⟨⟨%v0, Q0⟩, HW⟩ := xgW_call $$ HW
   rw [ptsN_eq_bytes 8 (sp - 72 - 8) v0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40e849#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40e0c9#64 := ⟨_, rfl⟩
   xstep Hc with Q0 writes (bytesOf 8 ra1)
   all_goals try (first | rw [g4] | (xreg; rw [g4]))
   all_goals try (subst hra1; mside)

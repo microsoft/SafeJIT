@@ -2,7 +2,7 @@ import SafeJITX86.Jit.XG.IcCheckCode
 import SafeJITX86.Jit.XG.NewArrayF
 
 /-! `gen_ic_check` (`src/x86_64/jit.c`), part B: the inlined `put32(j, TAG_OBJ)` loop of `ALUI`
-(`0x40e869`), one iteration per byte with an inlined `put8`. -/
+(`0x40e0e9`), one iteration per byte with an inlined `put8`. -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -14,9 +14,9 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
-/-- The registers at the head of iteration `i` of the loop (after the loop: `0x40e897`). -/
+/-- The registers at the head of iteration `i` of the loop (after the loop: `0x40e117`). -/
 def xiccL (c j a5 a12 : Addr) (v : BitVec 32) (i : Nat) (f : Regs) : Prop :=
-  Cfg f ∧ f .RIP = (if i < 4 then 0x40e869#64 else 0x40e897#64) ∧ (f .GPR)[4]! = c ∧
+  Cfg f ∧ f .RIP = (if i < 4 then 0x40e0e9#64 else 0x40e117#64) ∧ (f .GPR)[4]! = c ∧
     (f .GPR)[3]! = j ∧ (f .GPR)[5]! = a5 ∧ (f .GPR)[12]! = a12 ∧
     (f .GPR)[14]! = BitVec.ofNat 64 (8 * i) ∧ (f .GPR)[15]! = v.setWidth 64
 
@@ -29,15 +29,15 @@ abbrev xiccLK (e : XGEnv) (Φ : Byte → IP) (E : CoPset) (m : Nat) (c a5 a12 : 
     WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }})
 
 set_option maxHeartbeats 16000000 in
-/-- The fast path of the `put8` from `0x40e883` (`rdi` the buffer, `rdx` its length). -/
+/-- The fast path of the `put8` from `0x40e103` (`rdi` the buffer, `rdx` its length). -/
 theorem xicc_lst {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
     {c a5 a12 b : Addr} {v : BitVec 32} {cap i : Nat}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40e883#64) (h4 : (f .GPR)[4]! = c) (h3 : (f .GPR)[3]! = e.j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40e103#64) (h4 : (f .GPR)[4]! = c) (h3 : (f .GPR)[3]! = e.j)
     (h7 : (f .GPR)[7]! = b) (h2 : (f .GPR)[2]! = BitVec.ofNat 64 s.buf.length)
     (h5 : (f .GPR)[5]! = a5) (h12 : (f .GPR)[12]! = a12) (h14 : (f .GPR)[14]! = BitVec.ofNat 64 (8 * i))
     (h13 : (f .GPR)[13]!.setWidth 8 = xnaB v i) (h15 : (f .GPR)[15]! = v.setWidth 64) (hi : i < 4)
     (hlt : s.buf.length < cap) (hcap : cap ≤ max 4096 (2 * s.buf.length)) (hl : s.buf.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x40e820#64 xiccCode -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
+    ⊢ codeAt 0x40e0a0#64 xiccCode -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
       ptsN (e.j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
       ptsN (e.j + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf b cap s.buf -∗
@@ -86,7 +86,7 @@ theorem xicc_lst {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs
   xstep Hc
   xstep Hc
   rw [hr14b] at hrip
-  have hr : f .RIP = if i + 1 < 4 then 0x40e869#64 else 0x40e897#64 := by
+  have hr : f .RIP = if i + 1 < 4 then 0x40e0e9#64 else 0x40e117#64 := by
     rw [hrip]; obtain _ | _ | _ | _ | i := i <;> first | decide | omega
   iapply K $$ %f %⟨hcfg, hr, ?_, ?_, ?_, ?_, ?_, ?_⟩ HW
   all_goals rw [hgpr]
@@ -97,17 +97,17 @@ theorem xicc_lst {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs
 variable [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
-/-- The grow path of the `put8` from `0x40ea51` (`edx = esi = nc` the new capacity, `rdi` the
+/-- The grow path of the `put8` from `0x40e2d1` (`edx = esi = nc` the new capacity, `rdi` the
 old buffer): store the capacity, `xrealloc`, reload, and back to `xicc_lst`. -/
 theorem xicc_lgrow {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
     {c a5 a12 b : Addr} {v : BitVec 32} {nc i : Nat} {wc : BitVec 32}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40ea51#64) (h4 : (f .GPR)[4]! = c) (h3 : (f .GPR)[3]! = e.j)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40e2d1#64) (h4 : (f .GPR)[4]! = c) (h3 : (f .GPR)[3]! = e.j)
     (h7 : (f .GPR)[7]! = b)
     (hx2 : gpr32 f 2 = BitVec.ofNat 32 nc) (h6 : (f .GPR)[6]! = BitVec.ofNat 64 nc)
     (h5 : (f .GPR)[5]! = a5) (h12 : (f .GPR)[12]! = a12) (h14 : (f .GPR)[14]! = BitVec.ofNat 64 (8 * i))
     (h13 : (f .GPR)[13]!.setWidth 8 = xnaB v i) (h15 : (f .GPR)[15]! = v.setWidth 64) (hi : i < 4)
     (hlt : s.buf.length < nc) (hcap : nc ≤ max 4096 (2 * s.buf.length)) (hl : s.buf.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x40e820#64 xiccCode -∗ gP e Φ -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
+    ⊢ codeAt 0x40e0a0#64 xiccCode -∗ gP e Φ -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
       ptsN (e.j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
       ptsN (e.j + 20#64) (.own 1) rwPerm 4 wc -∗ gbuf b s.buf.length s.buf -∗
@@ -126,7 +126,7 @@ theorem xicc_lgrow {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Re
   all_goals try (rw [hx2])
   all_goals try pside
   -- call xrealloc
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40ea59#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40e2d9#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (first | (rw [hgpr]; rw [h4]) | rw [h4])
   all_goals try (subst hra1; mside)
@@ -165,7 +165,7 @@ theorem xicc_lgrow {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Re
   all_goals try (rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, vector_set!_getElem!_self])
   all_goals try (rw [h32])
   all_goals try (subst hb2; mside)
-  -- mov %rax,%rdi; jmp 0x40e883
+  -- mov %rax,%rdi; jmp 0x40e103
   xstep Hc
   xstep Hc
   ihave Hpb := ptsN_of_bytes $$ Hpb
@@ -188,11 +188,11 @@ theorem xicc_lgrow {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Re
 
 
 set_option maxHeartbeats 16000000 in
-/-- One iteration of the loop from `0x40e869`: `put8(j, off >> 8i)`. -/
+/-- One iteration of the loop from `0x40e0e9`: `put8(j, off >> 8i)`. -/
 theorem xicc_lit {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
     {c a5 a12 : Addr} {v : BitVec 32} {i : Nat} (hm : 19 ≤ m) (hi : i < 4) (hL : xiccL c e.j a5 a12 v i f)
     (hl : s.buf.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x40e820#64 xiccCode -∗ gP e Φ -∗ xgW e m c s -∗ xiccLK e Φ E m c a5 a12 v i s -∗
+    ⊢ codeAt 0x40e0a0#64 xiccCode -∗ gP e Φ -∗ xgW e m c s -∗ xiccLK e Φ E m c a5 a12 v i s -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K
   obtain ⟨hcfg, hrip, h4, h3, h5, h12, h14, h15⟩ := hL
@@ -304,12 +304,12 @@ theorem xicc_lit {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs
       (by rw [hG1]; exact hk14) (by rw [hG1]; exact hk13) (by rw [hG1]; exact hk15)
       hi (by omega) hc1 hl $$ Hc Hs Hos Hpb Hlen Hcap Bc Cl K
 
-/-- The loop, from iteration `i` (`k = 4 - i` iterations left) to `0x40e897`. -/
+/-- The loop, from iteration `i` (`k = 4 - i` iterations left) to `0x40e117`. -/
 theorem xicc_loop {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {c a5 a12 : Addr} {v : BitVec 32}
     (hm : 19 ≤ m) :
     ∀ (k i : Nat) (s : Jit.JS) (f : Regs), i + k = 4 → xiccL c e.j a5 a12 v i f →
       s.buf.length + k < 2 ^ 29 →
-      ⊢ codeAt 0x40e820#64 xiccCode -∗ gP e Φ -∗ xgW e m c s -∗
+      ⊢ codeAt 0x40e0a0#64 xiccCode -∗ gP e Φ -∗ xgW e m c s -∗
         (∀ f', ⌜xiccL c e.j a5 a12 v 4 f'⌝ -∗ xgW e m c { s with buf := s.buf ++ xnaBs v i } -∗
           WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
         WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by

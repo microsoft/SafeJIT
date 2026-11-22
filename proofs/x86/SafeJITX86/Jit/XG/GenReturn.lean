@@ -23,12 +23,12 @@ theorem xgr_ep {e : XGEnv} {n : Nat} {c : Addr} {s : Jit.JS} :
       ptsN (e.j + 52#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.epilogue) ∗
       (ptsN (e.j + 52#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.epilogue) -∗ xgW e n c s) := by
   unfold xgW xgR xjSt xjDE
-  iintro ⟨%h8, Hs, Hos, ⟨%hf, Hb, Hpm, Hfx, ⟨Hde, Hep⟩, Hg, Ht, Hfl⟩, Hfp, Hl, Hfb, %hx⟩
+  iintro ⟨%h8, Hs, Hos, ⟨%hf, Hb, Hpm, Hfx, ⟨Hde, Hep⟩, Hg, Ht, Hfl⟩, Hfp, Hl, Hfb, Hv, %hx⟩
   isplitr
   · ipureintro; exact hx.2.2.2.2.2.2.2.2.1
   iframe Hep
   iintro Hep
-  iframe Hs Hos Hb Hpm Hfx Hde Hep Hg Ht Hfl Hfp Hl Hfb
+  iframe Hs Hos Hb Hpm Hfx Hde Hep Hg Ht Hfl Hfp Hl Hfb Hv
   isplitr
   · ipureintro; exact h8
   isplitr
@@ -41,14 +41,14 @@ abbrev xgrFr (Gr : Vector (BitVec 64) 16) (sp : Addr) : IP := iprop(
   ptsN (sp - 8) (.own 1) rwPerm 8 Gr[12]!)
 
 set_option maxHeartbeats 32000000 in
-/-- From `0x40d837`: restore and return. -/
+/-- From `0x40f247`: restore and return. -/
 theorem xgr_epi {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {sF : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm}
-    (hn : 3 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40d837#64) (h4 : (f .GPR)[4]! = sp - 24)
+    (hn : 3 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40f247#64) (h4 : (f .GPR)[4]! = sp - 24)
     (hsp : Gr[4]! = sp) (hs8 : 8 * n ≤ sp.toNat)
     (h13 : (f .GPR)[13]! = Gr[13]!) (h14 : (f .GPR)[14]! = Gr[14]!) (h15 : (f .GPR)[15]! = Gr[15]!)
     (hpm : pm.r = true) :
-    ⊢ codeAt 0x40d780#64 xgrCode -∗ xgW e (n - 3) (sp - 24) sF -∗ xgrFr Gr sp -∗
+    ⊢ codeAt 0x40f190#64 xgrCode -∗ xgW e (n - 3) (sp - 24) sF -∗ xgrFr Gr sp -∗
       bytesQ sp dq pm (qword ra) -∗
       retK E Φ sp ra dq pm Gr (fun f' => iprop(⌜noRes () f'⌝ ∗ xgW e n sp sF)) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -129,15 +129,15 @@ theorem xgr_a2 (L L3 : Nat) (h1 : 4 ≤ L) :
   simp only [BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofInt]; omega
 
 set_option maxHeartbeats 32000000 in
-/-- From `0x40d811`: the operands of `patch_to`, the patch loop and the return. -/
+/-- From `0x40f221`: the operands of `patch_to`, the patch loop and the return. -/
 theorem xgr_tail {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s2 : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm} {ep : Nat}
-    (hn : 25 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40d811#64) (h4 : (f .GPR)[4]! = sp - 24)
+    (hn : 25 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40f221#64) (h4 : (f .GPR)[4]! = sp - 24)
     (hsp : Gr[4]! = sp) (hs8 : 8 * n ≤ sp.toNat) (h3 : (f .GPR)[3]! = e.j)
     (h12 : (f .GPR)[12]! = BitVec.ofNat 64 ep) (h5 : (f .GPR)[5]! = BitVec.ofNat 64 (4 - 4))
     (h13 : (f .GPR)[13]! = Gr[13]!) (h14 : (f .GPR)[14]! = Gr[14]!) (h15 : (f .GPR)[15]! = Gr[15]!)
     (hpm : pm.r = true) (h4l : 4 ≤ s2.buf.length) (hep : ep < 2 ^ 29) :
-    ⊢ codeAt 0x40d780#64 xgrCode -∗ xgW e (n - 3) (sp - 24) s2 -∗ xgrFr Gr sp -∗
+    ⊢ codeAt 0x40f190#64 xgrCode -∗ xgW e (n - 3) (sp - 24) s2 -∗ xgrFr Gr sp -∗
       bytesQ sp dq pm (qword ra) -∗
       retK E Φ sp ra dq pm Gr (fun f' => iprop(⌜noRes () f'⌝ ∗ xgW e n sp (xgrF s2 ep))) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -210,7 +210,7 @@ abbrev xgrS3 (d : Int) (i : Jit.JIn) (s : Jit.JS) : Jit.JS :=
 
 theorem xgr_jexec (d : Int) (i : Jit.JIn) (s : Jit.JS) :
     Jit.jexec (Jit.genReturn d) i s =
-      ((), xgrF { xubP (xgrS3 d i s) 0xe9#8 with buf := (xubP (xgrS3 d i s) 0xe9#8).buf ++ List.replicate 4 0#8 }
+      ((), xgrF { vsobj_ubP (xgrS3 d i s) 0xe9#8 with buf := (vsobj_ubP (xgrS3 d i s) 0xe9#8).buf ++ List.replicate 4 0#8 }
         (xgrS3 d i s).epilogue) := by
   simp only [Jit.genReturn, Jit.STORE, Jit.ALU, Jit.ALU_XOR, Jit.RAX, Jit.R_FRAME, Jit.RBP, Jit.F_RET,
     Jit.jexec_bind, Jit.jumpBack, Jit.jumpFwd]
@@ -222,7 +222,7 @@ theorem xgr_jexec (d : Int) (i : Jit.JIn) (s : Jit.JS) :
   rw [Jit.jexec_branchFwdB]
   simp only [Jit.patchTo, xgr_jexec_modify]
   have hB : Jit.branchFwdB none = [0xe9#8] ++ List.replicate 4 0#8 := by decide
-  simp only [hB, xgrF, xgrPB, xubP, List.append_assoc, List.length_append, List.length_cons,
+  simp only [hB, xgrF, xgrPB, vsobj_ubP, List.append_assoc, List.length_append, List.length_cons,
     List.length_nil, List.length_replicate, Nat.mul_zero, Nat.mul_one, Nat.add_zero]
 
 
@@ -235,7 +235,7 @@ spec_holds gen_return_spec := by
   rw [xgr_jexec]
   unfold xgrS3
   have hcfg := hc.cfg
-  have hrip : f .RIP = 0x40d780#64 := hc.rip
+  have hrip : f .RIP = 0x40f190#64 := hc.rip
   have hal := hc.al
   have h7 := hc.r7
   have hms := e.hms
@@ -288,7 +288,7 @@ spec_holds gen_return_spec := by
   rw [show n - 3 = n - 4 + 1 by omega]
   ihave ⟨⟨%w0, P0⟩, HW⟩ := xgW_call $$ HW
   rw [ptsN_eq_bytes 8 (sp - 24 - 8) w0]
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40d791#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40f1a1#64 := ⟨_, rfl⟩
   xstep Hc with P0 writes (bytesOf 8 ra1)
   all_goals try (xreg; done)
   all_goals try (subst hra1; mside)
@@ -297,7 +297,7 @@ spec_holds gen_return_spec := by
   have hce : XGC e f &load_stack#64 := ⟨hcfg, hrip, by rw [h4d]; bv_omega, by xreg; exact h7⟩
   ihave HS := load_stack_spec (e := e) (Φ := Φ) (E := E) (n := n - 4) (f := f) (s := s) (rd := 0)
     (k := d - 1) hce (by omega) (by xreg; rfl) (by xreg; generalize BitVec.ofInt 32 (d - 1) = x; bv_omega)
-    (by decide) (by omega) (by omega) (by omega)
+    (by decide) (by omega) (by omega) (fun _ _ => by omega) (by omega)
   iapply (xgspec_call (ra := ra1) h4d (by bv_omega)) $$ HS HP HW P0
   iintro %f2 %⟨⟨hcfg2, hrip2, h42, hk2⟩, -⟩ HW
   have g3 : (f2 .GPR)[3]! = e.j := by rw [hk2 3 (by decide)]; xreg; exact h7
@@ -341,7 +341,7 @@ spec_holds gen_return_spec := by
   xstep Hc
   xstep Hc
   rw [ptsN_eq_bytes 8 (sp - 48) v0, show sp - 48 = sp - 24 - 8 - 8 - 8 by bv_omega]
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40d7b2#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40f1c2#64 := ⟨_, rfl⟩
   xstep Hc with Q0 writes (bytesOf 8 ra2)
   all_goals try (subst hra2; mside)
   rw [bytesOf_qword ra2]
@@ -404,7 +404,7 @@ spec_holds gen_return_spec := by
   xstep Hc
   xstep Hc
   rw [ptsN_eq_bytes 8 (sp - 64) u0, show sp - 64 = sp - 40 - 8 - 8 - 8 by bv_omega]
-  obtain ⟨ra4, hra4⟩ : ∃ v : BitVec 64, v = 0x40d7cd#64 := ⟨_, rfl⟩
+  obtain ⟨ra4, hra4⟩ : ∃ v : BitVec 64, v = 0x40f1dd#64 := ⟨_, rfl⟩
   xstep Hc with S0 writes (bytesOf 8 ra4)
   all_goals try (subst hra4; mside)
   rw [bytesOf_qword ra4]
@@ -487,15 +487,15 @@ spec_holds gen_return_spec := by
     exact ⟨⟨hcfg5, h45, h35, hk5 12 (by decide) (by decide) (by decide), hk5 13 (by decide) (by decide)
       (by decide), hk5 14 (by decide) (by decide) (by decide), hk5 15 (by decide) (by decide) (by decide)⟩,
       by rw [hrip5]; rfl, by rw [h55]⟩
-  iapply (xgr_loopZ (e := e) (Φ := Φ) (E := E) (m := n - 3) (by omega) 4 0 (xubP s3 0xe9#8) f5 rfl hZ
-    (by simp only [xubP, List.length_append, List.length_cons, List.length_nil]; omega)) $$ Hc HP HW
+  iapply (xgr_loopZ (e := e) (Φ := Φ) (E := E) (m := n - 3) (by omega) 4 0 (vsobj_ubP s3 0xe9#8) f5 rfl hZ
+    (by simp only [vsobj_ubP, List.length_append, List.length_cons, List.length_nil]; omega)) $$ Hc HP HW
   iintro %f6 %hZ6 HW
   unfold xgrZ xgrR at hZ6
   obtain ⟨⟨hcfg6, h46, h36, h126, h136, h146, h156⟩, hrip6, h56⟩ := hZ6
   rw [if_neg (by decide)] at hrip6
   simp (disch := decide) only [vector_set!_getElem!_self, vector_set!_getElem!_ne] at h126 h136 h146 h156
   iapply (xgr_tail (Gr := Gr) (ep := s3.epilogue) (by omega) hcfg6 hrip6 h46 hsp hn8 h36 h126 h56
-    h136 h146 h156 hpm (by simp only [xubP, List.length_append, List.length_cons, List.length_nil,
+    h136 h146 h156 hpm (by simp only [vsobj_ubP, List.length_append, List.length_cons, List.length_nil,
       List.length_replicate]; omega) (by omega)) $$ Hc HW [P1 P2 P3] Hr
   · unfold xgrFr
     isplitl [P1]

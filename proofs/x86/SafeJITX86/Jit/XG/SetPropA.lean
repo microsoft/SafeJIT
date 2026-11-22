@@ -17,18 +17,18 @@ variable [G : EngineGS]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt]
 
 set_option maxHeartbeats 16000000 in
-/-- The fast path of the `put8` of `gen_set_prop` from `0x40f2c2` (`rax` the buffer, `rdx` its length). -/
+/-- The fast path of the `put8` of `gen_set_prop` from `0x40fd02` (`rax` the buffer, `rdx` its length). -/
 theorem xsp_st {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
     {c b : Addr} {cap : Nat} {G0 : Vector (BitVec 64) 16}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40f2c2#64) (h4 : (f .GPR)[4]! = c)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40fd02#64) (h4 : (f .GPR)[4]! = c)
     (hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j)
     (h7 : (f .GPR)[0]! = b) (h2 : (f .GPR)[2]! = BitVec.ofNat 64 s.buf.length)
     (hlt : s.buf.length < cap) (hcap : cap ≤ max 4096 (2 * s.buf.length)) (hl : s.buf.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x40f1c0#64 xspCode -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
+    ⊢ codeAt 0x40fc00#64 vsobj_xspCode -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
       ptsN (e.j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
       ptsN (e.j + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf b cap s.buf -∗
-      xq6Cl e m c s -∗ xiccK e Φ E m c G0 0x40f2e4#64 (xgpR e.j) { s with buf := s.buf ++ [3#8] } -∗
+      xq6Cl e m c s -∗ xiccK e Φ E m c G0 0x40fd24#64 (xgpR e.j) { s with buf := s.buf ++ [3#8] } -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc Hs Hos Hpb Hlen Hcap Bc Cl K
   have h3' : (f .GPR)[3]! = e.j := by rw [hk 3 (by decide), h3]
@@ -72,18 +72,18 @@ theorem xsp_st {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} 
 
 
 set_option maxHeartbeats 16000000 in
-/-- The grow path of the `put8` of `gen_set_prop` from `0x40f48e` (`edx = esi = nc` the new capacity). -/
+/-- The grow path of the `put8` of `gen_set_prop` from `0x40fece` (`edx = esi = nc` the new capacity). -/
 theorem xsp_g {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
     {c b : Addr} {nc : Nat} {wc : BitVec 32} {G0 : Vector (BitVec 64) 16}
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40f48e#64) (h4 : (f .GPR)[4]! = c)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40fece#64) (h4 : (f .GPR)[4]! = c)
     (hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j)
     (hx2 : gpr32 f 2 = BitVec.ofNat 32 nc) (h6 : (f .GPR)[6]! = BitVec.ofNat 64 nc)
     (hlt : s.buf.length < nc) (hcap : nc ≤ max 4096 (2 * s.buf.length)) (hl : s.buf.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x40f1c0#64 xspCode -∗ gP e Φ -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
+    ⊢ codeAt 0x40fc00#64 vsobj_xspCode -∗ gP e Φ -∗ slots (c - 152) 19 -∗ xjOs e.os -∗
       ptsN (e.j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
       ptsN (e.j + 20#64) (.own 1) rwPerm 4 wc -∗ gbuf b s.buf.length s.buf -∗
-      xq6Cl e m c s -∗ xiccK e Φ E m c G0 0x40f2e4#64 (xgpR e.j) { s with buf := s.buf ++ [3#8] } -∗
+      xq6Cl e m c s -∗ xiccK e Φ E m c G0 0x40fd24#64 (xgpR e.j) { s with buf := s.buf ++ [3#8] } -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP Hs Hos Hpb Hlen Hcap Bc Cl K
   ihave #HR := gP_ctx $$ HP
@@ -102,7 +102,7 @@ theorem xsp_g {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {
   all_goals try (first | rw [h3'] | (xreg; rw [h3']))
   all_goals try mside
   ihave Hpb := ptsN_of_bytes $$ Hpb
-  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40f49a#64 := ⟨_, rfl⟩
+  obtain ⟨ra1, hra1⟩ : ∃ v : BitVec 64, v = 0x40feda#64 := ⟨_, rfl⟩
   xstep Hc with H0 writes (bytesOf 8 ra1)
   all_goals try (first | (rw [hgpr]; rw [h4]) | rw [h4])
   all_goals try (subst hra1; mside)
@@ -152,13 +152,13 @@ theorem xsp_g {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {
 
 
 set_option maxHeartbeats 16000000 in
-/-- The `put8(j, 3)` of `SHIFTI SHL 1 RCX 3` from `0x40f2af`. -/
+/-- The `put8(j, 3)` of `SHIFTI SHL 1 RCX 3` from `0x40fcef`. -/
 theorem xsp_s {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {m : Nat} {f : Regs} {s : Jit.JS}
     {c : Addr} {G0 : Vector (BitVec 64) 16} (hm : 19 ≤ m)
-    (hcfg : Cfg f) (hrip : f .RIP = 0x40f2af#64) (h4 : (f .GPR)[4]! = c - 8)
+    (hcfg : Cfg f) (hrip : f .RIP = 0x40fcef#64) (h4 : (f .GPR)[4]! = c - 8)
     (hk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = G0[i]!) (h3 : G0[3]! = e.j)
     (hl : s.buf.length + 1 < 2 ^ 29) :
-    ⊢ codeAt 0x40f1c0#64 xspCode -∗ gP e Φ -∗ xgW e m c s -∗ xiccK e Φ E m c G0 0x40f2e4#64 (xgpR e.j) { s with buf := s.buf ++ [3#8] } -∗
+    ⊢ codeAt 0x40fc00#64 vsobj_xspCode -∗ gP e Φ -∗ xgW e m c s -∗ xiccK e Φ E m c G0 0x40fd24#64 (xgpR e.j) { s with buf := s.buf ++ [3#8] } -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW K
   have h3' : (f .GPR)[3]! = e.j := by rw [hk 3 (by decide), h3]

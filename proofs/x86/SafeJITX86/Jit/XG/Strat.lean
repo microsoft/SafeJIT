@@ -13,6 +13,25 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
+theorem xq6_m1 (d : Int) : BitVec.ofInt 32 d - 1 = BitVec.ofInt 32 (d - 1) := by
+  rw [show d - 1 = d + -1 by omega]
+  simp only [BitVec.ofInt_add, BitVec.ofInt_neg, BitVec.sub_eq_add_neg]
+  rfl
+
+theorem xq6_m2 (d : Int) : BitVec.ofInt 32 d - 2 = BitVec.ofInt 32 (d - 2) := by
+  rw [show d - 2 = d + -2 by omega]
+  simp only [BitVec.ofInt_add, BitVec.ofInt_neg, BitVec.sub_eq_add_neg]
+  rfl
+
+theorem xq6_strat_eq : ∀ S < 16, (BitVec.ofBool (BitVec.ofNat 32 S - 4#32 == 0) = 1#1 ↔ S = 4) := by
+  decide
+
+theorem xq6_strategy_lt (i : Jit.JIn) (pc : Nat) : Jit.strategy i pc < 16 := by
+  unfold Jit.strategy
+  dsimp only
+  repeat' split
+  all_goals decide
+
 variable [G : EngineGS]
 
 theorem xq6_fnRo_code {fp : Addr} {fi : FnInfo} :
@@ -38,11 +57,20 @@ theorem xq6_xgW_fb {e : XGEnv} {n : Nat} {sp : Addr} {s : Jit.JS} :
     xgW e n sp s ⊢ bytesQ e.fi.fbP (.own 1) rwPerm e.i.fb ∗
       (bytesQ e.fi.fbP (.own 1) rwPerm e.i.fb -∗ xgW e n sp s) := by
   unfold xgW xgR
-  iintro ⟨%hk, Hs, Hos, HS, Hfn, HL, Hfb, %ht⟩
+  iintro ⟨%hk, Hs, Hos, HS, Hfn, HL, Hfb, HV, %ht⟩
   iframe Hfb
   iintro Hfb
-  iframe Hs Hos HS Hfn HL Hfb
+  iframe Hs Hos HS Hfn HL Hfb HV
   isplitr <;> ipureintro <;> assumption
+
+set_option hygiene false in
+/-- The callee-saved registers survive a `Vector.set!` chain that misses them. -/
+macro "xq6_cs" : tactic => `(tactic|
+  (intro i hi
+   rw [hgpr]
+   simp only [calleeSaved, List.mem_cons, List.mem_nil_iff, _root_.or_false] at hi
+   rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
+     first | contradiction | simp (disch := decide) only [vector_set!_getElem!_ne]))
 
 variable [SafeJIT.Holds strategy_spec.Stmt]
 
