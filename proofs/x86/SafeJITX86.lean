@@ -734,6 +734,7 @@ import SafeJITX86.Jit.XG.LoadLocal
 import SafeJITX86.Jit.XG.SpillLocals
 import SafeJITX86.Jit.XG.FillLocals
 import SafeJITX86.Jit.XG.CallHelper
+import SafeJITX86.Jit.XG.Materialize
 
 /- TEMPORARILY REMOVED (regalloc + virtual-operand-stack binary, branch v3).
 The following default targets are stale for the new image (hard-coded JIT addresses/bytes, or
