@@ -1,7 +1,6 @@
 import SafeJITX86.Jit.XG.Q4CheckFactsBody
-import SafeJITX86.Jit.XSize
 
-/-! `check_facts` (`src/x86_64/jit.c`): the latch `0x40fb89` and the loop over the locals
+/-! `check_facts` (`src/x86_64/jit.c`): the latch `0x40e794` and the loop over the locals
 (`xcf_iter`, by induction on the number of remaining locals), the epilogue (`xcf_fin`), the
 prologue and `check_facts_spec`. -/
 
@@ -21,15 +20,17 @@ variable [SafeJIT.Holds deopt_if_spec.Stmt]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt]
 variable [SafeJIT.Holds tag_of_spec.Stmt]
 variable [SafeJIT.Holds refine_spec.Stmt]
+variable [SafeJIT.Holds li_spec.Stmt]
+variable [SafeJIT.Holds load_local_spec.Stmt]
 
 set_option maxHeartbeats 32000000 in
-/-- From `0x40fba3`: restore and return (as `xga_fin`). -/
+/-- From `0x40e7ae`: restore and return (as `xga_fin`). -/
 theorem xcf_fin {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {Gr : Vector (BitVec 64) 16} {sp ra : Addr} {dq : DFrac} {pm : Perm}
-    (hn : 46 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40fba3#64) (h4 : (f .GPR)[4]! = sp - 72)
+    (hn : 46 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40e7ae#64) (h4 : (f .GPR)[4]! = sp - 72)
     (hsp : Gr[4]! = sp) (hs8 : 8 * n ≤ sp.toNat) (hpm : pm.r = true) :
-    ⊢ codeAt 0x40fa70#64 xcfCode -∗ xgW e (n - 9) (sp - 72) s -∗ slots (sp - 72) 3 -∗ xgiFr Gr sp -∗
-      bytesQ sp dq pm (qword ra) -∗ xgaRK e Φ E n sp ra dq pm Gr s -∗
+    ⊢ codeAt 0x40e690#64 xcfCode -∗ xgW e (n - 9) (sp - 72) s -∗ slots (sp - 72) 3 -∗ vsb_xgiFr Gr sp -∗
+      bytesQ sp dq pm (qword ra) -∗ vsb_xgaRK e Φ E n sp ra dq pm Gr s -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc HW Sc ⟨P3, P5, P12, P13, P14, P15⟩ Hr Hk
   -- add $0x18,%rsp
@@ -102,7 +103,7 @@ theorem xcf_fin {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs}
   iapply (xgW_pop (e := e) 9 (by omega) (by omega))
   rw [show sp - BitVec.ofNat 64 (8 * 9) = sp - 72 from rfl]
   iframe HW
-  iapply (xga_frame (by omega)) $$ Sc [P3 P5 P12 P13 P14 P15]
+  iapply (vsb_xga_frame (by omega)) $$ Sc [P3 P5 P12 P13 P14 P15]
   isplitl [P3]
   · iexact P3
   isplitl [P5]
@@ -119,12 +120,69 @@ theorem xcf_fin {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs}
 theorem xcf_nfact (i : Jit.JIn) : Jit.nfact i ≤ 16 ∧ Jit.nfact i ≤ i.fc.nlocals := by
   unfold Jit.nfact Jit.NFACT; omega
 
+theorem vsb_xcfN_len (i : Jit.JIn) (t : Nat) (s0 : Jit.JS) :
+    (xcfN i t s0).buf.length ≤ s0.buf.length + 41 := by
+  unfold xcfN xcfTe
+  have h1 := vsb_xgi_tag_len 10 i s0
+  generalize (Jit.jexec (Jit.tagOf 10) i s0).2 = s1 at h1 ⊢
+  have h2 := xg_emit_len 0 0 0x81 7 false 11 0 i s1
+  generalize (Jit.jexec (Jit.emit 0 0 0x81 7 false 11 0) i s1).2 = s2 at h2 ⊢
+  dsimp only
+  have h3 := vsb_deopt_len (if t = 2 then 3 else 5) i { s2 with buf := s2.buf ++ xcfBs (xcfV t) 0 }
+  have h4 : (xcfBs (xcfV t) 0).length = 4 := by simp [xcfBs]
+  simp only [List.length_append, h4] at h3
+  omega
+
+theorem vsb_xcfA_len (i : Jit.JIn) (s0 : Jit.JS) :
+    (xcfA i s0).buf.length ≤ s0.buf.length + 49 := by
+  unfold xcfA vsb_xgaS1 vsb_xgaC vsb_xgaH vsb_xga16 vsb_xgaR5 vsb_xgaR4
+  have h1 := xg_emit_len 0 1 0xc1 4 false 10 0 i s0
+  generalize (Jit.jexec (Jit.emit 0 1 0xc1 4 false 10 0) i s0).2 = s1 at h1 ⊢
+  have h2 := xg_emit_len 0 1 0xc1 5 false 10 0 i { s1 with buf := s1.buf ++ [16#8] }
+  generalize (Jit.jexec (Jit.emit 0 1 0xc1 5 false 10 0) i { s1 with buf := s1.buf ++ [16#8] }).2 = s2 at h2 ⊢
+  have h3 := xg_emit_len 0 0 0x8b 11 true 10 0 i { s2 with buf := s2.buf ++ [16#8] }
+  generalize (Jit.jexec (Jit.emit 0 0 0x8b 11 true 10 0) i { s2 with buf := s2.buf ++ [16#8] }).2 = s3 at h3 ⊢
+  have h4 := xg_emit_len 0 0 0x83 7 false 11 0 i s3
+  generalize (Jit.jexec (Jit.emit 0 0 0x83 7 false 11 0) i s3).2 = s4 at h4 ⊢
+  have h5 := vsb_deopt_len 5 i { s4 with buf := s4.buf ++ [1#8] }
+  simp only [List.length_append, List.length_cons, List.length_nil] at h2 h3 h5
+  omega
+
+theorem vsb_xcfB_len (i : Jit.JIn) (s0 : Jit.JS) :
+    (xcfB i s0).buf.length ≤ s0.buf.length + 37 := by
+  unfold xcfB xcfBe
+  have h1 := vsb_li_len 11 Jit.V_FALSE.toInt i s0
+  generalize (Jit.jexec (Jit.LI 11 Jit.V_FALSE.toInt) i s0).2 = s1 at h1 ⊢
+  have h2 := xg_emit_len 0 1 0x31 10 false 11 0 i s1
+  generalize (Jit.jexec (Jit.emit 0 1 0x31 10 false 11 0) i s1).2 = s2 at h2 ⊢
+  have h3 := xg_emit_len 0 1 0x83 7 false 11 0 i s2
+  generalize (Jit.jexec (Jit.emit 0 1 0x83 7 false 11 0) i s2).2 = s3 at h3 ⊢
+  dsimp only
+  have h4 := vsb_deopt_len 3 i { s3 with buf := s3.buf ++ [2#8] }
+  simp only [List.length_append, List.length_cons, List.length_nil] at h4
+  omega
+
+theorem vsb_checkOne_len (l t : Nat) (i : Jit.JIn) (s : Jit.JS) :
+    (Jit.jexec (Jit.checkOne l t) i s).2.buf.length ≤ s.buf.length + 128 := by
+  rw [xcf_checkOne]
+  show (xcfC i t (xcfLd i l s)).buf.length ≤ _
+  have h0 : (xcfLd i l s).buf.length ≤ s.buf.length + 10 := vsb_loadLocal_len 10 l i s
+  generalize xcfLd i l s = s0 at h0 ⊢
+  unfold xcfC
+  split
+  · have := vsb_xcfB_len i s0; omega
+  split
+  · have h1 := vsb_xcfN_len i 4 s0
+    have h2 := vsb_xcfA_len i (xcfN i 4 s0)
+    omega
+  · have := vsb_xcfN_len i t s0; omega
+
 theorem xcf_step_len (fv : BitVec 64) (l : Nat) (i : Jit.JIn) (s : Jit.JS) :
     (Jit.jexec (if Jit.factOf fv l = Jit.AT_UNKNOWN ∨ Jit.AT_ARRAY < Jit.factOf fv l then pure ()
       else Jit.checkOne l (Jit.factOf fv l)) i s).2.buf.length ≤ s.buf.length + 128 := by
   split
   · exact Nat.le_add_right _ _
-  · exact (Jit.xg_checkOne _ _).le i s
+  · exact vsb_checkOne_len _ _ i s
 
 theorem xcf_min_bv (x : BitVec 32) (h : x ≤ 65535#32) :
     (if BitVec.ofBool (x - 16#32 == 0) = 0#1 ∧ BitVec.ofBool (x - 16#32).msb =
@@ -154,13 +212,13 @@ theorem xcf_jg (a b : Nat) (ha : a ≤ 17) (hb : b ≤ 17) :
   simp; omega
 
 set_option maxHeartbeats 64000000 in
-/-- The loop from the head `0x40fa98` with `m` locals left, to the exit `0x40fba3`. -/
+/-- The loop from the head `0x40e6c0` with `m` locals left, to the exit `0x40e7ae`. -/
 theorem xcf_iter {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {sp : Addr} {fv : BitVec 64}
-    (hn : 46 ≤ n) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat) :
+    (hn : 48 ≤ n) (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat) :
     ∀ (m l : Nat) (s : Jit.JS) (f : Regs), l + m = Jit.nfact e.i → 0 < m →
-      xcfH e sp fv l 0x40fa98#64 f → s.buf.length + 128 * m + 1400 < 2 ^ 29 →
-      ⊢ codeAt 0x40fa70#64 xcfCode -∗ gP e Φ -∗ xgW e (n - 9) (sp - 72) s -∗ slots (sp - 72) 3 -∗
-        (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40fba3#64 ∧ (f' .GPR)[4]! = sp - 72⌝ -∗
+      xcfH e sp fv l 0x40e6c0#64 f → s.buf.length + 128 * m + 1400 < 2 ^ 29 →
+      ⊢ codeAt 0x40e690#64 xcfCode -∗ gP e Φ -∗ xgW e (n - 9) (sp - 72) s -∗ slots (sp - 72) 3 -∗
+        (∀ f', ⌜Cfg f' ∧ f' .RIP = 0x40e7ae#64 ∧ (f' .GPR)[4]! = sp - 72⌝ -∗
           xgW e (n - 9) (sp - 72) (Jit.jexec (Jit.checkN fv l m) e.i s).2 -∗ slots (sp - 72) 3 -∗
           WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
         WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -195,10 +253,10 @@ theorem xcf_iter {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {sp : Add
   xstep Hc with Hnb (v := BitVec.ofNat 32 e.fi.fc.nlocals)
   all_goals try (rw [h6])
   all_goals try pside
-  -- mov $0x10,%edx; add $1,%r13; cmp %edx,%eax; cmovg %edx,%eax; cmp %r13d,%eax; jg
+  -- mov $0x10,%edx; add $1,%r14; cmp %edx,%eax; cmovg %edx,%eax; cmp %r14d,%eax; jg
   xstep Hc
   xstep Hc
-  have e13 : (f .GPR)[13]! = BitVec.ofNat 64 (l + 1) := by
+  have e13 : (f .GPR)[14]! = BitVec.ofNat 64 (l + 1) := by
     xreg; rw [h13]; apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add] <;> omega
   have k0 : gpr32 f 0 = BitVec.ofNat 32 e.fi.fc.nlocals := by unfold gpr32; xreg; simp
   have k2 : gpr32 f 2 = 16#32 := by unfold gpr32; xreg; rfl
@@ -206,19 +264,19 @@ theorem xcf_iter {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {sp : Add
   rw [k0, k2] at hzf hsf hof
   have k0' : gpr32 f 0 = BitVec.ofNat 32 e.fi.fc.nlocals := by unfold gpr32; xreg; simp
   have k2' : gpr32 f 2 = 16#32 := by unfold gpr32; xreg; rfl
-  have e13' : (f .GPR)[13]! = BitVec.ofNat 64 (l + 1) := by
+  have e13' : (f .GPR)[14]! = BitVec.ofNat 64 (l + 1) := by
     xreg; rw [h13]; apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add] <;> omega
   clear k0 k2 e13
   xstep Hc
   rw [k0', k2'] at hgpr
   have m0 : gpr32 f 0 = BitVec.ofNat 32 (min e.fi.fc.nlocals 16) := by
     unfold gpr32; xreg; rw [xcf_min _ hnl]; simp
-  have m13 : gpr32 f 13 = BitVec.ofNat 32 (l + 1) := by
+  have m13 : gpr32 f 14 = BitVec.ofNat 32 (l + 1) := by
     unfold gpr32; xreg; rw [h13]; apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add] <;> omega
   have f4 : (f .GPR)[4]! = sp - 72 := by xreg; exact h4
   have f3 : (f .GPR)[3]! = e.j := by xreg; exact h3
   have f12 : (f .GPR)[12]! = fv := by xreg; exact h12
-  have f13 : (f .GPR)[13]! = BitVec.ofNat 64 (l + 1) := by
+  have f13 : (f .GPR)[14]! = BitVec.ofNat 64 (l + 1) := by
     xreg; rw [h13]; apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add] <;> omega
   have f6 : (f .GPR)[6]! = e.fp := by xreg; exact h6
   clear k0' k2' e13'
@@ -230,11 +288,11 @@ theorem xcf_iter {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {sp : Add
   have g4 : (f .GPR)[4]! = sp - 72 := by first | (rw [hgpr]; exact f4) | (xreg; exact f4)
   have g3 : (f .GPR)[3]! = e.j := by first | (rw [hgpr]; exact f3) | (xreg; exact f3)
   have g12 : (f .GPR)[12]! = fv := by first | (rw [hgpr]; exact f12) | (xreg; exact f12)
-  have g13 : (f .GPR)[13]! = BitVec.ofNat 64 (l + 1) := by first | (rw [hgpr]; exact f13) | (xreg; exact f13)
+  have g13 : (f .GPR)[14]! = BitVec.ofNat 64 (l + 1) := by first | (rw [hgpr]; exact f13) | (xreg; exact f13)
   have g6 : (f .GPR)[6]! = e.fp := by first | (rw [hgpr]; exact f6) | (xreg; exact f6)
   split at hrip <;> rename_i hc
   · rw [xcf_jg _ _ (by omega) (by omega)] at hc
-    have hH' : xcfH e sp fv (l + 1) 0x40fa98#64 f := ⟨hcfg, hrip, g4, g3, g12, g13, g6⟩
+    have hH' : xcfH e sp fv (l + 1) 0x40e6c0#64 f := ⟨hcfg, hrip, g4, g3, g12, g13, g6⟩
     iapply (ih (l + 1) s' f (by omega) (by omega) hH' (by omega)) $$ Hc HP HW Sc K
   · rw [xcf_jg _ _ (by omega) (by omega)] at hc
     obtain rfl : k = 0 := by omega
@@ -258,7 +316,7 @@ spec_holds check_facts_spec := by
   unfold XGSpec XGSpecR
   rw [hjx]
   have hcfg := hc.cfg
-  have hrip : f .RIP = 0x40fa70#64 := hc.rip
+  have hrip : f .RIP = 0x40e690#64 := hc.rip
   have hal := hc.al
   have h7 := hc.r7
   have hnl := e.hnl
@@ -338,11 +396,11 @@ spec_holds check_facts_spec := by
   xstep Hc with Hfn (v := e.fp)
   all_goals try (rw [c7])
   all_goals try pside
-  -- mov 0x14(%rsi),%eax
+  -- mov 0x14(%rsi),%r10d; test %r10d,%r10d; jle
   xstep Hc with Hnb (v := BitVec.ofNat 32 e.fi.fc.nlocals)
   all_goals try (xreg; done)
   all_goals try pside
-  have k0 : gpr32 f 0 = BitVec.ofNat 32 e.fi.fc.nlocals := by unfold gpr32; xreg; simp
+  have k0 : gpr32 f 10 = BitVec.ofNat 32 e.fi.fc.nlocals := by unfold gpr32; xreg; simp
   xstep Hc
   rw [k0] at hzf hsf
   xstep Hc
@@ -366,7 +424,7 @@ spec_holds check_facts_spec := by
   split at hrip <;> rename_i hz <;> rw [xcf_jle _ hnl] at hz
   · rw [show Jit.nfact e.i = 0 by omega,
       show (Jit.jexec (Jit.checkN fv 0 0) e.i s).snd = s from rfl]
-    iapply (xcf_fin (s := s) hn hcfg hrip d4 hsp hs8 hpm) $$ Hc HW Sc
+    iapply (xcf_fin (s := s) (by omega) hcfg hrip d4 hsp hs8 hpm) $$ Hc HW Sc
       [P2 P3 P4 P5 P6 P7] Hr Hk
     isplitl [P2]
     · iexact P2
@@ -379,7 +437,7 @@ spec_holds check_facts_spec := by
     isplitl [P6]
     · iexact P6
     iexact P7
-  · -- mov %rdi,%rbx; xor %r13d,%r13d; nopl
+  · -- mov %rdi,%rbx; xor %r14d,%r14d; nopw
     have g4 := d4
     have g7 := d7
     have g12 := d12
@@ -389,16 +447,16 @@ spec_holds check_facts_spec := by
     xstep Hc
     xstep Hc
     xstep Hc
-    have hH : xcfH e sp fv 0 0x40fa98#64 f := by
+    have hH : xcfH e sp fv 0 0x40e6c0#64 f := by
       refine ⟨hcfg, hrip, ?_, ?_, ?_, ?_, ?_⟩
       · xreg; exact g4
       · xreg; exact g7
       · xreg; exact g12
       · xreg
       · xreg; exact g6
-    iapply (xcf_iter hn hal hs8 (Jit.nfact e.i) 0 s f (by omega) (by omega) hH (by omega)) $$ Hc HP HW Sc
+    iapply (xcf_iter (by omega) hal hs8 (Jit.nfact e.i) 0 s f (by omega) (by omega) hH (by omega)) $$ Hc HP HW Sc
     iintro %f' %⟨hcfg', hrip', h4'⟩ HW Sc
-    iapply (xcf_fin hn hcfg' hrip' h4' hsp hs8 hpm) $$ Hc HW Sc [P2 P3 P4 P5 P6 P7] Hr Hk
+    iapply (xcf_fin (by omega) hcfg' hrip' h4' hsp hs8 hpm) $$ Hc HW Sc [P2 P3 P4 P5 P6 P7] Hr Hk
     isplitl [P2]
     · iexact P2
     isplitl [P3]

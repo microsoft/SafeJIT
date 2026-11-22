@@ -23,18 +23,18 @@ set_option maxHeartbeats 64000000 in
 `emit`s of the type check, the `put8` site, `xcf_dt`. -/
 theorem xcf_a3 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {sp b : Addr} {cap : Nat} {fv : BitVec 64} {l t : Nat}
-    (hn : 46 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40fd1a#64) (h4 : (f .GPR)[4]! = sp - 72)
+    (hn : 46 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40e91a#64) (h4 : (f .GPR)[4]! = sp - 72)
     (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat) (h3 : (f .GPR)[3]! = e.j)
-    (h12 : (f .GPR)[12]! = fv) (h13 : (f .GPR)[13]! = BitVec.ofNat 64 l) (h5 : (f .GPR)[5]! = BitVec.ofNat 64 t)
+    (h12 : (f .GPR)[12]! = fv) (h13 : (f .GPR)[14]! = BitVec.ofNat 64 l) (h5 : (f .GPR)[5]! = BitVec.ofNat 64 t)
     (h0 : (f .GPR)[0]! = b) (h2 : (f .GPR)[2]! = BitVec.ofNat 64 s.buf.length) (hlt : s.buf.length < cap)
     (hcap : cap ≤ max 4096 (2 * s.buf.length)) (hl : s.buf.length + 1000 < 2 ^ 29) :
-    ⊢ codeAt 0x40fa70#64 xcfCode -∗ gP e Φ -∗ slots (sp - 224) 19 -∗ xjOs e.os -∗
+    ⊢ codeAt 0x40e690#64 xcfCode -∗ gP e Φ -∗ slots (sp - 224) 19 -∗ xjOs e.os -∗
       ptsN (e.j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
       ptsN (e.j + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf b cap s.buf -∗
-      xgaCl e n sp s -∗ slots (sp - 72) 3 -∗
-      xcfK e Φ E n sp (xcfP e sp fv l t 0x40fb7b#64)
-        (Jit.jexec (Jit.deoptIf (some 5)) e.i (xgaS1 (xgaC e.i 10 (xga16 s)))).2 -∗
+      vsb_xgaCl e n sp s -∗ slots (sp - 72) 3 -∗
+      xcfK e Φ E n sp (xcfP e sp fv l t 0x40e786#64)
+        (Jit.jexec (Jit.deoptIf (some 5)) e.i (vsb_xgaS1 (vsb_xgaC e.i 10 (vsb_xga16 s)))).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP Hs Hos Hpb Hlen Hcap Bc Cl Sc K
   have hms := e.hms
@@ -91,7 +91,7 @@ theorem xcf_a3 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
   all_goals try (first | rw [h4] | (xreg; rw [h4]))
   all_goals try mside
   rw [ptsN_eq_bytes 8 (sp - 72 - 8 - 8 - 8) w1]
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40fd45#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40e945#64 := ⟨_, rfl⟩
   xstep Hc with Q1 writes (bytesOf 8 ra2)
   all_goals try (first | rw [h4] | (xreg; rw [h4]))
   all_goals try (subst hra2; mside)
@@ -101,8 +101,8 @@ theorem xcf_a3 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
   have q3 : (f .GPR)[3]! = e.j := by xreg; exact h3
   have q5 : (f .GPR)[5]! = BitVec.ofNat 64 t := by xreg; exact h5
   have q12 : (f .GPR)[12]! = fv := by xreg; exact h12
-  have q13 : (f .GPR)[13]! = BitVec.ofNat 64 l := by xreg; exact h13
-  have M := (emit_g (e := e) (Φ := Φ) (E := E) (n := n - 12) (s := xga16 s) (va := 10#64) (vd := 0#64)
+  have q13 : (f .GPR)[14]! = BitVec.ofNat 64 l := by xreg; exact h13
+  have M := (emit_g (e := e) (Φ := Φ) (E := E) (n := n - 12) (s := vsb_xga16 s) (va := 10#64) (vd := 0#64)
     (pfx := 0) (w := 0) (opc := 0x8b) (reg := 11) (rm := 10) (mem := true) (disp := 0) hce (by omega)
     (by xreg <;> rfl) (by xreg <;> rfl) (by xreg <;> rfl)
     (by xreg <;> rfl) (by xreg <;> rfl)
@@ -125,13 +125,13 @@ theorem xcf_a3 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
   have g3 : (f2 .GPR)[3]! = e.j := by rw [hk2 3 (by decide)]; exact q3
   have g5 : (f2 .GPR)[5]! = BitVec.ofNat 64 t := by rw [hk2 5 (by decide)]; exact q5
   have g12 : (f2 .GPR)[12]! = fv := by rw [hk2 12 (by decide)]; exact q12
-  have g13 : (f2 .GPR)[13]! = BitVec.ofNat 64 l := by rw [hk2 13 (by decide)]; exact q13
+  have g13 : (f2 .GPR)[14]! = BitVec.ofNat 64 l := by rw [hk2 14 (by decide)]; exact q13
   replace h42 : (f2 .GPR)[4]! = sp - 88 := by rw [h42]; (try rw [h4d]); bv_omega
   clear hgpr hk2 hcfg hrip hce h4d M q3 q5 q12 q13
   subst hra2
-  have hl1 : (Jit.jexec (Jit.emit 0 0 0x8b 11 true 10 0) e.i (xga16 s)).2.buf.length + 950 < 2 ^ 29 := by
-    have := xg_emit_len 0 0 0x8b 11 true 10 0 e.i (xga16 s); simp at this; omega
-  generalize hs1 : (Jit.jexec (Jit.emit 0 0 0x8b 11 true 10 0) e.i (xga16 s)).2 = s1 at *
+  have hl1 : (Jit.jexec (Jit.emit 0 0 0x8b 11 true 10 0) e.i (vsb_xga16 s)).2.buf.length + 950 < 2 ^ 29 := by
+    have := xg_emit_len 0 0 0x8b 11 true 10 0 e.i (vsb_xga16 s); simp at this; omega
+  generalize hs1 : (Jit.jexec (Jit.emit 0 0 0x8b 11 true 10 0) e.i (vsb_xga16 s)).2 = s1 at *
   generalize hG2 : f2 .GPR = G2 at *
   -- second emit: push $0; edx; r9d; push $0xb; r8d; ecx; esi; rdi; call
   ihave ⟨Hf, HW⟩ := xgW_push 2 (by omega) $$ HW
@@ -156,7 +156,7 @@ theorem xcf_a3 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
   xstep Hc
   xstep Hc
   rw [ptsN_eq_bytes 8 (sp - 88 - 8 - 8 - 8) w2]
-  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x40fd63#64 := ⟨_, rfl⟩
+  obtain ⟨ra3, hra3⟩ : ∃ v : BitVec 64, v = 0x40e963#64 := ⟨_, rfl⟩
   xstep Hc with Q2 writes (bytesOf 8 ra3)
   all_goals try (first | rw [h42] | (xreg; rw [h42]))
   all_goals try (subst hra3; mside)
@@ -166,7 +166,7 @@ theorem xcf_a3 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
   have q3 : (f2 .GPR)[3]! = e.j := by xreg; exact g3
   have q5 : (f2 .GPR)[5]! = BitVec.ofNat 64 t := by xreg; exact g5
   have q12 : (f2 .GPR)[12]! = fv := by xreg; exact g12
-  have q13 : (f2 .GPR)[13]! = BitVec.ofNat 64 l := by xreg; exact g13
+  have q13 : (f2 .GPR)[14]! = BitVec.ofNat 64 l := by xreg; exact g13
   have M := (emit_g (e := e) (Φ := Φ) (E := E) (n := n - 14) (s := s1) (va := 11#64) (vd := 0#64)
     (pfx := 0) (w := 0) (opc := 0x83) (reg := 7) (rm := 11) (mem := false) (disp := 0) hce (by omega)
     (by xreg <;> rfl) (by xreg <;> rfl) (by xreg <;> rfl)
@@ -190,14 +190,14 @@ theorem xcf_a3 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
   have u3 : (f3 .GPR)[3]! = e.j := by rw [hk3 3 (by decide)]; exact q3
   have u5 : (f3 .GPR)[5]! = BitVec.ofNat 64 t := by rw [hk3 5 (by decide)]; exact q5
   have u12 : (f3 .GPR)[12]! = fv := by rw [hk3 12 (by decide)]; exact q12
-  have u13 : (f3 .GPR)[13]! = BitVec.ofNat 64 l := by rw [hk3 13 (by decide)]; exact q13
+  have u13 : (f3 .GPR)[14]! = BitVec.ofNat 64 l := by rw [hk3 14 (by decide)]; exact q13
   replace h43 : (f3 .GPR)[4]! = sp - 104 := by rw [h43]; (try rw [h4d]); bv_omega
   clear hgpr hk3 hcfg hrip hce h4d M q3 q5 q12 q13 g3 g5 g12 g13 h42
   subst hra3
   have hl2 : (Jit.jexec (Jit.emit 0 0 0x83 7 false 11 0) e.i s1).2.buf.length + 900 < 2 ^ 29 := by
     have := xg_emit_len 0 0 0x83 7 false 11 0 e.i s1; omega
-  have hC : xgaC e.i 10 (xga16 s) = (Jit.jexec (Jit.emit 0 0 0x83 7 false 11 0) e.i s1).2 := by
-    unfold xgaC; rw [hs1]
+  have hC : vsb_xgaC e.i 10 (vsb_xga16 s) = (Jit.jexec (Jit.emit 0 0 0x83 7 false 11 0) e.i s1).2 := by
+    unfold vsb_xgaC; rw [hs1]
   rw [hC]
   generalize hs2 : (Jit.jexec (Jit.emit 0 0 0x83 7 false 11 0) e.i s1).2 = s2 at *
   generalize hG3 : f3 .GPR = G3 at *
@@ -238,16 +238,16 @@ theorem xcf_a3 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
   have w3 : (f3 .GPR)[3]! = e.j := by xreg; exact u3
   have w5 : (f3 .GPR)[5]! = BitVec.ofNat 64 t := by xreg; exact u5
   have w12 : (f3 .GPR)[12]! = fv := by xreg; exact u12
-  have w13 : (f3 .GPR)[13]! = BitVec.ofNat 64 l := by xreg; exact u13
+  have w13 : (f3 .GPR)[14]! = BitVec.ofNat 64 l := by xreg; exact u13
   have w2 : (f3 .GPR)[2]! = BitVec.ofNat 64 s2.buf.length := by xreg; exact cs_sext_ofNat (by omega)
   clear hgpr
-  iapply xcf_site (G0 := f3 .GPR) (sp := sp) (s := s2) (C := 0x40fd6b#64) (M := 0x40fe01#64)
-    (R := 0x40fe0d#64) (T := 0x40fd78#64) (.inr (.inr (.inl ⟨rfl, rfl, rfl, rfl⟩))) hn hcfg hrip h44 w3
+  iapply xcf_site (G0 := f3 .GPR) (sp := sp) (s := s2) (C := 0x40e96b#64) (M := 0x40ea01#64)
+    (R := 0x40ea0d#64) (T := 0x40e978#64) (.inr (.inr (.inl ⟨rfl, rfl, rfl, rfl⟩))) hn hcfg hrip h44 w3
     (fun _ _ => rfl) w2 (by omega) $$ Hc HP HW
   iintro Cl %f4 %b4 %cap4 %⟨hcfg4, hrip4, h44', hcs4, h04, h24, hlt4, hcap4⟩ Hs Hos Hpb Hlen Hcap Bc
-  iapply xcf_dt (A := 0x40fd78#64) (R := 0x40fd8f#64) (c := 1#8) (cc := 5) (s := s2)
+  iapply xcf_dt (A := 0x40e978#64) (R := 0x40e98f#64) (c := 1#8) (cc := 5) (s := s2)
     (.inl ⟨rfl, rfl, rfl, rfl⟩) hn hcfg4 hrip4 h44' hal hs8 (by rw [hcs4 3 (by decide)]; exact w3)
-    (by rw [hcs4 12 (by decide)]; exact w12) (by rw [hcs4 13 (by decide)]; exact w13)
+    (by rw [hcs4 12 (by decide)]; exact w12) (by rw [hcs4 14 (by decide)]; exact w13)
     (by rw [hcs4 5 (by decide)]; exact w5) h04 h24 hlt4 hcap4 (by omega)
     $$ Hc HP Hs Hos Hpb Hlen Hcap Bc Cl Sc K
 
@@ -255,15 +255,15 @@ set_option maxHeartbeats 64000000 in
 /-- After the second shift's `emit` (`0x40fd07`): pop its arguments, the `put8` site, `xcf_a3`. -/
 theorem xcf_r2 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {sp : Addr} {fv : BitVec 64} {l t : Nat} {v1 v2 : BitVec 64}
-    (hn : 46 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40fd07#64) (h4 : (f .GPR)[4]! = sp - 88)
+    (hn : 46 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40e907#64) (h4 : (f .GPR)[4]! = sp - 88)
     (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat) (h3 : (f .GPR)[3]! = e.j)
-    (h12 : (f .GPR)[12]! = fv) (h13 : (f .GPR)[13]! = BitVec.ofNat 64 l) (h5 : (f .GPR)[5]! = BitVec.ofNat 64 t)
+    (h12 : (f .GPR)[12]! = fv) (h13 : (f .GPR)[14]! = BitVec.ofNat 64 l) (h5 : (f .GPR)[5]! = BitVec.ofNat 64 t)
     (hl : s.buf.length + 1000 < 2 ^ 29) :
-    ⊢ codeAt 0x40fa70#64 xcfCode -∗ gP e Φ -∗ xgW e (n - 11) (sp - 88) s -∗
+    ⊢ codeAt 0x40e690#64 xcfCode -∗ gP e Φ -∗ xgW e (n - 11) (sp - 88) s -∗
       ptsN (sp - 88) (.own 1) rwPerm 8 v1 -∗ ptsN (sp - 80) (.own 1) rwPerm 8 v2 -∗
       slots (sp - 72) 3 -∗
-      xcfK e Φ E n sp (xcfP e sp fv l t 0x40fb7b#64)
-        (Jit.jexec (Jit.deoptIf (some 5)) e.i (xgaS1 (xgaC e.i 10 (xga16 s)))).2 -∗
+      xcfK e Φ E n sp (xcfP e sp fv l t 0x40e786#64)
+        (Jit.jexec (Jit.deoptIf (some 5)) e.i (vsb_xgaS1 (vsb_xgaC e.i 10 (vsb_xga16 s)))).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW A1 A2 Sc K
   generalize hG : f .GPR = G0 at *
@@ -305,16 +305,16 @@ theorem xcf_r2 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
   have w3 : (f .GPR)[3]! = e.j := by xreg; exact h3
   have w5 : (f .GPR)[5]! = BitVec.ofNat 64 t := by xreg; exact h5
   have w12 : (f .GPR)[12]! = fv := by xreg; exact h12
-  have w13 : (f .GPR)[13]! = BitVec.ofNat 64 l := by xreg; exact h13
+  have w13 : (f .GPR)[14]! = BitVec.ofNat 64 l := by xreg; exact h13
   have w2 : (f .GPR)[2]! = BitVec.ofNat 64 s.buf.length := by xreg; exact cs_sext_ofNat (by omega)
   clear hgpr
 
-  iapply xcf_site (G0 := f .GPR) (sp := sp) (s := s) (C := 0x40fd0d#64) (M := 0x40fe29#64)
-    (R := 0x40fe35#64) (T := 0x40fd1a#64) (.inr (.inl ⟨rfl, rfl, rfl, rfl⟩)) hn hcfg hrip w4 w3
+  iapply xcf_site (G0 := f .GPR) (sp := sp) (s := s) (C := 0x40e90d#64) (M := 0x40ea29#64)
+    (R := 0x40ea35#64) (T := 0x40e91a#64) (.inr (.inl ⟨rfl, rfl, rfl, rfl⟩)) hn hcfg hrip w4 w3
     (fun _ _ => rfl) w2 (by omega) $$ Hc HP HW
   iintro Cl %f4 %b4 %cap4 %⟨hcfg4, hrip4, h44', hcs4, h04, h24, hlt4, hcap4⟩ Hs Hos Hpb Hlen Hcap Bc
   iapply xcf_a3 (s := s) hn hcfg4 hrip4 h44' hal hs8 (by rw [hcs4 3 (by decide)]; exact w3)
-    (by rw [hcs4 12 (by decide)]; exact w12) (by rw [hcs4 13 (by decide)]; exact w13)
+    (by rw [hcs4 12 (by decide)]; exact w12) (by rw [hcs4 14 (by decide)]; exact w13)
     (by rw [hcs4 5 (by decide)]; exact w5) h04 h24 hlt4 hcap4 (by omega)
     $$ Hc HP Hs Hos Hpb Hlen Hcap Bc Cl Sc K
 
@@ -323,18 +323,18 @@ set_option maxHeartbeats 64000000 in
 shift's `emit`, `xcf_r2`. -/
 theorem xcf_a2 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {sp b : Addr} {cap : Nat} {fv : BitVec 64} {l t : Nat}
-    (hn : 46 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40fcdc#64) (h4 : (f .GPR)[4]! = sp - 72)
+    (hn : 46 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40e8dc#64) (h4 : (f .GPR)[4]! = sp - 72)
     (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat) (h3 : (f .GPR)[3]! = e.j)
-    (h12 : (f .GPR)[12]! = fv) (h13 : (f .GPR)[13]! = BitVec.ofNat 64 l) (h5 : (f .GPR)[5]! = BitVec.ofNat 64 t)
+    (h12 : (f .GPR)[12]! = fv) (h13 : (f .GPR)[14]! = BitVec.ofNat 64 l) (h5 : (f .GPR)[5]! = BitVec.ofNat 64 t)
     (h0 : (f .GPR)[0]! = b) (h2 : (f .GPR)[2]! = BitVec.ofNat 64 s.buf.length) (hlt : s.buf.length < cap)
     (hcap : cap ≤ max 4096 (2 * s.buf.length)) (hl : s.buf.length + 1020 < 2 ^ 29) :
-    ⊢ codeAt 0x40fa70#64 xcfCode -∗ gP e Φ -∗ slots (sp - 224) 19 -∗ xjOs e.os -∗
+    ⊢ codeAt 0x40e690#64 xcfCode -∗ gP e Φ -∗ slots (sp - 224) 19 -∗ xjOs e.os -∗
       ptsN (e.j + 8#64) (.own 1) rwPerm 8 b -∗
       ptsN (e.j + 16#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 s.buf.length) -∗
       ptsN (e.j + 20#64) (.own 1) rwPerm 4 (BitVec.ofNat 32 cap) -∗ gbuf b cap s.buf -∗
-      xgaCl e n sp s -∗ slots (sp - 72) 3 -∗
-      xcfK e Φ E n sp (xcfP e sp fv l t 0x40fb7b#64)
-        (Jit.jexec (Jit.deoptIf (some 5)) e.i (xgaS1 (xgaC e.i 10 (xga16 (xgaR5 e.i 10 (xga16 s)))))).2 -∗
+      vsb_xgaCl e n sp s -∗ slots (sp - 72) 3 -∗
+      xcfK e Φ E n sp (xcfP e sp fv l t 0x40e786#64)
+        (Jit.jexec (Jit.deoptIf (some 5)) e.i (vsb_xgaS1 (vsb_xgaC e.i 10 (vsb_xga16 (vsb_xgaR5 e.i 10 (vsb_xga16 s)))))).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP Hs Hos Hpb Hlen Hcap Bc Cl Sc K
   have hms := e.hms
@@ -391,7 +391,7 @@ theorem xcf_a2 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
   all_goals try (first | rw [h4] | (xreg; rw [h4]))
   all_goals try mside
   rw [ptsN_eq_bytes 8 (sp - 72 - 8 - 8 - 8) w1]
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40fd07#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40e907#64 := ⟨_, rfl⟩
   xstep Hc with Q1 writes (bytesOf 8 ra2)
   all_goals try (first | rw [h4] | (xreg; rw [h4]))
   all_goals try (subst hra2; mside)
@@ -401,8 +401,8 @@ theorem xcf_a2 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
   have q3 : (f .GPR)[3]! = e.j := by xreg; exact h3
   have q5 : (f .GPR)[5]! = BitVec.ofNat 64 t := by xreg; exact h5
   have q12 : (f .GPR)[12]! = fv := by xreg; exact h12
-  have q13 : (f .GPR)[13]! = BitVec.ofNat 64 l := by xreg; exact h13
-  have M := (emit_g (e := e) (Φ := Φ) (E := E) (n := n - 12) (s := xga16 s) (va := 10#64)
+  have q13 : (f .GPR)[14]! = BitVec.ofNat 64 l := by xreg; exact h13
+  have M := (emit_g (e := e) (Φ := Φ) (E := E) (n := n - 12) (s := vsb_xga16 s) (va := 10#64)
     (vd := 0#64) (pfx := 0) (w := 1) (opc := 0xc1) (reg := 5) (rm := 10) (mem := false) (disp := 0) hce
     (by omega) (by xreg <;> rfl) (by xreg <;> rfl) (by xreg <;> rfl)
     (by xreg <;> rfl) (by xreg <;> rfl)
@@ -423,28 +423,28 @@ theorem xcf_a2 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
     show sp - 72 - 8 - 8 - 8 + 16#64 = sp - 80 by bv_omega, show sp - 72 - 8 - 8 = sp - 88 by bv_omega,
     show n - 12 + 1 = n - 11 by omega]
   subst hra2
-  have hl2 : (xgaR5 e.i 10 (xga16 s)).buf.length ≤ (xga16 s).buf.length + 10 :=
-    xg_emit_len 0 1 0xc1 5 false 10 0 e.i (xga16 s)
-  have hl3 : (xga16 s).buf.length = s.buf.length + 1 := by simp
-  iapply (xcf_r2 (s := xgaR5 e.i 10 (xga16 s)) hn hcfg2 hrip2
+  have hl2 : (vsb_xgaR5 e.i 10 (vsb_xga16 s)).buf.length ≤ (vsb_xga16 s).buf.length + 10 :=
+    xg_emit_len 0 1 0xc1 5 false 10 0 e.i (vsb_xga16 s)
+  have hl3 : (vsb_xga16 s).buf.length = s.buf.length + 1 := by simp
+  iapply (xcf_r2 (s := vsb_xgaR5 e.i 10 (vsb_xga16 s)) hn hcfg2 hrip2
     (by rw [h42]; (try rw [h4d]); bv_omega) hal hs8
     (by rw [hk2 3 (by decide)]; exact q3) (by rw [hk2 12 (by decide)]; exact q12)
-    (by rw [hk2 13 (by decide)]; exact q13) (by rw [hk2 5 (by decide)]; exact q5)
+    (by rw [hk2 14 (by decide)]; exact q13) (by rw [hk2 5 (by decide)]; exact q5)
     (by omega)) $$ Hc HP HW T1 T2 Sc K
 
 set_option maxHeartbeats 64000000 in
 /-- After the first shift's `emit` (`0x40fcc9`): pop its arguments, the `put8` site, `xcf_a2`. -/
 theorem xcf_r1 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {sp : Addr} {fv : BitVec 64} {l t : Nat} {v1 v2 : BitVec 64}
-    (hn : 46 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40fcc9#64) (h4 : (f .GPR)[4]! = sp - 88)
+    (hn : 46 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40e8c9#64) (h4 : (f .GPR)[4]! = sp - 88)
     (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat) (h3 : (f .GPR)[3]! = e.j)
-    (h12 : (f .GPR)[12]! = fv) (h13 : (f .GPR)[13]! = BitVec.ofNat 64 l) (h5 : (f .GPR)[5]! = BitVec.ofNat 64 t)
+    (h12 : (f .GPR)[12]! = fv) (h13 : (f .GPR)[14]! = BitVec.ofNat 64 l) (h5 : (f .GPR)[5]! = BitVec.ofNat 64 t)
     (hl : s.buf.length + 1030 < 2 ^ 29) :
-    ⊢ codeAt 0x40fa70#64 xcfCode -∗ gP e Φ -∗ xgW e (n - 11) (sp - 88) s -∗
+    ⊢ codeAt 0x40e690#64 xcfCode -∗ gP e Φ -∗ xgW e (n - 11) (sp - 88) s -∗
       ptsN (sp - 88) (.own 1) rwPerm 8 v1 -∗ ptsN (sp - 80) (.own 1) rwPerm 8 v2 -∗
       slots (sp - 72) 3 -∗
-      xcfK e Φ E n sp (xcfP e sp fv l t 0x40fb7b#64)
-        (Jit.jexec (Jit.deoptIf (some 5)) e.i (xgaS1 (xgaC e.i 10 (xga16 (xgaR5 e.i 10 (xga16 s)))))).2 -∗
+      xcfK e Φ E n sp (xcfP e sp fv l t 0x40e786#64)
+        (Jit.jexec (Jit.deoptIf (some 5)) e.i (vsb_xgaS1 (vsb_xgaC e.i 10 (vsb_xga16 (vsb_xgaR5 e.i 10 (vsb_xga16 s)))))).2 -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW A1 A2 Sc K
   generalize hG : f .GPR = G0 at *
@@ -486,16 +486,16 @@ theorem xcf_r1 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
   have w3 : (f .GPR)[3]! = e.j := by xreg; exact h3
   have w5 : (f .GPR)[5]! = BitVec.ofNat 64 t := by xreg; exact h5
   have w12 : (f .GPR)[12]! = fv := by xreg; exact h12
-  have w13 : (f .GPR)[13]! = BitVec.ofNat 64 l := by xreg; exact h13
+  have w13 : (f .GPR)[14]! = BitVec.ofNat 64 l := by xreg; exact h13
   have w2 : (f .GPR)[2]! = BitVec.ofNat 64 s.buf.length := by xreg; exact cs_sext_ofNat (by omega)
   clear hgpr
 
-  iapply xcf_site (G0 := f .GPR) (sp := sp) (s := s) (C := 0x40fccf#64) (M := 0x40fdd9#64)
-    (R := 0x40fde5#64) (T := 0x40fcdc#64) (.inl ⟨rfl, rfl, rfl, rfl⟩) hn hcfg hrip w4 w3
+  iapply xcf_site (G0 := f .GPR) (sp := sp) (s := s) (C := 0x40e8cf#64) (M := 0x40e9d9#64)
+    (R := 0x40e9e5#64) (T := 0x40e8dc#64) (.inl ⟨rfl, rfl, rfl, rfl⟩) hn hcfg hrip w4 w3
     (fun _ _ => rfl) w2 (by omega) $$ Hc HP HW
   iintro Cl %f4 %b4 %cap4 %⟨hcfg4, hrip4, h44', hcs4, h04, h24, hlt4, hcap4⟩ Hs Hos Hpb Hlen Hcap Bc
   iapply xcf_a2 (s := s) hn hcfg4 hrip4 h44' hal hs8 (by rw [hcs4 3 (by decide)]; exact w3)
-    (by rw [hcs4 12 (by decide)]; exact w12) (by rw [hcs4 13 (by decide)]; exact w13)
+    (by rw [hcs4 12 (by decide)]; exact w12) (by rw [hcs4 14 (by decide)]; exact w13)
     (by rw [hcs4 5 (by decide)]; exact w5) h04 h24 hlt4 hcap4 (by omega)
     $$ Hc HP Hs Hos Hpb Hlen Hcap Bc Cl Sc K
 
@@ -503,12 +503,12 @@ set_option maxHeartbeats 64000000 in
 /-- The array check from `0x40fca8`: the first shift's `emit`, then `xcf_r1`. -/
 theorem xcf_arr {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {sp : Addr} {fv : BitVec 64} {l t : Nat}
-    (hn : 46 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40fca8#64) (h4 : (f .GPR)[4]! = sp - 72)
+    (hn : 46 ≤ n) (hcfg : Cfg f) (hrip : f .RIP = 0x40e8a8#64) (h4 : (f .GPR)[4]! = sp - 72)
     (hal : sp.toNat % 16 = 8) (hs8 : 8 * n ≤ sp.toNat) (h3 : (f .GPR)[3]! = e.j)
-    (h12 : (f .GPR)[12]! = fv) (h13 : (f .GPR)[13]! = BitVec.ofNat 64 l) (h5 : (f .GPR)[5]! = BitVec.ofNat 64 t)
+    (h12 : (f .GPR)[12]! = fv) (h13 : (f .GPR)[14]! = BitVec.ofNat 64 l) (h5 : (f .GPR)[5]! = BitVec.ofNat 64 t)
     (hl : s.buf.length + 1100 < 2 ^ 29) :
-    ⊢ codeAt 0x40fa70#64 xcfCode -∗ gP e Φ -∗ xgW e (n - 9) (sp - 72) s -∗ slots (sp - 72) 3 -∗
-      xcfK e Φ E n sp (xcfP e sp fv l t 0x40fb7b#64) (xcfA e.i s) -∗
+    ⊢ codeAt 0x40e690#64 xcfCode -∗ gP e Φ -∗ xgW e (n - 9) (sp - 72) s -∗ slots (sp - 72) 3 -∗
+      xcfK e Φ E n sp (xcfP e sp fv l t 0x40e786#64) (xcfA e.i s) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc #HP HW Sc K
   generalize hG : f .GPR = G0 at *
@@ -536,7 +536,7 @@ theorem xcf_arr {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs}
   xstep Hc
   xstep Hc
   rw [ptsN_eq_bytes 8 (sp - 72 - 8 - 8 - 8) w1]
-  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40fcc9#64 := ⟨_, rfl⟩
+  obtain ⟨ra2, hra2⟩ : ∃ v : BitVec 64, v = 0x40e8c9#64 := ⟨_, rfl⟩
   xstep Hc with Q1 writes (bytesOf 8 ra2)
   all_goals try (first | rw [h4] | (xreg; rw [h4]))
   all_goals try (subst hra2; mside)
@@ -546,7 +546,7 @@ theorem xcf_arr {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs}
   have q3 : (f .GPR)[3]! = e.j := by xreg; exact h3
   have q5 : (f .GPR)[5]! = BitVec.ofNat 64 t := by xreg; exact h5
   have q12 : (f .GPR)[12]! = fv := by xreg; exact h12
-  have q13 : (f .GPR)[13]! = BitVec.ofNat 64 l := by xreg; exact h13
+  have q13 : (f .GPR)[14]! = BitVec.ofNat 64 l := by xreg; exact h13
   have M := (emit_g (e := e) (Φ := Φ) (E := E) (n := n - 12) (s := s) (va := 10#64)
     (vd := 0#64) (pfx := 0) (w := 1) (opc := 0xc1) (reg := 4) (rm := 10) (mem := false) (disp := 0) hce
     (by omega) (by xreg <;> rfl) (by xreg <;> rfl) (by xreg <;> rfl)
@@ -569,10 +569,10 @@ theorem xcf_arr {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs}
     show n - 12 + 1 = n - 11 by omega]
   subst hra2
   have hl2 := xg_emit_len 0 1 0xc1 4 false 10 0 e.i s
-  iapply (xcf_r1 (s := xgaR4 e.i 10 s) hn hcfg2 hrip2
+  iapply (xcf_r1 (s := vsb_xgaR4 e.i 10 s) hn hcfg2 hrip2
     (by rw [h42]; (try rw [h4d]); bv_omega) hal hs8
     (by rw [hk2 3 (by decide)]; exact q3) (by rw [hk2 12 (by decide)]; exact q12)
-    (by rw [hk2 13 (by decide)]; exact q13) (by rw [hk2 5 (by decide)]; exact q5)
-    (by unfold xgaR4; omega)) $$ Hc HP HW T1 T2 Sc K
+    (by rw [hk2 14 (by decide)]; exact q13) (by rw [hk2 5 (by decide)]; exact q5)
+    (by unfold vsb_xgaR4; omega)) $$ Hc HP HW T1 T2 Sc K
 
 end SafeJIT.X86.Sep

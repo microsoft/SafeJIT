@@ -1,6 +1,6 @@
 import SafeJITX86.Jit.XG.CheckFactsCode
 
-/-! `check_facts` (`src/x86_64/jit.c`): the join `0x40fb7b` of the loop body (the store of the
+/-! `check_facts` (`src/x86_64/jit.c`): the join `0x40e786` of the loop body (the store of the
 local's new abstract type into `ltype`, the reload of `j->fn`), and the loop invariant `xcfH`. -/
 
 set_option linter.unusedSectionVars false
@@ -15,10 +15,10 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
 
-/-- The registers at the loop head (`0x40fa98`) and latch (`0x40fb89`): `rsi = j->fn`. -/
+/-- The registers at the loop head (`0x40e6c0`) and latch (`0x40e794`): `rsi = j->fn`. -/
 def xcfH (e : XGEnv) (sp : Addr) (fv : BitVec 64) (l : Nat) (a : Addr) (f : Regs) : Prop :=
   Cfg f ∧ f .RIP = a ∧ (f .GPR)[4]! = sp - 72 ∧ (f .GPR)[3]! = e.j ∧ (f .GPR)[12]! = fv ∧
-    (f .GPR)[13]! = BitVec.ofNat 64 l ∧ (f .GPR)[6]! = e.fp
+    (f .GPR)[14]! = BitVec.ofNat 64 l ∧ (f .GPR)[6]! = e.fp
 
 theorem xcf_tyinv {st lt : List Nat} {ss : List Int} {l t : Nat} (h : xjTyInv st ss lt) (ht : t < 256) :
     xjTyInv st ss (lt.set l t) := by
@@ -30,12 +30,12 @@ theorem xcf_tyinv {st lt : List Nat} {ss : List Int} {l t : Nat} (h : xjTyInv st
   · exact ht
 
 set_option maxHeartbeats 8000000 in
-/-- The join `0x40fb7b`: `ltype[l] = t; rsi = j->fn`. -/
+/-- The join `0x40e786`: `ltype[l] = t; rsi = j->fn`. -/
 theorem xcf_join {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} {s : Jit.JS}
     {sp : Addr} {fv : BitVec 64} {l t : Nat}
-    (hP : xcfP e sp fv l t 0x40fb7b#64 f) (ht : t ≤ 4) (hlo : l < e.fi.fc.nlocals) :
-    ⊢ codeAt 0x40fa70#64 xcfCode -∗ xgW e (n - 9) (sp - 72) s -∗ slots (sp - 72) 3 -∗
-      xcfK e Φ E n sp (xcfH e sp fv l 0x40fb89#64) { s with ltype := s.ltype.set l t } -∗
+    (hP : xcfP e sp fv l t 0x40e786#64 f) (ht : t ≤ 4) (hlo : l < e.fi.fc.nlocals) :
+    ⊢ codeAt 0x40e690#64 xcfCode -∗ xgW e (n - 9) (sp - 72) s -∗ slots (sp - 72) 3 -∗
+      xcfK e Φ E n sp (xcfH e sp fv l 0x40e794#64) { s with ltype := s.ltype.set l t } -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hc HW Sc K
   obtain ⟨hcfg, hrip, h4, h3, h12, h13, h5⟩ := hP
@@ -50,7 +50,7 @@ theorem xcf_join {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
   xstep Hc with Ppl (v := pl)
   all_goals try (rw [h3])
   all_goals try pside
-  -- mov %bpl,(%rax,%r13,1)
+  -- mov %bpl,(%rax,%r14,1)
   have hd8 : BitVec.setWidth 8 (BitVec.ofNat 64 t) = BitVec.ofNat 8 t := by
     apply BitVec.eq_of_toNat_eq; first | simp | (simp; omega)
   ihave ⟨Pt, Ml⟩ := xg_mset8 (k := l) (by simp; omega) $$ Ml
@@ -74,7 +74,7 @@ theorem xcf_join {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
   have a3 : (f .GPR)[3]! = e.j := by xreg; exact h3
   have a4 : (f .GPR)[4]! = sp - 72 := by xreg; exact h4
   have a12 : (f .GPR)[12]! = fv := by xreg; exact h12
-  have a13 : (f .GPR)[13]! = BitVec.ofNat 64 l := by xreg; exact h13
+  have a13 : (f .GPR)[14]! = BitVec.ofNat 64 l := by xreg; exact h13
   have a5 : (f .GPR)[5]! = BitVec.ofNat 64 t := by xreg; exact h5
   clear hgpr
   generalize hG1 : f .GPR = G1 at *

@@ -728,6 +728,17 @@ import SafeJITX86.Jit.AluI8
 import SafeJITX86.Jit.EmitOs
 import SafeJITX86.Jit.XBranchFwdSpec
 import SafeJITX86.Jit.XLiSpec
+-- VSBOX: box_int, box_bool, canon_nan, check_facts, gen_cond_jump, gen_const, gen_get/set_global,
+-- store_stack, virt_keep
+import SafeJITX86.Jit.XG.BoxBool
+import SafeJITX86.Jit.XG.BoxInt
+import SafeJITX86.Jit.XG.GenConst
+import SafeJITX86.Jit.XG.CanonNan
+import SafeJITX86.Jit.XG.Q4CheckFactsSpec
+import SafeJITX86.Jit.XG.StoreStack
+import SafeJITX86.Jit.XG.StoreStackSpec
+import SafeJITX86.Jit.XG.VirtKeepBV
+
 -- VSCORE (virtual-stack / regalloc core GEN functions)
 import SafeJITX86.Jit.XG.LoadConst
 import SafeJITX86.Jit.XG.VsBase
@@ -956,7 +967,6 @@ import SafeJITX86.Jit.Intf.XJcEnt
 import SafeJITX86.Jit.XG.Q4CheckFactsBool
 import SafeJITX86.Jit.XG.Q4CheckFactsJoin
 import SafeJITX86.Jit.XG.Q4CheckFactsBody
-import SafeJITX86.Jit.XG.Q4CheckFactsSpec
 import SafeJITX86.Jit.XG.SetLocal
 import SafeJITX86.Jit.XG.PutW7
 import SafeJITX86.Jit.XG.DupA

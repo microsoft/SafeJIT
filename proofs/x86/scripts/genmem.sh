@@ -126,3 +126,4 @@ $S "Shift by one (\`D1 /n\`), register operand." shr:one:none shr:one:rexw > $O/
 # group VSARITH (gen_stub's materialize loop)
 $G "\`mov\` loads $SX" load:rexw:sx32 > $O/BridgeVsArithSx32a.lean
 $G "\`movzx\` byte loads $SX" movzb:rex:sx32 > $O/BridgeVsArithSx32b.lean
+$G 'ALU with a memory operand (`[base + disp32]`, REX).' rm.cmp:rex:d32 > $O/BridgeMemAluVsb.lean
