@@ -1,5 +1,5 @@
 /-
-`gen_prologue`: the push loop (`0x40edd3`–`0x40edd1`) and the pop loop (`0x40eff6`–`0x40eff3`).
+`gen_prologue`: the push loop (`0x40dcf3`–`0x40dcf1`) and the pop loop (`0x40ded6`–`0x40ded3`).
 -/
 import SafeJITX86.Jit.XG.GenPrologueA
 import SafeJITX86.Jit.XG.GenPrologueA2
@@ -44,7 +44,7 @@ theorem xpr_w32 {x : Nat} (h : x < 16) :
   apply BitVec.eq_of_toNat_eq; simp; try omega
 
 theorem xpr_r13s (k : Nat) (h : k < 6) :
-    BitVec.ofNat 64 (0x419a90 + 4 * k) + 4 = BitVec.ofNat 64 (0x419a90 + 4 * (k + 1)) := by
+    BitVec.ofNat 64 (0x419d50 + 4 * k) + 4 = BitVec.ofNat 64 (0x419d50 + 4 * (k + 1)) := by
   apply BitVec.eq_of_toNat_eq; simp; omega
 
 variable [G : EngineGS]
@@ -53,10 +53,10 @@ variable {E : CoPset} {Φ : Byte → IP}
 
 set_option maxHeartbeats 8000000 in
 theorem xpr_pushIt {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {S j : Addr} {bs : List Byte} {k : Nat}
-    (hk : k < 6) (hI : xprInv Gr S 0x40edd3#64 (BitVec.ofNat 64 (0x419a90 + 4 * k)) f) (hj : Gr[3]! = j)
+    (hk : k < 6) (hI : xprInv Gr S 0x40dcf3#64 (BitVec.ofNat 64 (0x419d50 + 4 * k)) f) (hj : Gr[3]! = j)
     (hl : bs.length + 2 < 2 ^ 29) :
-    ⊢ codeAt 0x40eda0#64 xprCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (S - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
-      (∀ f', ⌜xprInv Gr S 0x40edce#64 (BitVec.ofNat 64 (0x419a90 + 4 * (k + 1))) f'⌝ -∗
+    ⊢ codeAt 0x40dcc0#64 xprCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (S - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
+      (∀ f', ⌜xprInv Gr S 0x40dcee#64 (BitVec.ofNat 64 (0x419d50 + 4 * (k + 1))) f'⌝ -∗
         slots (S - 152) 19 -∗ xjOs os -∗ xjBuf j (bs ++ Jit.xjPushB (xprSaved k)) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -86,7 +86,7 @@ theorem xpr_pushIt {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {S j : Ad
   have h121 : G1[12]! = BitVec.ofNat 64 (xprSaved k) := by
     rw [e1]; simp (disch := decide) only [vector_set!_getElem!_self]; exact xpr_w64 hsl
   have hfin : ∀ f', xprPushP (G1.set! 12 (BitVec.ofNat 64 (0x50 ||| xprSaved k % 8))) S
-      (fun r => r = 0x40edce#64) f' → xprInv Gr S 0x40edce#64 (BitVec.ofNat 64 (0x419a90 + 4 * (k + 1))) f' := by
+      (fun r => r = 0x40dcee#64) f' → xprInv Gr S 0x40dcee#64 (BitVec.ofNat 64 (0x419d50 + 4 * (k + 1))) f' := by
     rintro f' ⟨hc', hr', h4'', hk'⟩
     refine ⟨hc', hr', h4'', ?_, ?_⟩
     · intro i hi h1 h2
@@ -112,11 +112,11 @@ theorem xpr_pushIt {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {S j : Ad
 
 set_option maxHeartbeats 8000000 in
 theorem xpr_popIt {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {S j : Addr} {bs : List Byte} {k : Nat}
-    (hk : k < 6) (hI : xprInv Gr S 0x40eff6#64 (BitVec.ofNat 64 (0x419a90 + 4 * k)) f) (hj : Gr[3]! = j)
+    (hk : k < 6) (hI : xprInv Gr S 0x40ded6#64 (BitVec.ofNat 64 (0x419d50 + 4 * k)) f) (hj : Gr[3]! = j)
     (hl : bs.length + 2 < 2 ^ 29) :
-    ⊢ codeAt 0x40eda0#64 xprCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (S - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
-      (∀ f', ⌜xprInv Gr S 0x40efee#64 (BitVec.ofNat 64 (0x419a90 + 4 * k)) f' ∧
-          (f' .GPR)[0]! = BitVec.ofNat 64 (0x419a90 + 4 * k) - 4⌝ -∗
+    ⊢ codeAt 0x40dcc0#64 xprCode -∗ □ rtCtx pm -∗ □ Φ 1 -∗ slots (S - 152) 19 -∗ xjOs os -∗ xjBuf j bs -∗
+      (∀ f', ⌜xprInv Gr S 0x40dece#64 (BitVec.ofNat 64 (0x419d50 + 4 * k)) f' ∧
+          (f' .GPR)[0]! = BitVec.ofNat 64 (0x419d50 + 4 * k) - 4⌝ -∗
         slots (S - 152) 19 -∗ xjOs os -∗ xjBuf j (bs ++ Jit.xjPopB (xprSaved k)) -∗
         WP (AExpr.run f') @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }} := by
@@ -146,10 +146,10 @@ theorem xpr_popIt {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {S j : Add
   have h121 : G1[12]! = BitVec.ofNat 64 (xprSaved k) := by
     rw [e1]; simp (disch := decide) only [vector_set!_getElem!_self]; exact xpr_w64 hsl
   have hfin : ∀ f', xprPopP (G1.set! 12 (BitVec.ofNat 64 (0x58 ||| xprSaved k % 8))) S
-      (fun r => r = 0x40efee#64) f' → xprInv Gr S 0x40efee#64 (BitVec.ofNat 64 (0x419a90 + 4 * k)) f' ∧
-          (f' .GPR)[0]! = BitVec.ofNat 64 (0x419a90 + 4 * k) - 4 := by
+      (fun r => r = 0x40dece#64) f' → xprInv Gr S 0x40dece#64 (BitVec.ofNat 64 (0x419d50 + 4 * k)) f' ∧
+          (f' .GPR)[0]! = BitVec.ofNat 64 (0x419d50 + 4 * k) - 4 := by
     rintro f' ⟨⟨hc', hr', h4'', hk'⟩, h0⟩
-    have g13 : (G1.set! 12 (BitVec.ofNat 64 (0x58 ||| xprSaved k % 8)))[13]! = BitVec.ofNat 64 (0x419a90 + 4 * k) := by
+    have g13 : (G1.set! 12 (BitVec.ofNat 64 (0x58 ||| xprSaved k % 8)))[13]! = BitVec.ofNat 64 (0x419d50 + 4 * k) := by
       simp (disch := decide) only [vector_set!_getElem!_ne]
       rw [e1]; simp (disch := decide) only [vector_set!_getElem!_ne]; exact h13
     refine ⟨⟨hc', hr', h4'', ?_, ?_⟩, by rw [h0, g13]⟩

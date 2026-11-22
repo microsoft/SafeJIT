@@ -19,6 +19,7 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 variable [G : EngineGS]
 variable [SafeJIT.Holds xrealloc_spec.Stmt] [SafeJIT.Holds emit_os_spec.Stmt] [SafeJIT.Holds li_spec.Stmt]
+  [SafeJIT.Holds fill_locals_spec.Stmt] [SafeJIT.Holds spill_locals_spec.Stmt]
 
 theorem xpr_pushes_len : ((Jit.savedRegs.map Jit.xjPushB).flatten).length ≤ 12 := by decide
 theorem xpr_pops_len : ((Jit.savedRegs.reverse.map Jit.xjPopB).flatten).length ≤ 12 := by decide
@@ -29,7 +30,7 @@ spec_holds gen_prologue_spec := by
   rw [Jit.xpr_exec]
   dsimp only
   have hcfg := hc.cfg
-  have hrip : f .RIP = 0x40eda0#64 := hc.rip
+  have hrip : f .RIP = 0x40dcc0#64 := hc.rip
   have hal := hc.al
   have h7 := hc.r7
   generalize hG : f .GPR = Gr at *
@@ -80,9 +81,9 @@ spec_holds gen_prologue_spec := by
     show sp - 24 - 8 = sp - 32 by bv_omega, show sp - 32 - 8 = sp - 40 by bv_omega]
   have h4S : (f .GPR)[4]! = sp - 40 := by xreg; rw [hsp]; bv_omega
   have q3 : (f .GPR)[3]! = e.j := by xreg; exact h7
-  have q5 : (f .GPR)[5]! = 0x419a90#64 := by xreg
-  have q13 : (f .GPR)[13]! = 0x419a90#64 := by xreg
-  have q14 : (f .GPR)[14]! = 0x419aa8#64 := by xreg
+  have q5 : (f .GPR)[5]! = 0x419d50#64 := by xreg
+  have q13 : (f .GPR)[13]! = 0x419d50#64 := by xreg
+  have q14 : (f .GPR)[14]! = 0x419d68#64 := by xreg
   have q15 : (f .GPR)[15]! = Gr[15]! := by xreg
   clear hgpr
   have hS : (sp - 40).toNat % 16 = 0 := by bv_omega
@@ -100,7 +101,7 @@ spec_holds gen_prologue_spec := by
       s.buf.length + 12 := by simp only [List.length_append]; have := xpr_pushes_len; omega
   generalize hs1 : ({ s with buf := s.buf ++ (Jit.savedRegs.map Jit.xjPushB).flatten } : Jit.JS) = s1 at *
   have j1 : (f1 .GPR)[3]! = e.j := (hk1 3 (by decide) (by decide) (by decide)).trans q3
-  have k5 : (f1 .GPR)[5]! = 0x419a90#64 := (hk1 5 (by decide) (by decide) (by decide)).trans q5
+  have k5 : (f1 .GPR)[5]! = 0x419d50#64 := (hk1 5 (by decide) (by decide) (by decide)).trans q5
   have k15 : (f1 .GPR)[15]! = Gr[15]! := (hk1 15 (by decide) (by decide) (by decide)).trans q15
   -- segment A
   iapply (xpr_segA (Φ := Φ) (E := E) (Gr := f1 .GPR) c1 r1 h41 hS (fun _ _ => rfl) j1 hN (by omega)) $$ HP HW
@@ -117,31 +118,21 @@ spec_holds gen_prologue_spec := by
   have L5 := xg_emit_len 0 1 0x8b 3 true 7 8 e.i s4
   generalize hs5 : (Jit.jexec (Jit.emit 0 1 0x8b 3 true 7 8) e.i s4).2 = s5 at *
   -- segment C
-  iapply (xpr_li1 (Φ := Φ) (E := E) hp3 hS j1 hN (by omega)) $$ HP HW
+  iapply (vsl_pr_fill (Φ := Φ) (E := E) hp3 hS j1 hN (by omega)) $$ HP HW
   iintro %f4 %hp4 HW
-  have L6 := xpr_li_len 14 Jit.INT_BOX.toInt e.i s5
-  generalize hs6 : (Jit.jexec (Jit.LI 14 Jit.INT_BOX.toInt) e.i s5).2 = s6 at *
-  iapply (xpr_li2 (Φ := Φ) (E := E) hp4 hS j1 hN (by omega)) $$ HP HW
-  iintro %f5 %hp5 HW
-  have L7 := xpr_li_len 15 Jit.V_FALSE.toInt e.i s6
-  generalize hs7 : (Jit.jexec (Jit.LI 15 Jit.V_FALSE.toInt) e.i s6).2 = s7 at *
-  iapply (xpr_li3 (Φ := Φ) (E := E) hp5 hS j1 hN (by omega)) $$ HP HW
-  iintro %f6 %hp6 HW
-  have L8 := xpr_li_len 13 e.i.helpers.toInt e.i s7
-  generalize hs8 : (Jit.jexec (Jit.LI 13 e.i.helpers.toInt) e.i s7).2 = s8 at *
-  iapply (xpr_li4 (Φ := Φ) (E := E) hp6 hS j1 hN (by omega)) $$ HP HW
-  iintro %f7 %hp7 HW
-  have L9 := xpr_li_len 12 e.i.globals.toInt e.i s8
-  generalize hs9 : (Jit.jexec (Jit.LI 12 e.i.globals.toInt) e.i s8).2 = s9 at *
+  have L6 := vsl_fillLocals_len e.i s5
+  generalize hs6 : (Jit.jexec Jit.fillLocals e.i s5).2 = s6 at *
   -- segment D
-  iapply (xpr_segD (Φ := Φ) (E := E) hp7 hS j1 hN (by omega)) $$ HP HW
+  iapply (xpr_segD (Φ := Φ) (E := E) hp4 hS j1 hN (by omega)) $$ HP HW
   iintro %f8 %hp8 HW
-  have L10 := xg_emit_len 0 0 0xff 4 false 6 0 e.i s9
-  generalize hs10 : (Jit.jexec (Jit.emit 0 0 0xff 4 false 6 0) e.i s9).2 = s10 at *
+  have L10 := xg_emit_len 0 0 0xff 4 false 6 0 e.i s6
+  generalize hs10 : (Jit.jexec (Jit.emit 0 0 0xff 4 false 6 0) e.i s6).2 = s10 at *
   have L11 : ({ s10 with deoptExit := s10.buf.length } : Jit.JS).buf.length = s10.buf.length := rfl
   generalize hs11 : ({ s10 with deoptExit := s10.buf.length } : Jit.JS) = s11 at *
-  have L12 := xg_emit_len 0 0 0x89 0 true 5 16 e.i s11
-  generalize hs12 : (Jit.jexec (Jit.emit 0 0 0x89 0 true 5 16) e.i s11).2 = s12 at *
+  have L11' := vsl_spillLocals_len e.i s11
+  generalize hs11' : (Jit.jexec Jit.spillLocals e.i s11).2 = s11' at *
+  have L12 := xg_emit_len 0 0 0x89 0 true 5 16 e.i s11'
+  generalize hs12 : (Jit.jexec (Jit.emit 0 0 0x89 0 true 5 16) e.i s11').2 = s12 at *
   -- segment E
   iapply (xpr_segE (Φ := Φ) (E := E) hp8 hS j1 hN (by omega)) $$ HP HW
   iintro %f9 %⟨c9, r9, h49, hk9⟩ HW
@@ -156,16 +147,16 @@ spec_holds gen_prologue_spec := by
   have L17 : ({ s16 with buf := s16.buf ++ [8#8] } : Jit.JS).buf.length = s16.buf.length + 1 := by simp
   generalize hs17 : ({ s16 with buf := s16.buf ++ [8#8] } : Jit.JS) = s17 at *
   -- the pop loop
-  have g13 : ∀ i ∈ calleeSaved, i ≠ 12 → i ≠ 13 → (f9 .GPR)[i]! = ((f1 .GPR).set! 13 0x419aa4#64)[i]! :=
+  have g13 : ∀ i ∈ calleeSaved, i ≠ 12 → i ≠ 13 → (f9 .GPR)[i]! = ((f1 .GPR).set! 13 0x419d64#64)[i]! :=
     fun i hi _ _ => hk9 i hi
-  have g5 : ((f1 .GPR).set! 13 0x419aa4#64)[5]! = 0x419a90#64 := by
+  have g5 : ((f1 .GPR).set! 13 0x419d64#64)[5]! = 0x419d50#64 := by
     simp (disch := decide) only [vector_set!_getElem!_ne]; exact k5
-  have g3 : ((f1 .GPR).set! 13 0x419aa4#64)[3]! = e.j := by
+  have g3 : ((f1 .GPR).set! 13 0x419d64#64)[3]! = e.j := by
     simp (disch := decide) only [vector_set!_getElem!_ne]; exact j1
   ihave ⟨Hs, Hos, HB, Hcl⟩ := xgW_buf 19 (by omega) $$ HW
   rw [show sp - 40 - BitVec.ofNat 64 (8 * 19) = sp - 40 - 152 by rfl]
   iapply (xpr_popLoop (Φ := Φ) (E := E) (os := e.os) (pm := e.pm) (S := sp - 40) (j := e.j)
-    (Gr := (f1 .GPR).set! 13 0x419aa4#64) g5 g3 5 f9 s17.buf (by decide)
+    (Gr := (f1 .GPR).set! 13 0x419d64#64) g5 g3 5 f9 s17.buf (by decide)
     ⟨c9, r9, h49, g13, by rw [hk9 13 (by decide)]; simp (disch := decide) only [vector_set!_getElem!_self]⟩
     (by omega)) $$ Hc HR HΦ Hs Hos HB
   iintro %f10 %⟨c10, r10, h410, hk10, -⟩ Hs Hos HB
