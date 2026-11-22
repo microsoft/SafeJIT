@@ -740,6 +740,10 @@ import SafeJITX86.Jit.XG.FlushBelowT
 import SafeJITX86.Jit.XG.FlushBelowU
 import SafeJITX86.Jit.XG.FlushBelowL
 import SafeJITX86.Jit.XG.FlushBelow
+import SafeJITX86.BridgeVscore
+import SafeJITX86.Jit.XG.LoadStackA
+import SafeJITX86.Jit.XG.LoadStackR
+import SafeJITX86.Jit.XG.LoadStack
 
 /- TEMPORARILY REMOVED (regalloc + virtual-operand-stack binary, branch v3).
 The following default targets are stale for the new image (hard-coded JIT addresses/bytes, or
@@ -747,7 +751,6 @@ model-level modules being updated concurrently) and must come back once re-prove
 import SafeJITX86.Sep.Safe
 import SafeJITX86.Jit.XG.BoxBool
 import SafeJITX86.Jit.XG.BoxInt
-import SafeJITX86.Jit.XG.LoadStack
 import SafeJITX86.Jit.XG.StoreStack
 import SafeJITX86.Jit.XG.GetGlobal
 import SafeJITX86.Jit.XG.SetGlobal
