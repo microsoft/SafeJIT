@@ -33,6 +33,7 @@ $G "\`movzx\` byte loads $SX" movzb:none:sx0 movzb:rex:sx0 > $O/BridgeMovzxSib.l
 $G "\`movzx\` word loads $SX" movzw:none:sx8 movzw:rex:sx8 > $O/BridgeMovzxSib2.lean
 $G '`movsx` byte/word loads and register forms (`0F BE`/`0F BF`).' movsb:none:m0 movsb:rex:sn0 movsb:none:rr movsb:rexw:rr movsw:rexw:rr > $O/BridgeMovsx.lean
 $G "\`movsx\` word loads $SX" movsw:rex:sx0 movsw:rexw:sx0 > $O/BridgeMovsxSib.lean
+$G "\`movsx\` word loads $SX" movsw:none:sx0 > $O/BridgeMovsxSib2.lean
 $G 'Multi-byte `nop`s (`0F 1F /0`), as emitted for alignment padding.' nop:none:m0 nop:none:d8 nop:none:d32 > $O/BridgeNop.lean
 $G "Multi-byte \`nop\`s $SX" nop:none:sx8 nop:p66:sx8 > $O/BridgeNopSib1.lean
 $G "Multi-byte \`nop\`s $SX" nop:none:sx32 nop:p66:sx32 > $O/BridgeNopSib2.lean

@@ -82,6 +82,7 @@ import SafeJITX86.BridgeMovzxSib2
 import SafeJITX86.BridgeMovsxBase
 import SafeJITX86.BridgeMovsx
 import SafeJITX86.BridgeMovsxSib
+import SafeJITX86.BridgeMovsxSib2
 import SafeJITX86.BridgeNop
 import SafeJITX86.BridgeNop1
 import SafeJITX86.BridgeNopSib1
