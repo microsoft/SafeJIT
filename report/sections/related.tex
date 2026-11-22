@@ -1,0 +1,135 @@
+\section{Related Work}
+\label{sec:related}
+
+\Cref{tab:related} compares \safejit with the closest prior work.
+
+\begin{table*}
+\caption{Verified JITs and related systems. ``Speculation'' means guards on
+dynamically observed types with deoptimization to a lower tier.}
+\label{tab:related}
+\small
+\begin{tabular}{@{}llllc@{}}
+\toprule
+Work & What is verified & Level & Theorem & Speculation \\
+\midrule
+Myreen~\cite{myreen-jit} & JIT for a small bytecode language & x86 machine code & functional correctness & no \\
+Jitawa~\cite{jitawa} & Lisp runtime, GC and JIT & x86-64 machine code & functional correctness & no \\
+Jitk~\cite{jitk} & classic BPF JIT & Coq, extracted with CompCert & functional correctness & no \\
+Jitterbug~\cite{jitterbug} & Linux eBPF JITs, per instruction & Rosette model of the C & functional correctness & no \\
+CertrBPF~\cite{certrbpf} & eBPF VM for RIOT & Coq, C & correctness, isolation & no \\
+Agni~\cite{agni} & Linux eBPF verifier range analysis & SMT & soundness & -- \\
+VeRA~\cite{vera} & Firefox JIT range analysis & C++ pass, SMT & soundness of one analysis & -- \\
+Icarus~\cite{icarus} & CacheIR stub generators & macro-assembler model & safety of stubs & IC guards \\
+sourir~\cite{sourir} & speculative optimizations & IR & semantic preservation & yes \\
+CoreJIT~\cite{corejit,corejit-native} & JIT with speculation and deopt & Coq model, CompCert back end & semantic preservation & yes \\
+VeriWasm~\cite{veriwasm} & Wasm AOT output & x86 binary checker & sandbox safety & no \\
+vWasm~\cite{vwasm} & Wasm compiler & F$^\star$ & sandbox safety & no \\
+Crocus~\cite{crocus} & Cranelift lowering rules & SMT & rule correctness & no \\
+CakeML~\cite{cakeml,cakeml-backend,cakeml-eval} & ML compiler, runtime and \code{Eval} & machine code & functional correctness & no \\
+Islaris~\cite{islaris} & machine-code fragments & Sail Arm/RISC-V & functional correctness & -- \\
+xv6iris~\cite{xv6iris} & xv6 kernel and user programs & RISC-V binary, Sail & functional correctness & -- \\
+\midrule
+\safejit & whole engine incl.\ JIT output & RISC-V and x86-64 binaries, Sail & safety for all inputs & yes, plus OSR \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\paragraph{Speculation and deoptimization.}
+Speculation with deoptimization goes back to Smalltalk and
+Self~\cite{smalltalk84,self89,deopt92}. Guo and Palsberg~\cite{traces}
+formalized trace-based compilation, including hot-path recording and side
+exits, with a bisimulation criterion. Flückiger et al.~\cite{sourir} gave a
+formal account of speculation with explicit assumptions and deoptimization
+across program versions: sourir is an IR with \code{assume} instructions that
+deoptimize to a less optimized version, and they prove a set of optimizations
+correct in their presence. D'Elia and Demetrescu~\cite{osr-distilled} give a
+correctness argument for OSR that reconstructs the state across program
+versions. Preserving a program's live values across a transition is stronger
+than what we prove (that the destination frame is safe to resume), but it is
+not a theorem about an engine binary.
+CoreJIT~\cite{corejit} is a JIT verified in Coq that speculates, deoptimizes and
+performs dynamic optimization over a CompCert-style IR. It proves semantic
+preservation of the whole dynamic compilation process. Its
+successor~\cite{corejit-native} adds a native back end through CompCert and
+reasons about the transitions between interpreted and generated code down to
+CompCert's x86 assembly semantics; it trusts the step from assembly syntax to
+installed machine bytes and the implementations of runtime primitives. These
+are correctness proofs, and stronger than ours in that sense. \safejit's
+theorem is weaker (safety), but its trusted boundary is the ISA model: the
+interpreter, runtime, collector, libc and the bytes of the generated code are
+all part of the verified binary.
+Our JIT's abstract types, loop facts and deopt metadata are much simpler than
+the optimizations these works handle.
+
+\paragraph{Verified JITs for real code.}
+Myreen~\cite{myreen-jit} verified a JIT for a small stack-based bytecode language
+down to x86 machine code in HOL4, including self-modifying code, using his
+decompilation into logic. Jitk~\cite{jitk} verified a JIT for classic BPF
+using CompCert, and Jitterbug~\cite{jitterbug} verified the Linux kernel's
+eBPF JITs instruction by instruction, finding many bugs. CertrBPF~\cite{certrbpf} is
+a verified eBPF interpreter for an embedded OS, and Agni~\cite{agni} and
+VeRA~\cite{vera} verify range analyses in the Linux eBPF verifier and in
+Firefox's JIT, respectively. TurboTV~\cite{turbotv} validates individual
+TurboFan IR transformations in V8 with SMT; a check of one translation is
+neither a test oracle nor a proof about all emitted programs. These systems
+target languages without dynamic types, or verify one component, and none of
+them speculates with deoptimization.
+
+Jitawa~\cite{jitawa} is the closest precedent for a dynamic-language runtime
+verified together with its JIT at the machine-code level: its parser, printer,
+copying collector and JIT compiler for a Lisp were verified in HOL4 down to
+x86-64 code, with a functional-correctness theorem whose premises include the
+initial memory and the execution of the source program. It compiles each
+function before running it, without feedback, guards, deoptimization or OSR.
+Icarus~\cite{icarus} is the closest precedent for type-specialized fast paths
+in a real JavaScript engine. It verifies safety properties of the inline-cache
+stubs that SpiderMonkey's CacheIR generators can emit, by symbolic
+meta-execution over models of the macro-assembler, and integrates the
+generated code back into Firefox. Its unit of verification is the stub
+generator and the modeled operations; ours is the engine image, the emitted
+instruction bytes and the transitions between tiers. An inline-cache miss,
+which falls back to a generic path, is also simpler than a whole-frame
+deoptimization.
+
+\paragraph{WebAssembly.}
+For WebAssembly, VeriWasm~\cite{veriwasm} checks that the x86 output of an
+ahead-of-time compiler stays in its sandbox, vWasm~\cite{vwasm} is a
+compiler verified in F$^\star$ to produce sandboxed code, and
+Crocus~\cite{crocus} verifies the instruction-lowering rules of Cranelift.
+Like \safejit, VeriWasm and vWasm prove a safety property rather than
+correctness, which is the property that matters for a sandbox. None of these
+verifies speculation; production engines do speculate on WebAssembly, for
+example V8 inlines indirect calls based on feedback and deoptimizes when the
+assumption fails~\cite{v8-wasm-spec}.
+
+\paragraph{Machine-code verification.}
+CompCert~\cite{compcert} and CakeML~\cite{cakeml,cakeml-backend} are verified
+compilers; CakeML's proofs go down to machine code and include its runtime
+and garbage collector. CakeML also compiles at run time: its verified
+interactive REPL~\cite{cakeml} and its verified \code{Eval}~\cite{cakeml-eval}
+compile and install new code that exchanges values with existing code, so
+run-time code generation alone does not distinguish \safejit; feedback-directed
+speculation does. Cai, Shao and Vaynberg~\cite{cai-smc} gave a Coq framework
+for local reasoning about code that is stored and generated in writable
+memory. Our \lean{codeAt} resource applies the same idea to concrete engine
+code, with page permissions and the RISC-V cache-flush contract. Islaris~\cite{islaris} introduced separation logic over
+Sail ISA models, using Isla to compute instruction traces and Iris for
+reasoning. xv6iris~\cite{xv6iris} applied the idea to a whole system: it
+verifies the RISC-V binary of the xv6 kernel and user programs against the Sail
+model in Lean, with a concurrent separation logic, MachCSL, built on
+iris-lean~\cite{iris,iris-lean}. Its proofs were also developed with AI
+agents, and found 11 bugs in xv6. \safejit builds directly on xv6iris: we
+reuse its Sail model configuration, its fork of the Sail Lean backend, and
+parts of MachCSL (access kinds, the boot sequence, and board writes). What is new
+in \safejit is what a JIT needs on top of this: code as a resource that
+is created at run time and installed through \code{mprotect} and a cache flush,
+a JIT whose output is verified for every input, and the proof structure of
+\cref{sec:proof-compiler,sec:jit} that connects the two. seL4~\cite{sel4}
+remains the reference point for the effort that a full functional-correctness
+proof of a systems component takes.
+
+\paragraph{Testing JITs.}
+Fuzzers such as Fuzzilli~\cite{fuzzilli} and JIT-Picking~\cite{jitpicking}
+find many JIT bugs, and differential testing of a JIT against its own
+interpreter is a standard oracle. We used the same techniques during
+development (\cref{sec:eval}). They find bugs; a proof shows their absence.

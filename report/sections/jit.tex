@@ -1,0 +1,240 @@
+\section{Verifying the JIT}
+\label{sec:jit}
+
+The JIT is the reason for the project, and its proof is the largest part:
+51{,}095 lines on RISC-V and 101{,}323 on x86. This section explains how it is
+structured. The central difficulty is that the JIT's output is not a fixed
+piece of code. It depends on the function's bytecode, which the attacker
+controls, on the type feedback, which the attacker also controls, and on the
+JIT's own analyses. We must show that \emph{every} piece of code that
+\code{jit\_compile} can emit is safe, and that the binary's \code{jit\_compile}
+emits only such code.
+
+\subsection{Two layers}
+
+We split the problem with a Lean model of the compiler.
+\begin{enumerate}
+\item \lean{Jit.compile : JIn → JS} is a functional transcription of
+  \code{jit\_compile}, function by function, in a state monad over a
+  record that mirrors C's \code{struct J}: the instruction buffer, the
+  bytecode-to-code \code{pc\_map}, the jump fix-up list, the abstract types of
+  locals and stack slots, the pending (virtual) stack, and a failure flag.
+  The input \lean{JIn} holds the bytecode, constants, jump targets, the
+  feedback bytes and the loop facts. C's \code{int}s become \lean{Int}s, loops
+  become structural recursions, and instruction words are built by the same
+  bit formulas as the C encoders.
+\item \textbf{Code safety}: for every well-formed function and \emph{every}
+  input, if \lean{compile} does not fail then the code it produces, placed at
+  any address, is safe to enter at offset 0 and at every jump target that
+  the \code{pc\_map} lists.
+\item \textbf{Refinement}: the binary's \code{jit\_compile}, run on a function
+  object, writes into fresh executable memory exactly the words of
+  \lean{(compile i).buf} and the \code{pc\_map} of \lean{compile i}, where
+  \lean{i} is the function's current bytecode and feedback, together with
+  the loop facts that a first pass computes (\lean{jit_compile_spec}).
+\end{enumerate}
+The model is not trusted: the refinement proof connects it to the binary.
+Still, a model that disagrees with the C code makes the refinement proof fail
+late and in a confusing way. We therefore test it differentially:
+\code{tests/jitmodel/run.sh} dumps every compilation of the test suite and the
+benchmarks from an instrumented build, replays each one through
+\lean{compile} compiled by Lean, and checks that the code words, the pc maps and
+the failure flags are identical. There is one such test for each architecture.
+
+The interface between the JIT and the rest of the proof is the class
+\lean{JitModel}, which the heap invariant uses to describe \code{fn->jit}:
+\begin{lstlisting}
+def jitCode (p : Addr) (fi : FnInfo) (j : Addr) : IP :=
+  ∃ (i : J.In) (mem pmA : Addr), ⌜J.ok fi i ∧ ...⌝ ∗
+    ptsN j .discard rwPerm 8 mem ∗ ptsN (j + 16) .discard rwPerm 8 pmA ∗
+    J.code mem i ∗ □ (∀ pc, ⌜pc < fi.fc.len⌝ →
+      ptsN (pmA + 4 * pc) .discard rwPerm 4 (J.pcMap i pc))
+\end{lstlisting}
+\noindent
+A function's JIT code is a persistent fact: the code \lean{J.code mem i} (for
+RISC-V, \lean{codeAt mem (compile i).buf}, that is, \lean{instrAt} for each
+word) and its pc map are read-only forever. JIT code is never freed: when a
+function deoptimizes, \code{fn->jit} is cleared, but other activations may still
+be running the old code. The heap ghost state, the interpreter and the GC
+work with any \lean{JitModel}, which is how they are shared between the two
+architectures.
+
+\subsection{Installing code}
+
+\code{jit\_compile} compiles into a \code{malloc}ed buffer, then maps fresh
+pages with \code{mmap} (read-write), copies the code, and calls
+\code{mprotect} to make them read-execute. On RISC-V it then calls
+\code{riscv\_flush\_icache} and, if any step fails, unmaps the pages and
+returns \code{NULL}. In the logic, \code{mmap} returns \lean{bytesAt} with
+write permission, \code{mprotect} converts it to a discarded (read-only)
+fraction with execute permission, and only the flush rule produces the
+\lean{cleanAt} tokens that \lean{instrAt} needs. This is W$\oplus$X: code pages are
+never writable and executable at the same time, are never made writable
+again, and are never patched. That is why read-only ownership of code can be
+persistent and duplicable: the code can be shared by any number of
+activations, nothing can write to it, and the proof needs no reasoning about
+self-modifying code.
+
+\subsection{The safety invariant}
+
+Code safety is stated for a fixed environment \lean{ε : JEnv}: the model
+input, the code address, the frame, the VM stack area, the registers at entry
+and the continuation. The persistent part is \lean{jCtx ε Φ}: the model did not
+fail, the code is at \lean{ε.B}, the function object is live, and the various
+layout facts hold. The ownership part, \lean{jRes ε Φ ls st}, owns the
+interpreter frame holding the locals \lean{ls} and the operand stack \lean{st},
+the unused slots of the frame, the runtime world, the saved registers and the
+native stack, and the continuation \lean{jKont}, which is \code{jit\_enter}'s
+postcondition. All values in \lean{ls} and \lean{st} satisfy \lean{valOk}.
+
+\paragraph{Register-allocated locals.}
+On RISC-V, the first five locals live in callee-saved registers. Their
+frame slots are stale. \lean{jRes} therefore owns a frame holding
+\lean{lm}, which agrees with \lean{ls} except at the register locals, and the
+pure fact \lean{RegsOk ε x ls} says that the registers hold the current values.
+Every call out of JIT code preserves them because they are callee-saved, which the
+callee's spec states through \lean{Clobbers}. Before a call that can trigger a
+GC, the code spills the register locals to the frame, so they are roots.
+
+\paragraph{The virtual stack.}
+The RISC-V JIT delays pushes: a constant or a local that is pushed and
+consumed by the next instruction is never stored. The compiler state records
+for each slot above the \emph{pending base} \lean{pb} whether it is in a
+register, a local, or a constant. The invariant \lean{jResP} says that the slots
+from \lean{pb} upward are where the compiler state says they are, and that
+memory holds only the stack below \lean{pb}.
+
+\paragraph{Type facts.}
+For guard elimination, the compiler tracks an abstract type for each local and
+stack slot, and whether a slot is a copy of a local. The facts are an
+Iris proposition:
+\begin{lstlisting}
+def tyV (t : Nat) (v : BitVec 64) : IP :=
+  (if t = AT_ARRAY then arrV v else emp) ∗ ⌜t = AT_BOOL → v = V_TRUE ∨ v = V_FALSE⌝
+def tyOk (s : JS) (ls st : List (BitVec 64)) : IP :=
+  ⌜∀ k < st.length, 0 ≤ s.ssrc[k] → st[k]? = ls[s.ssrc[k]]?⌝ ∗
+  □ (∀ k v, ⌜st[k]? = some v⌝ → tyV s.stype[k] v) ∗
+  □ (∀ j v, ⌜ls[j]? = some v⌝ → tyV s.ltype[j] v)
+\end{lstlisting}
+\noindent
+Note what \lean{tyV} leaves out. Integer and double facts say nothing,
+because they are irrelevant to safety: code that wrongly treats a value as an
+integer computes with garbage bits, but it re-boxes the result into a valid
+integer. An array fact, on the other hand, means that the JIT reads the
+array's length and data pointer without a check, so it must be backed by
+\lean{objAt}, and boolean facts matter because the code computes \code{!b} by
+flipping its low bit. The safety invariant is weaker than a full typing invariant,
+which made the proof smaller. The facts must survive garbage collection, since
+array facts mention \lean{objAt} in the current epoch. \lean{tyOk_epoch}
+transports them along \lean{epT}, provided that every value in the frame is a root.
+
+\paragraph{The main loop.}
+The compiler walks the bytecode linearly: the trajectory \lean{traj i m} is the
+bytecode pc and compiler state after $m$ steps. The specification
+\lean{SS ε Φ m} says that the code emitted at step $m$ is safe, starting
+from any register file and frame consistent with the compiler state before
+step $m$:
+\[
+\begin{array}{l}
+\always \forall x\,f\,\mathit{ls}\,\mathit{st}.\;
+  \pure{\mathit{pc}_m < \mathit{len} \land \mathit{depth}(\mathit{pc}_m) = |\mathit{st}| \land {}\\
+  \qquad \mlean{RegsOk}~\varepsilon~x~\mathit{ls} \land \ldots} \wand
+  \mlean{tyOk}~s_m~\mathit{ls}~\mathit{st} \wand {} \\
+\quad \mlean{jResP}~\varepsilon~\Phi~s_m~x~\mathit{ls}~\mathit{st} \wand
+  \later\mlean{VC} \wand {} \\
+\quad \wpre{\langle B + 4|s_m.\mathit{buf}|, x, f\rangle}{\Phi}
+\end{array}
+\]
+\lean{SS_all : jCtx ε Φ ⊢ ∀ m, SS ε Φ m} is proved by Löb induction together with a
+downward induction on $m$, from the end of the trajectory. A step's code
+continues at the next step, which the downward induction provides, or jumps to an arbitrary step,
+which the Löb hypothesis provides under the later of the jump instruction.
+The Löb induction ranges over all heap epochs, because
+the code of a call can resume in a new epoch.
+
+The proof of one step is a case split on the opcode and the code-generation
+strategy, which is chosen from the feedback byte. Each case is a
+\emph{template lemma}: the instructions emitted for, say, an integer addition
+with an overflow check, starting from a compiler state $s$, run from a frame
+satisfying \lean{tyOk s} and \lean{jResP} to the end of the template's code
+with a frame satisfying the invariants for the state after the step, or they
+branch to the instruction's deopt stub. The template lemmas are stated over the
+\emph{output} of the model's emitters, such as \lean{exec (genInsn pc op d) i s},
+so the arithmetic on offsets, register numbers and immediates is evaluated
+symbolically, and the lemmas hold for all of them at once. The
+per-opcode proofs are in about 100 modules, which build in parallel.
+
+\paragraph{Jumps and OSR.}
+At a jump target, the compiler forgets all type facts and materializes the
+virtual stack, so the invariant at a target is the trivial one
+(\lean{tyOk_pre_tgt}). Any jump can thus continue there. OSR entries are
+exactly these points: \code{jit\_enter(jc, f, pc)} with a pc whose
+\code{pc\_map} entry is set runs the prologue, which saves the
+callee-saved registers and loads the register locals, and then jumps to the
+instruction's code. Its precondition \lean{frameAt} is the interpreter's
+frame invariant, which implies \lean{jRes} with no type facts.
+
+\paragraph{Loop facts.}
+Loop facts complicate this picture. A loop header with facts starts with
+checks of the assumed local types, and the code after the checks, the head,
+knows them. A backward jump whose state implies the facts goes straight to
+the head and skips the checks. All other entries, including OSR, go through the
+checks. The facts \lean{lf} are an input of the model, and the proof
+holds for every \lean{lf}: the C code computes them in a first pass, but
+safety does not depend on how. Hence the loop-fact analysis is not verified
+and does not need to be. If it is wrong, the code deoptimizes.
+
+\paragraph{Exits.}
+Each instruction's guards branch to a shared deopt stub after the
+instruction, which materializes the virtual stack as it was at the start of the
+instruction, loads the bytecode pc into \code{t0} and the stack depth into
+\code{t1}, and jumps to the common exit. The exit spills the register locals,
+stores pc and depth into the frame, restores the callee-saved registers, and
+returns 1 (\lean{wp_stub}, \lean{wp_exit}). The interpreter resumes there,
+re-executing the instruction that failed. For this to be safe, the frame must
+satisfy the interpreter's invariant \lean{frameAt} at that pc. This holds
+because the JIT's frame always contains valid values and has the depth that
+\lean{CodeWF} assigns to the pc. Since the instruction has not had any
+visible effect when a guard fails, the frame is the one before the instruction.
+Note that this proof says nothing about whether the deopt is \emph{correct},
+that is, whether the interpreter computes the same result that the JIT would
+have; only that the interpreter can safely continue.
+
+\paragraph{Calls.}
+JavaScript calls from JIT code go to the runtime's \code{rt\_call}, which calls
+\code{vm\_call}; JIT code is thus re-entrant. The specification of
+\code{jit\_enter} assumes $\later\mlean{VC}$, and the JIT proof uses it for the call
+helper. Calls to other helpers (\code{rt\_binop}, \code{rt\_get\_prop}, and so on)
+use their specifications directly. Before each call, the code writes the
+register locals and the virtual stack back to the frame, which is also what
+makes them roots for the GC. After the call, the template lemma moves the type
+facts and the continuation to the new epoch.
+
+\subsection{Refinement: \code{jit\_compile} computes \lean{compile}}
+
+The refinement proof is a conventional, if large, separation-logic proof of a
+C program with \code{malloc}, \code{realloc}, \code{free} and loops: each C function
+in \code{jit.c} has a specification saying that, on a buffer holding
+the model state $s$, it leaves the buffer holding the state after the
+corresponding model function. Because the model is a literal transcription,
+each function's proof follows its code. The arithmetic of the model is on
+unbounded integers, so the proof also shows that the C arithmetic does not
+overflow, using the bounds of \lean{CodeWF}. \code{jit\_compile} runs up to three passes (a first pass to
+compute the loop facts, the real one, and a fallback without facts if that
+fails), and may return \code{NULL}, since \code{mmap}, \code{mprotect} or the
+flush can fail. Running out of heap memory is a clean exit. Finally,
+\lean{jh_holds} packages \lean{jit_compile_spec}, the specification of
+\code{jit\_has\_entry} and that of \code{jit\_enter} (which runs the prologue and
+then uses \lean{SS_all}) into \lean{JH}.
+
+\subsection{What made this tractable}
+
+Three choices kept the JIT proof manageable. First, the two layers separate
+two very different kinds of reasoning, about the semantics of generated code
+and about a C program manipulating buffers, and each can be developed and
+changed independently, since they meet only at \lean{compile}. Second, the JIT
+was designed for the proof: one compiler state, deopt stubs per instruction
+rather than per guard, and type facts reset at every jump target. Third, the
+invariant is about safety only. The proof never has to say which value the
+JIT code computes, only that it is valid, and this is what makes it possible
+to prove the code safe for any feedback.
