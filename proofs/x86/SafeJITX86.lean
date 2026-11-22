@@ -734,8 +734,35 @@ import SafeJITX86.Jit.XG.VsBase
 import SafeJITX86.Jit.XG.LoadLocal
 import SafeJITX86.Jit.XG.SpillLocals
 import SafeJITX86.Jit.XG.FillLocals
+import SafeJITX86.Jit.XG.CallHelper
+import SafeJITX86.Jit.XG.Materialize
+import SafeJITX86.Jit.XG.FlushBelowA
+import SafeJITX86.Jit.XG.FlushBelowT
+import SafeJITX86.Jit.XG.FlushBelowU
+import SafeJITX86.Jit.XG.FlushBelowL
+import SafeJITX86.Jit.XG.FlushBelow
+import SafeJITX86.BridgeVscore
+import SafeJITX86.Jit.XG.LoadStackA
+import SafeJITX86.Jit.XG.LoadStackR
+import SafeJITX86.Jit.XG.LoadStack
 
 -- group VSOBJ (call / prop / obj_op / ic_check / new_array / return / elem)
+/- TEMPORARILY REMOVED (regalloc + virtual-operand-stack binary, branch v3).
+The following default targets are stale for the new image (hard-coded JIT addresses/bytes, or
+model-level modules being updated concurrently) and must come back once re-proved:
+import SafeJITX86.Sep.Safe
+import SafeJITX86.Jit.XG.BoxBool
+import SafeJITX86.Jit.XG.BoxInt
+import SafeJITX86.Jit.XG.StoreStack
+import SafeJITX86.Jit.XG.GetGlobal
+import SafeJITX86.Jit.XG.SetGlobal
+import SafeJITX86.Jit.XG.GenConst
+import SafeJITX86.Jit.XG.CallHelperTop
+import SafeJITX86.Jit.XG.GenPrologue
+import SafeJITX86.Jit.XG.InstallCode
+import SafeJITX86.Jit.XG.Put8
+import SafeJITX86.Jit.XG.GuardBoolPut
+import SafeJITX86.Jit.XG.GuardBool
 import SafeJITX86.Jit.XG.ElemAddrPut
 import SafeJITX86.Jit.XG.ElemAddr
 import SafeJITX86.Jit.XG.RetPut
@@ -786,9 +813,6 @@ import SafeJITX86.Jit.XG.SetProp
 
 -- group VSARITH: binop/unop/guards/load_double
 import SafeJITX86.Jit.XG.VsArithCommon
-import SafeJITX86.Jit.XG.Put8
-import SafeJITX86.Jit.XG.GuardBoolPut
-import SafeJITX86.Jit.XG.GuardBool
 import SafeJITX86.Jit.XG.GuardIntLoop
 import SafeJITX86.Jit.XG.GuardInt
 import SafeJITX86.Jit.XG.LoadDoubleLoop
@@ -853,9 +877,7 @@ import SafeJITX86.Jit.XG.BinopIntS
 import SafeJITX86.Jit.XG.GenCondJump
 import SafeJITX86.Jit.XG.VsGlobalPut
 import SafeJITX86.Jit.XG.GetGlobalSites
-import SafeJITX86.Jit.XG.GetGlobal
 import SafeJITX86.Jit.XG.SetGlobalSites
-import SafeJITX86.Jit.XG.SetGlobal
 import SafeJITX86.BridgeVsArithSx32a
 import SafeJITX86.BridgeVsArithSx32b
 import SafeJITX86.Jit.XG.StubA
@@ -866,21 +888,11 @@ import SafeJITX86.Jit.XG.StubE
 import SafeJITX86.Jit.XG.Stub
 
 -- VSBOX: box_int, box_bool, canon_nan, check_facts, gen_cond_jump, gen_const, gen_get/set_global
-import SafeJITX86.Jit.XG.BoxBool
-import SafeJITX86.Jit.XG.BoxInt
-import SafeJITX86.Jit.XG.GenConst
 import SafeJITX86.Jit.XG.CanonNan
 
 /- TEMPORARILY REMOVED (regalloc + virtual-operand-stack binary, branch v3).
 The following default targets are stale for the new image (hard-coded JIT addresses/bytes, or
 model-level modules being updated concurrently) and must come back once re-proved:
-import SafeJITX86.Sep.Safe
-import SafeJITX86.Jit.XG.LoadStack
-import SafeJITX86.Jit.XG.StoreStack
-import SafeJITX86.Jit.XG.CallHelper
-import SafeJITX86.Jit.XG.CallHelperTop
-import SafeJITX86.Jit.XG.GenPrologue
-import SafeJITX86.Jit.XG.InstallCode
 import SafeJITX86.Jit.XG.CanonNanPut
 import SafeJITX86.Jit.XG.CanonNanZero
 import SafeJITX86.Jit.XG.CanonNanPatch
