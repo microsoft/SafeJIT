@@ -12,7 +12,8 @@ A small JavaScript engine written in C (~3k lines, plus a ~1.3k-line freestandin
   guards its assumptions, and **deoptimizes** back to the interpreter when a guard fails,
 * **on-stack replacement (OSR)** at loop headers, and
 * a small RV64 disassembler, so you can read the code the JIT generates, and
-* a second, **unverified x86-64 backend** (`src/x86_64/jit.c`) for running natively on x86 hosts.
+* a second, **x86-64 backend** (`src/x86_64/jit.c`) for running natively on x86 hosts, also
+  proved safe (`proofs/SafeJIT/X86/`).
 
 ```
  source ──► compiler.c ──► bytecode ──► interp.c ──(hot + feedback)──► jit.c ──► RV64 code
@@ -22,35 +23,39 @@ A small JavaScript engine written in C (~3k lines, plus a ~1.3k-line freestandin
 
 ## Building and running
 
-The JIT emits real RISC-V machine code. On an x86 host we cross-compile and run under qemu-user:
+`make` builds two static binaries from the same engine and libc: `./safejit-riscv64` (the
+RISC-V JIT, `src/jit.c`) and `./safejit-x86_64` (the x86-64 JIT backend). On an x86 host the
+RISC-V one is cross-compiled and run under qemu-user:
 
 ```sh
 sudo apt install gcc-riscv64-linux-gnu libc6-dev-riscv64-cross qemu-user
-make                 # builds ./safejit (static riscv64 binary)
-make test            # runs tests/cases/*.js in 4 tiering modes and compares with Node's output
+make                 # builds ./safejit-riscv64 and ./safejit-x86_64
+make test            # runs tests/cases/*.js in 4 tiering modes on both binaries, compared with Node
 make bench           # interpreter vs. JIT timings
 make safejit-host    # host-native build against glibc (interpreter only)
 make libc-test       # differential tests of src/libc against the host glibc
 make robustness      # ~200 hostile inputs x 4 modes: must exit cleanly, never crash
 
-qemu-riscv64 ./safejit bench/mandel.js
+qemu-riscv64 ./safejit-riscv64 bench/mandel.js
+./safejit-x86_64 bench/mandel.js
 ```
 
-On a real RISC-V machine, run `./safejit` directly.
+On a real RISC-V machine, run `./safejit-riscv64` directly. `test`, `robustness` and `bench`
+also exist per binary (`make test-riscv64`, `make bench-x86_64`, ...), and `ARCH=riscv64` or
+`ARCH=x86_64` restricts every target to one binary (e.g. `make ARCH=x86_64 test`). The x86-64
+binary runs natively on an x86-64 host (set `X86_CROSS=x86_64-linux-gnu-` and
+`X86_RUN=qemu-x86_64` elsewhere; `RV_CROSS` and `RV_RUN` likewise for RISC-V).
 
-`ARCH=x86_64` builds `./safejit-x86_64` instead, with the same engine and libc and the x86-64 JIT
-backend. It runs natively on an x86-64 host (set `CROSS=x86_64-linux-gnu-` and `RUN=qemu-x86_64`
-elsewhere). `test`, `robustness` and `bench` accept `ARCH` too:
-
-```sh
-make ARCH=x86_64 test robustness bench
-```
-
-The x86-64 build is **not verified**: the proofs cover the RISC-V binary only. `src/x86_64/jit.c`
-is a port of `src/jit.c` with the same frame layout, strategies, guards and deopt protocol. Its
-bytecode-level logic (`strategy()`, abstract types) is a copy, because refactoring `src/jit.c`
-would change the verified binary. Keep the two in sync. The RISC-V build is unaffected by
-`ARCH=x86_64`: its sources, flags and link order are unchanged.
+The x86-64 build is verified too (`proofs/SafeJIT/X86/`, against the Sail x86-64 model; the
+debugging flags are excluded). `src/x86_64/jit.c` is a port of `src/jit.c` with the same frame
+layout, strategies, guards, deopt protocol, loop facts, register locals and virtual operand
+stack. Its bytecode-level logic (`strategy()`, abstract types) is a copy, because refactoring
+`src/jit.c` would change the verified binary. Keep the two in sync. Register use on x86-64:
+`rbx` = slots, `rbp` = frame, `r12`–`r15` = locals 0–3 (`NLREG = 4`), `rsi`, `rdi`, `r8`, `r9`
+= virtual-stack pool (`NPOOL = 4`), `rax`/`rcx`/`rdx` and `r10`/`r11` = scratch. The helper
+table and globals are addressed by absolute 32-bit displacement (the binary is not PIE), and the
+int tag and `false` are loaded with `movabs` when needed. The RISC-V build is unaffected by
+the x86-64 one: its sources, flags and link order are unchanged.
 
 Neither binary uses glibc: both link against `src/libc`, a small freestanding
 C library written to be easy to verify (straight-line code, bounded loops, fixed-size
@@ -135,15 +140,19 @@ floating-point semantics at all.
 ### The shared frame: why OSR and deopt are easy
 
 The interpreter and the JIT use the **same frame layout**: `slots[0..nlocals)` holds the locals and the
-operand stack follows them. The JIT does no register allocation; each bytecode instruction loads
-its operands from `slots`, computes, and stores the result back. So at every bytecode boundary
-the machine state is exactly what the interpreter expects:
+operand stack follows them. Between bytecode boundaries the JIT keeps the first few locals in
+callee-saved registers and lets operand-stack values stay *pending* (in a scratch register, or
+as a not-yet-loaded local or constant). Pending values are flushed to `slots` at jump targets
+and before calls, and register locals are written back to `slots` before every runtime call and
+deopt. So whenever control leaves compiled code, the frame is exactly what the interpreter expects:
 
-* **Deopt** = store `pc` and the stack depth into the frame and return. The interpreter resumes at that pc.
-* **OSR** = jump into the compiled code at the native address of the loop header's pc.
+* **Deopt** = materialize the pending stack slots the stub records, write back the register
+  locals, store `pc` and the stack depth into the frame and return. The interpreter resumes at that pc.
+* **OSR** = load the register locals from `slots` and jump into the compiled code at the native
+  address of the loop header's pc.
 
-Real JITs (V8, SpiderMonkey, JSC) keep values in registers and need deopt metadata to rebuild the
-interpreter frame. Making that work is a good exercise (see below).
+This is the simplest form of the deopt metadata real JITs (V8, SpiderMonkey, JSC) use to rebuild
+the interpreter frame from registers.
 
 ### Type feedback (`interp.c`)
 
@@ -218,7 +227,7 @@ Pinned registers: `s1` = slots, `s2` = int tag, `s3` = `false`, `s4` = `0xFFF9`,
 | `src/jit.c` | RV64 encoders, strategies, guards, code generation |
 | `src/runtime.c` | generic JS semantics (conversions, `+`, comparisons, number printing), builtins |
 | `src/rvdisasm.c` | RV64IMD disassembler |
-| `src/x86_64/jit.c` | unverified x86-64 JIT backend (port of `src/jit.c`) |
+| `src/x86_64/jit.c` | x86-64 JIT backend (port of `src/jit.c`) |
 | `src/libc/` | freestanding C library; `sysnr.h`, `syscall.c` and `start.S` (`x86_64/start.S`) are per-architecture |
 | `proofs/` | Lean 4 proof that the binary never crashes (see `proofs/README.md`) |
 
@@ -238,10 +247,8 @@ Pinned registers: `s1` = slots, `s2` = int tag, `s3` = `false`, `s4` = `0xFFF9`,
 Each of these would also have to be verified. See "What's missing" in the
 [top-level README](../README.md) for how each fits the proof.
 
-1. **Register allocation**: keep the top of the operand stack (or hot locals) in registers. Deopt
-   stubs then have to write those registers back to `slots`.
-2. **Types across loops**: run a fixpoint over the CFG so loop-invariant type facts survive back-edges.
-3. **Fast calls**: guard on the callee and call its JIT code directly, without going through `rt_call`.
-4. **Int-ification of doubles**: results of double ops that are whole numbers could be stored as int32.
-5. **Reclaiming JIT code**: free the code a deopt throws away once no activation is running it.
-6. **Objects with hidden classes and inline caches** for property access.
+1. **Wider register allocation**: keep pending stack values in registers across merge points
+   (joining the register maps), and allocate more locals.
+2. **Fast calls**: guard on the callee and call its JIT code directly, without going through `rt_call`.
+3. **Int-ification of doubles**: results of double ops that are whole numbers could be stored as int32.
+4. **Reclaiming JIT code**: free the code a deopt throws away once no activation is running it.

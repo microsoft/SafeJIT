@@ -1,26 +1,29 @@
 #!/usr/bin/env bash
-# Install everything needed to build `safejit` and check the proofs, from scratch,
-# on Ubuntu/Debian (tested on Ubuntu 24.04). Idempotent: rerunning skips the
+# Install everything needed to build `safejit-riscv64` and `safejit-x86_64` and
+# check the proofs, from scratch, on Ubuntu/Debian (tested on Ubuntu 24.04). Idempotent: rerunning skips the
 # steps that are already done.
 #
-#   proofs/tools/setup.sh            # deps, patched sail, model regen, lake build
+#   proofs/tools/setup.sh            # deps, patched sail, both models, lake build
 #   SKIP_BUILD=1 proofs/tools/setup.sh   # everything except the final `lake build`
 #
 # Steps:
 #   1. apt packages: the riscv64 cross toolchain and qemu-user (to build/run
-#      safejit), opam and the C libraries sail needs, and z3 (sail's type
-#      checker shells out to it).
-#   2. elan, which installs the Lean toolchain pinned in proofs/lean-toolchain.
+#      safejit-riscv64; build-essential builds safejit-x86_64), opam and the
+#      C libraries sail needs, and z3 (sail's type checker shells out to it).
+#   2. elan, which installs the Lean toolchain pinned in lean-toolchain.
 #   3. The opam switch `lean-xv6` (OCaml 5.2.1) and, in it, sail 0.20.2 from
 #      rems-project/sail 5745ea9e with the Lean short-circuit fix cherry-picked
 #      (see the header of tools/regen_model.sh for why the unpatched sail
 #      must not be used). Built under $SAIL_HOME.
-#   4. tools/regen_model.sh: generate the Sail model into proofs/model/Lean_RV64D.
-#   5. `lake build` (the first build compiles the model, ~45 CPU-minutes, and
-#      the proofs).
+#   4. Generate both Sail models: tools/regen_model.sh (RISC-V, into
+#      proofs/model/Lean_RV64D) and tools/regen_model_x86.sh (x86-64, into
+#      proofs/model-x86/Lean_X86). The model checkouts live under $SAIL_HOME.
+#   5. `lake build` in the repository root (the first build compiles both
+#      models, the RISC-V one alone ~45 CPU-minutes, and the proofs).
 set -euo pipefail
 
 PROOFS="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="$(cd "$PROOFS/.." && pwd)"
 SAIL_HOME="${SAIL_HOME:-${XDG_CACHE_HOME:-$HOME/.cache}/safejit-sail}"
 SWITCH=lean-xv6
 OCAML=ocaml-base-compiler.5.2.1
@@ -53,7 +56,7 @@ if ! command -v elan >/dev/null; then
   curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh |
     sh -s -- -y --default-toolchain none
 fi
-(cd "$PROOFS" && lean --version)
+(cd "$ROOT" && lean --version)
 
 # --- 3. opam switch and the patched sail -----------------------------------
 step "opam switch $SWITCH"
@@ -81,14 +84,16 @@ export PATH="$SAIL_SRC/_inst/bin:$PATH"
 sail --version | grep -q lean-sc-pin || { echo "error: wrong sail on PATH: $(sail --version)" >&2; exit 1; }
 sail --version
 
-# --- 4. the Sail model with F/D --------------------------------------------
-step "generate the model (model/Lean_RV64D)"
+# --- 4. the Sail models -------------------------------------------------------
+step "generate the RISC-V model (proofs/model/Lean_RV64D)"
 SAIL_RISCV_DIR="$SAIL_HOME/sail-riscv" "$PROOFS/tools/regen_model.sh"
+step "generate the x86-64 model (proofs/model-x86/Lean_X86)"
+SAIL_X86_DIR="$SAIL_HOME/sail-x86" "$PROOFS/tools/regen_model_x86.sh"
 
 # --- 5. build ------------------------------------------------------------------
 if [ -z "${SKIP_BUILD:-}" ]; then
   step "lake build"
-  (cd "$PROOFS" && lake build)
+  (cd "$ROOT" && lake build)
 fi
 
 step "done"

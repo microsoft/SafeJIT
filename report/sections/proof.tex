@@ -1,0 +1,339 @@
+\section{Proof Architecture}
+\label{sec:proof}
+
+\Cref{fig:layers} shows the structure of the proof. At the bottom, the Sail
+model executes one instruction as a long program of register reads, memory
+events and bit-vector operations. One \emph{bridge lemma} per instruction form
+turns this program into an abstract one-step semantics. An Iris program logic
+over whole instructions sits on top of that, and the separation-logic
+specifications of the binary's functions are proved in that logic.
+Adequacy of the logic then gives \lean{Safe}. This section goes through the
+layers from the bottom up. \Cref{sec:jit} covers the JIT.
+
+\begin{figure}
+\centering
+\begin{tikzpicture}[
+  layer/.style={draw, rounded corners=2pt, minimum width=0.92\columnwidth,
+    minimum height=5.5mm, font=\footnotesize, align=center, fill=#1},
+  layer/.default=white, node distance=1.2mm]
+\node[layer=blue!6] (top) {\lean{memory_safe_elf : ElfSafe} \quad (ELF loader + \lean{decide +kernel})};
+\node[layer=blue!6, below=of top] (ad) {adequacy: \lean{binarySafe_of_wp}, start-up code to \code{main}};
+\node[layer=green!8, below=of ad] (fn) {function specs: compiler \textbullet{} interpreter (\lean{VC}) \textbullet{} JIT (\lean{JH}) \textbullet{} GC \textbullet{} runtime \textbullet{} libc};
+\node[layer=green!8, below=of fn] (inv) {models: heap and value invariants, GC epochs, \lean{CodeWF}, \lean{Jit.compile}};
+\node[layer=yellow!12, below=of inv] (sl) {Iris WP over whole instructions: \lean{instrAt}, \lean{ptsN}, \lean{cleanAt}, syscall rules};
+\node[layer=orange!10, below=of sl] (isa) {abstract ISA: \lean{Instr}, \lean{Instr.next} (87 RISC-V forms)};
+\node[layer=orange!10, below=of isa] (br) {bridge lemmas \lean{cycle_*}, proved by \lean{twalk} against Sail};
+\node[layer=red!8, below=of br] (sail) {Sail RISC-V model (generated Lean) \textbullet{} process model \textbullet{} syscall contract};
+\end{tikzpicture}
+\caption{The layers of the RISC-V proof. Red is trusted, orange is the
+ISA abstraction, yellow is the program logic, green are the program proofs,
+and blue is the statement.}
+\label{fig:layers}
+\end{figure}
+
+\subsection{From Sail to an abstract ISA}
+
+The Sail model's \code{cycle} function, compiled to Lean, is a program in a
+free monad whose effects are register reads and writes, memory events and
+nondeterministic choices. To reason about it we use a symbolic executor,
+\lean{twalk}, a Lean tactic that proves that a cycle run from a symbolic
+register file satisfying some hypotheses ends in a given postcondition for
+every answer to every effect. It executes one effect at a time. It folds closed
+subterms by kernel reduction and decides branch conditions with
+\lean{decide}, then \lean{bv_decide}, then \lean{bv_omega}, using only the
+hypotheses that mention the condition's variables. When a condition cannot be
+decided it splits on it. Decoding a symbolic instruction word with a symbolic
+register field needs special simplification procedures, which select
+instruction fields by width.
+
+Each \emph{bridge lemma} proves one instruction form for all operands. For
+example, \lean{cycle_addi} covers \code{addi rd, rs1, imm} for all
+\code{rd}, \code{rs1} and \code{imm}. It takes 487 steps and about 25~seconds.
+The lemma states that the cycle fetches the instruction, preserves the
+configuration invariant \lean{Cfg} (U-mode, no translation, the PMP and PMA
+settings, interrupts disabled), sets \code{PC} to $\mathit{pc}+4$ and updates
+the register file. Loads and stores additionally require a naturally aligned
+address in main memory and record the data access. The 87 bridge lemmas cover
+every instruction form in the binary and every form the JIT emits: 30 integer
+ALU forms, eight control-transfer forms, eleven loads and stores, thirteen
+RV64M forms, 24 F/D forms and \code{fence.i}. For the multiplication and
+division instructions, a separate file proves that Sail's \code{Int}
+arithmetic (truncating division with an overflow clamp) equals the
+corresponding \code{BitVec} operation. Floating-point results are the
+model's opaque softfloat functions.
+
+A script reads the lemma statements and generates \code{RV/Proc/ISA.lean}: an
+inductive type \lean{Instr} with one constructor per lemma, its encoding, a
+memory precondition \lean{Instr.Pre} and a functional next-state function
+\lean{Instr.next}. A generic lemma \lean{step_instr} then says that, if the
+program counter points at executable bytes encoding \lean{i} and
+\lean{i.Pre} holds, every cycle ends in the state given by \lean{i.next}. Above
+this layer, \emph{no proof mentions Sail}. Every word of \code{.text} is
+decoded into an \lean{Instr} (or \code{ecall}) by a script, and the decoding is
+checked: every word must decode uniquely and re-encode exactly.
+
+\subsection{An instruction-level separation logic}
+
+We instantiate iris-lean's language interface with the process: an expression
+is \lean{AExpr.run r}, a register file about to execute, and a step is one
+instruction or one system call. The state interpretation is an authoritative
+ghost map over the bytes of memory, with each byte's protection, a ghost copy
+of the kernel state (\lean{osIs}), and a ghost set of \emph{clean} bytes.
+The basic resources are as follows.
+\begin{itemize}
+\item \lean{ptsN a dq p n w}: the $n$ bytes at $a$ hold $w$, with fraction or
+  discarded fraction \lean{dq}, and the page protection includes \lean{p}.
+  \lean{bytesAt}, \lean{slots} and \lean{cstrQ} are byte strings, stack words
+  with arbitrary contents, and NUL-terminated strings.
+\item \lean{cleanAt a}: byte $a$ is read-only and clean, so it can be fetched. It
+  is persistent, and only the boot rule and the rule for a \emph{successful}
+  \code{riscv\_flush\_icache} produce it.
+\item \lean{instrAt pc w}: a persistent, executable, clean, read-only word $w$
+  at $\mathit{pc}$. The same rules therefore fetch from \code{.text} and from
+  JIT code.
+\end{itemize}
+
+\noindent
+There is one rule per class of instructions. For example, a load requires
+\lean{instrAt r.pc i.encode} and a points-to for the address
+\lean{i.access r} computes, and continues under a later with the next state:
+\[
+\begin{array}{l}
+\mlean{instrAt}~\mathit{pc}~(\mathit{enc}~i) \wand \mlean{ptsN}~a~q~p~n~w \wand {} \\
+\quad \later\bigl(\mlean{ptsN}~a~q~p~n~w \wand \wpre{\mathit{next}(i, r, w)}{\Phi}\bigr) \\
+\quad\wand \wpre{r}{\Phi}
+\qquad\text{if } \mathit{access}(i, r) = \mathit{load}~a~n.
+\end{array}
+\]
+Syscall rules follow the contract, and each covers the failure case as well as
+success. For example, \lean{wp_sys_mmap} hands out fresh zero-filled pages
+below $2^{56}$ on success. The adequacy theorem, together with a proof that the
+start-up code \code{\_start} and the prologue of \code{\_\_libc\_start\_main}
+reach \code{main} with the expected resources, reduces \lean{BinarySafe} to a
+weakest precondition at \code{main}.
+
+\paragraph{Function specifications.}
+A function specification is a weakest precondition at the function's entry
+address, in continuation-passing style. Here is \code{strlen}:
+\begin{lstlisting}
+spec_theorem strlen_spec (x f : Nat → BitVec 64) (dq : DFrac) (p : Perm)
+    (hpr : p.r = true) (s : List Byte) (hx0 : x 0 = 0) (Φ : Byte → IP) :
+  ⊢ textCode -∗ cstrQ (x 10) dq p s -∗
+    (cstrQ (x 10) dq p s -∗ ∀ x', ⌜Clobbers x x' [10, 14, 15] ∧
+        x' 10 = BitVec.ofNat 64 s.length⌝ -∗
+      WP (AExpr.run ⟨x 1 &&& ~~~1#64, x', f⟩) {{ Φ }}) -∗
+    WP (AExpr.run ⟨&strlen#64, x, f⟩) {{ Φ }}
+\end{lstlisting}
+\noindent
+\lean{textCode} is persistent ownership of all of \code{.text}. The continuation
+is the weakest precondition at the return address in \code{ra} (\lean{x 1}),
+with the new register file \lean{x'}, which may differ from \lean{x} only in the
+listed registers. A spec thus says precisely which registers a function may
+clobber. This is the ABI as the compiler actually used it, which can be narrower
+than the standard one. \lean{&strlen#64} is a \emph{symbolic address}: a
+notation, generated from the ELF symbol table, that expands to the address of
+\code{strlen} in this build. Proofs refer to code addresses only in this
+form, such as \lean{&fmod+0xdc} or \lean{&"(null)"#64}. After a relink most
+proofs still check, unless the code inside a function moved.
+
+\paragraph{Executing code.}
+Tactics run straight-line code: \lean{sl_step} executes one instruction,
+finding the right points-to in the context by the address the instruction
+accesses, and \lean{sl_steps} runs up to the next branch, jump or
+\code{ecall}. Stack frames are read off the code rather than typed into the
+proofs: \lean{frameSaves &fn} scans \code{fn}'s prologue for its register
+spills, so a proof does not hard-code the frame layout that the compiler
+chose. Loops are proved by induction or by Löb induction.
+
+\paragraph{Modular specifications.}
+With hundreds of functions and specifications, the proofs must be checked in
+parallel, and a change to one function's proof must not trigger a rebuild of
+its callers' proofs. We built a small Lean extension for this
+(\code{Holds.lean}). An interface module states a specification with
+\lean{spec_theorem}, as above but without a proof. This defines its
+statement \lean{foo_spec.Stmt} and a theorem \lean{foo_spec} that takes
+\lean{[Holds foo_spec.Stmt]} as an instance argument. A proof module imports
+only the interfaces of its callees, assumes their statements as section
+variables, and proves its own with \lean{spec_holds foo_spec := by ...}, which
+registers an instance of \lean{Holds} that is parametric in the callees'
+\lean{Holds} assumptions. The top-level module imports all proof modules and
+closes the specifications callees first with \lean{spec_link}, after which
+instance resolution assembles a closed proof term. No axioms are involved:
+a missing proof leaves an instance that cannot be resolved, and the main
+theorem does not typecheck. The RISC-V proof has 376 \lean{spec_holds}
+declarations and the x86 proof has 239. Besides build parallelism, this split
+was what made it possible for several AI agents to work on the proof at once
+(\cref{sec:agents}).
+
+\subsection{The runtime: heap, values and garbage collection}
+
+\paragraph{Allocator.}
+The \code{malloc} specification exposes the size-class design: the invariant
+\lean{allocInv} owns the current arena and the 95 free lists, and
+\code{malloc(n)} returns either 0 or an \lean{mblock}, a zero-filled,
+16-byte-aligned block behind a header, owning its padding up to the class
+capacity. \code{free} takes an \lean{mblock} back. Clients that free memory,
+such as the JIT's scratch buffers and \code{realloc}, keep the \lean{mblock}
+rather than forgetting it.
+
+\paragraph{Heap and values.}
+The heap invariant \lean{heapInv} owns an authoritative ghost map from
+addresses to object kinds (string, array, object, function, native). Every live
+object has a persistent fragment:
+\begin{lstlisting}
+def objAt (p : Addr) (k : Kind) : IP :=
+  ⌜p.toNat % 16 = 0 ∧ 16 ≤ p.toNat ∧ p.toNat < 2 ^ 47⌝ ∗ tyIs p k ∗ objRo p k
+def valOk (v : BitVec 64) : IP :=
+  ⌜IsNum v⌝ ∨ ⌜IsSpecial v⌝ ∨ ∃ k, ⌜v >>> 48 = 0xFFFC#64⌝ ∗ objAt (v &&& ptrMask) k
+\end{lstlisting}
+\noindent
+\lean{objRo} gives fractional, read-only access to an object's immutable part:
+a string's bytes, or a function's bytecode, constants and metadata. The
+mutable parts (an array's length, capacity and element block, an object's
+shape and slots, a function's feedback bytes, counters and \code{fn->jit}
+pointer) live in the heap invariant and are borrowed from it. For a function,
+the read-only part includes the facts that its bytecode is well formed
+(\lean{CodeWF}, below), that the jump-target table is consistent with it,
+and that every property-access opcode names an existing inline cache.
+\lean{valOk} is the value invariant: the VM stack, globals, array elements,
+object slots and return values all hold valid values.
+Its pointer case bounds the address below $2^{47}$, which is where the proof
+uncovered the address-space bug (\cref{sec:findings}).
+
+Inline caches are cells \lean{icCell a n} that hold either nothing or a
+shape and slot index for property \lean{n}, or a transition to a shape that
+adds \lean{n}. Shapes are immortal and persistent (\lean{shapeAt sh ns}), and
+the cell's invariant \lean{icOk} says that a cached slot index is below the
+number of properties of the cached shape, so an object with that shape has the
+slot. JIT code reads the cache at run time, so this invariant is what makes
+an inline load from a cached slot safe, whatever the cache holds at that moment.
+When the runtime's property helper updates a cache, a ghost map of
+\emph{loans} records that the cell is lent out of its function's body.
+
+\paragraph{GC epochs.}
+\lean{objAt} is persistent, but objects are freed by the collector. We
+handle this with \emph{epochs}. The heap ghost map is not a global constant:
+\lean{objAt}, \lean{valOk} and every invariant mentioning them are
+parameterized by an instance \lean{HG : HeapGS}, the current epoch's ghost name.
+A garbage collection allocates a fresh ghost map that contains only the marked
+objects. Persistent facts about the old epoch become useless, except for those
+that are transferred. The transfer is
+\begin{lstlisting}
+def epT (HG HG' : HeapGS) (R : List (BitVec 64)) : IP :=
+  □ ∀ p k, tyIs (HG := HG) p k -∗
+    (⌜k.Imm ∨ RootP R p⌝ ∨ ∃ q fi, ⌜RootP fi.consts p⌝ ∗ tyIs (HG := HG) q (.fn fi)) -∗
+    tyIs (HG := HG') p k
+\end{lstlisting}
+\noindent
+That is, every object that was live in \lean{HG} and is reachable from the roots
+\lean{R}, from the constants of a live function, or is immortal is still live in
+\lean{HG'}. The collector's specification \lean{gc_spec} takes the callee,
+the VM stack and the globals as roots, and returns a new epoch
+\lean{HG'} with \lean{epT HG HG' R}. Every continuation that may be resumed
+after a collection, such as a \code{vm\_call} caller's or the JIT code's
+\lean{jKont}, quantifies over the epoch it resumes in, and carries its own
+roots (\lean{vstk B rs}) across the call. The interpreter switches epochs
+at exactly one point, the safepoint at the beginning of \code{vm\_call}.
+The collector's proof is split into marking (with an invariant on the mark
+stack and the marked set), the root loops, draining, sweeping, which
+frees the unmarked strings, arrays and objects, and the construction of the
+new epoch.
+
+\subsection{The bytecode compiler}
+\label{sec:proof-compiler}
+
+The safety of the interpreter and the JIT depends on the bytecode being well
+formed: the interpreter does not check stack depths or operand ranges at run
+time. The proof therefore splits into a predicate on bytecode and two
+theorems: the compiler establishes it, and the interpreter and JIT are safe
+for any code that satisfies it. \lean{CodeWF} requires
+\begin{itemize}
+\item every instruction start (a byte with a recorded depth $\ge 0$) to hold a
+  valid opcode whose operands lie within the code and have no recorded depth;
+\item operands to be in range: constant indices below \code{nconsts}, local
+  indices below \code{nlocals}, global indices below 4096;
+\item the recorded depth \code{depth[pc]} to be consistent along every edge:
+  a jump's target and an instruction's fall-through successor have the depth
+  that the instruction leaves, so control cannot fall off the end of the code;
+\item no instruction to underflow the stack, and both the depth before and
+  after an instruction to be at most \code{max\_stack} $\le 30{,}001$;
+\item execution to start at $\mathit{pc} = 0$ with an empty stack.
+\end{itemize}
+A second predicate, \lean{WalkWF}, says that decoding the code linearly
+from 0, as the JIT does, meets only instruction starts, including in
+unreachable code.
+The compiler writes \code{depth[pc]} and the jump-target flags as it emits, rather than running a
+separate analysis, and the proof tracks a model of the emitted code
+through the recursive-descent parser. The compiler's
+specification \lean{cp_spec} says that \code{compile\_program}, given any byte string
+as source code, either exits with a syntax error or returns a valid function
+object, so \lean{CodeWF} holds for every function it creates. With
+38{,}457 lines, the compiler proof is the largest single component other
+than the JIT. One reason is that the lexer, the parser and the emitter are
+all intertwined in one pass over the source.
+
+\subsection{The interpreter}
+
+The interpreter's specification \lean{VC} (\cref{fig:vc}) says that
+\code{vm\_call(callee, args, argc)}, called with a valid callee and valid
+arguments on the VM stack, returns a valid value or exits through a JavaScript
+error, within a native stack budget that depends on the current call depth
+\lean{d}.
+The interpreter calls the JIT through three entry points: \code{jit\_compile},
+\code{jit\_has\_entry} and \code{jit\_enter}. Their specifications form the
+proposition \lean{JH}, and the interpreter is proved assuming it:
+\[
+\mlean{vm_call_spec} : \;\vdash \always \mlean{JH} \wand \mlean{VC}.
+\]
+The proof is by Löb induction, since \code{vm\_call} is recursive: the
+\code{CALL} opcode handler calls \code{vm\_call}, and the induction hypothesis is
+available under a later, which the call instruction strips. It covers every
+opcode handler, the dispatch loop, argument setup, tier-up, OSR entry,
+resumption after a deopt, and the calls to natives. JIT code can call back
+into \code{vm\_call}, so \lean{JH}'s specification of \code{jit\_enter} in turn
+takes $\later\mlean{VC}$ as a hypothesis (\cref{sec:jit}). Because \lean{JH}
+assumes \lean{VC} only in this form, the JIT proof
+\lean{jh_holds : textCode ⊢ JH} does not depend on the interpreter's proof,
+and \lean{vc_holds : textCode ⊢ VC} combines the two.
+
+\begin{figure}
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+def VC : IP := □ ∀ (HG : HeapGS) x f nj d n Φ pm E ob vs,
+  ⌜x 0 = 0 ∧ x 3 = gpAddr ∧ (x 2).toNat % 16 = 0 ∧
+    8 * vcW nj d ≤ (x 2).toNat ∧ nj ≤ 1000 ∧ d ≤ 20000 ∧
+    x 12 = vs.length ∧ ...⌝ -∗
+  □ rtCtx pm -∗ □ Φ 1 -∗ □ vmRo E ob -∗ □ valOk (x 10) -∗
+  vstk (x 11) vs -∗ slots (x 11 + 8 * vs.length) n -∗
+  slots (x 2 - 8 * vcW nj d) (vcW nj d) -∗ vmWorld nj d -∗
+  vcKR x f nj d (vs.length + n) Φ -∗
+  WP (AExpr.run ⟨&vm_call#64, x, f⟩) {{ Φ }}
+\end{lstlisting}
+\caption{The specification of \code{vm\_call} (simplified). \code{a0} (\code{x 10}) is
+the callee, \code{a1} the arguments \code{vs} on the VM stack, and \code{sp}
+(\code{x 2}) must have room for \code{vcW nj d} words. \code{vmWorld} is the
+runtime world (allocator, heap, kernel state, globals), and \code{vcKR} is the
+continuation, which receives the result in a new epoch. Exiting through a
+JavaScript error satisfies \code{$\Phi$ 1}.}
+\label{fig:vc}
+\end{figure}
+
+\paragraph{Native stack.}
+Stack overflow is a crash, so every specification accounts for native stack
+usage: \lean{slots (x 2 - 8 * w) w} gives a function $w$ words of stack. The
+interpreter's budget \lean{vcW nj d} depends on the JS call depth \lean{d}
+(limited to 20{,}000) and on \lean{nj}, the number of arrays that
+\code{to\_string} is currently joining (at most 1000, to detect cycles). The C code
+checks these limits before recursing, and the binary's static 64\,MiB stack is
+large enough for the worst case. The libc's start-up code switches to this
+stack, so the kernel's stack limit does not matter.
+
+\subsection{Putting it together}
+
+The top-level module \code{RV/Sep/Safe.lean} links all the specifications and
+combines the start-up proof, \code{main}'s option parsing (including every
+debugging flag), file reading, \lean{cp_spec} and \lean{vc_holds}. The result is
+\lean{memory_safe : BinarySafe}. Finally, \code{RV/ElfCheck.lean} proves by
+\lean{decide +kernel} that the ELF loader, applied to the raw file, yields
+exactly the entry point and segments of the generated image. This step takes
+about 80~seconds, comparing the data word by word. It gives
+\lean{memory_safe_elf}.

@@ -1,4 +1,4 @@
-# The Sail x86-64 model (work in progress)
+# The Sail x86-64 model
 
 `tools/regen_model_x86.sh` compiles [sail-x86](https://github.com/shina-lab/sail-x86)
 (pinned at 1829cb6e) to Lean in `Lean_X86/` (not committed). Regeneration takes
@@ -20,7 +20,7 @@ Inputs:
   writes `opaque f : T := HostFP.f`. An opaque constant's body is visible
   only to compiled code, not to the logic, so the proofs still know nothing
   about these functions; only the `x86sim` test harness runs them (see
-  `../x86/README.md`).
+  `../README-x86.md`).
 
 `tools/fix_lean_x86.py` then repairs the Lean output.
 

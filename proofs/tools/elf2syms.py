@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Dump the `safejit` ELF's symbols as Lean data: SafeJIT/Symbols.lean.
+"""Dump the `safejit-riscv64` ELF's symbols as Lean data: SafeJIT/RV/Symbols.lean.
 
 Proofs name addresses as `&sym`, `&sym+off`, `&"string"` or `&"string"+off`, optionally with
-a width suffix `#w` (see `SafeJIT/Symbols.lean`), so that relinking or changing one
+a width suffix `#w` (see `SafeJIT/RV/Symbols.lean`), so that relinking or changing one
 function only requires regenerating this file, not editing every proof that mentions an
 address.
 
@@ -10,9 +10,9 @@ Names come from the ELF symbol table (functions and objects), the allocated sect
 `rodata`, ...), a few synthetic boundaries (`__ehdr_start`, `_etext`, `__rx_end`, `global_pointer` for `__global_pointer$`), and the
 anonymous string literals of `.rodata`, which are named by their contents.
 
-Usage: python3 tools/elf2syms.py ../safejit  (from proofs/)
-       python3 tools/elf2syms.py ../safejit-x86_64   (writes x86/SafeJITX86/Symbols.lean)
-       python3 tools/elf2syms.py ../safejit --rewrite FILE...   (replace literal addresses)
+Usage: python3 proofs/tools/elf2syms.py safejit-riscv64  (from the repository root)
+       python3 proofs/tools/elf2syms.py safejit-x86_64   (writes proofs/SafeJIT/X86/Symbols.lean)
+       python3 proofs/tools/elf2syms.py safejit-riscv64 --rewrite FILE...   (replace literal addresses)
 """
 import re, struct, sys
 
@@ -201,17 +201,17 @@ def rewrite(table, strs, files):
         if new != src:
             open(f, 'w').write(new)
 
-ELF = 'safejit'
+ELF = 'safejit-riscv64'
 
 if __name__ == '__main__':
-    elf = sys.argv[1] if len(sys.argv) > 1 else '../safejit'
+    elf = sys.argv[1] if len(sys.argv) > 1 else 'safejit-riscv64'
     table, strs = build(elf)
     if len(sys.argv) > 2 and sys.argv[2] == '--rewrite':
         rewrite(table, strs, sys.argv[3:])
     elif load(elf)[4] == 62:  # EM_X86_64
         ELF = 'safejit-x86_64'
-        write(table, strs, 'x86/SafeJITX86/Symbols.lean', 'SafeJIT.X86.Sym')
+        write(table, strs, 'proofs/SafeJIT/X86/Symbols.lean', 'SafeJIT.X86.Sym')
     else:
-        write(table, strs, 'SafeJIT/Symbols.lean')
+        write(table, strs, 'proofs/SafeJIT/RV/Symbols.lean')
     if len(sys.argv) <= 2:
         print(f'{len(table)} symbols, {len(strs)} strings')

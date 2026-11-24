@@ -1,6 +1,6 @@
 /-
 The architecture-neutral ghost state of the separation logic, shared by the
-RISC-V proofs (`Sep/Res`) and the x86 proofs (`x86/SafeJITX86/Sep/Res`).
+RISC-V proofs (`Sep/Res`) and the x86 proofs (`SafeJIT/X86/Sep/Res`).
 
 * `a ↦ₘ{dq} c` owns the memory cell at `a` (its protection and byte);
 * `osIs os` owns the kernel state (half of a ghost variable);

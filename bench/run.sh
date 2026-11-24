@@ -2,7 +2,7 @@
 # Compare interpreter-only vs JIT run times.
 cd "$(dirname "$0")/.."
 RUN=${RUN-qemu-riscv64}
-SAFEJIT=${SAFEJIT-./safejit}
+SAFEJIT=${SAFEJIT-./safejit-riscv64}
 printf "%-12s %10s %10s %8s\n" bench interp jit speedup
 for f in bench/*.js; do
   t0=$(date +%s.%N); $RUN $SAFEJIT --no-jit "$f" > /tmp/safejit-a.out; t1=$(date +%s.%N)

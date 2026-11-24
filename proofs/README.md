@@ -1,6 +1,6 @@
-# Verifying the `safejit` binary
+# Verifying the `safejit-riscv64` binary
 
-Goal: prove in Lean 4 that the static riscv64 `safejit` executable **never crashes on any
+Goal: prove in Lean 4 that the static riscv64 `safejit-riscv64` executable **never crashes on any
 input**, including while running the machine code its JIT generates. As in
 [xv6iris](https://github.com/mit-pdos/xv6iris), the object of verification is the binary
 itself, executed instruction by instruction against the
@@ -8,18 +8,32 @@ itself, executed instruction by instruction against the
 [iris-lean](https://github.com/leanprover-community/iris-lean). From xv6iris (MIT) we take
 the Sail model configuration (`model/`), its free-monad fork of lean-sail
 (`vendor/lean-sail`), and a few small pieces of its MachCSL framework
-(`SafeJIT/MachCSL/`: access kinds, the boot-register interpreter and its `boot_peel`
+(`SafeJIT/RV/MachCSL/`: access kinds, the boot-register interpreter and its `boot_peel`
 tactic, the board writes and the reset facts).
 
 ```sh
-proofs/tools/setup.sh       # one-time: apt deps, elan, opam switch + patched sail, model regen, lake build
-cd proofs && lake build     # first build compiles the model (~45 CPU-minutes) and the proofs
+proofs/tools/setup.sh   # one-time: apt deps, elan, opam switch + patched sail, both models, lake build
+lake build              # from the repository root: both models and both proofs (long)
+lake build RV           # only the RISC-V proof (`SafeJIT.RV`; the first build compiles the model, ~45 CPU-minutes)
+lake build X86          # only the x86-64 proof (`SafeJIT.X86`, see README-x86.md)
 ```
 
 `tools/setup.sh` (Ubuntu/Debian) is idempotent; `SKIP_BUILD=1` stops before `lake build`.
 The patched sail is built under `~/.cache/safejit-sail` (override with `SAIL_HOME`).
 
-## The theorem (`SafeJIT/Proc/Theorem.lean`)
+The Lake project is at the repository root (`lakefile.toml`, sources in `proofs/`), so run
+`lake` and the tools in `proofs/tools/` from there. It has three libraries:
+
+* `SafeJIT` (`proofs/SafeJIT/*.lean` outside `RV/` and `X86/`): the architecture-independent
+  part, shared by both proofs: the separation-logic heap (`Sep/`, `Holds*.lean`), the
+  process memory and syscall model (`Proc/Mem*.lean`, `Proc/Syscall.lean`), and the
+  bytecode-level model of the engine (`Sep/Model/`).
+* `RV` (`proofs/SafeJIT/RV/`, modules `SafeJIT.RV.*`): the RISC-V proof, described below.
+  Paths below are relative to `proofs/SafeJIT/RV/` unless they name a shared module.
+* `X86` (`proofs/SafeJIT/X86/`, modules `SafeJIT.X86.*`): the x86-64 proof, described in
+  [`README-x86.md`](README-x86.md); also the `x86sim` executable.
+
+## The theorem (`SafeJIT/RV/Proc/Theorem.lean`)
 
 `Safe entry segs`: for every `argv` and every file system, every configuration reachable
 from an initial state of the program is *not stuck*. The process language
@@ -36,8 +50,8 @@ from an initial state of the program is *not stuck*. The process language
 
 ### Functional correctness of the execution tiers
 
-Beyond safety, the proof threads a refinement of the bytecode semantics `Bc.Step`
-(`Sep/BcSem.lean`) through both execution tiers. `Bc.Step` is exact on the program counter,
+Beyond safety, the RISC-V proof threads a refinement of the bytecode semantics `Bc.Step`
+(`SafeJIT/Sep/BcSem.lean`) through both execution tiers (the x86-64 proof shows safety only). `Bc.Step` is exact on the program counter,
 the locals, the operand stack and the constants. The runtime, the heap and calls are oracles:
 the results of heap accesses, calls and globals are left unconstrained. Arithmetic results are
 unconstrained too, with these exceptions (`Bc.BinRes`, `Bc.UnRes`), which hold in every tier and
@@ -110,7 +124,17 @@ Limitations:
   The initial stack (`StackFrame`) lies in `[2^37, 2^56)`. Linux places it below
   `STACK_TOP`, which is 2^38, 2^47, or (on Sv57 before Linux 6.6) up to 2^56, with at
   most 1 GiB of randomization.
-* **The ELF dump** of the binary into Lean (to come).
+* **The ELF loader** (`Proc/Elf.lean`): how an ELF64 executable's entry point and PT_LOAD
+  segments are read from its bytes, and the well-formedness conditions `Elf.Wf` we require
+  (a RISC-V executable without an interpreter, segments inside the file, `filesz ≤ memsz`, no
+  address wrap-around, page-congruent offsets, and disjoint ascending segments).
+* **The raw file dump** `SafeJIT/RV/ElfFile.lean` (`tools/elf2raw.py`), which stores the bytes
+  of `safejit-riscv64` as 32-byte words.
+  `lake env lean --run proofs/tools/CheckElfFile.lean safejit-riscv64`
+  checks it byte-for-byte against the binary. The decoded image `Image.lean` and its
+  generator `tools/elf2lean.py` are *not* trusted: `ElfCheck.lean` proves by
+  `decide +kernel` that reading `ElfFile.file` with `Proc/Elf.lean` gives exactly
+  `Image.entry` and `Image.segments`.
 
 Floating point is *not* trusted. The model's softfloat operations are opaque functions,
 and the engine's safety does not depend on their results: NaN-boxing canonicalizes every
@@ -164,7 +188,7 @@ before it is used.
      `satp = 0`, PMP entry 0 TOR RWX, `mstatus`, `misa`, the PMA table, `fcsr = 0`, and
      so on. `mstatus.FS` is Dirty (with `SD` set) from the start. Linux enables the FPU
      lazily, but every FP register write sets Dirty anyway, so with this choice `mstatus`
-     is a constant. This reuses MachCSL's `boot_peel` (`SafeJIT/MachCSL/BootPeel.lean`).
+     is a constant. This reuses MachCSL's `boot_peel` (`SafeJIT/RV/MachCSL/BootPeel.lean`).
    * `Proc/Walk.lean`, `Proc/TFin.lean`, `Proc/TWalkTac.lean`: the symbolic walker.
      `texec` runs a Sail program over a register file, answering memory reads from a
      list and recording the memory trace. `TFin Q orc ans f m` says that run succeeds into
@@ -247,18 +271,27 @@ before it is used.
        `i.encode` from executable memory, and `i.Pre`, every cycle ends in a `Cfg` state
        with the same OS state, related by `i.Sem`.
      - `stepOK_instr` packages this as `StepOK` (no `Instr` encodes `ecall`).
-3. **ELF dump** (done): `tools/elf2lean.py ../safejit` generates `SafeJIT/Image.lean`.
+3. **ELF dump** (done): `proofs/tools/elf2lean.py safejit-riscv64` generates `SafeJIT/RV/Image.lean`.
    It contains the entry point, both PT_LOAD segments as `Segment`s (`segments`), and
    `.text` as a list of decoded `TWord`s (an `Instr` or `ecall`). The tool checks that every
    word decodes uniquely and re-encodes exactly (`tools/check_text.py` gives the coverage
-   report). The top-level goal is `BinarySafe := Safe entry segments`. `ImageFacts.lean` proves:
+   report). The working goal is `BinarySafe := Safe entry segments`. `ImageFacts.lean` proves:
    - `text_fetch`: if the text segment is loaded, then fetching at `textAddr k` returns
      `text[k].encode` and the bytes are executable;
    - `stepOK_text`: one cycle at a non-`ecall` text word is safe, and its effect is
      `Instr.Sem`;
    - `atEcall_text`.
 
-   `tools/elf2syms.py ../safejit` generates `SafeJIT/Symbols.lean` from the ELF symbol
+   `proofs/tools/elf2raw.py safejit-riscv64` generates `SafeJIT/RV/ElfFile.lean`, the raw bytes of the file.
+   `ElfCheck.lean` proves `Elf.Wf file`, `Elf.entry file = Image.entry` and
+   `Elf.segments file = Image.segments` by `decide +kernel` (word-level comparisons, about
+   80 s), hence `elfSafe_iff : ElfSafe ↔ BinarySafe`, where
+   `ElfSafe := Elf.Wf file ∧ Safe (Elf.entry file) (Elf.segments file)` is the trusted goal.
+   The build is reproducible (`-ffile-prefix-map` in the `Makefile`), so after `make clean`
+   and `make safejit-riscv64` the three generated files match the committed ones. To regenerate
+   them after changing the C code, run `elf2lean.py`, `elf2syms.py` and `elf2raw.py`.
+
+   `proofs/tools/elf2syms.py safejit-riscv64` generates `SafeJIT/RV/Symbols.lean` from the ELF symbol
    table and the anonymous `.rodata` strings. Proofs write addresses symbolically:
    `&calloc#64`, `&fmod+0xdc`, `&"(null)"#64`, `&«end»#64` (keyword names use `«»`). The
    macro expands to the same numeral (`BitVec.ofNat w n` with `#w`) and rejects unknown
@@ -333,7 +366,7 @@ before it is used.
        (`giSaved`, `inSaved`, `eSaved`).
    - `Sep/Points.lean`, `Sep/Bytes.lean`, `Sep/Slots.lean`: multi-byte points-to `ptsN`,
      byte strings and stack `slots`.
-   - Architecture-neutral modules, shared with the x86 development (`x86/`), import neither
+   - Architecture-neutral modules, shared with the x86 development (`../X86/`; they are in the `SafeJIT` library, `proofs/SafeJIT/`), import neither
      Sail model: `Sep/Ghost.lean` (the ghost state `EngineGS`, `↦ₘ`, `osIs`, `cleanAt`),
      `Sep/PtsN.lean` (`ptsN`, `cleanN`), `Sep/Bytes.lean`, `Sep/Slots.lean` and
      `Sep/BootMem.lean` (the initial cells, `memBytes`). Their RV64 counterparts are
@@ -342,8 +375,9 @@ before it is used.
    - Shared models of runtime data structures live in `Sep/Model/`:
      `Sep/Model/Malloc.lean` (size classes, `allocInv`, `mblock`) and `Sep/Model/Heap.lean`
      (shapes, objects, the collector's state and `heapL`/`heapInv`, with their ghost-state
-     lemmas). They refer to globals only through the class `Sep/Layout.lean` (`malloc`'s,
-     the shapes', the collector's and the natives' addresses), and to JIT code only through
+     lemmas) and `Sep/Model/Errno.lean` (`errno`). The kernel-facing byte lemmas
+     (`bytes_alloc`, `bytes_free`, `pageUp`, `osIs_agree`, …) are in `Sep/Bytes.lean`. They refer to globals only through the class `Sep/Layout.lean` (`malloc`'s,
+     the shapes', the collector's, the natives' and `errno`'s addresses), and to JIT code only through
      the class `JitModel` (`Sep/Model/Heap.lean`). Each target provides instances:
      `Sep/LayoutRV.lean` and `rvJit` (`Sep/Intf/Heap.lean`, from `Jit.compile`) here.
      `LayoutRV` tags `Layout.cur = &cur#64` and friends `@[simp, bitvec_to_nat]`, so
@@ -403,7 +437,7 @@ before it is used.
    * the compiler: every emitted function is well-formed bytecode;
    * interpreter dispatch for every opcode.
 6. **The JIT**. A Lean functional model `Jit.compile` of `jit_compile`
-   (`SafeJIT/Jit/Model.lean`, a function-by-function transcription in a state monad over
+   (`SafeJIT/RV/Jit/Model.lean`, a function-by-function transcription in a state monad over
    `struct J`), from bytecode and feedback to instructions. It is differentially tested
    against the C JIT by `tests/jitmodel/run.sh`, which dumps every compilation of the tests
    and benchmarks from an instrumented build and checks that the model produces identical
@@ -425,4 +459,4 @@ before it is used.
    arguments including the debugging options `--trace-jit`, `--dump-jit` and `--dump-bytecode`, is proven,
    with no `sorry`. It combines `memory_safe_of_cp` (`Sep/Boot.lean`) with the specification of the
    bytecode compiler, `cp_spec : ⊢ CP` (`Sep/CompProg.lean`), once `spec_link` has closed
-   every specification.
+   every specification. `memory_safe_elf : ElfSafe` restates it over the raw ELF file.

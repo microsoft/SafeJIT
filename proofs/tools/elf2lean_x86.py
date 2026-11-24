@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Dump the `safejit-x86_64` ELF image as Lean data: x86/SafeJITX86/Image.lean.
+"""Dump the `safejit-x86_64` ELF image as Lean data: SafeJIT/X86/Image.lean.
 
 x86 instructions have variable length, so unlike `elf2lean.py` this does not decode `.text`:
 every PT_LOAD segment is given as raw bytes, cut into 4 KiB pages (zero-padded; a page is
@@ -8,7 +8,7 @@ byte costs a page rather than the whole segment (`ImageFacts.paged_getD`).  The 
 instructions from these bytes itself.  The tool checks that the pages re-encode to the ELF's
 bytes.
 
-Usage: python3 tools/elf2lean_x86.py ../safejit-x86_64  (from proofs/)
+Usage: python3 proofs/tools/elf2lean_x86.py safejit-x86_64  (from the repository root)
 """
 import struct, sys
 
@@ -50,7 +50,7 @@ bytes are `paged sᵢPage nᵢ`: 4 KiB pages of little-endian 64-bit words, zero
 end (the padding lies in `.bss` or past `memsz`, where `Segment.loaded` does not look).
 The tool checks that the pages re-encode to the ELF's bytes.
 -/
-import SafeJITX86.Init
+import SafeJIT.X86.Init
 
 namespace SafeJIT.X86.Image
 open SafeJIT.Proc
@@ -101,4 +101,4 @@ def mkPage (ws : List Nat) : List Byte :=
     print(f'{len(segs)} segments, entry {entry:#x}')
 
 if __name__ == '__main__':
-    main(sys.argv[1] if len(sys.argv) > 1 else '../safejit-x86_64', 'x86/SafeJITX86/Image.lean')
+    main(sys.argv[1] if len(sys.argv) > 1 else 'safejit-x86_64', 'proofs/SafeJIT/X86/Image.lean')

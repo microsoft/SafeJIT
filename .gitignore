@@ -1,8 +1,11 @@
-safejit
+safejit-riscv64
 safejit-x86_64
 safejit-host
+/juicy
+/juicy-x86_64
 build/
 tests/libc/obj/
 tests/libc/difftest
+.lake/
 proofs/.lake/
 __pycache__/

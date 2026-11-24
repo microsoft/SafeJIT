@@ -12,6 +12,8 @@ static void jitmodel_dump(Function *fn, J *j) {
   fprintf(stderr, "\nJITDT consts");
   for (int i = 0; i < fn->nconsts; i++) fprintf(stderr, " %lu", (unsigned long)fn->consts[i]);
   fprintf(stderr, "\nJITDT ics %lu", (unsigned long)(uintptr_t)fn->ics);
+  fprintf(stderr, "\nJITDT lf");
+  for (int i = 0; i < fn->code_len; i++) fprintf(stderr, " %lu", (unsigned long)j->lf[i]);
   fprintf(stderr, "\nJITDT failed %d\nJITDT buf", j->failed);
   for (int i = 0; i < j->len; i++) fprintf(stderr, " %u", j->buf[i]);
   fprintf(stderr, "\nJITDT pcmap");

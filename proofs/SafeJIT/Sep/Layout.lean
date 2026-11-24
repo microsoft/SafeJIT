@@ -1,7 +1,7 @@
 /-
 The addresses of the globals the shared models (`Sep/Model/*`) mention.  Each
 architecture instantiates `Layout` from its binary's symbols (`Sep/LayoutRV` for
-RV64, `SafeJITX86.Sep.Layout` for x86).
+RV64, `SafeJIT.X86.Sep.Layout` for x86).
 -/
 import SafeJIT.Proc.Mem
 
@@ -32,5 +32,7 @@ class Layout where
   natArray : Addr
   natPush : Addr
   natClock : Addr
+  /-- libc's `errno` -/
+  errno : Addr
 
 end SafeJIT.Sep
