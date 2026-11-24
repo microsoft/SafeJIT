@@ -62,7 +62,7 @@ arithmetic (truncating division with an overflow clamp) equals the
 corresponding \code{BitVec} operation. Floating-point results are the
 model's opaque softfloat functions.
 
-A script reads the lemma statements and generates \code{Proc/ISA.lean}: an
+A script reads the lemma statements and generates \code{RV/Proc/ISA.lean}: an
 inductive type \lean{Instr} with one constructor per lemma, its encoding, a
 memory precondition \lean{Instr.Pre} and a functional next-state function
 \lean{Instr.next}. A generic lemma \lean{step_instr} then says that, if the
@@ -329,10 +329,10 @@ stack, so the kernel's stack limit does not matter.
 
 \subsection{Putting it together}
 
-The top-level module \code{Sep/Safe.lean} links all the specifications and
+The top-level module \code{RV/Sep/Safe.lean} links all the specifications and
 combines the start-up proof, \code{main}'s option parsing (including every
 debugging flag), file reading, \lean{cp_spec} and \lean{vc_holds}. The result is
-\lean{memory_safe : BinarySafe}. Finally, \code{ElfCheck.lean} proves by
+\lean{memory_safe : BinarySafe}. Finally, \code{RV/ElfCheck.lean} proves by
 \lean{decide +kernel} that the ELF loader, applied to the raw file, yields
 exactly the entry point and segments of the generated image. This step takes
 about 80~seconds, comparing the data word by word. It gives
