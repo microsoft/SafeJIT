@@ -1,4 +1,4 @@
-import SafeJIT.Jit.Model
+import SafeJIT.RV.Jit.Model
 
 /-! Differential test of the JIT model against `jit_compile`: reads the `JITDT` dump of
 `safejit-dt` (see `run.sh`) and checks that `Jit.compile` produces the same code, pc map and

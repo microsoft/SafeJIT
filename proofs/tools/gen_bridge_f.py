@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-# Usage (from proofs/): tools/gen_bridge_f.py SafeJIT/Proc/BridgeF [name,name,...]
+# Usage (from the repository root): proofs/tools/gen_bridge_f.py proofs/SafeJIT/RV/Proc/BridgeF [name,name,...]
 # Generate the F/D-extension cycle lemmas, one module per lemma (they build in parallel).
 import sys, os
-OUT = sys.argv[1]  # directory SafeJIT/Proc/BridgeF
+OUT = sys.argv[1]  # directory SafeJIT/RV/Proc/BridgeF
 sel = sys.argv[2].split(",") if len(sys.argv) > 2 else None
 F = lambda r: f"(fpr f {r}.toNat)"
 G = lambda r: f"(gpr f {r}.toNat)"
-HDR = "import SafeJIT.Proc.Bridge\nnamespace SafeJIT.Proc\nopen Sail LeanRV64D LeanRV64D.Functions MachCSL\n\n"
+HDR = "import SafeJIT.RV.Proc.Bridge\nnamespace SafeJIT.Proc\nopen Sail LeanRV64D LeanRV64D.Functions MachCSL\n\n"
 PRE = '''  obtain ⟨hpriv, hhart, hmhid, hmstat, hmisa, hmsec, hmenv, hsenv, hhtif, help, hpma,
     hmie, hmip, hmeip, hseip, hmci, hmic, hmdl, hms0, hss0, hsatp, hfcsr, hpmpc, hpmpa⟩ := id hc
   obtain ⟨fl, hfl⟩ := hfcsr
@@ -79,5 +79,5 @@ for n, t in L.items():
     if sel and n not in sel: continue
     open(os.path.join(OUT, mod(n) + ".lean"), "w").write(HDR + t + "\nend SafeJIT.Proc\n")
 if not sel:
-    open(OUT + ".lean", "w").write("".join(f"import SafeJIT.Proc.BridgeF.{mod(n)}\n" for n in L))
-print(" ".join(f"SafeJIT.Proc.BridgeF.{mod(n)}" for n in L if not sel or n in sel))
+    open(OUT + ".lean", "w").write("".join(f"import SafeJIT.RV.Proc.BridgeF.{mod(n)}\n" for n in L))
+print(" ".join(f"SafeJIT.RV.Proc.BridgeF.{mod(n)}" for n in L if not sel or n in sel))

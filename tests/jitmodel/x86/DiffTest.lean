@@ -1,7 +1,7 @@
-import SafeJITX86.Jit.Model
+import SafeJIT.X86.Jit.Model
 
 /-! Differential test of the JIT model against `jit_compile`: reads the `JITDT` dump of
-`safejit-dt` (see `run.sh`) and checks that the x86 `compile` (`proofs/x86/SafeJITX86/Jit/Model.lean`) produces the same code, pc map and
+`safejit-dt` (see `run.sh`) and checks that the x86 `compile` (`proofs/SafeJIT/X86/Jit/Model.lean`) produces the same code, pc map and
 failure flag for every compilation. -/
 
 open SafeJIT SafeJIT.Sep SafeJIT.X86.Jit

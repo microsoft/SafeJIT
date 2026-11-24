@@ -71,11 +71,11 @@ reduce the damage. A proof can remove the bug class.
 ## What is proved
 
 ```lean
-theorem memory_safe : BinarySafe  -- proofs/SafeJIT/Sep/Safe.lean
+theorem memory_safe : BinarySafe  -- proofs/SafeJIT/RV/Sep/Safe.lean
 ```
 
 For **every** command line (including the debugging flags `--trace-jit`, `--dump-jit` and
-`--dump-bytecode`) and **every** file system, the statically linked RV64 ELF binary `safejit`,
+`--dump-bytecode`) and **every** file system, the statically linked RV64 ELF binary `safejit-riscv64`,
 executed instruction by instruction on the official
 [Sail RISC-V model](https://github.com/riscv/sail-riscv), never gets stuck. It never executes an
 illegal instruction or traps, never touches memory that is unmapped or has the wrong
@@ -84,12 +84,12 @@ well-formed system calls. This holds for any JavaScript program the user supplie
 feedback it produces. The proof has no `sorry`.
 
 The same engine also builds as a statically linked x86-64 ELF binary `safejit-x86_64`, with its
-own JIT backend (`src/x86_64/jit.c`). A separate Lean workspace (`proofs/x86/`) proves the
-same property for it against the [Sail x86-64 model](https://github.com/shina-lab/sail-x86),
+own JIT backend (`src/x86_64/jit.c`). The x86-64 proof (`proofs/SafeJIT/X86/`, in the same Lean
+project as the RISC-V one in `proofs/SafeJIT/RV/`) proves the same property for it against the [Sail x86-64 model](https://github.com/shina-lab/sail-x86),
 likewise for every command line, including the debugging flags:
 
 ```lean
-theorem memory_safe_final : BinarySafe  -- proofs/x86/SafeJITX86/Sep/SafeFinal.lean
+theorem memory_safe_final : BinarySafe  -- proofs/SafeJIT/X86/Sep/SafeFinal.lean
 ```
 
 The theorem is about the **binary**. It covers everything in it:
@@ -120,10 +120,10 @@ The JIT is verified in two layers:
    function and every type-feedback vector, the emitted code maintains the interpreter's frame
    and value invariants, and every guard failure or deopt leaves an interpreter state from
    which execution can resume.
-2. A binary-level proof that the machine code of `jit_compile` in `safejit` writes exactly
+2. A binary-level proof that the machine code of `jit_compile` in `safejit-riscv64` writes exactly
    `Jit.compile`'s instructions and pc map into memory before it `mprotect`s them executable.
 
-The theorem is **safety, not functional correctness**. We do not prove that `safejit` computes
+The theorem is **safety, not functional correctness**. We do not prove that `safejit-riscv64` computes
 what JavaScript specifies. For a JIT, safety is the security property: attackers need the
 engine to crash (corrupt memory, execute attacker-controlled bytes, misuse system calls), so a
 proof that it cannot crash rules out the exploit class above.
@@ -290,11 +290,11 @@ Quick start (cross-compiling on x86-64; see `src/README.md`):
 
 ```sh
 sudo apt install gcc-riscv64-linux-gnu libc6-dev-riscv64-cross qemu-user
-make && make test
-qemu-riscv64 ./safejit bench/mandel.js
-proofs/tools/setup.sh && (cd proofs && lake build)   # check the proof (long)
-make ARCH=x86_64 test                                # native x86-64 build
-(cd proofs/x86 && lake build)                        # check the x86-64 proof (long)
+make && make test    # builds and tests safejit-riscv64 (under qemu) and safejit-x86_64
+qemu-riscv64 ./safejit-riscv64 bench/mandel.js
+proofs/tools/setup.sh   # installs sail, generates both Sail models, runs `lake build` (long)
+lake build RV           # (re)check just the RISC-V proof, from the repository root
+lake build X86          # (re)check just the x86-64 proof
 ```
 
 ## Contributing

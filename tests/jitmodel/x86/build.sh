@@ -2,7 +2,7 @@
 # Builds safejit-x86_64-dt: safejit-x86_64 with a jit_compile that dumps its inputs and outputs.
 set -e
 cd "$(dirname "$0")/../../.."
-make -s ARCH=x86_64 safejit-x86_64
+make -s safejit-x86_64
 B=build/jitmodel-x86
 mkdir -p $B/x86_64
 { echo 'static void jitmodel_dump();'

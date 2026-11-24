@@ -20,7 +20,7 @@ Inputs:
   writes `opaque f : T := HostFP.f`. An opaque constant's body is visible
   only to compiled code, not to the logic, so the proofs still know nothing
   about these functions; only the `x86sim` test harness runs them (see
-  `../x86/README.md`).
+  `../README-x86.md`).
 
 `tools/fix_lean_x86.py` then repairs the Lean output.
 

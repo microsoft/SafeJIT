@@ -1,5 +1,5 @@
 #!/bin/sh
-# Differential test of the x86 JIT model (proofs/x86/SafeJITX86/Jit/Model.lean) against the C JIT
+# Differential test of the x86 JIT model (proofs/SafeJIT/X86/Jit/Model.lean) against the C JIT
 # in src/x86_64/jit.c: runs the tests and benchmarks natively with safejit-dt and compares every
 # compilation with the model.
 set -e
@@ -13,4 +13,4 @@ for f in tests/cases/*.js bench/*.js; do
   done
 done
 addr() { nm build/jitmodel-x86/safejit-dt | awk -v s=$1 '$3==s {print strtonum("0x"$1)}'; }
-cd proofs/x86 && lake build SafeJITX86.Jit.Model && lake env lean --run ../../tests/jitmodel/x86/DiffTest.lean ../../$dump $(cd ../.. && addr helpers) $(cd ../.. && addr vm_globals)
+lake build SafeJIT.X86.Jit.Model && lake env lean --run tests/jitmodel/x86/DiffTest.lean $dump $(addr helpers) $(addr vm_globals)

@@ -71,7 +71,7 @@ sail "${SAIL_ARGS[@]}" \
 OUT="$SRC/Lean_X86"
 rm -rf "$OUT"
 cp -r "$TMP_OUT/Lean_X86" "$OUT"
-cp "$REPO_ROOT/lean-toolchain" "$OUT/lean-toolchain"
+cp "$REPO_ROOT/../lean-toolchain" "$OUT/lean-toolchain"
 sed -i "s|path = \"$LEAN_SAIL_DIR\"|path = \"../../vendor/lean-sail\"|" "$OUT/lakefile.toml"
 rm -f "$OUT/lake-manifest.json"
 # As in tools/regen_model.sh: pin the memory primitives to the Arch instance's types.

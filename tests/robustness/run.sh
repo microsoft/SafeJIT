@@ -4,7 +4,7 @@
 # exits (status 1 or 2) are fine.
 cd "$(dirname "$0")/../.."
 RUN=${RUN-qemu-riscv64}
-SAFEJIT=${SAFEJIT-./safejit}
+SAFEJIT=${SAFEJIT-./safejit-riscv64}
 TIMEOUT=${TIMEOUT-60}
 dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT

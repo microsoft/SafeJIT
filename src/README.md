@@ -13,7 +13,7 @@ A small JavaScript engine written in C (~3k lines, plus a ~1.3k-line freestandin
 * **on-stack replacement (OSR)** at loop headers, and
 * a small RV64 disassembler, so you can read the code the JIT generates, and
 * a second, **x86-64 backend** (`src/x86_64/jit.c`) for running natively on x86 hosts, also
-  proved safe (`proofs/x86/`).
+  proved safe (`proofs/SafeJIT/X86/`).
 
 ```
  source ──► compiler.c ──► bytecode ──► interp.c ──(hot + feedback)──► jit.c ──► RV64 code
@@ -23,31 +23,30 @@ A small JavaScript engine written in C (~3k lines, plus a ~1.3k-line freestandin
 
 ## Building and running
 
-The JIT emits real RISC-V machine code. On an x86 host we cross-compile and run under qemu-user:
+`make` builds two static binaries from the same engine and libc: `./safejit-riscv64` (the
+RISC-V JIT, `src/jit.c`) and `./safejit-x86_64` (the x86-64 JIT backend). On an x86 host the
+RISC-V one is cross-compiled and run under qemu-user:
 
 ```sh
 sudo apt install gcc-riscv64-linux-gnu libc6-dev-riscv64-cross qemu-user
-make                 # builds ./safejit (static riscv64 binary)
-make test            # runs tests/cases/*.js in 4 tiering modes and compares with Node's output
+make                 # builds ./safejit-riscv64 and ./safejit-x86_64
+make test            # runs tests/cases/*.js in 4 tiering modes on both binaries, compared with Node
 make bench           # interpreter vs. JIT timings
 make safejit-host    # host-native build against glibc (interpreter only)
 make libc-test       # differential tests of src/libc against the host glibc
 make robustness      # ~200 hostile inputs x 4 modes: must exit cleanly, never crash
 
-qemu-riscv64 ./safejit bench/mandel.js
+qemu-riscv64 ./safejit-riscv64 bench/mandel.js
+./safejit-x86_64 bench/mandel.js
 ```
 
-On a real RISC-V machine, run `./safejit` directly.
+On a real RISC-V machine, run `./safejit-riscv64` directly. `test`, `robustness` and `bench`
+also exist per binary (`make test-riscv64`, `make bench-x86_64`, ...), and `ARCH=riscv64` or
+`ARCH=x86_64` restricts every target to one binary (e.g. `make ARCH=x86_64 test`). The x86-64
+binary runs natively on an x86-64 host (set `X86_CROSS=x86_64-linux-gnu-` and
+`X86_RUN=qemu-x86_64` elsewhere; `RV_CROSS` and `RV_RUN` likewise for RISC-V).
 
-`ARCH=x86_64` builds `./safejit-x86_64` instead, with the same engine and libc and the x86-64 JIT
-backend. It runs natively on an x86-64 host (set `CROSS=x86_64-linux-gnu-` and `RUN=qemu-x86_64`
-elsewhere). `test`, `robustness` and `bench` accept `ARCH` too:
-
-```sh
-make ARCH=x86_64 test robustness bench
-```
-
-The x86-64 build is verified separately (`proofs/x86/`, against the Sail x86-64 model; the
+The x86-64 build is verified too (`proofs/SafeJIT/X86/`, against the Sail x86-64 model; the
 debugging flags are excluded). `src/x86_64/jit.c` is a port of `src/jit.c` with the same frame
 layout, strategies, guards, deopt protocol, loop facts, register locals and virtual operand
 stack. Its bytecode-level logic (`strategy()`, abstract types) is a copy, because refactoring
@@ -56,7 +55,7 @@ stack. Its bytecode-level logic (`strategy()`, abstract types) is a copy, becaus
 = virtual-stack pool (`NPOOL = 4`), `rax`/`rcx`/`rdx` and `r10`/`r11` = scratch. The helper
 table and globals are addressed by absolute 32-bit displacement (the binary is not PIE), and the
 int tag and `false` are loaded with `movabs` when needed. The RISC-V build is unaffected by
-`ARCH=x86_64`: its sources, flags and link order are unchanged.
+the x86-64 one: its sources, flags and link order are unchanged.
 
 Neither binary uses glibc: both link against `src/libc`, a small freestanding
 C library written to be easy to verify (straight-line code, bounded loops, fixed-size

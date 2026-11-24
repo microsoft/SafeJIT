@@ -131,7 +131,7 @@ echo "== Installing into $OUT_DIR/Lean_RV64D =="
 rm -rf "$OUT_DIR/Lean_RV64D"
 cp -r "$TMP_OUT/Lean_RV64D" "$OUT_DIR/Lean_RV64D"
 # pin the generated project to this repo's toolchain and lean-sail (relative path)
-cp "$REPO_ROOT/lean-toolchain" "$OUT_DIR/Lean_RV64D/lean-toolchain"
+cp "$REPO_ROOT/../lean-toolchain" "$OUT_DIR/Lean_RV64D/lean-toolchain"
 sed -i "s|path = \"$LEAN_SAIL_DIR\"|path = \"../../vendor/lean-sail\"|" "$OUT_DIR/Lean_RV64D/lakefile.toml"
 rm -f "$OUT_DIR/Lean_RV64D/lake-manifest.json"
 # Two source-compat patches on the copied-in support files:
