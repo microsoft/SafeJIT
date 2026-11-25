@@ -88,12 +88,12 @@ spec_holds bo_num := by
   sl_regs z hz
   have hzA : Clobbers x z callerSaved := by subst hz; restore_clob hyA
   iapply mk_number_spec (x := z) (f := g) (pm := rwPerm) (by rw [hzA 0 (by decide)]; exact hx0) rfl $$ Hc HM
-  iintro %x' %f' %⟨hc, hf, hn⟩
+  iintro %x' %f' %⟨hc, hf, hn, he⟩
   rw [show z 1 = x 1 by subst hz; sl_simp]
   iapply K $$ %x' %f' [] [] [] [HU H1 HS H7 H8 H9 Hl] HW HJ
   · ipureintro; exact ⟨hzA.trans hc, hg.trans hf⟩
   · iapply isNum_valOk hn
-  · ipureintro; trivial
+  · ipureintro; exact hP _ he
   iapply bo_close x nj hsl
   iframe Hl
   isplitl [HU]; · iexact HU

@@ -129,7 +129,7 @@ local macro "fl_tail" : tactic => `(tactic| (
   sl_regs w hw
   iapply mk_number_spec (x := w) (pm := rwPerm) (by subst hw; sl_simp; exact (hvA 0 (by decide)).trans hx0) rfl
     $$ Hc HM
-  iintro %x3 %f3 %⟨hc3, hf3, hn3⟩
+  iintro %x3 %f3 %⟨hc3, hf3, hn3, _⟩
   rw [show w 1 = x 1 by subst hw; sl_simp]
   iapply K $$ %x3 %f3 [] [] [Hb] [Hl H0 H1] HW HJ
   · ipureintro; refine ⟨?_, hgk.trans hf3⟩
@@ -153,7 +153,7 @@ local macro "fl_call" : tactic => `(tactic| (
     $$ HC HΦ [] [Hl] HW HJ [H0 H1 Hb K]
   · subst hy; sl_simp; iexact Hv0
   · iapply slots_mv (by rw [hy2]; unfold flW; bv_omega) $$ Hl
-  iintro %x1 %f1 %⟨hc1, hf1⟩ Hl HW HJ
+  iintro %x1 %f1 %⟨hc1, hf1, _⟩ Hl HW HJ
   sl_ret hy
   have hx1A : Clobbers x x1 (1 :: 2 :: callerSaved) := hyA.trans (hc1.mono fun j hj =>
     List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hj))
@@ -186,7 +186,7 @@ local macro "sq_call" : tactic => `(tactic| (
     $$ HC HΦ [] [Hl] HW HJ [H0 H1 Hb K]
   · subst hy; sl_simp; iexact Hv0
   · iapply slots_mv (by rw [hy2]; unfold flW; bv_omega) $$ Hl
-  iintro %x1 %f1 %⟨hc1, hf1⟩ Hl HW HJ
+  iintro %x1 %f1 %⟨hc1, hf1, _⟩ Hl HW HJ
   sl_ret hy
   have hx1A : Clobbers x x1 (1 :: 2 :: callerSaved) := hyA.trans (hc1.mono fun j hj =>
     List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hj))

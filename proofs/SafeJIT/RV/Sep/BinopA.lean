@@ -16,6 +16,23 @@ variable [Holds SafeJIT.Sep.fmod_spec.Stmt]
 variable [Holds SafeJIT.Sep.to_number_spec.Stmt]
 variable [HG : HeapGS]
 
+set_option hygiene false in
+/-- `arQ` of `mk_number` of the floating-point result. -/
+local macro "bo_arP" : tactic => `(tactic| (
+  intro r hm hF ha hb v hv hi
+  apply hm hF v hi
+  have e1 := hn1 (by rw [hz10]; exact ha)
+  have e2 := hn2 (by rw [hu10]; exact hb)
+  rw [hz10] at e1; rw [hu10] at e2
+  subst hgv
+  simp only [updF, if_neg (show (10 : Nat) ≠ 8 by decide), if_true]
+  rw [hf2 8 (by omega) (by omega) (by omega), e2]
+  simp only [updF, if_true]
+  rw [e1, show ∀ a : BitVec 64, a &&& 9223372036854775808#64 ||| a &&& 9223372036854775807#64 = a by
+    intro a; bv_decide, hF.cvt, hF.cvt]
+  have := hF.arith_eq hv hi
+  first | exact this.1 rfl | exact this.2.1 rfl | exact this.2.2 rfl))
+
 section bo
 variable {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {pm : Perm}
   (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 8 * boW nj ≤ (x 2).toNat)
@@ -32,26 +49,26 @@ spec_holds bo_arith := by
   have hy3 : y 3 = gpAddr := (hyA 3 (by decide)).trans hgp
   have := tsW_ge nj
   ihave ⟨Hlo, Hl⟩ := (bo_lo x nj hsl).1 $$ Hl
-  rcases hpc with rfl | rfl | rfl | rfl
+  rcases hpc with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
   · bo_tn2
     sl_step Hc
     sl_step Hc
     sl_step Hc
-    bo_tn_fin hx2A hx22
+    bo_tn_fin hx2A hx22 (arQ 8 (x 11) (x 12)) bo_arP
   · bo_tn2
     sl_step Hc
     sl_step Hc
     sl_step Hc
-    bo_tn_fin hx2A hx22
+    bo_tn_fin hx2A hx22 (arQ 9 (x 11) (x 12)) bo_arP
   · bo_tn2
     sl_step Hc
     sl_step Hc
     sl_step Hc
-    bo_tn_fin hx2A hx22
+    bo_tn_fin hx2A hx22 (arQ 10 (x 11) (x 12)) bo_arP
   · bo_tn2
     sl_step Hc
     sl_step Hc
-    bo_tn_fin hx2A hx22
+    bo_tn_fin hx2A hx22 (arQ 11 (x 11) (x 12)) (intro r _ _ _ _ v hv; exact absurd (Bc.arith_range hv).2 (by omega))
 
 set_option maxHeartbeats 16000000 in
 
@@ -85,7 +102,7 @@ spec_holds bo_mod := by
   have hx32 : x3 2 = x 2 - 80 := by rw [hc3 2 (by decide)]; exact hw2
   sl_step Hc
   sl_step Hc
-  bo_tn_fin hx3A hx32
+  bo_tn_fin hx3A hx32 (fun _ => True) exact fun _ _ => trivial
 
 end bo
 

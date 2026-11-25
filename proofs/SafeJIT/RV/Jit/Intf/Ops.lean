@@ -358,7 +358,7 @@ section
 variable [G : EngineGS] [HG : HeapGS]
 
 theorem tyV_unknown {v : BitVec 64} : ⊢ tyV (G := G) (HG := HG) AT_UNKNOWN v := by
-  unfold tyV; simp [AT_UNKNOWN, AT_ARRAY, AT_BOOL, AT_INT]; iintro; ipureintro; trivial
+  unfold tyV; simp [AT_UNKNOWN, AT_ARRAY, AT_BOOL, AT_INT, AT_DOUBLE]; iintro; ipureintro; trivial
 theorem tyOk_src {s : JS} {ls st} : tyOk (G := G) (HG := HG) s ls st ⊢ ⌜SrcOk s ls st⌝ := by
   unfold tyOk; iintro ⟨%h, -, -⟩; ipureintro; exact h
 /-- Transfer the type facts to a new compiler state and frame, adding the fact `tyV t w`. -/
@@ -455,9 +455,17 @@ theorem tyOk_getS {s : JS} {ls st : List (BitVec 64)} {k : Nat} {v : BitVec 64} 
 theorem tyOk_topInt {s : JS} {ls st : List (BitVec 64)} {v : BitVec 64} :
     tyOk (G := G) (HG := HG) s ls (st ++ [v]) ⊢ ⌜s.stype.getD st.length 0 = AT_INT → Sep.Bc.IsInt v⌝ := by
   have h : ∀ t, tyV (G := G) (HG := HG) t v ⊢ ⌜t = AT_INT → Sep.Bc.IsInt v⌝ := fun t => by
-    unfold tyV; iintro ⟨-, %h⟩; ipureintro; exact h.2
+    unfold tyV; iintro ⟨-, %h⟩; ipureintro; exact h.2.1
   iintro #Ht
   ihave #Ha := tyOk_getS (s := s) (ls := ls) (st := st ++ [v]) (k := st.length) (v := v) (by simp) $$ Ht
+  iapply h $$ Ha
+/-- The type state's fact that a slot typed double does not hold an int. -/
+theorem tyOk_notD {s : JS} {ls st : List (BitVec 64)} {k : Nat} {v : BitVec 64} (hk : st[k]? = some v) :
+    tyOk (G := G) (HG := HG) s ls st ⊢ ⌜s.stype.getD k 0 = AT_DOUBLE → ¬ Sep.Bc.IsInt v⌝ := by
+  have h : ∀ t, tyV (G := G) (HG := HG) t v ⊢ ⌜t = AT_DOUBLE → ¬ Sep.Bc.IsInt v⌝ := fun t => by
+    unfold tyV; iintro ⟨-, %h⟩; ipureintro; exact h.2.2
+  iintro #Ht
+  ihave #Ha := tyOk_getS hk $$ Ht
   iapply h $$ Ha
 end
 
@@ -1163,9 +1171,10 @@ theorem Seg.lt {C : List W} {n : Nat} {w : W} {ws : List W} (h : Seg C n (w :: w
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {pc q : Nat} {s : JS}
 
 theorem tyV_triv {t : Nat} {w : BitVec 64} (ht : t ≠ AT_ARRAY) (hb : t = AT_BOOL → w = V_TRUE ∨ w = V_FALSE)
-    (hi : t = AT_INT → Sep.Bc.IsInt w := by intro h; first | exact absurd h (by decide) | exact absurd h (by simp_all [AT_INT, AT_BOOL, AT_UNKNOWN, AT_DOUBLE, AT_ARRAY])) :
+    (hi : t = AT_INT → Sep.Bc.IsInt w := by intro h; first | exact absurd h (by decide) | exact absurd h (by simp_all [AT_INT, AT_BOOL, AT_UNKNOWN, AT_DOUBLE, AT_ARRAY]))
+    (hd : t = AT_DOUBLE → ¬Sep.Bc.IsInt w := by intro h; first | exact absurd h (by decide) | exact absurd h (by simp_all [AT_INT, AT_BOOL, AT_UNKNOWN, AT_DOUBLE, AT_ARRAY])) :
     ⊢ tyV (G := G) (HG := HG) t w := by
-  unfold tyV; simp [if_neg ht]; iintro; ipureintro; exact ⟨trivial, hb, hi⟩
+  unfold tyV; simp [if_neg ht]; iintro; ipureintro; exact ⟨trivial, hb, hi, hd⟩
 /-- Push a fresh value of type `t`. -/
 theorem tyOk_pushT {s s' : JS} {ls st : List (BitVec 64)} {w : BitVec 64} {t : Nat}
     (hT : s'.stype = s.stype.set st.length t)

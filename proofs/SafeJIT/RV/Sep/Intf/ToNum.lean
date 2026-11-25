@@ -14,11 +14,21 @@ variable [HG : HeapGS]
 
 /-! ## `to_number` (`40008ea0`) -/
 
-/-- The continuation of `to_number`. -/
-abbrev tnK (x f : Nat → BitVec 64) (nj : Nat) (Φ : Byte → IP) : IP :=
+/-- The continuation of `to_number` for the conversion of a non-int32. -/
+abbrev tnK0 (x f : Nat → BitVec 64) (nj : Nat) (Φ : Byte → IP) : IP :=
   iprop(∀ x' f', ⌜Clobbers x x' callerSaved ∧ FAgS f f'⌝ -∗
     slots (x 2 - BitVec.ofNat 64 (8 * tnW nj)) (tnW nj) -∗ rtWorld -∗ joinSt nj -∗
     WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }})
+/-- The continuation of `to_number`: an int32 becomes `fcvt.d.w` of it. -/
+abbrev tnK (x f : Nat → BitVec 64) (nj : Nat) (Φ : Byte → IP) : IP :=
+  iprop(∀ x' f', ⌜Clobbers x x' callerSaved ∧ FAgS f f' ∧
+      (Bc.IsInt (x 10) → f' 10 = (riscv_i32ToF64 0#3 (Bc.lo32 (x 10))).2)⌝ -∗
+    slots (x 2 - BitVec.ofNat 64 (8 * tnW nj)) (tnW nj) -∗ rtWorld -∗ joinSt nj -∗
+    WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }})
+theorem tnK_tnK0 {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} (h : ¬ Bc.IsInt (x 10)) :
+    tnK x f nj Φ ⊢ tnK0 x f nj Φ := by
+  iintro K %x' %f' %⟨hc, hf⟩
+  iapply K $$ %x' %f' %⟨hc, hf, fun hi => absurd hi h⟩
 omit G HG in
 theorem cmp_sub (j : Nat) (hj : j ∈ cmpRegs) : j ∈ callerSaved := by
   simp only [cmpRegs, List.mem_cons, List.not_mem_nil, _root_.or_false] at hj

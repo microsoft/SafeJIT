@@ -223,7 +223,8 @@ theorem wp_binGenNone {op : Nat} {a b : BitVec 64} (hop : op ≤ 26) (hr : RegsO
   rw [h0, h1, h2] at hP
   have e : (BitVec.ofInt 64 (op : Int)).toNat = op := by rw [BitVec.toNat_ofInt]; omega
   have hB : Bc.BinRes op a b (x' A0) :=
-    ⟨fun h19 => hP.1 (by rw [e]; omega), fun ha hb u hu => hP.2 ha hb u (by rw [e]; exact hu)⟩
+    ⟨fun h19 => hP.1 (by rw [e]; omega), fun ha hb u hu => hP.2.1 ha hb u (by rw [e]; exact hu),
+      fun hF ha hb v hv hi => .inl (hP.2.2 hF ha hb v (by rw [e]; exact hv) hi)⟩
   rw [hs2]
   rw [show st ++ [a, b] = (st ++ [a]) ++ [b] by simp] at *
   ihave R := jRes_pop $$ R
@@ -239,7 +240,7 @@ theorem wp_binGenNone {op : Nat} {a b : BitVec 64} (hop : op ≤ 26) (hr : RegsO
   · iapply (tyOk_congr e1 e2 e3)
     iapply tyOk_pop
     iapply tyOk_pop $$ Ht
-  · iapply (tyV_triv (hi := ?_))
+  · iapply (tyV_triv (hi := ?_) (hd := fun ht => by split at ht <;> exact absurd ht (by decide)))
     · split <;> decide
     · intro ht
       split at ht
@@ -465,7 +466,7 @@ spec_holds wp_UnG := by
     subst hS
     iapply (tyOk_congr (s := s) (by rfl) (by rfl) (by rfl))
     iapply tyOk_pop $$ Ht
-  · iapply (tyV_triv (hi := ?_))
+  · iapply (tyV_triv (hi := ?_) (hd := fun ht => by split at ht <;> exact absurd ht (by decide)))
     · split <;> decide
     · intro ht
       split at ht

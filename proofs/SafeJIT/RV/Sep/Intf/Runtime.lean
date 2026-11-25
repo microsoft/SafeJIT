@@ -2,6 +2,7 @@ import SafeJIT.Holds
 import SafeJIT.RV.Sep.Intf.Perror
 import SafeJIT.Sep.Model.Heap
 import SafeJIT.Sep.Model.Runtime
+import SafeJIT.Sep.BcSem
 
 /-! The interface of `SafeJIT.Sep.Runtime`: the specifications it proves, and the
 definitions and lemmas other modules use (see `SafeJIT.Holds`). -/
@@ -65,9 +66,12 @@ spec_theorem xrealloc_spec {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP
 abbrev mkRo (pm : Perm) : IP :=
   iprop(ptsN &__SDATA_BEGIN__#64 .discard pm 8 0xc1e0000000000000#64 ∗
     ptsN &sdata+0x8#64 .discard pm 8 0x41dfffffffc00000#64)
+/-- `mk_number` turns the double of an int32 into that int32 (given the floating-point facts). -/
+def MkEx (d r : BitVec 64) : Prop :=
+  Bc.FpExact → ∀ v, Bc.IsI32 v → d = Bc.dblOfInt v → r = Bc.mkInt (BitVec.ofInt 32 v)
 /-- The continuation of `mk_number`. -/
 abbrev mkK (x f : Nat → BitVec 64) (Φ : Byte → IP) : IP :=
-  iprop(∀ x' f', ⌜Clobbers x x' callerSaved ∧ FKeep f f' ∧ IsNum (x' 10)⌝ -∗
+  iprop(∀ x' f', ⌜Clobbers x x' callerSaved ∧ FKeep f f' ∧ IsNum (x' 10) ∧ MkEx (f 10) (x' 10)⌝ -∗
     WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }})
 spec_theorem mk_number_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} (hx0 : x 0 = 0)
     (hpm : pm.r = true) :

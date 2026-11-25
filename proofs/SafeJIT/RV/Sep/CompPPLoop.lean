@@ -1203,7 +1203,7 @@ spec_holds pp_num := by
   sl_regs u hu
   iapply mk_number_spec (x := u) (f := g1) (pm := rwPerm) (by rw [← hu]; sl_simp; rw [hw 0 (by decide)]; exact hv0)
     rfl $$ Hc HM
-  iintro %y %g2 %⟨hy, hg2, hnum⟩
+  iintro %y %g2 %⟨hy, hg2, hnum, _⟩
   ihave #Hv := num_valOk hnum
   rw [show u 1 &&& 18446744073709551614#64 = &primary_postfix+0x6ac#64 by subst hu; sl_simp]
   sl_step Hc

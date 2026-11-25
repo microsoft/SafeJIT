@@ -668,7 +668,7 @@ spec_holds pi_minus := by
   have wA : Clobbers v w (1 :: callerSaved) := by rw [← hw]; eclobu eA
   ihave #HM := rtCtx_mk $$ HR
   iapply mk_number_spec (x := w) (pm := rwPerm) (by rw [wA 0 (by decide)]; exact hv0) rfl $$ Hc HM
-  iintro %y %g2 %⟨hy, hg2, hnum⟩
+  iintro %y %g2 %⟨hy, hg2, hnum, _⟩
   ihave #Hv := num_valOk hnum
   rw [show w 1 &&& 18446744073709551614#64 = &parse_prec_inner+0x8e8#64 by rw [← hw]; sl_simp]
   have yA : Clobbers v y (1 :: callerSaved) := wA.trans (hy.mono (by decide))

@@ -127,7 +127,7 @@ variable [Holds SafeJIT.Jit.wp_ldF.Stmt]
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {q : Nat} {s : JS}
 
 theorem wp_ckS {F t : Nat} (hF : BrF3 F) (ht1 : t ≠ AT_ARRAY) (ht2 : t ≠ AT_BOOL) (hti : t = AT_INT → F = BNE)
-    (hr : RegsOk ε x ls)
+    (htd : t = AT_DOUBLE → F = BGEU) (hr : RegsOk ε x ls)
     (hs : StW s) (hc : CF ε.i q s (exec (ckS F) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ jRes ε Φ ls st -∗
       ((∀ x', ⌜RegsOk ε x' ls ∧ (exec (ckS F) ε.i s).2.guards ≠ []⌝ -∗ jRes ε Φ ls st -∗
@@ -159,7 +159,12 @@ theorem wp_ckS {F t : Nat} (hF : BrF3 F) (ht1 : t ≠ AT_ARRAY) (ht2 : t ≠ AT_
         have hb' : x A0 >>> 48 = BitVec.ofInt 64 TAG_INT := by
           simpa [brCond, BNE, updX, e4, show S4 ≠ T0 by decide, show T0 ≠ 0 by decide] using hb
         unfold Sep.Bc.IsInt
-        rw [hb']; decide))
+        rw [hb']; decide) (fun h => by
+        have e4 := hr.2.2.2.2.2.1
+        rw [htd h] at hb
+        have hb' : x A0 >>> 48 < BitVec.ofInt 64 TAG_INT := by
+          simpa [brCond, BGEU, updX, e4, show S4 ≠ T0 by decide, show T0 ≠ 0 by decide] using hb
+        unfold Sep.Bc.IsInt; intro h'; rw [h'] at hb'; exact absurd hb' (by decide)))
     iapply K $$ %_ %hr1 Ht R
 
 theorem wp_ckB (hr : RegsOk ε x ls) (hs : StW s) (hc : CF ε.i q s (exec ckB ε.i s).2) :
@@ -325,11 +330,11 @@ theorem wp_ckT {t : Nat} (ht : t ≠ AT_UNKNOWN ∧ t ≤ AT_ARRAY) (hr : RegsOk
   iintro #Hj #Hv R K
   by_cases h1 : t = AT_INT
   · simp only [if_pos h1] at hc ⊢
-    iapply (wp_ckS (t := t) (by unfold BrF3; decide) (by rw [h1]; decide) (by rw [h1]; decide) (fun _ => rfl) hr hs hc)
+    iapply (wp_ckS (t := t) (by unfold BrF3; decide) (by rw [h1]; decide) (by rw [h1]; decide) (fun _ => rfl) (fun h => absurd (h1.symm.trans h) (by decide)) hr hs hc)
       $$ Hj R K
   by_cases h2 : t = AT_DOUBLE
   · simp only [if_neg h1, if_pos h2] at hc ⊢
-    iapply (wp_ckS (t := t) (by unfold BrF3; decide) (by rw [h2]; decide) (by rw [h2]; decide) (fun h => absurd (h2.symm.trans h) (by decide)) hr hs hc)
+    iapply (wp_ckS (t := t) (by unfold BrF3; decide) (by rw [h2]; decide) (by rw [h2]; decide) (fun h => absurd (h2.symm.trans h) (by decide)) (fun _ => rfl) hr hs hc)
       $$ Hj R K
   by_cases h3 : t = AT_BOOL
   · simp only [if_neg h1, if_neg h2, if_pos h3] at hc ⊢

@@ -197,6 +197,9 @@ theorem RegsK.refl {ε : JEnv} {x : Nat → BitVec 64} {ls : List (BitVec 64)} (
 theorem RegsK.trans {ε : JEnv} {x y z : Nat → BitVec 64} {ls : List (BitVec 64)} (h1 : RegsK ε x y ls)
     (h2 : RegsK ε y z ls) : RegsK ε x z ls := ⟨h2.1, fun j hj => (h2.2 j hj).trans (h1.2 j hj)⟩
 /-- A scratch register: caller-saved and not in the pool. -/
+theorem StW.patch {p t : Nat} {i : JIn} {s : JS} (h : StW s) : StW (exec (patchTo p t) i s).2 := by
+  simp only [StW, FixW, patchTo_fix, patchTo_len, patchTo_guards]; exact h
+
 abbrev ScrR (r : Nat) : Prop := r ∈ callerSaved ∧ r ∉ pool
 theorem RegsK.upd {ε : JEnv} {x : Nat → BitVec 64} {ls : List (BitVec 64)} {r : Nat} (h : RegsOk ε x ls)
     (hr : ScrR r) (v : BitVec 64) : RegsK ε x (updX x r v) ls :=
@@ -496,6 +499,14 @@ spec_theorem wp_BinIF {pc op : Nat} {a b : BitVec 64} (hb : isBinop op) (hfb : f
       tyOk s ls (st ++ [a, b]) -∗ jResP ε Φ s.pkind s.parg s.pb x ls (st ++ [a, b]) -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
 
+/-- The result `r` of the `S_INT` arithmetic path on `a` and `b`: the int32 `bitOp` for the bitwise
+operators and the int32 `arith` for `+`, `-` and `*` (when it does not deoptimize). -/
+def IntQ (op : Nat) (a b r : BitVec 64) : Prop :=
+  (Sep.Bc.IsInt a → Sep.Bc.IsInt b → ∀ w,
+    Sep.Bc.bitOp op (Sep.Bc.lo32 a) (Sep.Bc.lo32 b) = some w → r = Sep.Bc.mkInt w) ∧
+  (Sep.Bc.IsInt a → Sep.Bc.IsInt b → ∀ v,
+    Sep.Bc.arith op (Sep.Bc.lo32 a).toInt (Sep.Bc.lo32 b).toInt = some v → r = Sep.Bc.mkInt (BitVec.ofInt 32 v))
+
 /-- A non-comparison binary operator with the `S_INT` strategy: guarded inline integer arithmetic. -/
 spec_theorem wp_BinIA {pc op : Nat} {a b : BitVec 64} (hb : isBinop op) (hfb : fbAt ε.i pc ≠ 0)
     (h1 : strategy ε.i pc = S_INT) (hnc : isCompare op = false)
@@ -504,8 +515,7 @@ spec_theorem wp_BinIA {pc op : Nat} {a b : BitVec 64} (hb : isBinop op) (hfb : f
     (hc : CF ε.i q s (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KDP ε Φ q (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2 s ls (st ++ [a, b]) -∗
       KFP ε Φ (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2 (st.length + 1)
-        (RRes ls st (fun r => Sep.Bc.IsInt a → Sep.Bc.IsInt b → ∀ w,
-          Sep.Bc.bitOp op (Sep.Bc.lo32 a) (Sep.Bc.lo32 b) = some w → r = Sep.Bc.mkInt w)) -∗
+        (RRes ls st (IntQ op a b)) -∗
       tyOk s ls (st ++ [a, b]) -∗ jResP ε Φ s.pkind s.parg s.pb x ls (st ++ [a, b]) -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
 

@@ -163,7 +163,7 @@ variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List 
 /-- `tyV AT_ARRAY` of an array. -/
 theorem tyV_arr {v : BitVec 64} : arrV v ⊢ tyV (G := G) (HG := HG) AT_ARRAY v := by
   unfold tyV; simp only [if_true]; iintro #H; isplitl; · iexact H
-  ipureintro; exact ⟨fun h => absurd h (by decide), fun h => absurd h (by decide)⟩
+  ipureintro; exact ⟨fun h => absurd h (by decide), fun h => absurd h (by decide), fun h => absurd h (by decide)⟩
 /-- The type facts after `guardArray` on the top of the stack, which holds the array `v`. -/
 theorem tyOk_guardArray {r : Nat} {i : JIn} {v : BitVec 64} :
     tyOk (G := G) (HG := HG) s ls (st ++ [v]) ∗ arrV v ⊢ tyOk (exec (guardArray r (st.length : Int)) i s).2 ls st := by

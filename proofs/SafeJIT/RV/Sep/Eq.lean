@@ -230,7 +230,7 @@ theorem le_num {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : LE x y) (hg :
     (by rw [hz2]; unfold leW at hsl; bv_omega) hnj $$ HC HΦ [] [Hl] HW HJ [H0 H1 H2 H3 K]
   · rw [hz10]; iexact Ha
   · iapply slots_mv (by rw [hz2]; unfold leW; bv_omega) $$ Hl
-  iintro %x1 %f1 %⟨hc1, hf1⟩ Hl HW HJ
+  iintro %x1 %f1 %⟨hc1, hf1, _⟩ Hl HW HJ
   rw [show z 1 &&& 18446744073709551614#64 = &loose_eq+0x5c#64 by subst hz; sl_simp; try rfl]
   have hx1A : Clobbers x x1 (1 :: 2 :: 8 :: callerSaved) := hzA.trans (hc1.mono fun j hj =>
     List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hj)))
@@ -249,7 +249,7 @@ theorem le_num {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : LE x y) (hg :
     (by rw [hu2]; unfold leW at hsl; bv_omega) hnj $$ HC HΦ [] [Hl] HW HJ [H0 H1 H2 H3 K]
   · rw [hu10]; iexact Hb
   · iapply slots_mv (by rw [hu2, hz2]) $$ Hl
-  iintro %x2 %f2 %⟨hc2, hf2⟩ Hl HW HJ
+  iintro %x2 %f2 %⟨hc2, hf2, _⟩ Hl HW HJ
   rw [show u 1 &&& 18446744073709551614#64 = &loose_eq+0x68#64 by subst hu hz; sl_simp; try rfl]
   have hx2A : Clobbers x x2 (1 :: 2 :: 8 :: callerSaved) := huA.trans (hc2.mono fun j hj =>
     List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hj)))

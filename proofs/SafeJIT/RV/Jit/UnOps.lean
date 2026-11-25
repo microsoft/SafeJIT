@@ -798,7 +798,7 @@ theorem wp_UnDA {pc op : Nat} {a : BitVec 64} (ho1 : 27 ≤ op) (ho2 : op ≤ 32
     ihave R := jResP_agree (y := x1) (fun k _ _ => by rw [← hx1, updX_ne _ _ _ _ (nA3 k)]) $$ R
     iapply (wp_pushV (pk := s.pkind) (pa := s.parg) (pb := s.pb) (st := st) (rs := A3) (show A3 < 32 by decide)
       hC (by have := hV.pb; simp only [NPOOL]; omega) (by have := hV.pk; omega) (by have := hV.pa; omega)) $$ Hj R []
-    · imodintro; rw [hv1]; iapply (isNum_valOk hv)
+    · imodintro; rw [hv1]; iapply (isNum_valOk (isNum_of_lt hv.1))
     iintro !> R
     unfold KFP
     simp only [List.length_append, List.length_cons, List.length_nil]
@@ -808,7 +808,7 @@ theorem wp_UnDA {pc op : Nat} {a : BitVec 64} (ho1 : 27 ≤ op) (ho2 : op ≤ 32
     · iapply (tyOk_congr (s := s) (ty3.1.trans ty.1) (ty3.2.1.trans ty.2.1)
         (ty3.2.2.trans ty.2.2))
       iapply tyOk_pop $$ Ht
-    · iapply (tyV_triv (by decide) (fun h => absurd h (by decide)))
+    · iapply (tyV_triv (by decide) (fun h => absurd h (by decide)) (hd := fun _ => hv1 ▸ not_isInt_of_lt hv.1))
 
 /-- `TONUM` with the `S_DOUBLE` strategy: at most a check that the operand is a number. -/
 theorem wp_UnDN {pc op : Nat} {a : BitVec 64} (ho1 : 27 ≤ op) (ho2 : op ≤ 32) (hfb : fbAt ε.i pc ≠ 0)

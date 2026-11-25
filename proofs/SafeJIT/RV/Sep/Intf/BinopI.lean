@@ -76,7 +76,7 @@ macro "bo_nfin" : tactic => `(tactic| (
   sl_regs v hv
   sl_fregs gv hgv
   iapply bo_num hx0 hgp hsp hsl (y := v) ⟨by subst hv; eclobu hcA, by subst hv; sl_simp; exact hc2⟩
-    (by subst hgv; intro r hr; simp [updF, show r ≠ 10 by omega]; exact hgK r hr) $$ HC
+    (by subst hgv; intro r hr; simp [updF, show r ≠ 10 by omega]; exact hgK r hr) (fun _ _ => trivial) $$ HC
   isplitl [HU H1 HS H7 H8 H9]
   · isplitl [HU]; · iexact HU
     isplitl [H1]; · iexact H1

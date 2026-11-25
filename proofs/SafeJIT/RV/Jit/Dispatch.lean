@@ -1029,11 +1029,13 @@ theorem SG_BinN {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st) {c
   by_cases hI : strategy ε.i (traj ε.i m).1 = S_INT
   · cases hcp : isCompare c
     · have hlt : c < 19 := by simp [isCompare, Op.LT, Sep.Op.SNE] at hcp; omega
-      ihave K := KFP_res (Q := Bc.BinRes c a b) (fun r hr => ⟨fun (h : 19 ≤ c) => absurd h (by omega), hr⟩) $$ K
+      ihave K := KFP_res (P := IntQ c a b) (Q := Bc.BinRes c a b) (fun r hr => ⟨fun (h : 19 ≤ c) => absurd h (by omega), hr.1,
+        fun _ ha hb v hv _ => .inl (hr.2 ha hb v hv)⟩) $$ K
       iapply (wp_BinIA hb hfb hI hcp P.r P.f P.ls (by omega) hs (by simpa only [List.length_append, List.length_cons, List.length_nil, List.length_singleton] using hV hvt) hc) $$ Hj D K Ht R HV
     · have hge : 19 ≤ c := by simp [isCompare, Op.LT, Sep.Op.SNE] at hcp; omega
       ihave K := KFP_res (P := Bc.IsBool) (Q := Bc.BinRes c a b)
-        (fun r hr => ⟨fun _ => hr, fun _ _ w hw => absurd (Bc.bitOp_range hw).2 (by omega)⟩) $$ K
+        (fun r hr => ⟨fun _ => hr, fun _ _ w hw => absurd (Bc.bitOp_range hw).2 (by omega),
+          fun _ _ _ _ hv _ => absurd (Bc.arith_range hv).2 (by omega)⟩) $$ K
       iapply (wp_BinIC hb hfb hI hcp hn P.r P.f P.ls (by omega) hs (by simpa only [List.length_append, List.length_cons, List.length_nil, List.length_singleton] using hV hvt) hc) $$ Hj D K Ht R HV
   have hD2 : strategy ε.i (traj ε.i m).1 = S_DOUBLE := by
     apply Classical.byContradiction; intro h; exact hG ⟨hI, h⟩
@@ -1042,8 +1044,8 @@ theorem SG_BinN {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st) {c
       simp only [isDArith, Sep.Op.ADD, Op.SUB, Op.MUL, Op.DIV] at hA; omega
     have hlt' : c < 13 := by
       simp only [isDArith, Sep.Op.ADD, Op.SUB, Op.MUL, Op.DIV] at hA; omega
-    ihave K := KFP_any (P := Bc.BinRes c a b) (fun r => ⟨fun (h : 19 ≤ c) => absurd h (by omega),
-      fun _ _ w hw => absurd (Bc.bitOp_range hw).1 (by omega)⟩) $$ K
+    ihave K := KFP_res (P := DQ c a b) (Q := Bc.BinRes c a b) (fun r hr => ⟨fun (h : 19 ≤ c) => absurd h (by omega),
+      fun _ _ w hw => absurd (Bc.bitOp_range hw).1 (by omega), hr⟩) $$ K
     iapply (wp_BinDA hb hfb hD2 hA P.r P.f P.ls (by omega) hs (by simpa only [List.length_append, List.length_cons, List.length_nil, List.length_singleton] using hV hvt) hc) $$ Hj D K Ht R HV
   · have hdb : ¬ (13 ≤ c ∧ c ≤ 17) := by
       rintro ⟨h13, h17⟩
@@ -1059,7 +1061,10 @@ theorem SG_BinN {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st) {c
       repeat' split at hD2
       all_goals simp_all [S_DOUBLE, S_INT, S_GENERIC, S_NO_FEEDBACK]
     ihave K := KFP_res (P := Bc.IsBool) (Q := Bc.BinRes c a b)
-      (fun r hr => ⟨fun _ => hr, fun _ _ w hw => absurd (Bc.bitOp_range hw) hdb⟩) $$ K
+      (fun r hr => ⟨fun _ => hr, fun _ _ w hw => absurd (Bc.bitOp_range hw) hdb,
+        fun _ _ _ _ hv _ => by
+          have := Bc.arith_range hv
+          simp only [isDArith, Sep.Op.ADD, Op.SUB, Op.MUL, Op.DIV] at hA; omega⟩) $$ K
     iapply (wp_BinDC hb hfb hD2 hA hn P.r P.f P.ls (by omega) hs (by simpa only [List.length_append, List.length_cons, List.length_nil, List.length_singleton] using hV hvt) hc) $$ Hj D K Ht R HV
 
 theorem SG_BinF {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st) {c : Nat}

@@ -35,7 +35,7 @@ macro "bo_tn2" : tactic => `(tactic| (
     (by rw [hz2]; unfold boW t32W at hsl; bv_omega) hnj $$ HC HΦ [] [Hl] HW HJ [HU H1 HS H7 H8 H9 Hlo K]
   · rw [hz10]; iexact Ha
   · iapply slots_mv (by rw [hz2]) $$ Hl
-  iintro %x1 %f1 %⟨hc1, hf1⟩ Hl HW HJ
+  iintro %x1 %f1 %⟨hc1, hf1, hn1⟩ Hl HW HJ
   sl_ret hz
   have hx1A : Clobbers x x1 (1 :: 2 :: 8 :: 9 :: callerSaved) := hzA.trans (hc1.mono fun j hj =>
     List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hj))))
@@ -54,14 +54,14 @@ macro "bo_tn2" : tactic => `(tactic| (
     (by rw [hu2]; unfold boW t32W at hsl; bv_omega) hnj $$ HC HΦ [] [Hl] HW HJ [HU H1 HS H7 H8 H9 Hlo K]
   · rw [hu10]; iexact Hb
   · iapply slots_mv (by rw [hu2, hz2]) $$ Hl
-  iintro %x2 %f2 %⟨hc2, hf2⟩ Hl HW HJ
+  iintro %x2 %f2 %⟨hc2, hf2, hn2⟩ Hl HW HJ
   sl_ret hu
   have hx2A : Clobbers x x2 (1 :: 2 :: 8 :: 9 :: callerSaved) := huA.trans (hc2.mono fun j hj =>
     List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hj))))
   have hx22 : x2 2 = x 2 - 80 := by rw [hc2 2 (by decide)]; exact hu2))
 set_option hygiene false in
 /-- At `400094f0` with registers `v` (from `hvA`), close via `bo_num`. -/
-macro "bo_tn_fin" hvA:ident hv2:ident : tactic => `(tactic| (
+macro "bo_tn_fin" hvA:ident hv2:ident P:term:max tac:tacticSeq : tactic => `(tactic| (
   sl_regs v hv
   sl_fregs gv hgv
   have hfk : FKeep f gv := by
@@ -74,7 +74,7 @@ macro "bo_tn_fin" hvA:ident hv2:ident : tactic => `(tactic| (
       have n11 : r ≠ 11 := by omega
       simp [updF, h8, n10, n11] at e1 e2 ⊢
       rw [e2, e1]; exact hg r hr
-  iapply bo_num hx0 hgp hsp hsl (y := v) ⟨by subst hv; eclobu $hvA, by subst hv; sl_simp; exact $hv2⟩ hfk $$ HC
+  iapply bo_num hx0 hgp hsp hsl (y := v) ⟨by subst hv; eclobu $hvA, by subst hv; sl_simp; exact $hv2⟩ hfk (P := $P) (by $tac) $$ HC
   isplitl [HU H1 HS H7 H8 H9]
   · isplitl [HU]; · iexact HU
     isplitl [H1]; · iexists _; iexact H1
@@ -83,16 +83,23 @@ macro "bo_tn_fin" hvA:ident hv2:ident : tactic => `(tactic| (
   iapply (bo_lo x nj hsl).2
   iframe Hlo
   iapply slots_mv (by rw [hu2]) $$ Hl))
+/-- The result `r` of the arithmetic operator `o` on the int32s `a` and `b` is the int32 `arith`
+(given the floating-point facts). -/
+def arQ (o : Nat) (a b r : BitVec 64) : Prop :=
+  Bc.FpExact → Bc.IsInt a → Bc.IsInt b → ∀ v, Bc.arith o (Bc.lo32 a).toInt (Bc.lo32 b).toInt = some v →
+    Bc.IsI32 v → r = Bc.mkInt (BitVec.ofInt 32 v)
+
 section bo
 variable {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {pm : Perm}
   (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 8 * boW nj ≤ (x 2).toNat)
 include hx0 hgp hsp hsl
 
 /-- `+` (numbers), `-`, `*`, `/`: `mk_number(to_number(a) op to_number(b))`. -/
-spec_theorem bo_arith {y g : Nat → BitVec 64} {pc : Addr} (hnj : nj ≤ 1000) (hy : BO x y) (hg : FKeep f g)
+spec_theorem bo_arith {y g : Nat → BitVec 64} {pc : Addr} {o : Nat} (hnj : nj ≤ 1000) (hy : BO x y) (hg : FKeep f g)
     (h9 : y 9 = x 12) (h10 : y 10 = x 11)
-    (hpc : pc = &rt_binop+0x31c#64 ∨ pc = &rt_binop+0x33c#64 ∨ pc = &rt_binop+0x35c#64 ∨ pc = &rt_binop+0xe8#64) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 11) -∗ □ valOk (x 12) -∗ boM x f nj Φ -∗
+    (hpc : (pc = &rt_binop+0x31c#64 ∧ o = 8) ∨ (pc = &rt_binop+0x33c#64 ∧ o = 9) ∨
+      (pc = &rt_binop+0x35c#64 ∧ o = 10) ∨ (pc = &rt_binop+0xe8#64 ∧ o = 11)) :
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 11) -∗ □ valOk (x 12) -∗ boM x f nj Φ (arQ o (x 11) (x 12)) -∗
       WP (AExpr.run ⟨pc, y, g⟩) {{ Φ }}
 
 /-- `%`: `mk_number(fmod(to_number(a), to_number(b)))`. -/

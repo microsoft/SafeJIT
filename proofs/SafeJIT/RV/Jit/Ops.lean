@@ -904,7 +904,7 @@ spec_holds wp_CONST := by
   · rw [if_pos hi, if_pos hi]
     iapply (tyV_triv (hi := fun _ => boxInt_isInt _) (by decide) (fun h => absurd h (by decide)))
   · rw [if_neg hi, if_neg hi]
-    iapply (tyV_triv (hi := ?_) (constTy_arr v) (constTy_bool v))
+    iapply (tyV_triv (hi := ?_) (hd := fun _ => hi) (constTy_arr v) (constTy_bool v))
     intro h; repeat (first | exact absurd h (by decide) | split at h)
 
 spec_holds wp_GET_GLOBAL := by

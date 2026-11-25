@@ -66,7 +66,7 @@ macro "uo_tn" : tactic => `(tactic| (
     (by rw [hz2]; unfold uoW t32W at hsl; bv_omega) hnj $$ HC HΦ [] [Hl] HW HJ [H0 H1 Hlo K]
   · rw [hz10]; iexact Ha
   · iapply slots_mv (by rw [hz2]) $$ Hl
-  iintro %x1 %f1 %⟨hc1, hf1⟩ Hl HW HJ
+  iintro %x1 %f1 %⟨hc1, hf1, _⟩ Hl HW HJ
   sl_ret hz
   have hx1A : Clobbers x x1 (1 :: 2 :: callerSaved) := hzA.trans (hc1.mono fun j hj =>
     List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hj))

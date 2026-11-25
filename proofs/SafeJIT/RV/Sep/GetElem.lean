@@ -304,7 +304,7 @@ theorem ge_num {y g : Nat → BitVec 64} {pc q : Addr} {R : IP} (hnj : nj ≤ 10
       (by rw [hz2]; unfold geW at hsl; bv_omega) hnj $$ HC HΦ [] [Hl] HW HJ [H0 H1 K]
     · rw [hz10]; iexact Hi
     · iapply slots_mv (by rw [hz2]; unfold geW; bv_omega) $$ Hl
-    iintro %x1 %f1 %⟨hc1, hf1⟩ Hl HW HJ
+    iintro %x1 %f1 %⟨hc1, hf1, _⟩ Hl HW HJ
     sl_ret hz
     have hx1A : Clobbers x x1 (1 :: 2 :: 8 :: callerSaved) := hzA.trans (hc1.mono fun j hj =>
       List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hj)))

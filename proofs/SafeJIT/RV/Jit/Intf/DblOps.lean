@@ -87,11 +87,15 @@ end
 section
 variable [G : EngineGS]
 
-/-- `canonNan A3` leaves a number (in the sense of `IsNum`) in `A3`. -/
+theorem not_isInt_of_lt {v : BitVec 64} (h : v < INT_BOX) : ¬Sep.Bc.IsInt v := by
+  unfold Sep.Bc.IsInt INT_BOX at *; bv_decide
+theorem isNum_of_lt {v : BitVec 64} (h : v < INT_BOX) : IsNum v := Or.inl h
+
+/-- `canonNan A3` leaves a double (below `INT_BOX`) in `A3`, and keeps a value already below it. -/
 spec_theorem wp_canonNan {i : JIn} {q : Nat} {s : JS} {B : Addr} {x f : Nat → BitVec 64} {Φ : Byte → IP}
     (hS2 : x S2 = INT_BOX) (hs : StW s) (hc : CF i q s (exec (canonNan A3) i s).2) :
     ⊢ codeAt B (compile i).buf -∗
-      ▷ (∀ v, Iris.BI.BIBase.pure (IsNum v) -∗
+      ▷ (∀ v, Iris.BI.BIBase.pure (v < INT_BOX ∧ (x A3 < INT_BOX → v = x A3)) -∗
         WP (AExpr.run ⟨ipc B (exec (canonNan A3) i s).2.buf.length, updX x A3 v, f⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨ipc B s.buf.length, x, f⟩) {{ Φ }}
 
@@ -164,6 +168,11 @@ end
 /-! ## The arithmetic path -/
 
 def isDArith (op : Nat) : Prop := op = Sep.Op.ADD ∨ op = Op.SUB ∨ op = Op.MUL ∨ op = Op.DIV
+/-- What is fixed about the result `r` of the `S_DOUBLE` arithmetic `op` on `a` and `b`: given the
+floating-point facts, int32 operands with an int32 result of `+`, `-` or `*` give that number. -/
+def DQ (op : Nat) (a b r : BitVec 64) : Prop :=
+  Bc.FpExact → Bc.IsInt a → Bc.IsInt b → ∀ v, Bc.arith op (Bc.lo32 a).toInt (Bc.lo32 b).toInt = some v →
+    Bc.IsI32 v → Bc.NumIs r v
 def dblT (k : Nat) : JM Unit := canonNan A3 >>= fun _ => storeStack A3 (k : Int) AT_DOUBLE
 theorem tyK_ldRest (fr t : Nat) : TyK (ldRest fr t) := by
   intro i s
@@ -213,7 +222,7 @@ spec_theorem wp_BinDA {pc op : Nat} {a b : BitVec 64} (hb : isBinop op) (hfb : f
     (hms : st.length + 2 ≤ ε.i.fc.maxStack) (hs : StW s) (hV : VOk ε.i s (st.length + 2))
     (hc : CF ε.i q s (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KDP ε Φ q (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2 s ls (st ++ [a, b]) -∗
-      KFP ε Φ (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2 (st.length + 1) (RAny ls st) -∗
+      KFP ε Φ (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2 (st.length + 1) (RRes ls st (DQ op a b)) -∗
       tyOk s ls (st ++ [a, b]) -∗ jResP ε Φ s.pkind s.parg s.pb x ls (st ++ [a, b]) -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
 

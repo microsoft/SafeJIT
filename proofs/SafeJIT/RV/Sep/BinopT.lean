@@ -66,6 +66,15 @@ theorem boTgt_iop : ∀ j < 19, let p := BitVec.signExtend 64 (boTgt j) &&& 1844
   intro j h
   rcases j with _|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|j <;> first | omega | decide
 
+/-- The jump table's targets for the arithmetic operators, with their operators. -/
+abbrev ArT (p : BitVec 64) (o : Nat) : Prop :=
+  (p = &rt_binop+0x304#64 ∧ o = 8) ∨ (p = &rt_binop+0x33c#64 ∧ o = 9) ∨ (p = &rt_binop+0x35c#64 ∧ o = 10)
+
+omit G HG in
+theorem boTgt_ar : ∀ j < 19, j ≤ 2 → ArT (BitVec.signExtend 64 (boTgt j) &&& 18446744073709551614#64) (j + 8) := by
+  intro j h h2
+  rcases j with _|_|_|j <;> first | omega | decide
+
 omit G HG in
 theorem boT_addr (t : BitVec 32) (h : t ≤ 18#32) :
     BitVec.signExtend 64 t <<< 32#6 >>> 30#6 + &rodata+0x1c78#64 = &rodata+0x1c78#64 + BitVec.ofNat 64 (4 * t.toNat) := by
@@ -113,7 +122,10 @@ local macro "bo_weak" : tactic => `(tactic| (
     unfold CmpT
     first | decide | (rcases hpc with rfl | rfl | rfl | rfl | rfl <;> decide)),
     fun _ _ _ hw => absurd (hio.1 (Bc.bitOp_range hw)) (by
-    first | decide | (rcases hpc with rfl | rfl | rfl | rfl | rfl <;> decide))⟩) $$ K))
+    first | decide | (rcases hpc with rfl | rfl | rfl | rfl | rfl <;> decide)),
+    fun _ _ _ _ hv _ => by
+      rcases har (Bc.arith_range hv) with ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ <;>
+      exact absurd h (by first | decide | (rcases hpc with rfl | rfl | rfl | rfl | rfl <;> decide))⟩) $$ K))
 
 set_option maxHeartbeats 16000000 in
 
@@ -181,6 +193,16 @@ spec_holds rt_binop_spec := by
     generalize x 10 = v at h1 h2 ⊢
     obtain ⟨n, h1, h2, rfl⟩ : ∃ n, 13 ≤ n ∧ n ≤ 17 ∧ v = BitVec.ofNat 64 n := ⟨v.toNat, h1, h2, by simp⟩
     rcases n with _|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|n <;> first | omega | decide
+  have har : 8 ≤ (x 10).toNat ∧ (x 10).toNat ≤ 10 →
+      ArT (BitVec.signExtend 64 (boTgt t.toNat) &&& 18446744073709551614#64) (x 10).toNat := by
+    intro ⟨h1, h2⟩
+    have e : (x 10).toNat = t.toNat + 8 := by
+      clear hbad htl hcm hj hn
+      subst ht
+      generalize x 10 = v at h1 h2 ⊢
+      obtain ⟨n, h1, h2, rfl⟩ : ∃ n, 8 ≤ n ∧ n ≤ 10 ∧ v = BitVec.ofNat 64 n := ⟨v.toNat, h1, h2, by simp⟩
+      rcases n with _|_|_|_|_|_|_|_|_|_|_|n <;> first | omega | decide
+    rw [e]; exact boTgt_ar _ hj (by omega)
   have hio : (13 ≤ (x 10).toNat ∧ (x 10).toNat ≤ 17 →
         IopP (BitVec.signExtend 64 (boTgt t.toNat) &&& 18446744073709551614#64)) ∧
       (IopP (BitVec.signExtend 64 (boTgt t.toNat) &&& 18446744073709551614#64) →
@@ -201,7 +223,7 @@ spec_holds rt_binop_spec := by
   have hal : (v 15).toNat % 4 = 0 := by rw [hva]; exact boT_al _ hj
   ihave ⟨Ht, -⟩ := tbl_rd _ 19 _ hj (&_etext#64 + BitVec.ofNat 64 7288) (v 15) (by rw [hva, boT_B]) $$ HT
   have hP := boTgt_cases _ hj
-  generalize boTgt t.toNat = w at hP hcm hio ⊢
+  generalize boTgt t.toNat = w at hP hcm hio har ⊢
   clear hva hj htl hbad ht hn
   iapply (wp_text_load 7007 (by decide) rfl (by exact (by decide : (&rt_binop+0x38#64 : BitVec 64) = textAddr 7007)) rfl
     ?ha ?haa (Or.inr (Or.inr (Or.inl rfl))) hal hpm) $$ Hc Ht
@@ -223,27 +245,53 @@ spec_holds rt_binop_spec := by
   have h11 : y 11 = x 11 := by subst hy hv; sl_simp
   have h12 : y 12 = x 12 := by subst hy hv; sl_simp
   have hg : FKeep f f := fun _ _ => rfl
-  generalize BitVec.signExtend 64 w &&& 18446744073709551614#64 = p at hP hcm hio ⊢
+  generalize BitVec.signExtend 64 w &&& 18446744073709551614#64 = p at hP hcm hio har ⊢
   rcases hP with rfl | hpc | rfl | hpc | rfl | rfl | hpc
-  · bo_weak
+  · ihave K := boK_mono (P := boQ (x 10) (x 11) (x 12)) (Q := arQ 8 (x 11) (x 12)) (fun r h =>
+      ⟨fun hc => absurd (hcm hc) (by unfold CmpT; decide),
+       fun _ _ _ hw => absurd (hio.1 (Bc.bitOp_range hw)) (by decide),
+       fun hF ha hb v hv hi => by
+        rcases har (Bc.arith_range hv) with ⟨-, ho⟩ | ⟨h', -⟩ | ⟨h', -⟩
+        · rw [ho] at hv; exact h hF ha hb v hv hi
+        all_goals exact absurd h' (by decide)⟩) $$ K
     iapply bo_add hx0 hgp hsp hsl hnj hyB hg h9 h10 h11 h12 $$ HC HΦ Ha Hb; bo_mk
-  · bo_weak
-    iapply bo_arith hx0 hgp hsp hsl hnj hyB hg h9 h10 hpc $$ HC HΦ Ha Hb; bo_mk
+  · obtain ⟨o, hpo, hoK⟩ : ∃ o, ((p = &rt_binop+0x31c#64 ∧ o = 8) ∨ (p = &rt_binop+0x33c#64 ∧ o = 9) ∨
+        (p = &rt_binop+0x35c#64 ∧ o = 10) ∨ (p = &rt_binop+0xe8#64 ∧ o = 11)) ∧
+        ∀ r, arQ o (x 11) (x 12) r → boQ (x 10) (x 11) (x 12) r := by
+      rcases hpc with rfl | rfl | rfl | rfl
+      all_goals refine ⟨_, by first | exact .inl ⟨rfl, rfl⟩ | exact .inr (.inl ⟨rfl, rfl⟩) |
+        exact .inr (.inr (.inl ⟨rfl, rfl⟩)) | exact .inr (.inr (.inr ⟨rfl, rfl⟩)), fun r h =>
+        ⟨fun hc => absurd (hcm hc) (by unfold CmpT; decide),
+         fun _ _ _ hw => absurd (hio.1 (Bc.bitOp_range hw)) (by decide),
+         fun hF ha hb v hv hi => ?_⟩⟩
+      all_goals rcases har (Bc.arith_range hv) with ⟨h', ho⟩ | ⟨h', ho⟩ | ⟨h', ho⟩
+      all_goals first | exact absurd h' (by decide) | (rw [ho] at hv; exact h hF ha hb v hv hi)
+    ihave K := boK_mono hoK $$ K
+    iapply bo_arith hx0 hgp hsp hsl hnj hyB hg h9 h10 hpo $$ HC HΦ Ha Hb; bo_mk
   · bo_weak
     iapply bo_mod hx0 hgp hsp hsl hnj hyB hg h9 h10 $$ HC HΦ Ha Hb; bo_mk
   · obtain ⟨o, ho, he⟩ := hio.2 hpc
     ihave K := boK_mono (P := boQ (x 10) (x 11) (x 12))
       (Q := fun r => Bc.IsInt (x 11) → Bc.IsInt (x 12) → ioQ o (x 11) (x 12) r)
       (fun r h => ⟨fun hc => absurd (hcm hc) (by unfold CmpT; rcases hpc with rfl | rfl | rfl | rfl | rfl <;> decide),
-        fun ha hb w hw => h ha hb w (by rw [← he (Bc.bitOp_range hw)]; exact hw)⟩) $$ K
+        fun ha hb w hw => h ha hb w (by rw [← he (Bc.bitOp_range hw)]; exact hw),
+        fun _ _ _ _ hv _ => by
+          rcases har (Bc.arith_range hv) with ⟨h', -⟩ | ⟨h', -⟩ | ⟨h', -⟩ <;>
+          exact absurd h' (by rcases hpc with rfl | rfl | rfl | rfl | rfl <;> decide)⟩) $$ K
     iapply bo_iop hx0 hgp hsp hsl hnj hyB hg h9 h10 h11 ho $$ HC HΦ Ha Hb; bo_mk
   · bo_weak
     iapply bo_ushr hx0 hgp hsp hsl hnj hyB hg h9 h10 $$ HC HΦ Ha Hb; bo_mk
   · ihave K := boK_mono (P := boQ (x 10) (x 11) (x 12)) (Q := isBoolV) (fun r hb => ⟨fun _ => hb, fun _ _ _ hw => absurd (hio.1 (Bc.bitOp_range hw)) (by
-      first | decide | (rcases hpc with rfl | rfl | rfl | rfl | rfl <;> decide))⟩) $$ K
+      first | decide | (rcases hpc with rfl | rfl | rfl | rfl | rfl <;> decide)),
+      fun _ _ _ _ hv _ => by
+        rcases har (Bc.arith_range hv) with ⟨h', -⟩ | ⟨h', -⟩ | ⟨h', -⟩ <;>
+        exact absurd h' (by first | decide | (rcases hpc with rfl | rfl | rfl | rfl | rfl <;> decide))⟩) $$ K
     iapply bo_cmp hx0 hgp hsp hsl hnj hyB hg h9 h10 h11 $$ HC HΦ Ha Hb; bo_mk
   · ihave K := boK_mono (P := boQ (x 10) (x 11) (x 12)) (Q := isBoolV) (fun r hb => ⟨fun _ => hb, fun _ _ _ hw => absurd (hio.1 (Bc.bitOp_range hw)) (by
-      first | decide | (rcases hpc with rfl | rfl | rfl | rfl | rfl <;> decide))⟩) $$ K
+      first | decide | (rcases hpc with rfl | rfl | rfl | rfl | rfl <;> decide)),
+      fun _ _ _ _ hv _ => by
+        rcases har (Bc.arith_range hv) with ⟨h', -⟩ | ⟨h', -⟩ | ⟨h', -⟩ <;>
+        exact absurd h' (by first | decide | (rcases hpc with rfl | rfl | rfl | rfl | rfl <;> decide))⟩) $$ K
     iapply bo_eq hx0 hgp hsp hsl hnj hyB hg h10 h12 hpc $$ HC HΦ Ha Hb; bo_mk
 
 end SafeJIT.Sep

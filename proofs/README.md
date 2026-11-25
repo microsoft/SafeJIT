@@ -60,11 +60,17 @@ whatever strategy the JIT picks:
 * `NOT` yields exactly the boolean negating the truthiness of its operand (`Bc.NotRes`);
 * on ints, the bitwise operators `&`, `|`, `^`, `<<`, `>>` yield exactly the int
   `Bc.mkInt (Bc.bitOp op (lo32 a) (lo32 b))`;
-* on an int, `~` yields exactly `Bc.mkInt (~~~ lo32 a)`.
+* on an int, `~` yields exactly `Bc.mkInt (~~~ lo32 a)`;
+* on ints, `+`, `-` and `*` whose mathematical result `v` (`Bc.arith`) is an int32 yield the
+  number `v`, either as the int `Bc.mkInt v` or as the double `Bc.dblOfInt v` (`Bc.NumIs`), so
+  `6 + 7` yields 13. This is conditional on `Bc.FpExact`, the IEEE 754 facts (round to nearest
+  even) about the RISC-V `fcvt.d.w`, `fcvt.w.d`, `fadd.d`, `fsub.d`, `fmul.d` and `flt/fle/feq.d` on
+  doubles of integers below 2^53, which the ISA model leaves opaque. Being a hypothesis of
+  `Bc.BinRes` only, it does not weaken the safety theorem.
 
 The JIT's compile-time type state is also proven sound (`tyV` in `Jit/Intf/Inv.lean`): a stack
-slot or local tagged `AT_BOOL` holds a boolean, and one tagged `AT_INT` holds an int
-(`Bc.IsInt`). This also holds when an int guard marks a slot and the local it was loaded from.
+slot or local tagged `AT_BOOL` holds a boolean, one tagged `AT_INT` holds an int
+(`Bc.IsInt`), and one tagged `AT_DOUBLE` does not hold an int. This also holds when an int guard marks a slot and the local it was loaded from.
 
 Truthiness (`Bc.Truthy`, used by `NOT` and the conditional jumps) is exact for `true`, `false`,
 `null`, `undefined` and ints (truthy iff the low 32 bits are not zero), in `rt_truthy` and in

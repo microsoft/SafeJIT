@@ -59,6 +59,14 @@ abbrev boF (x : Nat → BitVec 64) : IP :=
 abbrev boM (x f : Nat → BitVec 64) (nj : Nat) (Φ : Byte → IP) (P : BitVec 64 → Prop := fun _ => True) : IP :=
   iprop(boF x ∗ slots (x 2 - BitVec.ofNat 64 (8 * boW nj)) (t32W nj) ∗ rtWorld ∗ joinSt nj ∗
     boK x f nj Φ P)
+theorem boM_mono {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {P Q : BitVec 64 → Prop}
+    (h : ∀ r, Q r → P r) : boM x f nj Φ P ⊢ boM x f nj Φ Q := by
+  iintro ⟨HF, Hl, HW, HJ, K⟩
+  isplitl [HF]; · iexact HF
+  isplitl [Hl]; · iexact Hl
+  isplitl [HW]; · iexact HW
+  isplitl [HJ]; · iexact HJ
+  iapply boK_mono h $$ K
 /-- Read the type word of a live object inside `rt_binop`'s frame. -/
 theorem boM_ty {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {P : BitVec 64 → Prop} {p : Addr} {k : Kind} :
     ⊢ boM x f nj Φ P -∗ objAt p k -∗
@@ -118,8 +126,9 @@ spec_theorem bo_ret {y g : Nat → BitVec 64} {P : BitVec 64 → Prop} (hy : BO 
     ⊢ □ textCode -∗ □ valOk (y 10) -∗ boM x f nj Φ P -∗ WP (AExpr.run ⟨&rt_binop+0xd4#64, y, g⟩) {{ Φ }}
 
 /-- `400094f0`: close the frame and tail-call `mk_number(fa0)`. -/
-spec_theorem bo_num {y g : Nat → BitVec 64} (hy : BO x y) (hg : FKeep f g) :
-    ⊢ □ rtCtx pm -∗ boM x f nj Φ -∗ WP (AExpr.run ⟨&rt_binop+0x104#64, y, g⟩) {{ Φ }}
+spec_theorem bo_num {y g : Nat → BitVec 64} {P : BitVec 64 → Prop} (hy : BO x y) (hg : FKeep f g)
+    (hP : ∀ r, MkEx (g 10) r → P r) :
+    ⊢ □ rtCtx pm -∗ boM x f nj Φ P -∗ WP (AExpr.run ⟨&rt_binop+0x104#64, y, g⟩) {{ Φ }}
 
 /-- `40009568`: box the `int32` in `a0` and return. -/
 spec_theorem bo_int {y g : Nat → BitVec 64} {P : BitVec 64 → Prop} (hy : BO x y) (hg : FKeep f g)

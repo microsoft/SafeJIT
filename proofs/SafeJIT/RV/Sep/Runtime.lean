@@ -268,7 +268,8 @@ theorem FKeep.upd {f g : Nat → BitVec 64} (h : FKeep f g) (v : BitVec 64) : FK
 
 /-- Tail of `mk_number` at `40008394`: return `a5` unless it collides with the tag space. -/
 theorem mkn_394 {x y f g : Nat → BitVec 64} {Φ : Byte → IP} (hy0 : y 0 = 0) (hy1 : y 1 = x 1)
-    (hc : Clobbers x y callerSaved) (hg : FKeep f g) :
+    (hc : Clobbers x y callerSaved) (hg : FKeep f g)
+    (hE : Bc.FpExact → ∀ v, Bc.IsI32 v → f 10 = Bc.dblOfInt v → False) :
     ⊢ textCode -∗ mkK x f Φ -∗ WP (AExpr.run ⟨&mk_number+0x40#64, y, g⟩) {{ Φ }} := by
   iintro #Hc K
   sl_step Hc
@@ -282,19 +283,22 @@ theorem mkn_394 {x y f g : Nat → BitVec 64} {Φ : Byte → IP} (hy0 : y 0 = 0)
     rw [hy1]
     iapply K $$ %_ %g
     ipureintro
-    refine ⟨Clobbers.trans hc (by unfold callerSaved; clobbers), hg, .inl ?_⟩
+    refine ⟨Clobbers.trans hc (by unfold callerSaved; clobbers), hg, .inl ?_,
+      fun hF v hv hd => (hE hF v hv hd).elim⟩
     sl_simp; decide
   · sl_step Hc
     rw [hy1]
     iapply K $$ %_ %g
     ipureintro
-    refine ⟨Clobbers.trans hc (by unfold callerSaved; clobbers), hg, .inl ?_⟩
+    refine ⟨Clobbers.trans hc (by unfold callerSaved; clobbers), hg, .inl ?_,
+      fun hF v hv hd => (hE hF v hv hd).elim⟩
     sl_simp
     simpa [updX] using hb
 
 /-- Tail of `mk_number` at `400083c8`: box the int32 in `a0`. -/
 theorem mkn_3c8 {x y f g : Nat → BitVec 64} {Φ : Byte → IP} (hy0 : y 0 = 0) (hy1 : y 1 = x 1)
-    (hc : Clobbers x y callerSaved) (hg : FKeep f g) :
+    (hc : Clobbers x y callerSaved) (hg : FKeep f g)
+    (hE : Bc.FpExact → ∀ v, Bc.IsI32 v → f 10 = Bc.dblOfInt v → (y 10).setWidth 32 = BitVec.ofInt 32 v) :
     ⊢ textCode -∗ mkK x f Φ -∗ WP (AExpr.run ⟨&mk_number+0x74#64, y, g⟩) {{ Φ }} := by
   iintro #Hc K
   sl_step Hc
@@ -306,9 +310,27 @@ theorem mkn_3c8 {x y f g : Nat → BitVec 64} {Φ : Byte → IP} (hy0 : y 0 = 0)
   rw [hy1]
   iapply K $$ %_ %g
   ipureintro
-  refine ⟨Clobbers.trans hc (by unfold callerSaved; clobbers), hg, .inr ?_⟩
-  sl_simp
-  bv_decide
+  refine ⟨Clobbers.trans hc (by unfold callerSaved; clobbers), hg, .inr ?_, fun hF v hv hd => ?_⟩
+  · sl_simp
+    bv_decide
+  · rw [← hE hF v hv hd]; sl_simp; unfold Bc.mkInt; bv_decide
+
+set_option hygiene false in
+/-- A `mk_number` path that the double of an int32 does not take. -/
+local macro "mk_no" : tactic => `(tactic| (
+  intro hF v hv hd
+  obtain ⟨e1, e2, e3, e4, e5, e6⟩ := hF.mk_facts hv
+  simp only [hd, e1, e2, e3, e4, e5, Bc.extract_sext] at *
+  simp at *
+  try exact absurd (e6 b5) (by simpa using b6)))
+set_option hygiene false in
+/-- The `mk_number` path that the double of an int32 takes. -/
+local macro "mk_yes" : tactic => `(tactic| (
+  intro hF v hv hd
+  obtain ⟨-, -, e3, -⟩ := hF.mk_facts hv
+  simp only [hd, e3, updX]
+  simp
+  try (generalize BitVec.ofInt 32 v = w; bv_decide)))
 
 spec_holds mk_number_spec := by
   iintro #Hc #⟨#H1, #H2⟩ K
@@ -324,11 +346,11 @@ spec_holds mk_number_spec := by
     sl_step Hc
     sl_cases b2
     · iapply mkn_394 (x := x) (f := f) (by sl_simp; try exact hx0) (by sl_simp)
-        (by unfold callerSaved; clobbers) ((FKeep.rfl').upd _) $$ Hc K
+        (by unfold callerSaved; clobbers) ((FKeep.rfl').upd _) (by mk_no) $$ Hc K
     · sl_step Hc
       iapply K $$ %_ %_
       ipureintro
-      refine ⟨by unfold callerSaved; clobbers, (FKeep.rfl').upd _, .inl ?_⟩
+      refine ⟨by unfold callerSaved; clobbers, (FKeep.rfl').upd _, .inl ?_, by mk_no⟩
       sl_simp; decide
   sl_step Hc
   sl_step Hc with H2
@@ -336,7 +358,7 @@ spec_holds mk_number_spec := by
   sl_step Hc
   sl_cases b3
   · iapply mkn_394 (x := x) (f := f) (by sl_simp; try exact hx0) (by sl_simp)
-      (by unfold callerSaved; clobbers) (((FKeep.rfl').upd _).upd _) $$ Hc K
+      (by unfold callerSaved; clobbers) (((FKeep.rfl').upd _).upd _) (by mk_no) $$ Hc K
   sl_step Hc
   sl_step Hc
   sl_step Hc
@@ -344,17 +366,17 @@ spec_holds mk_number_spec := by
   sl_step Hc
   sl_cases b4
   · iapply mkn_394 (x := x) (f := f) (by sl_simp; try exact hx0) (by sl_simp)
-      (by unfold callerSaved; clobbers) ((((FKeep.rfl').upd _).upd _).upd _) $$ Hc K
+      (by unfold callerSaved; clobbers) ((((FKeep.rfl').upd _).upd _).upd _) (by mk_no) $$ Hc K
   sl_step Hc
   sl_cases b5
   · iapply mkn_3c8 (x := x) (f := f) (by sl_simp; try exact hx0) (by sl_simp)
-      (by unfold callerSaved; clobbers) ((((FKeep.rfl').upd _).upd _).upd _) $$ Hc K
+      (by unfold callerSaved; clobbers) ((((FKeep.rfl').upd _).upd _).upd _) (by mk_yes) $$ Hc K
   sl_step Hc
   sl_cases b6
   · iapply mkn_3c8 (x := x) (f := f) (by sl_simp; try exact hx0) (by sl_simp)
-      (by unfold callerSaved; clobbers) ((((FKeep.rfl').upd _).upd _).upd _) $$ Hc K
+      (by unfold callerSaved; clobbers) ((((FKeep.rfl').upd _).upd _).upd _) (by mk_yes) $$ Hc K
   iapply mkn_394 (x := x) (f := f) (by sl_simp; try exact hx0) (by sl_simp)
-    (by unfold callerSaved; clobbers) ((((FKeep.rfl').upd _).upd _).upd _) $$ Hc K
+    (by unfold callerSaved; clobbers) ((((FKeep.rfl').upd _).upd _).upd _) (by mk_no) $$ Hc K
 
 set_option maxHeartbeats 8000000 in
 

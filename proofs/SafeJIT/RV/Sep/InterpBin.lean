@@ -145,7 +145,9 @@ set_option maxHeartbeats 8000000 in
 theorem bin_box {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {va vb : BitVec 64}
     {n : Nat} (hfx : Fix fi a E m) (hb : BH0 x y fi p a pc ls st) (hg : FKeep f g)
     (hlt : fi.fc.byte pc < 19)
-    (hI : ∀ u, Bc.bitOp (fi.fc.byte pc) (Bc.lo32 va) (Bc.lo32 vb) = some u → Bc.lo32 (y 14) = u) :
+    (hI : ∀ u, Bc.bitOp (fi.fc.byte pc) (Bc.lo32 va) (Bc.lo32 vb) = some u → Bc.lo32 (y 14) = u)
+    (hA : ∀ v, Bc.arith (fi.fc.byte pc) (Bc.lo32 va).toInt (Bc.lo32 vb).toInt = some v →
+      Bc.lo32 (y 14) = BitVec.ofInt 32 v) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗
       rsRes x f nj d m Φ p fi a pc ls (st ++ [va, vb]) n -∗
       WP (AExpr.run ⟨&vm_call_body+0x8ec#64, y, g⟩) {{ Φ }} := by
@@ -157,7 +159,10 @@ theorem bin_box {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
   iapply bin_fb1 (va := va) (vb := vb) hfx (hb.clob (by rw [← hw]; eclobu (fun _ _ => rfl))
     (by rw [← hw]; sl_simp)) hg ⟨fun h => absurd h (by omega), fun _ _ u hu => by
       have := hb.h0
-      rw [← hw]; sl_simp; rw [← hI u hu]; unfold Bc.mkInt Bc.lo32; bv_decide⟩ $$ HR IH [] Hs
+      rw [← hw]; sl_simp; rw [← hI u hu]; unfold Bc.mkInt Bc.lo32; bv_decide,
+      fun _ _ _ v hv _ => .inl (by
+      have := hb.h0
+      rw [← hw]; sl_simp; rw [← hA v hv]; unfold Bc.mkInt Bc.lo32; bv_decide)⟩ $$ HR IH [] Hs
   iapply isNum_valOk
   have := hb.h0; rw [← hw]; sl_simp; unfold IsNum; right; bv_decide
 
@@ -212,7 +217,9 @@ theorem bin_slow {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)}
   have e12 : z 12 = vb := by subst hz; sl_simp; exact h12
   have hR1 : Bc.BinRes (fi.fc.byte pc) va vb (x1 10) :=
     ⟨fun h => hP.1 (by rw [e10]; omega), fun ha hb u hu =>
-      hP.2 (by rw [e11]; exact ha) (by rw [e12]; exact hb) u (by rw [e10, e11, e12]; exact hu)⟩
+      hP.2.1 (by rw [e11]; exact ha) (by rw [e12]; exact hb) u (by rw [e10, e11, e12]; exact hu),
+      fun hF ha hb v hv hi => .inl (hP.2.2 hF (by rw [e11]; exact ha) (by rw [e12]; exact hb) v
+        (by rw [e10, e11, e12]; exact hv) hi)⟩
   have hx1 : Clobbers y x1 (1 :: callerSaved) :=
     hzA.trans (hc1.mono fun j hj => List.mem_cons_of_mem _ hj)
   have hx12 : x1 2 = x 2 - 160 := (hx1 2 (by decide)).trans h2
@@ -286,7 +293,9 @@ theorem bin_gen {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
   have e12 : z 12 = vb := by subst hz; sl_simp; exact h12
   have hR1 : Bc.BinRes (fi.fc.byte pc) va vb (x1 10) :=
     ⟨fun h => hP.1 (by rw [e10]; omega), fun ha hb u hu =>
-      hP.2 (by rw [e11]; exact ha) (by rw [e12]; exact hb) u (by rw [e10, e11, e12]; exact hu)⟩
+      hP.2.1 (by rw [e11]; exact ha) (by rw [e12]; exact hb) u (by rw [e10, e11, e12]; exact hu),
+      fun hF ha hb v hv hi => .inl (hP.2.2 hF (by rw [e11]; exact ha) (by rw [e12]; exact hb) v
+        (by rw [e10, e11, e12]; exact hv) hi)⟩
   have hx1 : Clobbers y x1 (1 :: callerSaved) :=
     hzA.trans (hc1.mono fun j hj => List.mem_cons_of_mem _ hj)
   have hx12 : x1 2 = x 2 - 160 := (hx1 2 (by decide)).trans h2
@@ -356,6 +365,16 @@ macro "bin_fin" : tactic => `(tactic| first
             subst hu
             have h11 := hb.h11; have h12 := hb.h12
             subst h11 h12
+            rw [← hw]; sl_simp; unfold Bc.lo32; bv_decide))
+       (fun v hv => by
+         (try rw [hkk] at hv)
+         (try rw [hk8] at hv)
+         have h11 := hb.h11; have h12 := hb.h12
+         subst h11 h12
+         rcases Bc.arith_some hv with ⟨ho, rfl⟩ | ⟨ho, rfl⟩ | ⟨ho, rfl⟩ <;>
+         first
+         | (exfalso; revert ho; decide)
+         | (simp only [Bc.ofInt_add, Bc.ofInt_sub, Bc.ofInt_mul]
             rw [← hw]; sl_simp; unfold Bc.lo32; bv_decide)) $$ HR IH Hs)
   | bin_go bin_slow
   | (sl_regs w hw
@@ -368,7 +387,11 @@ macro "bin_fin" : tactic => `(tactic| first
         fun _ _ u hu => by
           (try rw [hkk] at hu)
           (try rw [hk8] at hu)
-          exfalso; simp [Bc.bitOp] at hu⟩
+          exfalso; simp [Bc.bitOp] at hu,
+        fun _ _ _ v hv _ => by
+          (try rw [hkk] at hv)
+          (try rw [hk8] at hv)
+          exfalso; simp [Bc.arith] at hv⟩
        $$ HR IH [] Hs
      iapply special_valOk; rw [← hw]; sl_simp; unfold IsSpecial ptrMask
      first | bv_decide | (split <;> bv_decide)))

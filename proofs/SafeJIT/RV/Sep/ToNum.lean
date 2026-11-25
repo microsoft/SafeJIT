@@ -62,7 +62,7 @@ abbrev tnF (x : Nat → BitVec 64) : IP :=
 /-- The state inside `to_number`'s frame, with the world `W` (by default `rtWorld`). -/
 abbrev tnM (x f : Nat → BitVec 64) (nj : Nat) (Φ : Byte → IP) (W : IP := rtWorld) : IP :=
   iprop(tnF x ∗ slots (x 2 - BitVec.ofNat 64 (8 * tnW nj)) (tsW nj) ∗ W ∗ joinSt nj ∗
-    tnK x f nj Φ)
+    tnK0 x f nj Φ)
 
 /-- The runtime's world with the heap replaced by `H`. -/
 def tnWorld (H : IP) : IP := iprop(∃ os, osIs os ∗ stdStreams os ∗ errno ∗ allocInv ∗ H ∗
@@ -617,7 +617,7 @@ set_option maxHeartbeats 8000000 in
 theorem tn_obj {y g : Nat → BitVec 64} {k : Kind} (hnj : nj ≤ 1000) (hy : Clobbers x y callerSaved)
     (hg : FAgS f g) (h10 : y 10 = x 10) (ht : x 10 >>> 48 = 0xFFFC#64) :
     ⊢ □ rtCtx pm -∗ □ numRo -∗ □ Φ 1 -∗ □ objAt (x 10 &&& ptrMask) k -∗
-      slots (x 2 - BitVec.ofNat 64 (8 * tnW nj)) (tnW nj) -∗ rtWorld -∗ joinSt nj -∗ tnK x f nj Φ -∗
+      slots (x 2 - BitVec.ofNat 64 (8 * tnW nj)) (tnW nj) -∗ rtWorld -∗ joinSt nj -∗ tnK0 x f nj Φ -∗
       WP (AExpr.run ⟨&to_number+0x40#64, y, g⟩) {{ Φ }} := by
   have hy0 : y 0 = 0 := (hy 0 (by decide)).trans hx0
   have hy2 : y 2 = x 2 := hy 2 (by decide)
@@ -739,11 +739,13 @@ spec_holds to_number_spec := by
       sl_step Hc
       sl_regs z hz
       iapply K $$ %z %_ [] Hl HW HJ
-      ipureintro; exact ⟨by rw [← hz]; eclobu (fun _ _ => rfl), FAgS.updF (FAgS.updF hf _) _⟩
+      ipureintro; refine ⟨by rw [← hz]; eclobu (fun _ _ => rfl), FAgS.updF (FAgS.updF hf _) _, fun hi => ?_⟩
+      simp only [updF]; rfl
     sl_step Hc
     sl_regs z hz
     iapply K $$ %z %_ [] Hl HW HJ
-    ipureintro; exact ⟨by rw [← hz]; eclobu (fun _ _ => rfl), FAgS.updF hf _⟩
+    ipureintro; refine ⟨by rw [← hz]; eclobu (fun _ _ => rfl), FAgS.updF hf _, fun hi => ?_⟩
+    exfalso; clear hz; unfold Bc.IsInt at hi; bv_decide
   iterate 6 sl_step Hc
   sl_cases h2
   · ihave ⟨%w, #Hn⟩ := numRo_at &sdata+0x38#64 (by simp) $$ HN
@@ -751,14 +753,16 @@ spec_holds to_number_spec := by
     sl_step Hc
     sl_regs z hz
     iapply K $$ %z %_ [] Hl HW HJ
-    ipureintro; exact ⟨by rw [← hz]; eclobu (fun _ _ => rfl), FAgS.updF hf _⟩
+    ipureintro; refine ⟨by rw [← hz]; eclobu (fun _ _ => rfl), FAgS.updF hf _, fun hi => ?_⟩
+    exfalso; clear hz; unfold Bc.IsInt at hi; bv_decide
   iterate 2 sl_step Hc
   sl_cases h3
   · sl_step Hc
     sl_step Hc
     sl_regs z hz
     iapply K $$ %z %_ [] Hl HW HJ
-    ipureintro; exact ⟨by rw [← hz]; eclobu (fun _ _ => rfl), FAgS.updF hf _⟩
+    ipureintro; refine ⟨by rw [← hz]; eclobu (fun _ _ => rfl), FAgS.updF hf _, fun hi => ?_⟩
+    exfalso; clear hz; unfold Bc.IsInt at hi; bv_decide
   iterate 4 sl_step Hc
   sl_cases h4
   · ihave ⟨%w, #Hn⟩ := numRo_at &sdata+0x30#64 (by simp) $$ HN
@@ -766,7 +770,8 @@ spec_holds to_number_spec := by
     sl_step Hc
     sl_regs z hz
     iapply K $$ %z %_ [] Hl HW HJ
-    ipureintro; exact ⟨by rw [← hz]; eclobu (fun _ _ => rfl), FAgS.updF hf _⟩
+    ipureintro; refine ⟨by rw [← hz]; eclobu (fun _ _ => rfl), FAgS.updF hf _, fun hi => ?_⟩
+    exfalso; clear hz; unfold Bc.IsInt at hi; bv_decide
   sl_regs z hz
   unfold valOk
   icases Hv with (%hn | %hs | ⟨%k, %ht, #Ho⟩)
@@ -774,6 +779,7 @@ spec_holds to_number_spec := by
   · exfalso; clear hz; obtain ⟨hs1, hs2⟩ := hs
     have hs3 : x 10 &&& ptrMask ≤ 3#64 := by bv_omega
     unfold ptrMask at hs3; bv_decide
+  ihave K := tnK_tnK0 (by clear hz; unfold Bc.IsInt; bv_decide) $$ K
   iapply tn_obj hx0 hgp hsp hsl (y := z) (g := f) (k := k) hnj (by rw [← hz]; eclobu (fun _ _ => rfl)) hf
     (by rw [← hz]; sl_simp) ht $$ HC HN HΦ Ho Hl HW HJ K
 
