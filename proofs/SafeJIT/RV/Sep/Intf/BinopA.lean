@@ -30,6 +30,7 @@ macro "bo_tn2" : tactic => `(tactic| (
   have hz2 : z 2 = x 2 - 80 := by subst hz; sl_simp; exact hy2
   have hz10 : z 10 = x 11 := by subst hz; sl_simp; exact h10
   have hz9 : z 9 = x 12 := by subst hz; sl_simp; exact h9
+  have hz8 : z 8 = y 8 := by subst hz; sl_simp
   have hzA : Clobbers x z (1 :: 2 :: 8 :: 9 :: callerSaved) := by subst hz; eclobu hyA
   iapply to_number_spec (x := z) (pm := pm) hz0 hz3 (by rw [hz2]; bv_omega)
     (by rw [hz2]; unfold boW t32W at hsl; bv_omega) hnj $$ HC HΦ [] [Hl] HW HJ [HU H1 HS H7 H8 H9 Hlo K]
@@ -49,6 +50,7 @@ macro "bo_tn2" : tactic => `(tactic| (
   have hu3 : u 3 = gpAddr := by subst hu; sl_simp; exact (hx1A 3 (by decide)).trans hgp
   have hu2 : u 2 = x 2 - 80 := by subst hu; sl_simp; exact hx12
   have hu10 : u 10 = x 12 := by subst hu; sl_simp; exact hx19
+  have hu8 : u 8 = x1 8 := by subst hu; sl_simp
   have huA : Clobbers x u (1 :: 2 :: 8 :: 9 :: callerSaved) := by subst hu; eclobu hx1A
   iapply to_number_spec (x := u) (pm := pm) hu0 hu3 (by rw [hu2]; bv_omega)
     (by rw [hu2]; unfold boW t32W at hsl; bv_omega) hnj $$ HC HΦ [] [Hl] HW HJ [HU H1 HS H7 H8 H9 Hlo K]
@@ -58,7 +60,8 @@ macro "bo_tn2" : tactic => `(tactic| (
   sl_ret hu
   have hx2A : Clobbers x x2 (1 :: 2 :: 8 :: 9 :: callerSaved) := huA.trans (hc2.mono fun j hj =>
     List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hj))))
-  have hx22 : x2 2 = x 2 - 80 := by rw [hc2 2 (by decide)]; exact hu2))
+  have hx22 : x2 2 = x 2 - 80 := by rw [hc2 2 (by decide)]; exact hu2
+  have hx28 : x2 8 = y 8 := by rw [hc2 8 (by decide), hu8, hc1 8 (by decide), hz8]))
 set_option hygiene false in
 /-- At `400094f0` with registers `v` (from `hvA`), close via `bo_num`. -/
 macro "bo_tn_fin" hvA:ident hv2:ident P:term:max tac:tacticSeq : tactic => `(tactic| (

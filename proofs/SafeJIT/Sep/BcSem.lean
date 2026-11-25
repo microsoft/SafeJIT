@@ -13,7 +13,7 @@ floating point is opaque in the ISA model, so neither the interpreter nor the JI
 compute any particular one of them, with these exceptions (`Bc.BinRes`, `Bc.UnRes`): comparisons
 give booleans, `NOT` negates the truthiness, and the bitwise operators and `BNOT` on int32s give their exact int32
 results. `+`, `-` and `*` on int32s with an int32 result give that number (as an int or a double,
-`NumIs`), given the IEEE 754 facts `FpExact` about the RISC-V floating-point instructions (with the
+`NumIs`), and comparisons on int32s give their exact boolean (`cmpOp`), given the IEEE 754 facts `FpExact` about the RISC-V floating-point instructions (with the
 dynamic rounding mode pinned to round-to-nearest-even by the machine invariant on `fcsr`). The truthiness of booleans, `null`, `undefined` and int32s is fixed (`Bc.Truthy`).
 
 The interpreter and the JIT code are both proved to follow `Bc.Steps`: in particular every
@@ -70,6 +70,17 @@ def arith (op : Nat) (x y : Int) : Option Int :=
   else if op = 10 then (if x * y = 0 ∧ (x < 0 ∨ y < 0) then none else some (x * y))
   else none
 
+/-- The comparisons `<`, `<=`, `>`, `>=`, `==`, `!=`, `===`, `!==` (opcodes 19 to 26) on int32s
+(`int_binop` in `src/interp.c`). -/
+def cmpOp (op : Nat) (x y : BitVec 32) : Option Bool :=
+  if op = 19 then some (x.slt y) else if op = 20 then some (x.sle y)
+  else if op = 21 then some (y.slt x) else if op = 22 then some (y.sle x)
+  else if op = 23 ∨ op = 25 then some (x == y) else if op = 24 ∨ op = 26 then some (x != y)
+  else none
+
+/-- The boolean value of `b` (`mk_bool`). -/
+def boolV (b : Bool) : BitVec 64 := if b then vTrue else vFalse
+
 /-- `v` is an int32. -/
 def IsI32 (v : Int) : Prop := -2 ^ 31 ≤ v ∧ v < 2 ^ 31
 
@@ -105,17 +116,25 @@ structure FpExact : Prop where
   lt : ∀ m n, Exact53 m → Exact53 n → (riscv_f64Lt (dblOfInt m) (dblOfInt n)).2 = decide (m < n)
   eq : ∀ m n, Exact53 m → Exact53 n → (riscv_f64Eq (dblOfInt m) (dblOfInt n)).2 = decide (m = n)
 
+/-- Given the floating-point facts `FpExact`, the comparison `op` on the int32s `a` and `b` gives
+`c` (`r` is its boolean for `CmpRes`, `bb` is `c` for `CmpDir`). -/
+def CmpDir (op : Nat) (a b : BitVec 64) (bb : Bool) : Prop :=
+  FpExact → IsInt a → IsInt b → ∀ c, cmpOp op (lo32 a) (lo32 b) = some c → c = bb
+def CmpRes (op : Nat) (a b r : BitVec 64) : Prop :=
+  FpExact → IsInt a → IsInt b → ∀ c, cmpOp op (lo32 a) (lo32 b) = some c → r = boolV c
+
 /-- `r` is the number `v`: the int32 `v`, or the double `v` (which no program can tell apart). -/
 def NumIs (r : BitVec 64) (v : Int) : Prop := r = mkInt (BitVec.ofInt 32 v) ∨ r = dblOfInt v
 
 /-- What is fixed about the result `r` of the binary operator `op` on `a` and `b`: the comparisons
 (`LT` … `SNE`) give a boolean, the bitwise operators on int32s give the int32 `bitOp`, and, given
 the floating-point facts `FpExact`, `+`, `-` and `*` on int32s with an int32 result `arith` give
-that number. -/
+that number and the comparisons on int32s give the boolean `cmpOp`. -/
 def BinRes (op : Nat) (a b r : BitVec 64) : Prop :=
   (19 ≤ op → IsBool r) ∧
   (IsInt a → IsInt b → ∀ w, bitOp op (lo32 a) (lo32 b) = some w → r = mkInt w) ∧
-  (FpExact → IsInt a → IsInt b → ∀ v, arith op (lo32 a).toInt (lo32 b).toInt = some v → IsI32 v → NumIs r v)
+  (FpExact → IsInt a → IsInt b → ∀ v, arith op (lo32 a).toInt (lo32 b).toInt = some v → IsI32 v → NumIs r v) ∧
+  CmpRes op a b r
 
 /-- The result `r` of `NOT` on `a`: the boolean negating the truthiness of `a`. -/
 def NotRes (a r : BitVec 64) : Prop := ∃ b, Truthy a b ∧ r = if b then vFalse else vTrue
@@ -221,6 +240,25 @@ theorem FpExact.arith_eq (hF : FpExact) {o : Nat} {x y : BitVec 32} {v : Int}
     by_cases h0 : x.toInt * y.toInt = 0
     · exact .inr (by have := h1 h0; omega)
     · exact .inl h0
+
+/-- The floating-point comparisons of the doubles of int32s are the int32 comparisons. -/
+theorem FpExact.eq_i32 (hF : FpExact) (x y : BitVec 32) :
+    (riscv_f64Eq (riscv_i32ToF64 0#3 x).2 (riscv_i32ToF64 0#3 y).2).2 = decide (x = y) := by
+  rw [hF.cvt, hF.cvt, hF.eq _ _ (toInt_exact x) (toInt_exact y)]
+  simp only [decide_eq_decide]; exact BitVec.toInt_inj
+theorem FpExact.lt_i32 (hF : FpExact) (x y : BitVec 32) :
+    (riscv_f64Lt (riscv_i32ToF64 0#3 x).2 (riscv_i32ToF64 0#3 y).2).2 = x.slt y := by
+  rw [hF.cvt, hF.cvt, hF.lt _ _ (toInt_exact x) (toInt_exact y), Bool.eq_iff_iff]
+  simp [BitVec.slt_iff_toInt_lt]
+theorem FpExact.le_i32 (hF : FpExact) (x y : BitVec 32) :
+    (riscv_f64Le (riscv_i32ToF64 0#3 x).2 (riscv_i32ToF64 0#3 y).2).2 = x.sle y := by
+  rw [hF.cvt, hF.cvt, hF.le _ _ (toInt_exact x) (toInt_exact y), Bool.eq_iff_iff]
+  simp [BitVec.sle_iff_toInt_le]
+
+theorem cmpOp_range {op : Nat} {x y : BitVec 32} {c : Bool} (h : cmpOp op x y = some c) :
+    19 ≤ op ∧ op ≤ 26 := by
+  unfold cmpOp at h; repeat' split at h
+  all_goals first | omega | simp at h
 
 theorem bitOp_range {op : Nat} {x y w : BitVec 32} (h : bitOp op x y = some w) : 13 ≤ op ∧ op ≤ 17 := by
   unfold bitOp at h; repeat' split at h
@@ -369,29 +407,33 @@ theorem truthy_of (b : Bool) : Truthy (if b then vTrue else vFalse) b := by
   cases b
   · exact Truthy.false_
   · exact Truthy.true_
-/-- A comparison followed by a conditional jump, for a comparison result that sends the jump
-either way. -/
+/-- A comparison followed by a conditional jump, for a comparison result `bb` that sends the jump
+either way (the comparison's on int32s, given the floating-point facts). -/
 theorem fused_steps {fc : FnCode} {cs : List (BitVec 64)} {pc : Nat} {ls st : List (BitVec 64)} {a b : BitVec 64}
     (h1 : 19 ≤ fc.byte pc) (h2 : fc.byte pc ≤ Op.SNE)
-    (hj : fc.byte (pc + 1) = Op.JMP_IF_FALSE ∨ fc.byte (pc + 1) = Op.JMP_IF_TRUE) (bb : Bool) :
+    (hj : fc.byte (pc + 1) = Op.JMP_IF_FALSE ∨ fc.byte (pc + 1) = Op.JMP_IF_TRUE) (bb : Bool)
+    (hd : CmpDir (fc.byte pc) a b bb) :
     Steps fc cs ⟨pc, ls, st ++ [a, b]⟩
       ⟨if bb = decide (fc.byte (pc + 1) = Op.JMP_IF_TRUE) then fc.u16 (pc + 2) else pc + 4, ls, st⟩ :=
   .step (.binop (if bb then vTrue else vFalse) (by unfold Op.ADD; omega) h2
     ⟨fun _ => isBool_ite bb, fun _ _ _ hw => absurd (bitOp_range hw).2 (by omega),
-      fun _ _ _ _ hv => absurd (arith_range hv).2 (by omega)⟩) (.single (.jmpIf (pc := pc + 1) bb hj (truthy_of bb)))
+      fun _ _ _ _ hv => absurd (arith_range hv).2 (by omega),
+      fun hF ha hb c hc => by rw [hd hF ha hb c hc]; rfl⟩) (.single (.jmpIf (pc := pc + 1) bb hj (truthy_of bb)))
 theorem fused_fall {fc : FnCode} {cs : List (BitVec 64)} {pc : Nat} {ls st : List (BitVec 64)} {a b : BitVec 64}
     (h1 : 19 ≤ fc.byte pc) (h2 : fc.byte pc ≤ Op.SNE)
-    (hj : fc.byte (pc + 1) = Op.JMP_IF_FALSE ∨ fc.byte (pc + 1) = Op.JMP_IF_TRUE) :
+    (hj : fc.byte (pc + 1) = Op.JMP_IF_FALSE ∨ fc.byte (pc + 1) = Op.JMP_IF_TRUE)
+    (hd : CmpDir (fc.byte pc) a b (!decide (fc.byte (pc + 1) = Op.JMP_IF_TRUE))) :
     Steps fc cs ⟨pc, ls, st ++ [a, b]⟩ ⟨pc + 4, ls, st⟩ := by
   have := fused_steps (cs := cs) (ls := ls) (st := st) (a := a) (b := b) h1 h2 hj
-    (!decide (fc.byte (pc + 1) = Op.JMP_IF_TRUE))
+    (!decide (fc.byte (pc + 1) = Op.JMP_IF_TRUE)) hd
   rwa [if_neg (by cases decide (fc.byte (pc + 1) = Op.JMP_IF_TRUE) <;> decide)] at this
 theorem fused_jump {fc : FnCode} {cs : List (BitVec 64)} {pc : Nat} {ls st : List (BitVec 64)} {a b : BitVec 64}
     (h1 : 19 ≤ fc.byte pc) (h2 : fc.byte pc ≤ Op.SNE)
-    (hj : fc.byte (pc + 1) = Op.JMP_IF_FALSE ∨ fc.byte (pc + 1) = Op.JMP_IF_TRUE) :
+    (hj : fc.byte (pc + 1) = Op.JMP_IF_FALSE ∨ fc.byte (pc + 1) = Op.JMP_IF_TRUE)
+    (hd : CmpDir (fc.byte pc) a b (decide (fc.byte (pc + 1) = Op.JMP_IF_TRUE))) :
     Steps fc cs ⟨pc, ls, st ++ [a, b]⟩ ⟨fc.u16 (pc + 2), ls, st⟩ := by
   have := fused_steps (cs := cs) (ls := ls) (st := st) (a := a) (b := b) h1 h2 hj
-    (decide (fc.byte (pc + 1) = Op.JMP_IF_TRUE))
+    (decide (fc.byte (pc + 1) = Op.JMP_IF_TRUE)) hd
   rwa [if_pos rfl] at this
 theorem cj_fall {fc : FnCode} {cs : List (BitVec 64)} {pc c : Nat} {ls st : List (BitVec 64)} {v : BitVec 64}
     (hop : fc.byte pc = c) (hc : c = Op.JMP_IF_FALSE ∨ c = Op.JMP_IF_TRUE)

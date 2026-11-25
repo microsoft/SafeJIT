@@ -1030,12 +1030,13 @@ theorem SG_BinN {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st) {c
   · cases hcp : isCompare c
     · have hlt : c < 19 := by simp [isCompare, Op.LT, Sep.Op.SNE] at hcp; omega
       ihave K := KFP_res (P := IntQ c a b) (Q := Bc.BinRes c a b) (fun r hr => ⟨fun (h : 19 ≤ c) => absurd h (by omega), hr.1,
-        fun _ ha hb v hv _ => .inl (hr.2 ha hb v hv)⟩) $$ K
+        fun _ ha hb v hv _ => .inl (hr.2 ha hb v hv),
+        fun _ _ _ _ hc => absurd (Bc.cmpOp_range hc).1 (by omega)⟩) $$ K
       iapply (wp_BinIA hb hfb hI hcp P.r P.f P.ls (by omega) hs (by simpa only [List.length_append, List.length_cons, List.length_nil, List.length_singleton] using hV hvt) hc) $$ Hj D K Ht R HV
     · have hge : 19 ≤ c := by simp [isCompare, Op.LT, Sep.Op.SNE] at hcp; omega
-      ihave K := KFP_res (P := Bc.IsBool) (Q := Bc.BinRes c a b)
-        (fun r hr => ⟨fun _ => hr, fun _ _ w hw => absurd (Bc.bitOp_range hw).2 (by omega),
-          fun _ _ _ _ hv _ => absurd (Bc.arith_range hv).2 (by omega)⟩) $$ K
+      ihave K := KFP_res (P := fun r => Bc.IsBool r ∧ Bc.CmpRes c a b r) (Q := Bc.BinRes c a b)
+        (fun r hr => ⟨fun _ => hr.1, fun _ _ w hw => absurd (Bc.bitOp_range hw).2 (by omega),
+          fun _ _ _ _ hv _ => absurd (Bc.arith_range hv).2 (by omega), hr.2⟩) $$ K
       iapply (wp_BinIC hb hfb hI hcp hn P.r P.f P.ls (by omega) hs (by simpa only [List.length_append, List.length_cons, List.length_nil, List.length_singleton] using hV hvt) hc) $$ Hj D K Ht R HV
   have hD2 : strategy ε.i (traj ε.i m).1 = S_DOUBLE := by
     apply Classical.byContradiction; intro h; exact hG ⟨hI, h⟩
@@ -1045,7 +1046,8 @@ theorem SG_BinN {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st) {c
     have hlt' : c < 13 := by
       simp only [isDArith, Sep.Op.ADD, Op.SUB, Op.MUL, Op.DIV] at hA; omega
     ihave K := KFP_res (P := DQ c a b) (Q := Bc.BinRes c a b) (fun r hr => ⟨fun (h : 19 ≤ c) => absurd h (by omega),
-      fun _ _ w hw => absurd (Bc.bitOp_range hw).1 (by omega), hr⟩) $$ K
+      fun _ _ w hw => absurd (Bc.bitOp_range hw).1 (by omega), hr,
+      fun _ _ _ _ hc => absurd (Bc.cmpOp_range hc).1 (by omega)⟩) $$ K
     iapply (wp_BinDA hb hfb hD2 hA P.r P.f P.ls (by omega) hs (by simpa only [List.length_append, List.length_cons, List.length_nil, List.length_singleton] using hV hvt) hc) $$ Hj D K Ht R HV
   · have hdb : ¬ (13 ≤ c ∧ c ≤ 17) := by
       rintro ⟨h13, h17⟩
@@ -1060,11 +1062,11 @@ theorem SG_BinN {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st) {c
       simp only [strategy, hop, hd, if_neg hn, if_neg hn'] at hD2
       repeat' split at hD2
       all_goals simp_all [S_DOUBLE, S_INT, S_GENERIC, S_NO_FEEDBACK]
-    ihave K := KFP_res (P := Bc.IsBool) (Q := Bc.BinRes c a b)
-      (fun r hr => ⟨fun _ => hr, fun _ _ w hw => absurd (Bc.bitOp_range hw) hdb,
+    ihave K := KFP_res (P := fun r => Bc.IsBool r ∧ Bc.CmpRes c a b r) (Q := Bc.BinRes c a b)
+      (fun r hr => ⟨fun _ => hr.1, fun _ _ w hw => absurd (Bc.bitOp_range hw) hdb,
         fun _ _ _ _ hv _ => by
           have := Bc.arith_range hv
-          simp only [isDArith, Sep.Op.ADD, Op.SUB, Op.MUL, Op.DIV] at hA; omega⟩) $$ K
+          simp only [isDArith, Sep.Op.ADD, Op.SUB, Op.MUL, Op.DIV] at hA; omega, hr.2⟩) $$ K
     iapply (wp_BinDC hb hfb hD2 hA hn P.r P.f P.ls (by omega) hs (by simpa only [List.length_append, List.length_cons, List.length_nil, List.length_singleton] using hV hvt) hc) $$ Hj D K Ht R HV
 
 theorem SG_BinF {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st) {c : Nat}
@@ -1109,10 +1111,12 @@ theorem SG_BinF {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st) {c
     obtain ⟨hvf, hP, hvf1⟩ := m1_facts hk hvk hpb hv1
     unfold SGoal; rw [eS] at hvf1 ⊢
     iintro #Hj #IH #HK #HKP #Ht R HV
-    ihave K := HK $$ %st.length %(RPush ls st []) %⟨hk'.1, fun h => by rw [hvf1] at h; cases h⟩
-      %(P.next hpn (by rintro _ _ ⟨rfl, rfl⟩; rw [List.append_nil]; exact Bc.fused_fall hb1 hb2 hj1)) %HG Hj
-    ihave J := KJ_of ht (hdOk_sP ε.i m) (R := RPush ls st [])
-      (P.reach (by rintro _ _ ⟨rfl, rfl⟩; rw [List.append_nil]; exact Bc.fused_jump hb1 hb2 hj1)) $$ Hj IH
+    ihave K := HK $$ %st.length %(RCmp c a b (!decide (ε.i.fc.byte ((traj ε.i m).1 + 1) = Sep.Op.JMP_IF_TRUE)) ls st) %⟨hk'.1, fun h => by rw [hvf1] at h; cases h⟩
+      %(P.next hpn (by
+        rintro _ _ ⟨⟨rfl, rfl⟩, hd⟩; rw [List.append_nil]; exact Bc.fused_fall hb1 hb2 hj1 (by rw [hop]; exact hd))) %HG Hj
+    ihave J := KJ_of ht (hdOk_sP ε.i m) (R := (RCmp c a b (decide (ε.i.fc.byte ((traj ε.i m).1 + 1) = Sep.Op.JMP_IF_TRUE)) ls st))
+      (P.reach (by
+        rintro _ _ ⟨⟨rfl, rfl⟩, hd⟩; rw [List.append_nil]; exact Bc.fused_jump hb1 hb2 hj1 (by rw [hop]; exact hd))) $$ Hj IH
     ihave R := jResP_to hP $$ R
     iapply (wp_BinGF hb hfb hu hG.1 hG.2 P.r P.f P.ls hvf (by omega) hk'.2 hs hc) $$ Hj K J Ht R HV
   rw [if_neg hG] at hk
@@ -1123,10 +1127,12 @@ theorem SG_BinF {m : Nat} {x f : Nat → BitVec 64} (P : SPre ε m x f ls st) {c
   unfold SGoal; rw [eS]
   iintro #Hj #IH #HK #HKP #Ht R HV
   ihave D := hD $$ Hj
-  ihave K := HK $$ %st.length %(RPush ls st []) %⟨hk'.1, fun _ => by omega⟩
-      %(P.next hpn (by rintro _ _ ⟨rfl, rfl⟩; rw [List.append_nil]; exact Bc.fused_fall hb1 hb2 hj1)) %HG Hj
-  ihave J := KJ_of ht (hdOk_sP ε.i m) (R := RPush ls st [])
-      (P.reach (by rintro _ _ ⟨rfl, rfl⟩; rw [List.append_nil]; exact Bc.fused_jump hb1 hb2 hj1)) $$ Hj IH
+  ihave K := HK $$ %st.length %(RCmp c a b (!decide (ε.i.fc.byte ((traj ε.i m).1 + 1) = Sep.Op.JMP_IF_TRUE)) ls st) %⟨hk'.1, fun _ => by omega⟩
+      %(P.next hpn (by
+        rintro _ _ ⟨⟨rfl, rfl⟩, hd⟩; rw [List.append_nil]; exact Bc.fused_fall hb1 hb2 hj1 (by rw [hop]; exact hd))) %HG Hj
+  ihave J := KJ_of ht (hdOk_sP ε.i m) (R := (RCmp c a b (decide (ε.i.fc.byte ((traj ε.i m).1 + 1) = Sep.Op.JMP_IF_TRUE)) ls st))
+      (P.reach (by
+        rintro _ _ ⟨⟨rfl, rfl⟩, hd⟩; rw [List.append_nil]; exact Bc.fused_jump hb1 hb2 hj1 (by rw [hop]; exact hd))) $$ Hj IH
   by_cases hI : strategy ε.i (traj ε.i m).1 = S_INT
   · iapply (wp_BinIF hb hfb hu hI P.r P.f P.ls (by omega) hk'.2 hs (by simpa only [List.length_append, List.length_cons, List.length_nil, List.length_singleton] using hV hvt) hpb2 hc) $$ Hj D K J Ht R HV
   have hD2 : strategy ε.i (traj ε.i m).1 = S_DOUBLE := by

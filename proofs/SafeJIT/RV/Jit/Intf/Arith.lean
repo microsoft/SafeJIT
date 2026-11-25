@@ -111,8 +111,9 @@ spec_theorem wp_BinGF {pc op : Nat} {a b : BitVec 64} (hb : isBinop op) (hfb : f
     (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals) (hvf : s.virt = false)
     (hms : st.length + 2 ≤ ε.i.fc.maxStack) (hd : ε.i.fc.depthAt (ε.i.fc.u16 (pc + 2)) = st.length) (hs : StW s)
     (hc : CF ε.i q s (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2) :
-    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2 st.length (RPush ls st []) -∗
-      ▷ KJ ε Φ (ε.i.fc.u16 (pc + 2)) s.head (RPush ls st []) -∗
+    ⊢ jCtx ε Φ -∗ KF ε Φ (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2 st.length
+        (RCmp op a b (!decide (ε.i.fc.byte (pc + 1) = Sep.Op.JMP_IF_TRUE)) ls st) -∗
+      ▷ KJ ε Φ (ε.i.fc.u16 (pc + 2)) s.head (RCmp op a b (decide (ε.i.fc.byte (pc + 1) = Sep.Op.JMP_IF_TRUE)) ls st) -∗
       tyOk s ls (st ++ [a, b]) -∗ jRes ε Φ ls (st ++ [a, b]) -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
 

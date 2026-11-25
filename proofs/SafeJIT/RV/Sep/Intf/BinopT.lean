@@ -28,10 +28,10 @@ def CmpT (p : BitVec 64) : Prop :=
   p = &rt_binop+0x48#64 ∨ p = &rt_binop+0xc0#64 ∨ p = &rt_binop+0x37c#64 ∨ p = &rt_binop+0x398#64 ∨ p = &rt_binop+0x2e8#64
 /-- What `rt_binop(op, a, b)` returns besides a valid value: a boolean for the comparisons, the
 exact int32 result for the bitwise operators on int32s, and (given the floating-point facts) for
-`+`, `-` and `*` on int32s with an int32 result. -/
+`+`, `-` and `*` on int32s with an int32 result and for the comparisons on int32s. -/
 def boQ (o a b r : BitVec 64) : Prop :=
   (19 ≤ o.toNat ∧ o.toNat ≤ 26 → isBoolV r) ∧ (Bc.IsInt a → Bc.IsInt b → ioQ o.toNat a b r) ∧
-    arQ o.toNat a b r
+    arQ o.toNat a b r ∧ Bc.CmpRes o.toNat a b r
 set_option hygiene false in
 /-- Assemble `boM` from the frame pieces. -/
 local macro "bo_mk" : tactic => `(tactic| (
@@ -56,7 +56,10 @@ local macro "bo_weak" : tactic => `(tactic| (
     first | decide | (rcases hpc with rfl | rfl | rfl | rfl | rfl <;> decide)),
     fun _ _ _ _ hv _ => by
       rcases har (Bc.arith_range hv) with ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ <;>
-      exact absurd h (by first | decide | (rcases hpc with rfl | rfl | rfl | rfl | rfl <;> decide))⟩) $$ K))
+      exact absurd h (by first | decide | (rcases hpc with rfl | rfl | rfl | rfl | rfl <;> decide)),
+    fun _ _ _ _ hc => absurd (hcm (Bc.cmpOp_range hc)) (by
+    unfold CmpT
+    first | decide | (rcases hpc with rfl | rfl | rfl | rfl | rfl <;> decide))⟩) $$ K))
 /-- `rt_binop(op, a, b)`: for valid values `a` and `b`, return a valid value (or exit). -/
 spec_theorem rt_binop_spec {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {pm : Perm}
     (hx0 : x 0 = 0) (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 8 * boW nj ≤ (x 2).toNat)

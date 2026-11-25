@@ -756,17 +756,20 @@ def DblXP (op k : Nat) (st : List (BitVec 64)) (s : JS) (x' : Nat → BitVec 64)
   ∀ (h : k + 1 < st.length), s.stype.getD k 0 ≠ AT_DOUBLE → s.stype.getD (k + 1) 0 ≠ AT_DOUBLE →
     Sep.Bc.IsInt st[k] → Sep.Bc.IsInt st[k + 1] → x' A3 = dOpV op (cvtI st[k]) (cvtI st[k + 1])
 
-theorem scrFW_dblX {op k : Nat} {ls st : List (BitVec 64)} (hk : k + 1 < st.length) :
-    ScrFW ls st (fun s _ _ x' _ => DblXP op k st s x') (dblX op k) := by
-  have hL := (scrFW_ldD (ls := ls) (fr := FT0) (Or.inl rfl) (show k < st.length by omega)).bind
+/-- What `dblL k` loads from int operands (whose static types do not say double). -/
+theorem scrFW_dblL {k : Nat} {ls st : List (BitVec 64)} (hk : k + 1 < st.length) :
+    ScrFW ls st (fun s _ _ _ f' => (s.stype.getD k 0 ≠ AT_DOUBLE → Sep.Bc.IsInt st[k] → f' FT0 = cvtI st[k]) ∧
+      (s.stype.getD (k + 1) 0 ≠ AT_DOUBLE → Sep.Bc.IsInt st[k + 1] → f' FT1 = cvtI st[k + 1])) (dblL k) :=
+  (scrFW_ldD (ls := ls) (fr := FT0) (Or.inl rfl) (show k < st.length by omega)).bind
     (scrFW_ldD (ls := ls) (fr := FT1) (Or.inr rfl) hk)
-    (R := fun s _ f _ f' => (s.stype.getD k 0 ≠ AT_DOUBLE → Sep.Bc.IsInt st[k] → f' FT0 = cvtI st[k]) ∧
-      (s.stype.getD (k + 1) 0 ≠ AT_DOUBLE → Sep.Bc.IsInt st[k + 1] → f' FT1 = cvtI st[k + 1]))
     (fun i s x f y g z h hn hm hmx ⟨_, g0⟩ ⟨h1, h2⟩ => by
       have ty := (tyK_loadDouble FT0 k i s (by omega)).1
       rw [ty] at h2
       exact ⟨fun a b => (h1 FT0 (by decide)).trans (g0 a b), h2⟩)
-  exact hL.bind (ScrFW.ofW (scrW_dOpX op) (by unfold dOp FADD_D FSUB_D FMUL_D FDIV_D FMV_X_D; pk_tac) ls st)
+
+theorem scrFW_dblX {op k : Nat} {ls st : List (BitVec 64)} (hk : k + 1 < st.length) :
+    ScrFW ls st (fun s _ _ x' _ => DblXP op k st s x') (dblX op k) :=
+  (scrFW_dblL hk).bind (ScrFW.ofW (scrW_dOpX op) (by unfold dOp FADD_D FSUB_D FMUL_D FDIV_D FMV_X_D; pk_tac) ls st)
     (fun i s x f y g z h _ _ _ ⟨a, b⟩ hz _ t0 t1 i0 i1 => by rw [hz, a t0 i0, b t1 i1])
 
 end
@@ -808,6 +811,47 @@ def dcF (op F t : Nat) : JM Unit := fcmp op >>= fun _ => jumpToPcUnless F A3 ZER
 
 def dblCF (op k F t : Nat) : JM Unit := dblL k >>= fun _ => dcF op F t
 
+/-- The boolean that `fcmp op` computes. -/
+noncomputable def fcmpV (op : Nat) (u v : BitVec 64) : Bool :=
+  if op = Op.LT then (riscv_f64Lt u v).2 else if op = Op.GT then (riscv_f64Lt v u).2
+  else if op = Op.LE then (riscv_f64Le u v).2 else if op = Op.GE then (riscv_f64Le v u).2
+  else (riscv_f64Eq u v).2
+
+/-- Given `FpExact`, `fcmpV` on the converted int32s is `Bc.cmpOp` (negated for `!=`, `!==`). -/
+theorem fcmpV_cmp (hF : Sep.Bc.FpExact) {op : Nat} {a b : BitVec 64} {c : Bool}
+    (hc : Sep.Bc.cmpOp op (Sep.Bc.lo32 a) (Sep.Bc.lo32 b) = some c) :
+    fcmpV op (cvtI a) (cvtI b) = if op = Op.NE ∨ op = Sep.Op.SNE then !c else c := by
+  have h := Sep.Bc.cmpOp_range hc
+  have : op = 19 ∨ op = 20 ∨ op = 21 ∨ op = 22 ∨ op = 23 ∨ op = 24 ∨ op = 25 ∨ op = 26 := by omega
+  unfold cvtI
+  rcases this with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;>
+    simp only [Sep.Bc.cmpOp] at hc <;> simp at hc <;> subst hc <;>
+    simp [fcmpV, Op.LT, Op.GT, Op.LE, Op.GE, Op.NE, Sep.Op.SNE, hF.lt_i32, hF.le_i32, hF.eq_i32] <;>
+    cases hd : decide (Sep.Bc.lo32 a = Sep.Bc.lo32 b) <;> simp_all
+
+/-- The boxed result of the unfused double comparison is the boolean `Bc.cmpOp`. -/
+theorem dcn_res {op : Nat} {a b u0 u1 v w : BitVec 64}
+    (hv : v = if fcmpV op u0 u1 then 1#64 else 0#64)
+    (hw : w = if op = Op.NE ∨ op = Sep.Op.SNE then v ^^^ 1#64 else v)
+    (hu : Sep.Bc.FpExact → Sep.Bc.IsInt a → Sep.Bc.IsInt b → u0 = cvtI a ∧ u1 = cvtI b) :
+    Sep.Bc.CmpRes op a b (w ||| V_FALSE) := by
+  intro hF ha hb c hc
+  obtain ⟨rfl, rfl⟩ := hu hF ha hb
+  rw [fcmpV_cmp hF hc] at hv
+  subst hv hw
+  by_cases hn : op = Op.NE ∨ op = Sep.Op.SNE <;> simp only [hn, if_true, if_false] <;> cases c <;> decide
+
+/-- The fused double comparison branches the way of `Bc.cmpOp`. -/
+theorem dcf_dir {op nop F : Nat} {a b u0 u1 v : BitVec 64}
+    (hF : F = if (nop = Sep.Op.JMP_IF_TRUE) ≠ (op = Op.NE ∨ op = Sep.Op.SNE) then BEQ else BNE)
+    (hv : v = if fcmpV op u0 u1 then 1#64 else 0#64)
+    (hu : Sep.Bc.FpExact → Sep.Bc.IsInt a → Sep.Bc.IsInt b → u0 = cvtI a ∧ u1 = cvtI b) :
+    (brCond F v 0 = true → Sep.Bc.CmpDir op a b (!decide (nop = Sep.Op.JMP_IF_TRUE))) ∧
+    (brCond F v 0 = false → Sep.Bc.CmpDir op a b (decide (nop = Sep.Op.JMP_IF_TRUE))) := by
+  constructor <;> intro h hF' ha hb c hc <;> obtain ⟨rfl, rfl⟩ := hu hF' ha hb <;>
+    rw [fcmpV_cmp hF' hc] at hv <;> subst hv hF <;>
+    by_cases hn : op = Op.NE ∨ op = Sep.Op.SNE <;> by_cases hj : nop = Sep.Op.JMP_IF_TRUE <;>
+    simp only [hn, hj, if_true, if_false, ne_eq] at h ⊢ <;> cases c <;> simp_all [brCond, BEQ, BNE]
 theorem exec_genBinopDCN {pc op k : Nat} {d : Int} {i : JIn} {s : JS}
     (h1 : strategy i pc = S_DOUBLE) (ha : ¬ isDArith op) (hd : d = (k : Int) + 2) :
     exec (genBinop pc op d none) i s = exec (dblCN op k) i s := by
@@ -831,9 +875,10 @@ theorem exec_genBinopDCN {pc op k : Nat} {d : Int} {i : JIn} {s : JS}
 
 theorem exec_genBinopDCF {pc op k nop t : Nat} {d : Int} {i : JIn}
     (h1 : strategy i pc = S_DOUBLE) (ha : ¬ isDArith op) (hd : d = (k : Int) + 2) :
-    ∃ F, BrF3 F ∧ ∀ s, exec (genBinop pc op d (some (nop, t))) i s = exec (dblCF op k F t) i s := by
+    ∃ F, BrF3 F ∧ F = (if (nop = Sep.Op.JMP_IF_TRUE) ≠ (op = Op.NE ∨ op = Sep.Op.SNE) then BEQ else BNE) ∧
+      ∀ s, exec (genBinop pc op d (some (nop, t))) i s = exec (dblCF op k F t) i s := by
   refine ⟨if (nop = Sep.Op.JMP_IF_TRUE) ≠ (op = Op.NE ∨ op = Op.SNE) then BEQ else BNE,
-    by split <;> (unfold BrF3; decide), fun s => ?_⟩
+    by split <;> (unfold BrF3; decide), rfl, fun s => ?_⟩
   subst hd
   have e1 : (k : Int) + 2 - 2 = k := by omega
   have e2 : (k : Int) + 2 - 1 = ((k + 1 : Nat) : Int) := by omega
@@ -916,7 +961,7 @@ variable [Holds SafeJIT.Jit.wp_pushV.Stmt]
 theorem wp_fcmp {op : Nat} {i : JIn} {q : Nat} {s : JS} {B : Addr} {x f : Nat → BitVec 64} {Φ : Byte → IP}
     (hs : StW s) (hc : CF i q s (exec (fcmp op) i s).2) :
     ⊢ codeAt B (compile i).buf -∗
-      (∀ v : BitVec 64, Iris.BI.BIBase.pure (v = 0#64 ∨ v = 1#64) -∗
+      (∀ v : BitVec 64, Iris.BI.BIBase.pure (v = if fcmpV op (f FT0) (f FT1) then 1#64 else 0#64) -∗
         WP (AExpr.run ⟨ipc B (exec (fcmp op) i s).2.buf.length, updX x A3 v, f⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨ipc B s.buf.length, x, f⟩) {{ Φ }} := by
   unfold fcmp at hc ⊢
@@ -926,7 +971,7 @@ theorem wp_fcmp {op : Nat} {i : JIn} {q : Nat} {s : JS} {B : Addr} {x f : Nat �
     iapply (wp_FLT_D (E := ⊤) (show A3 < 32 by decide) (show FT0 < 32 by decide) (show FT1 < 32 by decide)
       hs hc) $$ Hc
     iintro !>
-    iapply K $$ %_ %(by (try dsimp only); split <;> simp)
+    iapply K $$ %_ %(by (try dsimp only); rw [fcmpV, if_pos a1])
   rw [if_neg a1] at hc ⊢
   by_cases a2 : op = Op.GT
   · rw [if_pos a2] at hc ⊢
@@ -934,7 +979,7 @@ theorem wp_fcmp {op : Nat} {i : JIn} {q : Nat} {s : JS} {B : Addr} {x f : Nat �
     iapply (wp_FLT_D (E := ⊤) (show A3 < 32 by decide) (show FT1 < 32 by decide) (show FT0 < 32 by decide)
       hs hc) $$ Hc
     iintro !>
-    iapply K $$ %_ %(by (try dsimp only); split <;> simp)
+    iapply K $$ %_ %(by (try dsimp only); rw [fcmpV, if_neg a1, if_pos a2])
   rw [if_neg a2] at hc ⊢
   by_cases a3 : op = Op.LE
   · rw [if_pos a3] at hc ⊢
@@ -942,7 +987,7 @@ theorem wp_fcmp {op : Nat} {i : JIn} {q : Nat} {s : JS} {B : Addr} {x f : Nat �
     iapply (wp_FLE_D (E := ⊤) (show A3 < 32 by decide) (show FT0 < 32 by decide) (show FT1 < 32 by decide)
       hs hc) $$ Hc
     iintro !>
-    iapply K $$ %_ %(by (try dsimp only); split <;> simp)
+    iapply K $$ %_ %(by (try dsimp only); rw [fcmpV, if_neg a1, if_neg a2, if_pos a3])
   rw [if_neg a3] at hc ⊢
   by_cases a4 : op = Op.GE
   · rw [if_pos a4] at hc ⊢
@@ -950,32 +995,34 @@ theorem wp_fcmp {op : Nat} {i : JIn} {q : Nat} {s : JS} {B : Addr} {x f : Nat �
     iapply (wp_FLE_D (E := ⊤) (show A3 < 32 by decide) (show FT1 < 32 by decide) (show FT0 < 32 by decide)
       hs hc) $$ Hc
     iintro !>
-    iapply K $$ %_ %(by (try dsimp only); split <;> simp)
+    iapply K $$ %_ %(by (try dsimp only); rw [fcmpV, if_neg a1, if_neg a2, if_neg a3, if_pos a4])
   rw [if_neg a4] at hc ⊢
   iintro #Hc K
   iapply (wp_FEQ_D (E := ⊤) (show A3 < 32 by decide) (show FT0 < 32 by decide) (show FT1 < 32 by decide)
     hs hc) $$ Hc
   iintro !>
-  iapply K $$ %_ %(by (try dsimp only); split <;> simp)
+  iapply K $$ %_ %(by (try dsimp only); rw [fcmpV, if_neg a1, if_neg a2, if_neg a3, if_neg a4])
 
 theorem wp_fneg {op : Nat} {v : BitVec 64} (hv : v = 0#64 ∨ v = 1#64) {i : JIn} {q : Nat} {s : JS} {B : Addr}
     {x f : Nat → BitVec 64} {Φ : Byte → IP} (hs : StW s) (hc : CF i q s (exec (fneg op) i s).2) :
     ⊢ codeAt B (compile i).buf -∗
-      (∀ w : BitVec 64, Iris.BI.BIBase.pure (w = 0#64 ∨ w = 1#64) -∗
+      (∀ w : BitVec 64, Iris.BI.BIBase.pure ((w = 0#64 ∨ w = 1#64) ∧
+        w = if op = Op.NE ∨ op = Sep.Op.SNE then v ^^^ 1#64 else v) -∗
         WP (AExpr.run ⟨ipc B (exec (fneg op) i s).2.buf.length, updX x A3 w, f⟩) {{ Φ }}) -∗
       WP (AExpr.run ⟨ipc B s.buf.length, updX x A3 v, f⟩) {{ Φ }} := by
   unfold fneg at hc ⊢
   by_cases hn : op = Op.NE ∨ op = Op.SNE
-  · rw [if_pos hn] at hc ⊢
+  · simp only [if_pos hn] at hc ⊢
     iintro #Hc K
     iapply (wp_XORI (E := ⊤) (show A3 < 32 by decide) (show A3 < 32 by decide) hs hc) $$ Hc
     iintro !>
     rw [updX_updX_same]
-    iapply K $$ %_ %(by rcases hv with rfl | rfl <;> simp [updX, A3] <;> decide)
-  · rw [if_neg hn] at hc ⊢
+    iapply K $$ %(updX x A3 v A3 ^^^ BitVec.signExtend 64 (BitVec.ofInt 12 1))
+      %(by rcases hv with rfl | rfl <;> simp [updX, A3] <;> decide)
+  · simp only [if_neg hn] at hc ⊢
     simp only [exec_pure]
     iintro #Hc K
-    iapply K $$ %v %hv
+    iapply K $$ %v %⟨hv, rfl⟩
 
 end
 
@@ -1091,7 +1138,7 @@ spec_holds wp_BinDC := by
   ihave #Hc := jCtx_code $$ Hj
   ihave %hp := jCtx_frm $$ Hj
   obtain ⟨hNm, ha8, haE, -, hnl, hmx⟩ := hp
-  have hX := scrF_dblL (ls := ls) (st := st ++ [a, b]) (k := st.length) (by simp)
+  have hX := scrFW_dblL (ls := ls) (st := st ++ [a, b]) (k := st.length) (by simp)
   unfold dblCN at hc ⊢
   obtain ⟨c0, c1⟩ := CF.bindK (@dblL_spec st.length) (@dcT_spec op st.length) hs hc
   have s1 := (ext_exec (@dblL_spec st.length) ε.i hs).sw
@@ -1108,8 +1155,13 @@ spec_holds wp_BinDC := by
   · iintro %x' %f' %⟨hr', hf', hg⟩ R
     unfold KDP
     iapply D $$ %(eT.guards_ne hg) %x' %f' %⟨hr'.1, hf.trans hf'⟩ R
-  · iintro %x' %f' %⟨hr', hf'⟩ R
+  · iintro %x' %f' %⟨hr', hf', hP⟩ R
     replace hf := hf.trans hf'
+    ihave %hta := tyOk_notD (s := s) (ls := ls) (st := st ++ [a, b]) (k := st.length) (v := a) (by simp) $$ Ht
+    ihave %htb := tyOk_notD (s := s) (ls := ls) (st := st ++ [a, b]) (k := st.length + 1) (v := b) (by simp) $$ Ht
+    have hu : Sep.Bc.FpExact → Sep.Bc.IsInt a → Sep.Bc.IsInt b → f' FT0 = cvtI a ∧ f' FT1 = cvtI b :=
+      fun _ ha' hb' => ⟨by simpa using hP.1 (fun e => hta e ha') (by simpa using ha'),
+        by simpa using hP.2 (fun e => htb e hb') (by simpa using hb')⟩
     unfold dcT at c1 ⊢
     obtain ⟨c2, c3⟩ := CF.bindK (@fcmp_spec op) (@dnT_spec op st.length) s1 c1
     have s3 := (ext_exec (@fcmp_spec op) ε.i s1).sw
@@ -1119,7 +1171,8 @@ spec_holds wp_BinDC := by
     obtain ⟨s4, hs4⟩ : ∃ s4, (exec (fcmp op) ε.i s2).2 = s4 := ⟨_, rfl⟩
     rw [hs4] at c3 s3 ty3 q1 q2 q3 q4
     iapply (wp_fcmp (x := x') (f := f') s1 c2) $$ Hc
-    iintro %v %hv
+    iintro %v %hvv
+    have hv : v = 0#64 ∨ v = 1#64 := by rw [hvv]; split <;> simp
     rw [hs4]
     unfold dnT at c3 ⊢
     obtain ⟨c4, c5⟩ := CF.bindK (@fneg_spec op)
@@ -1132,7 +1185,7 @@ spec_holds wp_BinDC := by
     obtain ⟨s6, hs6⟩ : ∃ s6, (exec (fneg op) ε.i s4).2 = s6 := ⟨_, rfl⟩
     rw [hs6] at c5 s5 ty5 r1 r2 r3 r4
     iapply (wp_fneg (x := x') (f := f') hv s3 c4) $$ Hc
-    iintro %w %hw
+    iintro %w %⟨hw, hw'⟩
     rw [hs6]
     have hv6 : s6.virt = true := r4.trans (q4.trans (p4.trans hV.virt))
     rw [exec_boxBool (show A3 < 32 by decide)] at c5 ⊢
@@ -1166,7 +1219,7 @@ spec_holds wp_BinDC := by
     unfold KFP
     simp only [List.length_append, List.length_cons, List.length_nil]
     iapply K $$ %_ %f' %ls %(st ++ [_]) %⟨hr1.upd (preg_cs _) _, hf, hls, by simp, rfl, _,
-      by rw [hv']; exact isBool_of (boxBool_tf hw), rfl⟩ [] R HV
+      ⟨by rw [hv']; exact isBool_of (boxBool_tf hw), by rw [hv']; exact dcn_res hvv hw' hu⟩, rfl⟩ [] R HV
     iapply (tyOk_pushT (s := s6) (t := AT_BOOL) (by simp) (by simp) (by simp))
     isplit
     · iapply (tyOk_congr (s := s) (ty5.1.trans (ty3.1.trans ty.1)) (ty5.2.1.trans (ty3.2.1.trans ty.2.1))
@@ -1183,14 +1236,14 @@ spec_holds wp_BinDF := by
   rw [KF_pcMap, KDP_pcMap]
   replace hc : CF ε.i q s (exec (genBinop pc op (st ++ [a, b]).length
     (some (ε.i.fc.byte (pc + 1), ε.i.fc.u16 (pc + 2)))) ε.i s).2 := hc
-  obtain ⟨F, hF3, e⟩ := exec_genBinopDCF (k := st.length) (d := (st ++ [a, b]).length) (i := ε.i) (pc := pc)
+  obtain ⟨F, hF3, hFe, e⟩ := exec_genBinopDCF (k := st.length) (d := (st ++ [a, b]).length) (i := ε.i) (pc := pc)
     (nop := ε.i.fc.byte (pc + 1)) (t := ε.i.fc.u16 (pc + 2)) h1 ha (by simp <;> omega)
   simp only [e] at hc ⊢
   iintro #Hj D K KJ #Ht R HV
   ihave #Hc := jCtx_code $$ Hj
   ihave %hp := jCtx_frm $$ Hj
   obtain ⟨hNm, ha8, haE, -, hnl, hmx⟩ := hp
-  have hX := scrF_dblL (ls := ls) (st := st ++ [a, b]) (k := st.length) (by simp)
+  have hX := scrFW_dblL (ls := ls) (st := st ++ [a, b]) (k := st.length) (by simp)
   unfold dblCF at hc ⊢
   obtain ⟨c0, c1⟩ := CF.bindK (@dblL_spec st.length) (@dcF_spec op F (ε.i.fc.u16 (pc + 2))) hs hc
   have s1 := (ext_exec (@dblL_spec st.length) ε.i hs).sw
@@ -1209,8 +1262,13 @@ spec_holds wp_BinDF := by
   · iintro %x' %f' %⟨hr', hf', hg⟩ R
     unfold KDP
     iapply D $$ %(eT.guards_ne hg) %x' %f' %⟨hr'.1, hf.trans hf'⟩ R
-  · iintro %x' %f' %⟨hr', hf'⟩ R
+  · iintro %x' %f' %⟨hr', hf', hP⟩ R
     replace hf := hf.trans hf'
+    ihave %hta := tyOk_notD (s := s) (ls := ls) (st := st ++ [a, b]) (k := st.length) (v := a) (by simp) $$ Ht
+    ihave %htb := tyOk_notD (s := s) (ls := ls) (st := st ++ [a, b]) (k := st.length + 1) (v := b) (by simp) $$ Ht
+    have hu : Sep.Bc.FpExact → Sep.Bc.IsInt a → Sep.Bc.IsInt b → f' FT0 = cvtI a ∧ f' FT1 = cvtI b :=
+      fun _ ha' hb' => ⟨by simpa using hP.1 (fun e => hta e ha') (by simpa using ha'),
+        by simpa using hP.2 (fun e => htb e hb') (by simpa using hb')⟩
     unfold dcF at c1 ⊢
     obtain ⟨c2, c3⟩ := CF.bindK (@fcmp_spec op) (@jumpToPcUnless_spec F A3 ZERO (ε.i.fc.u16 (pc + 2))) s1 c1
     have s3 := (ext_exec (@fcmp_spec op) ε.i s1).sw
@@ -1225,14 +1283,18 @@ spec_holds wp_BinDF := by
     obtain ⟨s4, hs4⟩ : ∃ s4, (exec (fcmp op) ε.i s2).2 = s4 := ⟨_, rfl⟩
     rw [hs4] at c3 s3 ty3 hh4
     iapply (wp_fcmp (x := x') (f := f') s1 c2) $$ Hc
-    iintro %v %hv
+    iintro %v %hvv
+    have hD := dcf_dir hFe hvv hu
+    have e1 : updX x' A3 v A3 = v := by simp [updX, A3]
+    have e2 : updX x' A3 v ZERO = 0 := by simp only [updX, ZERO, A3]; simpa using hr'.1.1
     rw [hs4]
     rw [show st ++ [a, b] = (st ++ [a]) ++ [b] by simp] at *
     ihave R := jResP_pop $$ R
     ihave R := (jResP_pop (v := a)).trans (jResP_to hpb) $$ R
     iapply (wp_cjTail (show A3 < 32 by decide) (show ZERO < 32 by decide) hF3
       (hr'.1.upd (show A3 ∈ callerSaved by decide) _) hf hls hd s3 hh4 c3
-      (fun _ => ⟨rfl, by simp⟩) (fun _ => ⟨rfl, by simp⟩)) $$ Hj K KJ [] R HV
+      (fun h => ⟨⟨rfl, by simp⟩, hD.1 (by rwa [e1, e2] at h)⟩)
+      (fun h => ⟨⟨rfl, by simp⟩, hD.2 (by rwa [e1, e2] at h)⟩)) $$ Hj K KJ [] R HV
     iapply (tyOk_congr (s := s) (ty3.1.trans ty.1) (ty3.2.1.trans ty.2.1) (ty3.2.2.trans ty.2.2))
     iapply tyOk_pop
     iapply tyOk_pop $$ Ht

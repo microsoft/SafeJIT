@@ -81,6 +81,10 @@ theorem boM_ty {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {P : BitV
   isplitl [HW]; · iexact HW
   isplitl [HJ]; · iexact HJ
   iexact K
+/-- The comparison opcodes `o` that `rt_binop`'s handler at `p` implements. -/
+def CmpO (p : BitVec 64) (o : Nat) : Prop :=
+  (p = &rt_binop+0x48#64 ∧ 19 ≤ o ∧ o ≤ 22) ∨ (p = &rt_binop+0xc0#64 ∧ o = 23) ∨
+    (p = &rt_binop+0x37c#64 ∧ o = 24) ∨ (p = &rt_binop+0x398#64 ∧ o = 25) ∨ (p = &rt_binop+0x2e8#64 ∧ o = 26)
 /-- Registers inside `rt_binop`'s frame. -/
 def BO (x y : Nat → BitVec 64) : Prop :=
   Clobbers x y (1 :: 2 :: 8 :: 9 :: callerSaved) ∧ y 2 = x 2 - 80

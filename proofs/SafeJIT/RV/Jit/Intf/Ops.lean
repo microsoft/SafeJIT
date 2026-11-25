@@ -533,6 +533,10 @@ def RConst (ls st : List (BitVec 64)) (c : BitVec 64) (ls' st' : List (BitVec 64
   ls' = ls ∧ ∃ w, Bc.ConstVal c w ∧ st' = st ++ [w]
 /-- The locals stay `ls` and the stack becomes `st` plus some value (a runtime result). -/
 def RAny (ls st : List (BitVec 64)) (ls' st' : List (BitVec 64)) : Prop := ls' = ls ∧ ∃ r, st' = st ++ [r]
+/-- The locals stay `ls` and the stack stays `st`, after a comparison `op` of `a` and `b` that sends a
+fused conditional jump the way of `bb` (`Bc.CmpDir`). -/
+def RCmp (op : Nat) (a b : BitVec 64) (bb : Bool) (ls st : List (BitVec 64)) (ls' st' : List (BitVec 64)) : Prop :=
+  RPush ls st [] ls' st' ∧ Bc.CmpDir op a b bb
 /-- The locals stay `ls` and the stack becomes `st` plus a value satisfying `P`. -/
 def RRes (ls st : List (BitVec 64)) (P : BitVec 64 → Prop) (ls' st' : List (BitVec 64)) : Prop :=
   ls' = ls ∧ ∃ r, P r ∧ st' = st ++ [r]

@@ -30,6 +30,7 @@ spec_holds bo_eq := by
   have hc2 := hy.2
   have hcA := hy.1
   have hgK := hg
+  generalize hQ : (fun r => isBoolV r ∧ ∀ o, CmpO pc o → Bc.CmpRes o (x 11) (x 12) r) = Q
   rcases hpc with rfl | rfl | rfl | rfl
   · bo_leq; iterate 3 sl_step Hc
     bo_bfin

@@ -476,7 +476,8 @@ spec_theorem wp_BinIC {pc op : Nat} {a b : BitVec 64} (hb : isBinop op) (hfb : f
     (hms : st.length + 2 ≤ ε.i.fc.maxStack) (hs : StW s) (hV : VOk ε.i s (st.length + 2))
     (hc : CF ε.i q s (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KDP ε Φ q (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2 s ls (st ++ [a, b]) -∗
-      KFP ε Φ (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2 (st.length + 1) (RRes ls st Bc.IsBool) -∗
+      KFP ε Φ (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2 (st.length + 1)
+        (RRes ls st (fun r => Bc.IsBool r ∧ Bc.CmpRes op a b r)) -∗
       tyOk s ls (st ++ [a, b]) -∗ jResP ε Φ s.pkind s.parg s.pb x ls (st ++ [a, b]) -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
 
@@ -494,8 +495,9 @@ spec_theorem wp_BinIF {pc op : Nat} {a b : BitVec 64} (hb : isBinop op) (hfb : f
     (hV : VOk ε.i s (st.length + 2)) (hpb : st.length ≤ s.pb)
     (hc : CF ε.i q s (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KDP ε Φ q (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2 s ls (st ++ [a, b]) -∗
-      KF ε Φ (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2 st.length (RPush ls st []) -∗
-      ▷ KJ ε Φ (ε.i.fc.u16 (pc + 2)) s.head (RPush ls st []) -∗
+      KF ε Φ (exec (genInsn pc op (st ++ [a, b]).length) ε.i s).2 st.length
+        (RCmp op a b (!decide (ε.i.fc.byte (pc + 1) = Sep.Op.JMP_IF_TRUE)) ls st) -∗
+      ▷ KJ ε Φ (ε.i.fc.u16 (pc + 2)) s.head (RCmp op a b (decide (ε.i.fc.byte (pc + 1) = Sep.Op.JMP_IF_TRUE)) ls st) -∗
       tyOk s ls (st ++ [a, b]) -∗ jResP ε Φ s.pkind s.parg s.pb x ls (st ++ [a, b]) -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
 
