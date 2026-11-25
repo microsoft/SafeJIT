@@ -116,9 +116,11 @@ theorem roImg_str {pm : Perm} (j : Nat) (s : List Byte)
   rw [postText_length, Nat.min_eq_left hj]
   refine (bytesQ_split _ (s.length + 1) _).1.trans (sep_elim_left.trans ?_)
   rw [h]
-/-- The runtime's `.sdata` `double` constants (`+∞`, `-∞`, NaN, `1.0`, `2^31`, `2^32`, …). -/
+/-- The runtime's `.sdata` `double` constants (`+∞`, `-∞`, NaN, `1.0`, `2^31`, `2^32`, …); the
+value of `1.0` is fixed. -/
 def numRo : IP :=
-  iprop(roWord &sdata+0x20#64 ∗ roWord &sdata+0x28#64 ∗ roWord &sdata+0x30#64 ∗ roWord &sdata+0x38#64 ∗
+  iprop(roWord &sdata+0x20#64 ∗ roWord &sdata+0x28#64 ∗ roWord &sdata+0x30#64 ∗
+    ptsN &sdata+0x38#64 .discard rwPerm 8 0x3ff0000000000000#64 ∗
     roWord &sdata+0x10#64 ∗ roWord &sdata+0x18#64 ∗ roWord &sdata+0x40#64 ∗ roWord &sdata+0x48#64 ∗
     roWord &sdata+0x50#64 ∗ roWord &sdata+0x58#64)
 instance : Persistent numRo := by unfold numRo; infer_instance
@@ -131,13 +133,16 @@ theorem numRo_at (a : Addr) (h : a = &sdata+0x20#64 ∨ a = &sdata+0x28#64 ∨ a
   · iintro ⟨H, -⟩; iexact H
   · iintro ⟨-, H, -⟩; iexact H
   · iintro ⟨-, -, H, -⟩; iexact H
-  · iintro ⟨-, -, -, H, -⟩; iexact H
+  · iintro ⟨-, -, -, H, -⟩; iexists _; iexact H
   · iintro ⟨-, -, -, -, H, -⟩; iexact H
   · iintro ⟨-, -, -, -, -, H, -⟩; iexact H
   · iintro ⟨-, -, -, -, -, -, H, -⟩; iexact H
   · iintro ⟨-, -, -, -, -, -, -, H, -⟩; iexact H
   · iintro ⟨-, -, -, -, -, -, -, -, H, -⟩; iexact H
   · iintro ⟨-, -, -, -, -, -, -, -, -, H⟩; iexact H
+/-- The constant `1.0` (`++` and `--`). -/
+theorem numRo_one : numRo ⊢ ptsN &sdata+0x38#64 .discard rwPerm 8 0x3ff0000000000000#64 := by
+  unfold numRo; iintro ⟨-, -, -, H, -⟩; iexact H
 /-- The debugging output's read-only data in `.data`: the opcode names `op_names`. -/
 def dbgRo : IP := bytesQ &op_names#64 .discard rwPerm (dataBytes.take 360)
 instance : Persistent dbgRo := by unfold dbgRo; infer_instance

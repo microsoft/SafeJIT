@@ -411,6 +411,28 @@ theorem ScrSegV.instr {m : JM Unit} {rd : Nat} (hrd : ScrR rd) (h0 : rd ≠ 0)
   iapply K $$ %_ %_ %⟨RegsK.upd hr hrd _, (fun _ _ => rfl), updX_same _ _ _ h0⟩
 
 open Std.Do in
+theorem ScrSegV.instrF {m : JM Unit} {rd : Nat} (hrd : ScrR rd) (h0 : rd ≠ 0)
+    (hsp : ∀ σ, ⦃fun _ s => ⌜Pre σ s⌝⦄ m ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄) (g : (Nat → BitVec 64) → BitVec 64)
+    (hw : ∀ {i : JIn} {q : Nat} {s : JS} {B : Addr} {x f : Nat → BitVec 64} {Φ : Byte → IP},
+      StW s → CF i q s (exec m i s).2 →
+      ⊢ codeAt B (compile i).buf -∗
+        ▷ WP (AExpr.run ⟨ipc B (exec m i s).2.buf.length, updX x rd (g x), f⟩) {{ Φ }} -∗
+        WP (AExpr.run ⟨ipc B s.buf.length, x, f⟩) {{ Φ }}) :
+    ScrSegV (fun _ x x' => x' rd = g x ∧ ∀ j, j ≠ rd → x' j = x j) m := by
+  refine ⟨hsp, ?_⟩
+  intro ε Φ q s x f ls hs hc hr
+  iintro #Hc K
+  iapply (hw hs hc) $$ Hc
+  iintro !>
+  icases K with ⟨-, K⟩
+  iapply K $$ %_ %_ %⟨RegsK.upd hr hrd _, (fun _ _ => rfl), updX_same _ _ _ h0,
+    fun j hj => updX_ne _ _ _ _ hj⟩
+
+/-- A guard leaves the registers alone. -/
+spec_theorem ScrSegV.deoptIf {f3 a b : Nat} (hf : BrF3 f3) (h1 : a < 32) (h2 : b < 32) :
+    ScrSegV (fun _ x x' => x' = x) (deoptIf f3 a b)
+
+open Std.Do in
 /-- `guardInt r k` also sign-extends `r` and leaves the registers other than `r` and `T0` alone. -/
 spec_theorem scrV_guardInt {r : Nat} {k : Int} (hrc : ScrR r) (h1 : r < 32) (hT : r ≠ T0) :
     ScrSegV (fun s x x' => GIntOk r k s x ∧ x' r = ((x r).extractLsb' 0 32).signExtend 64 ∧

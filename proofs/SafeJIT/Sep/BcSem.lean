@@ -12,7 +12,7 @@ and element reads, calls, globals) are unconstrained: this semantics does not mo
 floating point is opaque in the ISA model, so neither the interpreter nor the JIT can be shown to
 compute any particular one of them, with these exceptions (`Bc.BinRes`, `Bc.UnRes`): comparisons
 give booleans, `NOT` negates the truthiness, and the bitwise operators and `BNOT` on int32s give their exact int32
-results. `+`, `-` and `*` on int32s with an int32 result give that number (as an int or a double,
+results. `+`, `-` and `*` (and the unary `-`, `+`, `++`, `--`, `unArith`) on int32s with an int32 result give that number (as an int or a double,
 `NumIs`), and comparisons on int32s give their exact boolean (`cmpOp`), given the IEEE 754 facts `FpExact` about the RISC-V floating-point instructions (with the
 dynamic rounding mode pinned to round-to-nearest-even by the machine invariant on `fcsr`). The truthiness of booleans, `null`, `undefined` and int32s is fixed (`Bc.Truthy`).
 
@@ -68,6 +68,15 @@ def arith (op : Nat) (x y : Int) : Option Int :=
   if op = 8 then some (x + y)
   else if op = 9 then some (x - y)
   else if op = 10 then (if x * y = 0 ∧ (x < 0 ∨ y < 0) then none else some (x * y))
+  else none
+
+/-- The unary operators `-`, `+`, `++`, `--` (opcodes 27, 30, 31, 32) on integers, where the
+result is the integer (`none` for `-0`, and for the other operators). -/
+def unArith (op : Nat) (x : Int) : Option Int :=
+  if op = 27 then (if x = 0 then none else some (-x))
+  else if op = 30 then some x
+  else if op = 31 then some (x + 1)
+  else if op = 32 then some (x - 1)
   else none
 
 /-- The comparisons `<`, `<=`, `>`, `>=`, `==`, `!=`, `===`, `!==` (opcodes 19 to 26) on int32s
@@ -140,9 +149,14 @@ def BinRes (op : Nat) (a b r : BitVec 64) : Prop :=
 def NotRes (a r : BitVec 64) : Prop := ∃ b, Truthy a b ∧ r = if b then vFalse else vTrue
 
 /-- What is fixed about the result `r` of the unary operator `op` on `a`: `NOT` negates the
-truthiness of `a` (`NotRes`), and `~` (`BNOT`) of an int32 gives its complement. -/
+truthiness of `a` (`NotRes`), `~` (`BNOT`) of an int32 gives its complement, and, given the
+floating-point facts `FpExact`, `-`, `+`, `++` and `--` of an int32 with an int32 result `unArith`
+give that number. For `+` the int32 must be canonical (`a = mkInt (lo32 a)`): the JIT returns a
+number operand itself, and `IsInt` leaves bits 32 to 47 free. -/
 def UnRes (op : Nat) (a r : BitVec 64) : Prop :=
-  (op = 28 → NotRes a r) ∧ (op = 29 → IsInt a → r = mkInt (~~~ lo32 a))
+  (op = 28 → NotRes a r) ∧ (op = 29 → IsInt a → r = mkInt (~~~ lo32 a)) ∧
+  (FpExact → IsInt a → ∀ v, unArith op (lo32 a).toInt = some v → IsI32 v →
+    (op = 30 → a = mkInt (lo32 a)) → NumIs r v)
 
 theorem arith_range {op : Nat} {x y v : Int} (h : arith op x y = some v) : 8 ≤ op ∧ op ≤ 10 := by
   unfold arith at h; repeat' split at h
@@ -240,6 +254,56 @@ theorem FpExact.arith_eq (hF : FpExact) {o : Nat} {x y : BitVec 32} {v : Int}
     by_cases h0 : x.toInt * y.toInt = 0
     · exact .inr (by have := h1 h0; omega)
     · exact .inl h0
+
+theorem unArith_some {op : Nat} {x v : Int} (h : unArith op x = some v) :
+    (op = 27 ∧ x ≠ 0 ∧ v = -x) ∨ (op = 30 ∧ v = x) ∨ (op = 31 ∧ v = x + 1) ∨ (op = 32 ∧ v = x - 1) := by
+  unfold unArith at h
+  split at h
+  · split at h; · cases h
+    exact .inl ⟨by assumption, by assumption, (Option.some.inj h).symm⟩
+  split at h; · exact .inr (.inl ⟨by assumption, (Option.some.inj h).symm⟩)
+  split at h; · exact .inr (.inr (.inl ⟨by assumption, (Option.some.inj h).symm⟩))
+  split at h; · exact .inr (.inr (.inr ⟨by assumption, (Option.some.inj h).symm⟩))
+  cases h
+
+/-- `fneg.d` (`fsgnjn.d` of a register with itself): flip the sign bit. -/
+def fnegV (u : BitVec 64) : BitVec 64 := ~~~u &&& 0x8000000000000000#64 ||| u &&& 0x7FFFFFFFFFFFFFFF#64
+
+/-- Negating the double of a non-zero integer is the double of its negation (by the definition of
+the encoding, not an assumption about the floating-point instructions). -/
+theorem dblOfInt_neg (v : Int) (h : Exact53 v) (h0 : v ≠ 0) : fnegV (dblOfInt v) = dblOfInt (-v) := by
+  unfold dblOfInt Exact53 at *
+  rw [if_neg h0, if_neg (show ¬ -v = 0 by omega)]
+  simp only [Int.natAbs_neg]
+  have hl : Nat.log2 v.natAbs < 53 := (Nat.log2_lt (by omega)).2 h
+  have hk : BitVec.ofNat 64 ((1023 + Nat.log2 v.natAbs) * 2 ^ 52) < 0x8000000000000000#64 := by
+    rw [BitVec.lt_def]; simp; omega
+  have hm : BitVec.ofNat 64 (v.natAbs * 2 ^ 52 / 2 ^ Nat.log2 v.natAbs % 2 ^ 52) < 0x8000000000000000#64 := by
+    rw [BitVec.lt_def]; simp; omega
+  unfold fnegV
+  generalize BitVec.ofNat 64 ((1023 + Nat.log2 v.natAbs) * 2 ^ 52) = k at hk ⊢
+  generalize BitVec.ofNat 64 (v.natAbs * 2 ^ 52 / 2 ^ Nat.log2 v.natAbs % 2 ^ 52) = m at hm ⊢
+  by_cases hv : v < 0
+  · rw [if_pos hv, if_neg (by omega)]; bv_decide
+  · rw [if_neg hv, if_pos (by omega)]; bv_decide
+
+theorem dbl_one : dblOfInt 1 = 0x3ff0000000000000#64 := by decide
+
+/-- The floating-point operation of the unary operator `o` on the double of an int32 is the double
+of `unArith` (`TONUM` is the identity, `++` and `--` add and subtract `1.0`). -/
+theorem FpExact.un_eq (hF : FpExact) {o : Nat} {x : BitVec 32} {v : Int}
+    (h : unArith o x.toInt = some v) (hv : IsI32 v) :
+    (o = 27 → fnegV (dblOfInt x.toInt) = dblOfInt v) ∧ (o = 30 → dblOfInt x.toInt = dblOfInt v) ∧
+    (o = 31 → (riscv_f64Add 0#3 (dblOfInt x.toInt) (dblOfInt 1)).2 = dblOfInt v) ∧
+    (o = 32 → (riscv_f64Sub 0#3 (dblOfInt x.toInt) (dblOfInt 1)).2 = dblOfInt v) := by
+  have hx := toInt_exact x
+  have he := i32_exact v hv
+  have h1 : Exact53 1 := by unfold Exact53; decide
+  rcases unArith_some h with ⟨rfl, h0, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+  · exact ⟨fun _ => dblOfInt_neg _ hx h0, nofun, nofun, nofun⟩
+  · exact ⟨nofun, fun _ => rfl, nofun, nofun⟩
+  · exact ⟨nofun, nofun, fun _ => hF.add _ _ hx h1 he, nofun⟩
+  · exact ⟨nofun, nofun, nofun, fun _ => hF.sub _ _ hx h1 he⟩
 
 /-- The floating-point comparisons of the doubles of int32s are the int32 comparisons. -/
 theorem FpExact.eq_i32 (hF : FpExact) (x y : BitVec 32) :

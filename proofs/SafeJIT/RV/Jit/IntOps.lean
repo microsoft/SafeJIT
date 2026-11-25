@@ -731,28 +731,7 @@ def ArithV (op : Nat) (y z : Nat → BitVec 64) : Prop :=
   BitV op y z ∧ ∀ v, Sep.Bc.arith op (Sep.Bc.lo32 (y A0)).toInt (Sep.Bc.lo32 (y A1)).toInt = some v →
     boxV (z A3) = Sep.Bc.mkInt (BitVec.ofInt 32 v)
 
-open Std.Do in
-/-- Like `ScrSegV.instr`, also recording that the other registers are unchanged. -/
-theorem ScrSegV.instrF {m : JM Unit} {rd : Nat} (hrd : ScrR rd) (h0 : rd ≠ 0)
-    (hsp : ∀ σ, ⦃fun _ s => ⌜Pre σ s⌝⦄ m ⦃⇓ _ _ s => ⌜Pre σ s⌝⦄) (g : (Nat → BitVec 64) → BitVec 64)
-    (hw : ∀ {i : JIn} {q : Nat} {s : JS} {B : Addr} {x f : Nat → BitVec 64} {Φ : Byte → IP},
-      StW s → CF i q s (exec m i s).2 →
-      ⊢ codeAt B (compile i).buf -∗
-        ▷ WP (AExpr.run ⟨ipc B (exec m i s).2.buf.length, updX x rd (g x), f⟩) {{ Φ }} -∗
-        WP (AExpr.run ⟨ipc B s.buf.length, x, f⟩) {{ Φ }}) :
-    ScrSegV (fun _ x x' => x' rd = g x ∧ ∀ j, j ≠ rd → x' j = x j) m := by
-  refine ⟨hsp, ?_⟩
-  intro ε Φ q s x f ls hs hc hr
-  iintro #Hc K
-  iapply (hw hs hc) $$ Hc
-  iintro !>
-  icases K with ⟨-, K⟩
-  iapply K $$ %_ %_ %⟨RegsK.upd hr hrd _, (fun _ _ => rfl), updX_same _ _ _ h0,
-    fun j hj => updX_ne _ _ _ _ hj⟩
-
-/-- A guard leaves the registers alone. -/
-theorem ScrSegV.deoptIf {f3 a b : Nat} (hf : BrF3 f3) (h1 : a < 32) (h2 : b < 32) :
-    ScrSegV (fun _ x x' => x' = x) (deoptIf f3 a b) := by
+spec_holds ScrSegV.deoptIf := by
   refine ⟨fun σ => deoptIf_spec _ _ _ σ, ?_⟩
   intro ε Φ q s x f ls hs hc hr
   iintro #Hc K

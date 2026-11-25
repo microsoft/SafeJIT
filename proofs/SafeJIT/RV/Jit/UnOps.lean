@@ -1,5 +1,6 @@
 import SafeJIT.RV.Jit.Intf.UnOps
 import SafeJIT.RV.Jit.Intf.DblOps
+import SafeJIT.RV.Jit.DblOps
 
 set_option linter.unusedSectionVars false
 
@@ -42,6 +43,9 @@ section
 variable [G : EngineGS]
 
 variable [Holds SafeJIT.Jit.ScrSeg.deoptIf.Stmt]
+variable [Holds SafeJIT.Jit.ScrSegV.deoptIf.Stmt]
+variable [Holds SafeJIT.Jit.ScrSeg.ite.Stmt]
+variable [Holds SafeJIT.Jit.wp_cjTail.Stmt]
 variable [Holds SafeJIT.Jit.scrF_ldD.Stmt]
 variable [Holds SafeJIT.Jit.wp_fetch.Stmt]
 variable [Holds SafeJIT.Jit.wp_pushV.Stmt]
@@ -103,28 +107,121 @@ theorem scr_unIG (op k : Nat) : ScrSeg (unIG op k) :=
 theorem scrP_unIG (op k : Nat) : ScrSegP (GIntOk A0 (k : Int)) (unIG op k) :=
   (scrP_guardInt (by decide) (by decide) (by decide)).bind (scr_unIArith op)
 
-/-- `unIG` with the value of `BNOT`. -/
-theorem scrV_unIG (op k : Nat) :
-    ScrSegV (fun s x x' => GIntOk A0 (k : Int) s x ∧
-      (op = 29 → boxV (x' A3) = Sep.Bc.mkInt (~~~ Sep.Bc.lo32 (x A0)))) (unIG op k) := by
-  unfold unIG
-  refine ScrSegV.bind (scrV_guardInt (r := A0) (k := (k : Int)) (by decide) (by decide) (by decide))
-    (Q := fun _ y z => op = 29 → boxV (z A3) = Sep.Bc.mkInt (~~~ Sep.Bc.lo32 (y A0))) ?_ ?_
-  · by_cases h : op = 29
-    · subst h
-      rw [show unIArith 29 = XORI A3 A0 (-1) from rfl]
-      have hA3 : A3 < 32 := by decide
-      have hA0 : A0 < 32 := by decide
-      refine (ScrSegV.instr (show ScrR A3 by decide) (by decide)
+theorem ofInt_toInt_neg (x : BitVec 32) : BitVec.ofInt 32 (-x.toInt) = -x := by
+  apply BitVec.eq_of_toInt_eq; simp [BitVec.toInt_neg]
+theorem ofInt_toInt_inc (x : BitVec 32) : BitVec.ofInt 32 (x.toInt + 1) = x + 1 := by
+  simpa using Sep.Bc.ofInt_add x 1#32
+theorem ofInt_toInt_dec (x : BitVec 32) : BitVec.ofInt 32 (x.toInt - 1) = x - 1 := by
+  simpa using Sep.Bc.ofInt_sub x 1#32
+
+/-- The values `unIArith op` computes in `A3` from `A0`: `BNOT`, and the exact `NEG`, `TONUM`,
+`INC`, `DEC` (with `x 0 = 0`). -/
+def UnIV (op : Nat) (y z : Nat → BitVec 64) : Prop :=
+  (op = 29 → boxV (z A3) = Sep.Bc.mkInt (~~~ Sep.Bc.lo32 (y A0))) ∧
+  (y 0 = 0 → ∀ v, Sep.Bc.unArith op (Sep.Bc.lo32 (y A0)).toInt = some v →
+    boxV (z A3) = Sep.Bc.mkInt (BitVec.ofInt 32 v))
+
+/-- `INC`/`DEC`: the value of `ADDIW` lands in `A3`. -/
+theorem scrV_addPair (imm : Int) :
+    ScrSegV (fun _ x z => z A3 = ((x A0 + (BitVec.ofInt 12 imm).signExtend 64).extractLsb' 0 32).signExtend 64)
+      (do ADDI A2 A0 imm; ADDIW A3 A0 imm; deoptIf BNE A2 A3) := by
+  have hA0 : A0 < 32 := by decide
+  have hA2 : A2 < 32 := by decide
+  have hA3 : A3 < 32 := by decide
+  have bne : BrF3 BNE := by unfold BrF3; decide
+  exact ScrSegV.bind (ScrSegV.instrF (show ScrR A2 by decide) (by decide)
+      (fun σ => by rw [ADDI_eq imm hA2 hA0]; exact put_spec _ σ)
+      (fun x => x A0 + (BitVec.ofInt 12 imm).signExtend 64)
+      (fun hs hc => wp_ADDI (E := ⊤) hA2 hA0 hs hc))
+    (ScrSegV.bind (ScrSegV.instr (show ScrR A3 by decide) (by decide)
+        (fun σ => by rw [ADDIW_eq imm hA3 hA0]; exact put_spec _ σ)
+        (fun x => ((x A0 + (BitVec.ofInt 12 imm).signExtend 64).extractLsb' 0 32).signExtend 64)
+        (fun hs hc => wp_ADDIW (E := ⊤) hA3 hA0 hs hc))
+      (ScrSegV.deoptIf bne hA2 hA3)
+      (R := fun _ y z => z A3 = ((y A0 + (BitVec.ofInt 12 imm).signExtend 64).extractLsb' 0 32).signExtend 64)
+      (fun _ _ _ _ _ h1 h2 => by rw [h2]; exact h1))
+    (fun _ _ _ _ _ h1 h2 => by rw [h2, h1.2 A0 (by decide)])
+
+set_option maxHeartbeats 4000000 in
+theorem scrV_unIArith (op : Nat) : ScrSegV (fun _ y z => UnIV op y z) (unIArith op) := by
+  have cA2 : ScrR A2 := by decide
+  have cA3 : ScrR A3 := by decide
+  have hA0 : A0 < 32 := by decide
+  have hA2 : A2 < 32 := by decide
+  have hA3 : A3 < 32 := by decide
+  have hZ : ZERO < 32 := by decide
+  have bne : BrF3 BNE := by unfold BrF3; decide
+  have beq : BrF3 BEQ := by unfold BrF3; decide
+  by_cases ho : op = 27 ∨ op = 29 ∨ op = 30 ∨ op = 31 ∨ op = 32
+  · rcases ho with rfl | rfl | rfl | rfl | rfl
+    · rw [show unIArith 27 = (do
+          deoptIf BEQ A0 ZERO; SafeJIT.Jit.SUB A2 ZERO A0; SEXT_W A3 A2; deoptIf BNE A2 A3) from rfl]
+      refine (ScrSegV.bind (ScrSegV.deoptIf beq hA0 hZ)
+        (ScrSegV.bind (ScrSegV.instrF cA2 (by decide)
+            (fun σ => by rw [SUB_eq hA2 hZ hA0]; exact put_spec _ σ) (fun x => x ZERO - x A0)
+            (fun hs hc => wp_SUB (E := ⊤) hA2 hZ hA0 hs hc))
+          (ScrSegV.bind (ScrSegV.instrF cA3 (by decide)
+              (fun σ => by rw [SEXT_W_eq hA3 hA2]; exact put_spec _ σ)
+              (fun x => ((x A2).extractLsb' 0 32).signExtend 64)
+              (fun hs hc => wp_SEXT_W (E := ⊤) hA3 hA2 hs hc))
+            (ScrSegV.deoptIf bne hA2 hA3)
+            (R := fun _ y z => z A3 = ((y A2).extractLsb' 0 32).signExtend 64)
+            (fun _ _ _ _ _ h1 h2 => by rw [h2]; exact h1.1))
+          (R := fun _ x z => z A3 = ((x ZERO - x A0).extractLsb' 0 32).signExtend 64)
+          (fun _ _ _ _ _ h1 h2 => by rw [h2, h1.1]))
+        (R := fun _ x z => z A3 = ((x ZERO - x A0).extractLsb' 0 32).signExtend 64)
+        (fun _ _ _ _ _ h1 h2 => by subst h1; exact h2)).mono ?_
+      intro _ y z h
+      refine ⟨nofun, fun h0 v hv => ?_⟩
+      rcases Sep.Bc.unArith_some hv with ⟨-, -, rfl⟩ | ⟨h', -⟩ | ⟨h', -⟩ | ⟨h', -⟩
+      · rw [ofInt_toInt_neg, h, show ZERO = 0 from rfl, h0]
+        unfold boxV Sep.Bc.mkInt Sep.Bc.lo32 INT_BOX; bv_decide
+      all_goals exact absurd h' (by decide)
+    · rw [show unIArith 29 = XORI A3 A0 (-1) from rfl]
+      refine (ScrSegV.instr cA3 (by decide)
         (fun σ => by rw [XORI_eq (-1) hA3 hA0]; exact put_spec _ σ)
         (fun x => x A0 ^^^ (BitVec.ofInt 12 (-1)).signExtend 64)
         (fun hs hc => wp_XORI hA3 hA0 hs hc)).mono ?_
-      intro _ y z hz _
-      rw [hz]; unfold boxV Sep.Bc.mkInt Sep.Bc.lo32 INT_BOX; bv_decide
-    · exact (ScrSegV.ofScr (scr_unIArith op)).mono fun _ _ _ _ h' => absurd h' h
-  · intro i s x y z ⟨hg, h1, _⟩ hQ
-    refine ⟨hg, fun h => ?_⟩
-    rw [hQ h, h1, lo32_sext]
+      intro _ y z hz
+      refine ⟨fun _ => ?_, fun _ v hv => ?_⟩
+      · rw [hz]; unfold boxV Sep.Bc.mkInt Sep.Bc.lo32 INT_BOX; bv_decide
+      · rcases Sep.Bc.unArith_some hv with ⟨h', -⟩ | ⟨h', -⟩ | ⟨h', -⟩ | ⟨h', -⟩ <;>
+          exact absurd h' (by decide)
+    · rw [show unIArith 30 = ADDI A3 A0 0 from rfl]
+      refine (ScrSegV.instr cA3 (by decide)
+        (fun σ => by rw [ADDI_eq 0 hA3 hA0]; exact put_spec _ σ)
+        (fun x => x A0 + (BitVec.ofInt 12 0).signExtend 64)
+        (fun hs hc => wp_ADDI hA3 hA0 hs hc)).mono ?_
+      intro _ y z hz
+      refine ⟨nofun, fun _ v hv => ?_⟩
+      rcases Sep.Bc.unArith_some hv with ⟨h', -⟩ | ⟨-, rfl⟩ | ⟨h', -⟩ | ⟨h', -⟩
+      all_goals try exact absurd h' (by decide)
+      rw [BitVec.ofInt_toInt, hz]; unfold boxV Sep.Bc.mkInt Sep.Bc.lo32 INT_BOX; bv_decide
+    · rw [show unIArith 31 = (do ADDI A2 A0 1; ADDIW A3 A0 1; deoptIf BNE A2 A3) from rfl]
+      refine (scrV_addPair 1).mono fun _ y z h => ⟨nofun, fun _ v hv => ?_⟩
+      rcases Sep.Bc.unArith_some hv with ⟨h', -⟩ | ⟨h', -⟩ | ⟨-, rfl⟩ | ⟨h', -⟩
+      all_goals try exact absurd h' (by decide)
+      rw [ofInt_toInt_inc, h]; unfold boxV Sep.Bc.mkInt Sep.Bc.lo32 INT_BOX; bv_decide
+    · rw [show unIArith 32 = (do ADDI A2 A0 (-1); ADDIW A3 A0 (-1); deoptIf BNE A2 A3) from rfl]
+      refine (scrV_addPair (-1)).mono fun _ y z h => ⟨nofun, fun _ v hv => ?_⟩
+      rcases Sep.Bc.unArith_some hv with ⟨h', -⟩ | ⟨h', -⟩ | ⟨h', -⟩ | ⟨-, rfl⟩
+      all_goals try exact absurd h' (by decide)
+      rw [ofInt_toInt_dec, h]; unfold boxV Sep.Bc.mkInt Sep.Bc.lo32 INT_BOX; bv_decide
+  · exact (ScrSegV.ofScr (scr_unIArith op)).mono fun _ y z _ => ⟨fun h => absurd (.inr (.inl h)) ho,
+      fun _ v hv => by
+        rcases Sep.Bc.unArith_some hv with ⟨h', -⟩ | ⟨h', -⟩ | ⟨h', -⟩ | ⟨h', -⟩ <;> omega⟩
+
+/-- `unIG` with the values of `unIArith`. -/
+theorem scrV_unIG (op k : Nat) :
+    ScrSegV (fun s x x' => GIntOk A0 (k : Int) s x ∧ UnIV op x x') (unIG op k) := by
+  unfold unIG
+  refine ScrSegV.bind (scrV_guardInt (r := A0) (k := (k : Int)) (by decide) (by decide) (by decide))
+    (scrV_unIArith op) ?_
+  intro i s x y z ⟨hg, h1, h2⟩ ⟨q1, q2⟩
+  refine ⟨hg, fun h => ?_, fun h0 v hv => ?_⟩
+  · rw [q1 h, h1, lo32_sext]
+  · rw [h1, lo32_sext] at q2
+    exact q2 (by rw [h2 0 (by decide) (by decide)]; exact h0) v hv
 
 end
 
@@ -155,6 +252,9 @@ theorem unIN_spec (k : Nat) (σ : Snap) : ⦃fun _ s => ⌜Pre σ s⌝⦄ unIN k
 section
 variable [G : EngineGS] [HG : HeapGS]
 variable [Holds SafeJIT.Jit.ScrSeg.deoptIf.Stmt]
+variable [Holds SafeJIT.Jit.ScrSegV.deoptIf.Stmt]
+variable [Holds SafeJIT.Jit.ScrSeg.ite.Stmt]
+variable [Holds SafeJIT.Jit.wp_cjTail.Stmt]
 variable [Holds SafeJIT.Jit.scrF_ldD.Stmt]
 variable [Holds SafeJIT.Jit.wp_fetch.Stmt]
 variable [Holds SafeJIT.Jit.wp_pushV.Stmt]
@@ -177,13 +277,13 @@ variable [Holds SafeJIT.Jit.wp_stF.Stmt]
 variable {ε : JEnv} {Φ : Byte → IP} {x f : Nat → BitVec 64} {ls st : List (BitVec 64)} {q : Nat} {s : JS}
 
 /-- The `S_INT` arithmetic path after loading the operand. -/
-theorem wp_unIA {op : Nat} {a : BitVec 64} (hr : RegsOk ε x ls) (hva : x A0 = a) (hf : FKeep ε.f0 f)
+theorem wp_unIA {op : Nat} {a : BitVec 64} (hN : op ≠ 28) (hr : RegsOk ε x ls) (hva : x A0 = a) (hf : FKeep ε.f0 f)
     (hls : ls.length = ε.i.fc.nlocals) (hms : st.length + 1 ≤ ε.i.fc.maxStack) (hs : StW s)
     (hV : VOk ε.i s (st.length + 1)) {p : JS} (hpk : p.pkind = s.pkind) (hpa : p.parg = s.parg) (hpp : p.pb = s.pb)
     (hc : CF ε.i q s (exec (unIA op st.length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KDP ε Φ q (exec (unIA op st.length) ε.i s).2 p ls (st ++ [a]) -∗
       KFP ε Φ (exec (unIA op st.length) ε.i s).2 (st.length + 1)
-        (RRes ls st (fun r => op = 29 → Bc.IsInt a → r = Bc.mkInt (~~~ Bc.lo32 a))) -∗
+        (RRes ls st (Bc.UnRes op a)) -∗
       tyOk s ls (st ++ [a]) -∗ jResP ε Φ s.pkind s.parg s.pb x ls (st ++ [a]) -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
   rw [show ∀ X st', KDP ε Φ q X p ls st' = KDP ε Φ q X s ls st' from fun _ _ => by unfold KDP; rw [hpk, hpa, hpp]]
@@ -236,9 +336,11 @@ theorem wp_unIA {op : Nat} {a : BitVec 64} (hr : RegsOk ε x ls) (hva : x A0 = a
     unfold KFP
     simp only [List.length_append, boxWr, List.length_cons, List.length_nil]
     iapply K $$ %_ %f' %ls %(st ++ [_]) %⟨hr1.upd (preg_cs _) _, hf, hls, by simp, rfl, _,
-      fun h29 _ => by
+      ⟨fun h28 => absurd h28 hN, fun h29 _ => by
         rw [← hx1, updX_same _ _ _ (by decide), show x' S2 = INT_BOX from hr'.1.2.2.2.1, ← hva]
-        exact hVal h29, rfl⟩ [] R HV
+        exact hVal.1 h29, fun _ _ v hv _ _ => .inl (by
+        rw [← hx1, updX_same _ _ _ (by decide), show x' S2 = INT_BOX from hr'.1.2.2.2.1]
+        exact hVal.2 hr.1 v (by rw [hva]; exact hv))⟩, rfl⟩ [] R HV
     iapply (tyOk_pushT (s := s2) (t := AT_INT) (by simp) (by simp) (by simp))
     isplit
     · iapply (tyOk_int ir)
@@ -385,7 +487,8 @@ theorem wp_UnI {pc op : Nat} {a : BitVec 64} (ho1 : 27 ≤ op) (ho2 : op ≤ 32)
     iintro !> %x' %⟨hr', hva⟩ R #Ha
     rw [← lsW_len1]
     ihave K := KFP_res (P := Bc.NotRes a) (Q := Bc.UnRes op a)
-      (fun _ h => ⟨fun _ => h, fun h29 => absurd (hN.symm.trans h29) (by decide)⟩) $$ K
+      (fun _ h => ⟨fun _ => h, fun h29 => absurd (hN.symm.trans h29) (by decide),
+        fun _ _ v hv _ _ => absurd hv (by rw [hN]; nofun)⟩) $$ K
     iapply (wp_unIN hr'.1 hva hf hls hms hs1 ⟨hV.1, hV.2, hV.3, hV.4⟩ (p := s) rfl rfl rfl c1) $$ Hj D K [] R HV
     iapply (tyOk_congr (s := s) (by rfl) (by rfl) (by rfl))
     iexact Ht
@@ -395,9 +498,7 @@ theorem wp_UnI {pc op : Nat} {a : BitVec 64} (ho1 : 27 ≤ op) (ho2 : op ≤ 32)
     iapply (wp_ld1 (a := a) hr hV.virt hls (by omega) hC) $$ Hj R
     iintro !> %x' %⟨hr', hva⟩ R #Ha
     rw [← lsW_len1]
-    ihave K := KFP_res (Q := Bc.UnRes op a)
-      (fun _ h => ⟨fun h28 => absurd h28 (by simpa [Op.NOT] using hN), h⟩) $$ K
-    iapply (wp_unIA hr'.1 hva hf hls hms hs1 ⟨hV.1, hV.2, hV.3, hV.4⟩ (p := s) rfl rfl rfl c1) $$ Hj D K [] R HV
+    iapply (wp_unIA (by simpa [Op.NOT] using hN) hr'.1 hva hf hls hms hs1 ⟨hV.1, hV.2, hV.3, hV.4⟩ (p := s) rfl rfl rfl c1) $$ Hj D K [] R HV
     iapply (tyOk_congr (s := s) (by rfl) (by rfl) (by rfl))
     iexact Ht
 
@@ -428,6 +529,9 @@ theorem notB {v : BitVec 64} (h : v = V_TRUE ∨ v = V_FALSE) :
 section
 variable [G : EngineGS] [HG : HeapGS]
 variable [Holds SafeJIT.Jit.ScrSeg.deoptIf.Stmt]
+variable [Holds SafeJIT.Jit.ScrSegV.deoptIf.Stmt]
+variable [Holds SafeJIT.Jit.ScrSeg.ite.Stmt]
+variable [Holds SafeJIT.Jit.wp_cjTail.Stmt]
 variable [Holds SafeJIT.Jit.scrF_ldD.Stmt]
 variable [Holds SafeJIT.Jit.wp_fetch.Stmt]
 variable [Holds SafeJIT.Jit.wp_pushV.Stmt]
@@ -559,7 +663,7 @@ theorem wp_unB {a : BitVec 64} (hr : RegsOk ε x ls) (hv : x A0 = a) (hf : FKeep
 
 /-- A unary operator with the `S_BOOL` strategy. -/
 theorem wp_UnB {pc op : Nat} {a : BitVec 64} (ho1 : 27 ≤ op) (ho2 : op ≤ 32) (hfb : fbAt ε.i pc ≠ 0)
-    (h1 : strategy ε.i pc = S_BOOL) (hn29 : op ≠ 29)
+    (h1 : strategy ε.i pc = S_BOOL) (h28 : op = 28)
     (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
     (hms : st.length + 1 ≤ ε.i.fc.maxStack) (hs : StW s) (hV : VOk ε.i s (st.length + 1))
     (hc : CF ε.i q s (exec (genInsn pc op (st ++ [a]).length) ε.i s).2) :
@@ -581,7 +685,8 @@ theorem wp_UnB {pc op : Nat} {a : BitVec 64} (ho1 : 27 ≤ op) (ho2 : op ≤ 32)
   iintro !> %x' %⟨hr', hv⟩ R #Ha
   rw [← lsW_len1]
   ihave K := KFP_res (P := Bc.NotRes a) (Q := Bc.UnRes op a)
-    (fun _ h => ⟨fun _ => h, fun h29 => absurd h29 hn29⟩) $$ K
+    (fun _ h => ⟨fun _ => h, fun h29 => absurd (h28.symm.trans h29) (by decide),
+      fun _ _ v hv _ _ => absurd hv (by rw [h28]; nofun)⟩) $$ K
   iapply (wp_unB hr'.1 hv hf hls hms hs1 ⟨hV.1, hV.2, hV.3, hV.4⟩ (p := s) rfl rfl rfl c1) $$ Hj D K [] R HV
   iapply (tyOk_congr (s := s) (by rfl) (by rfl) (by rfl))
   iexact Ht
@@ -636,6 +741,9 @@ section
 variable [G : EngineGS]
 
 variable [Holds SafeJIT.Jit.ScrSeg.deoptIf.Stmt]
+variable [Holds SafeJIT.Jit.ScrSegV.deoptIf.Stmt]
+variable [Holds SafeJIT.Jit.ScrSeg.ite.Stmt]
+variable [Holds SafeJIT.Jit.wp_cjTail.Stmt]
 variable [Holds SafeJIT.Jit.scrF_ldD.Stmt]
 variable [Holds SafeJIT.Jit.wp_fetch.Stmt]
 variable [Holds SafeJIT.Jit.wp_pushV.Stmt]
@@ -681,6 +789,9 @@ section
 variable [G : EngineGS] [HG : HeapGS]
 
 variable [Holds SafeJIT.Jit.ScrSeg.deoptIf.Stmt]
+variable [Holds SafeJIT.Jit.ScrSegV.deoptIf.Stmt]
+variable [Holds SafeJIT.Jit.ScrSeg.ite.Stmt]
+variable [Holds SafeJIT.Jit.wp_cjTail.Stmt]
 variable [Holds SafeJIT.Jit.scrF_ldD.Stmt]
 variable [Holds SafeJIT.Jit.wp_fetch.Stmt]
 variable [Holds SafeJIT.Jit.wp_pushV.Stmt]
@@ -707,6 +818,92 @@ theorem scrF_dUX {op k : Nat} {ls st : List (BitVec 64)} (hk : k < st.length) : 
   (scrF_ldD (Or.inl rfl) hk).bind (((scr_dUOp op).bind (scr_FMV_X_D (by decide) (by decide) (by decide))).toF
     ((pk_dUOp op).bind fun _ => by unfold FMV_X_D; pk_tac) ls st)
 
+/-- The double `1.0` that `FCVT_D_W FT1 T0` makes of `T0 = 1`. -/
+noncomputable def dOne : BitVec 64 := (riscv_i32ToF64 0#3 1#32).2
+
+/-- The FP operation `dUOp op` computes from `FT0`. -/
+noncomputable def dUOpV (op : Nat) (u : BitVec 64) : BitVec 64 :=
+  if op = 27 then Sep.Bc.fnegV u
+  else if op = 31 then (riscv_f64Add 0#3 u dOne).2 else (riscv_f64Sub 0#3 u dOne).2
+
+theorem scrW_dUOp (op : Nat) :
+    ScrSegW (fun x f x' f' => x' 0 = x 0 ∧ (x 0 = 0 → f' FT0 = dUOpV op (f FT0))) (dUOp op) := by
+  have h0 : FT0 = FT0 ∨ FT0 = FT1 := Or.inl rfl
+  unfold dUOp
+  split
+  · rename_i h
+    refine (ScrSegW.gen (fun σ => by rw [FNEG_D_eq (by decide) (by decide)]; exact put_spec _ σ)
+      (fun x f => (x, updF f FT0 (~~~(f FT0) &&& 0x8000000000000000#64 ||| (f FT0) &&& 0x7FFFFFFFFFFFFFFF#64)))
+      (fun hr => ⟨RegsK.refl hr, fkeep_updF h0 _⟩)
+      (fun hs hc => wp_FNEG_D (E := ⊤) (show FT0 < 32 by decide) (show FT0 < 32 by decide) hs hc)).mono
+      fun x f x' f' ⟨ex, e⟩ => by
+        simp only at ex e; subst ex e
+        refine ⟨rfl, fun _ => ?_⟩
+        rw [dUOpV, if_pos (show op = 27 from h)]; simp [updF, Sep.Bc.fnegV]
+  · rename_i hN
+    have wA := ScrSegW.gen (m := ADDI T0 ZERO 1)
+      (fun σ => by rw [ADDI_eq 1 (show T0 < 32 by decide) (show ZERO < 32 by decide)]; exact put_spec _ σ)
+      (fun x f => (updX x T0 (x ZERO + (BitVec.ofInt 12 1).signExtend 64), f))
+      (fun hr => ⟨RegsK.upd hr (show ScrR T0 by decide) _, fun _ _ => rfl⟩)
+      (fun hs hc => wp_ADDI (E := ⊤) (show T0 < 32 by decide) (show ZERO < 32 by decide) hs hc)
+    have wC := ScrSegW.gen (m := FCVT_D_W FT1 T0)
+      (fun σ => by rw [FCVT_D_W_eq (show FT1 < 32 by decide) (show T0 < 32 by decide)]; exact put_spec _ σ)
+      (fun x f => (x, updF f FT1 (riscv_i32ToF64 0#3 ((x T0).extractLsb' 0 32)).2))
+      (fun hr => ⟨RegsK.refl hr, fkeep_updF (Or.inr rfl) _⟩)
+      (fun hs hc => wp_FCVT_D_W (E := ⊤) (show FT1 < 32 by decide) (show T0 < 32 by decide) hs hc)
+    have wAC : ScrSegW (fun x f x' f' => x' 0 = x 0 ∧ f' FT0 = f FT0 ∧ (x 0 = 0 → f' FT1 = dOne))
+        (ADDI T0 ZERO 1 >>= fun _ => FCVT_D_W FT1 T0) :=
+      wA.bind wC (fun x f y g z h ⟨hy, hg⟩ ⟨hz, hh⟩ => by
+        simp only at hy hg hh hz; subst hy hg hh hz
+        refine ⟨updX_ne _ _ _ _ (by decide), by simp [updF, FT0, FT1], fun h0 => ?_⟩
+        simp only [updF, if_true, updX_same _ _ _ (show T0 ≠ 0 by decide)]
+        rw [show ZERO = 0 from rfl, h0,
+          show ((0 : BitVec 64) + (BitVec.ofInt 12 1).signExtend 64).extractLsb' 0 32 = 1#32 from by decide]
+        rfl)
+    rw [← bind_assoc]
+    by_cases hI : op = Op.INC
+    · rw [if_pos hI]
+      refine (wAC.bind (ScrSegW.gen
+        (fun σ => by rw [FADD_D_eq (by decide) (by decide) (by decide)]; exact put_spec _ σ)
+        (fun x f => (x, updF f FT0 (riscv_f64Add 0#3 (f FT0) (f FT1)).2)) (fun hr => ⟨RegsK.refl hr, fkeep_updF h0 _⟩)
+        (fun hs hc => wp_FADD_D (E := ⊤) (show FT0 < 32 by decide) (show FT0 < 32 by decide)
+          (show FT1 < 32 by decide) hs hc)) ?_)
+      intro x f y g z h ⟨e0, e1, e2⟩ ⟨hz, hh⟩
+      simp only at hz hh; subst hz hh
+      refine ⟨e0, fun hx => ?_⟩
+      rw [dUOpV, if_neg (show ¬ op = 27 from hN), if_pos (show op = 31 from hI)]
+      simp [updF, e1, e2 hx]
+    · rw [if_neg hI]
+      refine (wAC.bind (ScrSegW.gen
+        (fun σ => by rw [FSUB_D_eq (by decide) (by decide) (by decide)]; exact put_spec _ σ)
+        (fun x f => (x, updF f FT0 (riscv_f64Sub 0#3 (f FT0) (f FT1)).2)) (fun hr => ⟨RegsK.refl hr, fkeep_updF h0 _⟩)
+        (fun hs hc => wp_FSUB_D (E := ⊤) (show FT0 < 32 by decide) (show FT0 < 32 by decide)
+          (show FT1 < 32 by decide) hs hc)) ?_)
+      intro x f y g z h ⟨e0, e1, e2⟩ ⟨hz, hh⟩
+      simp only at hz hh; subst hz hh
+      refine ⟨e0, fun hx => ?_⟩
+      rw [dUOpV, if_neg (show ¬ op = 27 from hN), if_neg (show ¬ op = 31 from hI)]
+      simp [updF, e1, e2 hx]
+
+theorem scrW_dUOpX (op : Nat) :
+    ScrSegW (fun _ f x' _ => x' 0 = 0 → x' A3 = dUOpV op (f FT0)) (dUOp op >>= fun _ => FMV_X_D A3 FT0) :=
+  (scrW_dUOp op).bind (ScrSegW.gen (m := FMV_X_D A3 FT0)
+    (fun σ => by rw [FMV_X_D_eq (show A3 < 32 by decide) (show FT0 < 32 by decide)]; exact put_spec _ σ)
+    (fun x f => (updX x A3 (f FT0), f)) (fun hr => ⟨RegsK.upd hr (show ScrR A3 by decide) _, fun _ _ => rfl⟩)
+    (fun hs hc => wp_FMV_X_D (E := ⊤) (show A3 < 32 by decide) (show FT0 < 32 by decide) hs hc))
+    (fun x f y g z h ⟨e0, e1⟩ ⟨hz, hh⟩ hz0 => by
+      simp only at hz hh; subst hz hh
+      rw [updX_ne _ _ _ _ (by decide)] at hz0
+      rw [updX_same _ _ _ (show A3 ≠ 0 by decide), e1 (e0 ▸ hz0)])
+
+/-- What `dUX op k` computes from an int operand (whose static type does not say double). -/
+theorem scrFW_dUX {op k : Nat} {ls st : List (BitVec 64)} (hk : k < st.length) :
+    ScrFW ls st (fun s _ _ x' _ => s.stype.getD k 0 ≠ AT_DOUBLE → Sep.Bc.IsInt st[k] → x' 0 = 0 →
+      x' A3 = dUOpV op (cvtI st[k])) (dUX op k) :=
+  (scrFW_ldD (ls := ls) (fr := FT0) (Or.inl rfl) hk).bind
+    (ScrFW.ofW (scrW_dUOpX op) ((pk_dUOp op).bind fun _ => by unfold FMV_X_D; pk_tac) ls st)
+    (fun _ _ _ _ _ _ _ _ _ _ _ ⟨_, a⟩ hz t0 i0 z0 => by rw [hz z0, a t0 i0])
+
 theorem pk_dNC : PK dNC := by unfold dNC SRLI; pk_tac
 theorem pk_canonNan' : PK (canonNan A3) := by unfold canonNan LUI SLLI; pk_tac
 
@@ -715,6 +912,9 @@ end
 section
 variable [G : EngineGS] [HG : HeapGS]
 variable [Holds SafeJIT.Jit.ScrSeg.deoptIf.Stmt]
+variable [Holds SafeJIT.Jit.ScrSegV.deoptIf.Stmt]
+variable [Holds SafeJIT.Jit.ScrSeg.ite.Stmt]
+variable [Holds SafeJIT.Jit.wp_cjTail.Stmt]
 variable [Holds SafeJIT.Jit.scrF_ldD.Stmt]
 variable [Holds SafeJIT.Jit.wp_fetch.Stmt]
 variable [Holds SafeJIT.Jit.wp_pushV.Stmt]
@@ -742,12 +942,12 @@ theorem jResP_eq {pk pk' : List Nat} {pa pa' : List (BitVec 64)} {pb pb' : Nat} 
 
 /-- A unary arithmetic operator (not `TONUM`) with the `S_DOUBLE` strategy. -/
 theorem wp_UnDA {pc op : Nat} {a : BitVec 64} (ho1 : 27 ≤ op) (ho2 : op ≤ 32) (hfb : fbAt ε.i pc ≠ 0)
-    (h1 : strategy ε.i pc = S_DOUBLE) (hT : op ≠ Op.TONUM)
+    (h1 : strategy ε.i pc = S_DOUBLE) (hT : op ≠ Op.TONUM) (hn : op ≠ 28) (hn29 : op ≠ 29)
     (hr : RegsOk ε x ls) (hf : FKeep ε.f0 f) (hls : ls.length = ε.i.fc.nlocals)
     (hms : st.length + 1 ≤ ε.i.fc.maxStack) (hs : StW s) (hV : VOk ε.i s (st.length + 1))
     (hc : CF ε.i q s (exec (genInsn pc op (st ++ [a]).length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KDP ε Φ q (exec (genInsn pc op (st ++ [a]).length) ε.i s).2 s ls (st ++ [a]) -∗
-      KFP ε Φ (exec (genInsn pc op (st ++ [a]).length) ε.i s).2 (st.length + 1) (RAny ls st) -∗
+      KFP ε Φ (exec (genInsn pc op (st ++ [a]).length) ε.i s).2 (st.length + 1) (RRes ls st (Bc.UnRes op a)) -∗
       tyOk s ls (st ++ [a]) -∗ jResP ε Φ s.pkind s.parg s.pb x ls (st ++ [a]) -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
   rw [exec_Un ho1 ho2 hfb] at hc ⊢
@@ -757,7 +957,7 @@ theorem wp_UnDA {pc op : Nat} {a : BitVec 64} (ho1 : 27 ≤ op) (ho2 : op ≤ 32
   ihave #Hc := jCtx_code $$ Hj
   ihave %hp := jCtx_frm $$ Hj
   obtain ⟨hNm, ha8, haE, -, hnl, hmx⟩ := hp
-  have hX := scrF_dUX (op := op) (ls := ls) (st := st ++ [a]) (k := st.length) (by simp)
+  have hX := scrFW_dUX (op := op) (ls := ls) (st := st ++ [a]) (k := st.length) (by simp)
   unfold dUA at hc ⊢
   obtain ⟨c0, c1⟩ := CF.bindK (@dUX_spec op st.length) (@dblT_spec st.length) hs hc
   have s1 := (ext_exec (@dUX_spec op st.length) ε.i hs).sw
@@ -774,8 +974,27 @@ theorem wp_UnDA {pc op : Nat} {a : BitVec 64} (ho1 : 27 ≤ op) (ho2 : op ≤ 32
   · iintro %x' %f' %⟨hr', hf', hg⟩ R
     unfold KDP
     iapply D $$ %(eT.guards_ne hg) %x' %f' %⟨hr'.1, hf.trans hf'⟩ R
-  · iintro %x' %f' %⟨hr', hf'⟩ R
+  · iintro %x' %f' %⟨hr', hf', hP⟩ R
     replace hf := hf.trans hf'
+    ihave %hta := tyOk_notD (s := s) (ls := ls) (st := st ++ [a]) (k := st.length) (v := a) (by simp) $$ Ht
+    have hQ : ∀ r, (x' A3 < INT_BOX → r = x' A3) → Bc.UnRes op a r := by
+      intro r hrx
+      refine ⟨fun h => absurd h hn, fun h => absurd h hn29, fun hF ha w hw hi _ => ?_⟩
+      have hx := hP (fun e => hta e ha) (by simpa using ha) hr'.1.1
+      simp only [List.getElem_append_right, Nat.sub_self, List.getElem_cons_zero, Nat.le_refl] at hx
+      unfold cvtI at hx; rw [hF.cvt] at hx
+      have hE := hF.un_eq hw hi
+      have hone : dOne = Bc.dblOfInt 1 := by unfold dOne; rw [hF.cvt]; rfl
+      have hx' : x' A3 = Bc.dblOfInt w := by
+        rw [hx]
+        rcases Bc.unArith_some hw with ⟨e, -⟩ | ⟨e, -⟩ | ⟨e, -⟩ | ⟨e, -⟩
+        · rw [dUOpV, if_pos e]; exact hE.1 e
+        · exact absurd e hT
+        · rw [dUOpV, if_neg (by rw [e]; decide), if_pos e, hone]; exact hE.2.2.1 e
+        · rw [dUOpV, if_neg (by rw [e]; decide), if_neg (by rw [e]; decide), hone]; exact hE.2.2.2 e
+      have hl := Bc.lt_canon w (Bc.i32_exact w hi)
+      right
+      rw [hrx (by rw [hx']; generalize Bc.dblOfInt w = d at hl; simp only [INT_BOX]; bv_omega), hx']
     unfold dblT at c1 ⊢
     obtain ⟨c2, c3⟩ := CF.bindK (@canonNan_spec A3) (@storeStack_spec A3 (st.length : Int) AT_DOUBLE) s1 c1
     have s3 := (ext_exec (@canonNan_spec A3) ε.i s1).sw
@@ -802,7 +1021,8 @@ theorem wp_UnDA {pc op : Nat} {a : BitVec 64} (ho1 : 27 ≤ op) (ho2 : op ≤ 32
     iintro !> R
     unfold KFP
     simp only [List.length_append, List.length_cons, List.length_nil]
-    iapply K $$ %_ %f' %ls %(st ++ [_]) %⟨hr1.upd (preg_cs _) _, hf, hls, by simp, rfl, _, rfl⟩ [] R HV
+    iapply K $$ %_ %f' %ls %(st ++ [_]) %⟨hr1.upd (preg_cs _) _, hf, hls, by simp, rfl, _, hv1 ▸ hQ v hv.2,
+      rfl⟩ [] R HV
     iapply (tyOk_pushT (s := s4) (t := AT_DOUBLE) (by simp) (by simp) (by simp))
     isplit
     · iapply (tyOk_congr (s := s) (ty3.1.trans ty.1) (ty3.2.1.trans ty.2.1)
@@ -817,12 +1037,17 @@ theorem wp_UnDN {pc op : Nat} {a : BitVec 64} (ho1 : 27 ≤ op) (ho2 : op ≤ 32
     (hms : st.length + 1 ≤ ε.i.fc.maxStack) (hs : StW s) (hV : VOk ε.i s (st.length + 1))
     (hc : CF ε.i q s (exec (genInsn pc op (st ++ [a]).length) ε.i s).2) :
     ⊢ jCtx ε Φ -∗ KDP ε Φ q (exec (genInsn pc op (st ++ [a]).length) ε.i s).2 s ls (st ++ [a]) -∗
-      KFP ε Φ (exec (genInsn pc op (st ++ [a]).length) ε.i s).2 (st.length + 1) (RAny ls st) -∗
+      KFP ε Φ (exec (genInsn pc op (st ++ [a]).length) ε.i s).2 (st.length + 1) (RRes ls st (Bc.UnRes op a)) -∗
       tyOk s ls (st ++ [a]) -∗ jResP ε Φ s.pkind s.parg s.pb x ls (st ++ [a]) -∗ ▷ VC -∗
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }} := by
   iintro #Hj D K #Ht R HV
   ihave %hp := jCtx_frm $$ Hj
   obtain ⟨hNm, ha8, haE, -, hnl, hmx⟩ := hp
+  have hU : Bc.UnRes op a a := ⟨fun h => absurd (hT.symm.trans h) (by decide),
+    fun h => absurd (hT.symm.trans h) (by decide), fun _ _ w hw _ hc => .inl (by
+      rcases Bc.unArith_some hw with ⟨h', -⟩ | ⟨-, rfl⟩ | ⟨h', -⟩ | ⟨h', -⟩
+      all_goals try exact absurd (hT.symm.trans h') (by decide)
+      rw [BitVec.ofInt_toInt]; exact hc hT)⟩
   have e := exec_genUnopDN (i := ε.i) (s := s) (k := st.length) (d := (st ++ [a]).length) (pc := pc) (op := op)
     h1 hT (by simp) (by omega)
   rw [exec_Un ho1 ho2 hfb, e] at hc ⊢
@@ -830,7 +1055,7 @@ theorem wp_UnDN {pc op : Nat} {a : BitVec 64} (ho1 : 27 ≤ op) (ho2 : op ≤ 32
   by_cases hb : s.stype.getD st.length 0 = AT_INT ∨ s.stype.getD st.length 0 = AT_DOUBLE
   · simp only [if_pos hb]
     unfold KFP
-    iapply K $$ %x %f %ls %(st ++ [a]) %⟨hr, hf, hls, by simp, rfl, _, rfl⟩ Ht R HV
+    iapply K $$ %x %f %ls %(st ++ [a]) %⟨hr, hf, hls, by simp, rfl, _, hU, rfl⟩ Ht R HV
   simp only [if_neg hb] at hc ⊢
   have hs1 : StW { s with buf := s.buf ++ lsW ε.i.fc.nlocals s A0 st.length } := StW.app hs (by simp) rfl rfl
   obtain ⟨c0, c1⟩ := CF.split (by simp) (ext_exec (fun σ => @dNC_spec σ) ε.i hs1) hc
@@ -849,7 +1074,7 @@ theorem wp_UnDN {pc op : Nat} {a : BitVec 64} (ho1 : 27 ≤ op) (ho2 : op ≤ 32
     iapply (jResP_agree (fun k _ _ => hr''.2 _ (preg_mem k))) $$ R
   · iintro %x'' %f'' %⟨hr'', hf''⟩
     unfold KFP
-    iapply K $$ %x'' %f'' %ls %(st ++ [a]) %⟨hr''.1, hf.trans hf'', hls, by simp, rfl, _, rfl⟩ [] [R] HV
+    iapply K $$ %x'' %f'' %ls %(st ++ [a]) %⟨hr''.1, hf.trans hf'', hls, by simp, rfl, _, hU, rfl⟩ [] [R] HV
     · iapply (tyOk_congr (s := s) ty.1 ty.2.1 ty.2.2)
       iexact Ht
     · iapply (jResP_eq p1.symm p2.symm p3.symm)
@@ -859,13 +1084,13 @@ spec_holds wp_Un := by
   iintro #Hj D K #Ht R HV
   rcases hS with h1 | h2 | h3
   · iapply (wp_UnI ho1 ho2 hfb h1 hr hf hls hms hs hV hc) $$ Hj D K Ht R HV
-  · have hn29 : op ≠ 29 := by
-      rintro rfl
+  · have h28 : op = 28 := by
       simp only [strategy, hop] at h2
       repeat' split at h2
       all_goals simp_all [S_DOUBLE, S_BOOL, S_INT, S_GENERIC, S_ARRAY, S_NO_FEEDBACK, Op.NOT, Sep.Op.GET_ELEM,
         Sep.Op.SET_ELEM, Sep.Op.GET_LENGTH, Sep.Op.JMP_IF_FALSE, Sep.Op.JMP_IF_TRUE]
-    iapply (wp_UnB ho1 ho2 hfb h2 hn29 hr hf hls hms hs hV hc) $$ Hj D K Ht R HV
+      all_goals omega
+    iapply (wp_UnB ho1 ho2 hfb h2 h28 hr hf hls hms hs hV hc) $$ Hj D K Ht R HV
   · have hn : op ≠ 28 := by
       rintro rfl
       simp only [strategy, hop] at h3
@@ -879,10 +1104,9 @@ spec_holds wp_Un := by
       repeat' split at h3
       all_goals simp_all [S_DOUBLE, S_BOOL, S_INT, S_GENERIC, S_ARRAY, S_NO_FEEDBACK, Op.NOT, Sep.Op.GET_ELEM,
         Sep.Op.SET_ELEM, Sep.Op.GET_LENGTH, Sep.Op.JMP_IF_FALSE, Sep.Op.JMP_IF_TRUE, hd]
-    ihave K := KFP_any (P := Bc.UnRes op a) (fun _ => ⟨fun h => absurd h hn, fun h => absurd h hn29⟩) $$ K
     by_cases hT : op = Op.TONUM
     · iapply (wp_UnDN ho1 ho2 hfb h3 hT hr hf hls hms hs hV hc) $$ Hj D K Ht R HV
-    · iapply (wp_UnDA ho1 ho2 hfb h3 hT hr hf hls hms hs hV hc) $$ Hj D K Ht R HV
+    · iapply (wp_UnDA ho1 ho2 hfb h3 hT hn hn29 hr hf hls hms hs hV hc) $$ Hj D K Ht R HV
 
 end
 

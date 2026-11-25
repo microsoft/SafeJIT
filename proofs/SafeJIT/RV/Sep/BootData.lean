@@ -372,7 +372,7 @@ theorem data_boot {os : OS} (h1 : OutFd os 1) (h2 : OutFd os 2) :
     isplitl []; · iapply roWord_of; iexact W4
     isplitl []; · iapply roWord_of; iexact W5
     isplitl []; · iapply roWord_of; iexact W6
-    isplitl []; · iapply roWord_of; iexact W7
+    isplitl []; · iexact W7
     isplitl []; · iapply roWord_of; iexact W2
     isplitl []; · iapply roWord_of; iexact W3
     isplitl []; · iapply roWord_of; iexact W8

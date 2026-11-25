@@ -52,27 +52,28 @@ include hx0 hgp hsp hsl
 
 set_option maxHeartbeats 8000000 in
 /-- After the epilogue: tail-call `mk_number(fa0)`. -/
-theorem uo_mk {z g : Nat → BitVec 64} {c : BitVec 64} (hz : Clobbers x z callerSaved) (hg : FKeep f g) :
+theorem uo_mk {z g : Nat → BitVec 64} {c : BitVec 64} {P : BitVec 64 → Prop} (hz : Clobbers x z callerSaved)
+    (hg : FKeep f g) (hP : ∀ r, MkEx (g 10) r → P r) :
     ⊢ □ rtCtx pm -∗ word8 (x 2 - 16) -∗ sv (x 2 - 8) c -∗
-      slots (x 2 - BitVec.ofNat 64 (8 * uoW nj)) (t32W nj) -∗ rtWorld -∗ joinSt nj -∗ uoK x f nj Φ -∗
+      slots (x 2 - BitVec.ofNat 64 (8 * uoW nj)) (t32W nj) -∗ rtWorld -∗ joinSt nj -∗ uoK x f nj Φ P -∗
       WP (AExpr.run ⟨&mk_number#64, z, g⟩) {{ Φ }} := by
   iintro #HC H0 H1 Hl HW HJ K
   ihave #Hc := rtCtx_text $$ HC
   ihave #HM := rtCtx_mk $$ HC
   ihave %hpm := rtCtx_pm $$ HC
   iapply mk_number_spec (x := z) (f := g) (pm := rwPerm) (by rw [hz 0 (by decide)]; exact hx0) rfl $$ Hc HM
-  iintro %x' %f' %⟨hc, hf, hn, _⟩
+  iintro %x' %f' %⟨hc, hf, hn, hm⟩
   rw [show z 1 = x 1 from hz 1 (by decide)]
   iapply K $$ %x' %f' [] [] [] [H0 H1 Hl] HW HJ
   · ipureintro; exact ⟨hz.trans hc, hg.trans hf⟩
   · iapply isNum_valOk hn
-  · ipureintro; trivial
+  · ipureintro; exact hP _ hm
   iapply uo_close x nj hsl
   iframe Hl H0 H1
 
 set_option hygiene false in
-/-- At `j mk_number` (after `ld ra; …; addi sp`), close via `uo_mk`. -/
-macro "uo_tn_fin" : tactic => `(tactic| (
+/-- At `j mk_number` (after `ld ra; …; addi sp`), close via `uo_mk` (`tac` proves `unQ o`). -/
+macro "uo_tn_fin" tac:tacticSeq : tactic => `(tactic| (
   sl_step Hc
   sl_regs v hv
   sl_fregs gv hgv
@@ -83,38 +84,54 @@ macro "uo_tn_fin" : tactic => `(tactic| (
       | exact FAgS.fkeep hf1
       | exact (FAgS.fkeep hf1).updk 10 (by decide) _
       | exact ((FAgS.fkeep hf1).updk 15 (by decide) _).updk 10 (by decide) _)
-  iapply uo_mk hx0 hgp hsp hsl hvA hfk $$ HC H0 H1 Hl HW HJ K))
+  iapply uo_mk hx0 hgp hsp hsl hvA hfk (P := unQ o (x 11)) (by $tac) $$ HC H0 H1 Hl HW HJ K))
+
+set_option hygiene false in
+/-- `unQ o` of `mk_number` of the floating-point result. -/
+local macro "uo_unP" : tactic => `(tactic| (
+  intro r hm hF ha v hv hi
+  apply hm hF v hi
+  have e1 := hn1 (by rw [hz10]; exact ha)
+  rw [hz10] at e1
+  subst hgv ho
+  try simp only [updF, if_true]
+  rw [e1, hF.cvt]
+  have hE := hF.un_eq hv hi
+  rw [Bc.dbl_one] at hE
+  first | exact hE.1 rfl | exact hE.2.1 rfl | exact hE.2.2.1 rfl | exact hE.2.2.2 rfl))
 
 set_option maxHeartbeats 16000000 in
 /-- The numeric operators `-`, `+`, `++`, `--`. -/
-theorem uo_num {y g : Nat → BitVec 64} {pc : Addr} (hnj : nj ≤ 1000) (hy : UO x y) (hg : FKeep f g)
+theorem uo_num {y g : Nat → BitVec 64} {pc : Addr} {o : Nat} (hnj : nj ≤ 1000) (hy : UO x y) (hg : FKeep f g)
     (h10 : y 10 = x 11)
-    (hpc : pc = &rt_unop+0x68#64 ∨ pc = &rt_unop+0xd4#64 ∨ pc = &rt_unop+0x38#64 ∨ pc = &rt_unop+0x50#64) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 11) -∗ uoM x f nj Φ -∗ WP (AExpr.run ⟨pc, y, g⟩) {{ Φ }} := by
+    (hpc : (pc = &rt_unop+0x68#64 ∧ o = 27) ∨ (pc = &rt_unop+0xd4#64 ∧ o = 30) ∨
+      (pc = &rt_unop+0x38#64 ∧ o = 31) ∨ (pc = &rt_unop+0x50#64 ∧ o = 32)) :
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 11) -∗ uoM x f nj Φ (unQ o (x 11)) -∗
+      WP (AExpr.run ⟨pc, y, g⟩) {{ Φ }} := by
   iintro #HC #HΦ #Ha ⟨H0, H1, Hl, HW, HJ, K⟩
   ihave #Hc := rtCtx_text $$ HC
   ihave #HN := rtCtx_num $$ HC
   have hy2 := hy.2
   have hyA := hy.1
-  rcases hpc with rfl | rfl | rfl | rfl
+  rcases hpc with ⟨rfl, ho⟩ | ⟨rfl, ho⟩ | ⟨rfl, ho⟩ | ⟨rfl, ho⟩
   · uo_tn
     sl_step Hc with H1
     sl_step Hc
     sl_step Hc
-    uo_tn_fin
+    uo_tn_fin uo_unP
   · uo_tn
     sl_step Hc with H1
     sl_step Hc
-    uo_tn_fin
+    uo_tn_fin uo_unP
   all_goals
     uo_tn
-    ihave ⟨%wa, #Hna⟩ := numRo_at &sdata+0x38#64 (by simp) $$ HN
+    ihave #Hna := numRo_one $$ HN
     have hx13 : x1 3 = gpAddr := (hx1A 3 (by decide)).trans hgp
     sl_step Hc with Hna
     sl_step Hc with H1
     sl_step Hc
     sl_step Hc
-    uo_tn_fin
+    uo_tn_fin uo_unP
 
 set_option maxHeartbeats 8000000 in
 /-- `!`: `rt_truthy`, then box the negated boolean. -/
@@ -297,6 +314,15 @@ spec_holds rt_unop_spec := by
     intro h
     have e : x 10 = 29#64 := BitVec.eq_of_toNat_eq (by simp [h])
     rw [e] at ht; subst ht; decide
+  have hcN : ∀ c, (x 10).toNat = c → c = 27 ∨ c = 30 ∨ c = 31 ∨ c = 32 →
+      BitVec.signExtend 64 (uoTgt t.toNat) &&& 18446744073709551614#64 =
+        (if c = 27 then &rt_unop+0x68#64 else if c = 30 then &rt_unop+0xd4#64
+          else if c = 31 then &rt_unop+0x38#64 else &rt_unop+0x50#64) := by
+    intro c h hc
+    have e : x 10 = BitVec.ofNat 64 c := BitVec.eq_of_toNat_eq (by
+      rw [BitVec.toNat_ofNat, ← h, Nat.mod_eq_of_lt (x 10).isLt])
+    rw [e] at ht
+    rcases hc with rfl | rfl | rfl | rfl <;> (subst ht; decide)
   iterate 5 sl_step Hc
   ihave ⟨%hpm, -, -, HI⟩ := rtCtx_open $$ HC
   ihave HT := roImg_bytes (pm := pm) 7364 _ uoTgt_img (by decide) $$ HI
@@ -306,7 +332,7 @@ spec_holds rt_unop_spec := by
   have hal : (v 15).toNat % 4 = 0 := by rw [hva]; exact uoT_al _ hj
   ihave ⟨Ht, -⟩ := tbl_rd _ 6 _ hj (&_etext#64 + BitVec.ofNat 64 7364) (v 15) (by rw [hva, uoT_B]) $$ HT
   have hP := uoTgt_cases _ hj
-  generalize uoTgt t.toNat = w at hP hcm hcb ⊢
+  generalize uoTgt t.toNat = w at hP hcm hcb hcN ⊢
   clear hva hj htl hbad ht
   iapply (wp_text_load 7384 (by decide) rfl (by exact (by decide : (&rt_unop+0x2c#64 : BitVec 64) = textAddr 7384)) rfl
     ?ha ?haa (Or.inr (Or.inr (Or.inl rfl))) hal hpm) $$ Hc Ht
@@ -325,19 +351,34 @@ spec_holds rt_unop_spec := by
   have h10 : y 10 = x 11 := by subst hy hv; sl_simp
   have h11 : y 11 = x 11 := by subst hy hv; sl_simp
   have hg : FKeep f f := fun _ _ => rfl
-  generalize BitVec.signExtend 64 w &&& 18446744073709551614#64 = p at hP hcm hcb ⊢
+  generalize BitVec.signExtend 64 w &&& 18446744073709551614#64 = p at hP hcm hcb hcN ⊢
+  have hnu : ∀ r, p ≠ &rt_unop+0x68#64 → p ≠ &rt_unop+0xd4#64 → p ≠ &rt_unop+0x38#64 →
+      p ≠ &rt_unop+0x50#64 → unQ (x 10).toNat (x 11) r := by
+    intro r n1 n2 n3 n4 _ _ v hv
+    rcases Bc.unArith_some hv with ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ <;>
+      (have := hcN _ h (by omega); simp at this; simp_all)
   rcases hP with hpc | rfl | rfl
-  · ihave K := uoK_mono (P := uoQ (x 10) (x 11)) (Q := fun _ => True) (fun r _ => ⟨fun h => absurd (hcm h) (by
-      rcases hpc with rfl | rfl | rfl | rfl <;> decide), fun h => absurd (hcb h) (by
-      rcases hpc with rfl | rfl | rfl | rfl <;> decide)⟩) $$ K
-    iapply uo_num hx0 hgp hsp hsl hnj hyU hg h10 hpc $$ HC HΦ Ha [H0 H1 Hl HW HJ K]
+  · have ho : ∃ o, (p = &rt_unop+0x68#64 ∧ o = 27) ∨ (p = &rt_unop+0xd4#64 ∧ o = 30) ∨
+        (p = &rt_unop+0x38#64 ∧ o = 31) ∨ (p = &rt_unop+0x50#64 ∧ o = 32) := by
+      rcases hpc with rfl | rfl | rfl | rfl <;> simp
+    obtain ⟨o, hpo⟩ := ho
+    ihave K := uoK_mono (P := uoQ (x 10) (x 11)) (Q := unQ o (x 11)) (fun r hq => ⟨fun h => absurd (hcm h) (by
+      rcases hpo with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> decide), fun h => absurd (hcb h) (by
+      rcases hpo with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> decide), fun hF ha v hv hi => hq hF ha v (by
+      rcases Bc.unArith_some hv with ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ <;>
+        (have := hcN _ h (by omega); rw [h] at hv
+         rcases hpo with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+           first | exact hv | exact absurd this (by decide))) hi⟩) $$ K
+    iapply uo_num hx0 hgp hsp hsl hnj hyU hg h10 hpo $$ HC HΦ Ha [H0 H1 Hl HW HJ K]
     uo_asm
   · ihave K := uoK_mono (P := uoQ (x 10) (x 11)) (Q := fun r => isBoolV r ∧ Bc.NotRes (x 11) r)
-      (fun r hb => ⟨fun _ => hb, fun h => absurd (hcb h) (by decide)⟩) $$ K
+      (fun r hb => ⟨fun _ => hb, fun h => absurd (hcb h) (by decide), hnu r (by decide) (by decide) (by decide)
+        (by decide)⟩) $$ K
     iapply uo_not hx0 hgp hsp hsl hyU hg h10 $$ HC Ha [H0 H1 Hl HW HJ K]
     uo_asm
   · ihave K := uoK_mono (P := uoQ (x 10) (x 11)) (Q := fun r => Bc.IsInt (x 11) → r = Bc.mkInt (~~~ Bc.lo32 (x 11)))
-      (fun r hr => ⟨fun h => absurd (hcm h) (by decide), fun _ => hr⟩) $$ K
+      (fun r hr => ⟨fun h => absurd (hcm h) (by decide), fun _ => hr, hnu r (by decide) (by decide) (by decide)
+        (by decide)⟩) $$ K
     iapply uo_bnot hx0 hgp hsp hsl hnj hyU hg h10 h11 $$ HC HΦ Ha [H0 H1 Hl HW HJ K]
     uo_asm
 

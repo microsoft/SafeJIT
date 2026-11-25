@@ -66,9 +66,12 @@ whatever strategy the JIT picks:
   `6 + 7` yields 13;
 * on ints, the comparisons yield exactly the boolean `Bc.boolV (Bc.cmpOp op (lo32 a) (lo32 b))`
   (`Bc.CmpRes`), and a comparison fused with the following conditional jump jumps exactly when
-  that boolean says so (`Bc.CmpDir`), so `6 < 7` yields `true`.
+  that boolean says so (`Bc.CmpDir`), so `6 < 7` yields `true`;
+* on an int, unary `-`, `++` and `--` (and unary `+` on a canonical int, `a = Bc.mkInt (lo32 a)`)
+  whose result `v` (`Bc.unArith`) is an int32 yield the number `v` (`Bc.NumIs`), so `-(-13)`
+  yields 13.
 
-The last two are conditional on `Bc.FpExact`, the IEEE 754 facts (round to nearest even) about
+The last three are conditional on `Bc.FpExact`, the IEEE 754 facts (round to nearest even) about
 the RISC-V `fcvt.d.w`, `fcvt.w.d`, `fadd.d`, `fsub.d`, `fmul.d` and `flt/fle/feq.d` on doubles of
 integers below 2^53, which the ISA model leaves opaque (the JIT's double strategy compares
 converted ints with `flt.d`/`fle.d`/`feq.d`). Being a hypothesis of `Bc.BinRes` and
