@@ -31,7 +31,7 @@ local macro "bo_arP" : tactic => `(tactic| (
   rw [e1, show ∀ a : BitVec 64, a &&& 9223372036854775808#64 ||| a &&& 9223372036854775807#64 = a by
     intro a; bv_decide, hF.cvt, hF.cvt]
   have := hF.arith_eq hv hi
-  first | exact this.1 rfl | exact this.2.1 rfl | exact this.2.2 rfl))
+  first | exact this.1 rfl | exact this.2.1 rfl | exact this.2.2.1 rfl | exact this.2.2.2 rfl))
 
 section bo
 variable {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {pm : Perm}
@@ -68,7 +68,7 @@ spec_holds bo_arith := by
   · bo_tn2
     sl_step Hc
     sl_step Hc
-    bo_tn_fin hx2A hx22 (arQ 11 (x 11) (x 12)) (intro r _ _ _ _ v hv; exact absurd (Bc.arith_range hv).2 (by omega))
+    bo_tn_fin hx2A hx22 (arQ 11 (x 11) (x 12)) bo_arP
 
 set_option maxHeartbeats 16000000 in
 

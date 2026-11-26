@@ -55,7 +55,7 @@ local macro "bo_weak" : tactic => `(tactic| (
     fun _ _ _ hw => absurd (hio.1 (Bc.bitOp_range hw)) (by
     first | decide | (rcases hpc with rfl | rfl | rfl | rfl | rfl <;> decide)),
     fun _ _ _ _ hv _ => by
-      rcases har (Bc.arith_range hv) with ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ <;>
+      rcases har (Bc.arith_range hv) with ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ <;>
       exact absurd h (by first | decide | (rcases hpc with rfl | rfl | rfl | rfl | rfl <;> decide)),
     fun _ _ _ _ hc => absurd (hcm (Bc.cmpOp_range hc)) (by
     unfold CmpT

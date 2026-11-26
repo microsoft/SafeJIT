@@ -64,6 +64,8 @@ whatever strategy the JIT picks:
 * on ints, `+`, `-` and `*` whose mathematical result `v` (`Bc.arith`) is an int32 yield the
   number `v`, either as the int `Bc.mkInt v` or as the double `Bc.dblOfInt v` (`Bc.NumIs`), so
   `6 + 7` yields 13;
+* on ints, `/` whose quotient is an exact int32 (divisor nonzero, divisible, and not `0 / negative`,
+  which is `-0`) yields that number (`Bc.NumIs`), so `91 / 7` yields 13;
 * on ints, the comparisons yield exactly the boolean `Bc.boolV (Bc.cmpOp op (lo32 a) (lo32 b))`
   (`Bc.CmpRes`), and a comparison fused with the following conditional jump jumps exactly when
   that boolean says so (`Bc.CmpDir`), so `6 < 7` yields `true`;
@@ -72,7 +74,7 @@ whatever strategy the JIT picks:
   yields 13.
 
 The last three are conditional on `Bc.FpExact`, the IEEE 754 facts (round to nearest even) about
-the RISC-V `fcvt.d.w`, `fcvt.w.d`, `fadd.d`, `fsub.d`, `fmul.d` and `flt/fle/feq.d` on doubles of
+the RISC-V `fcvt.d.w`, `fcvt.w.d`, `fadd.d`, `fsub.d`, `fmul.d`, `fdiv.d` and `flt/fle/feq.d` on doubles of
 integers below 2^53, which the ISA model leaves opaque (the JIT's double strategy compares
 converted ints with `flt.d`/`fle.d`/`feq.d`). Being a hypothesis of `Bc.BinRes` and
 `Bc.CmpDir` only, it does not weaken the safety theorem.

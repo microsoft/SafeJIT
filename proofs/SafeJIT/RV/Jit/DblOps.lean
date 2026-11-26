@@ -1084,11 +1084,13 @@ spec_holds wp_BinDA := by
       have hE := hF.arith_eq hw hi
       have hx' : x' A3 = Bc.dblOfInt w := by
         rw [hx]
-        rcases Bc.arith_some hw with ⟨e, -⟩ | ⟨e, -⟩ | ⟨e, -⟩
+        rcases Bc.arith_some hw with ⟨e, -⟩ | ⟨e, -⟩ | ⟨e, -⟩ | ⟨e, -⟩
         · rw [dOpV, if_pos (by rw [e]; rfl)]; exact hE.1 e
         · rw [dOpV, if_neg (by rw [e]; decide), if_pos (by rw [e]; rfl)]; exact hE.2.1 e
         · rw [dOpV, if_neg (by rw [e]; decide), if_neg (by rw [e]; decide), if_pos (by rw [e]; rfl)]
-          exact hE.2.2 e
+          exact hE.2.2.1 e
+        · rw [dOpV, if_neg (by rw [e]; decide), if_neg (by rw [e]; decide), if_neg (by rw [e]; decide)]
+          exact hE.2.2.2 e
       have hl := Bc.lt_canon w (Bc.i32_exact w hi)
       right
       rw [hrx (by rw [hx']; generalize Bc.dblOfInt w = d at hl; simp only [INT_BOX]; bv_omega), hx']

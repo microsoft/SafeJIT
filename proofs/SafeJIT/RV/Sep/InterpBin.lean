@@ -376,11 +376,13 @@ macro "bin_fin" : tactic => `(tactic| first
          (try rw [hk8] at hv)
          have h11 := hb.h11; have h12 := hb.h12
          subst h11 h12
-         rcases Bc.arith_some hv with ⟨ho, rfl⟩ | ⟨ho, rfl⟩ | ⟨ho, rfl⟩ <;>
+         rcases Bc.arith_some hv with ⟨ho, rfl⟩ | ⟨ho, rfl⟩ | ⟨ho, rfl⟩ | ⟨ho, ⟨hy0, hd, -⟩, rfl⟩ <;>
          first
          | (exfalso; revert ho; decide)
          | (simp only [Bc.ofInt_add, Bc.ofInt_sub, Bc.ofInt_mul]
-            rw [← hw]; sl_simp; unfold Bc.lo32; bv_decide)) $$ HR IH Hs)
+            rw [← hw]; sl_simp; unfold Bc.lo32; bv_decide)
+         | (have hyb := Bc.ne_zero_of_toInt hy0
+            rw [Bc.ofInt_div _ _ hd, ← hw]; sl_simp; (try sl_simp at *); unfold Bc.lo32 at *; bv_decide)) $$ HR IH Hs)
   | bin_go bin_slow
   | (sl_regs w hw
      iapply bin_fb1 (va := va) (vb := vb) hfx (hb.toBH0.clob (by rw [← hw]; eclobu (fun _ _ => rfl))
