@@ -376,9 +376,11 @@ macro "bin_fin" : tactic => `(tactic| first
          (try rw [hk8] at hv)
          have h11 := hb.h11; have h12 := hb.h12
          subst h11 h12
-         rcases Bc.arith_some hv with ⟨ho, rfl⟩ | ⟨ho, rfl⟩ | ⟨ho, rfl⟩ | ⟨ho, ⟨hy0, hd, -⟩, rfl⟩ <;>
+         rcases Bc.arith_some hv with ⟨ho, rfl⟩ | ⟨ho, rfl⟩ | ⟨ho, rfl⟩ | ⟨ho, ⟨hy0, hd, -⟩, rfl⟩ | ⟨ho, rfl⟩ <;>
          first
          | (exfalso; revert ho; decide)
+         | (simp only [BitVec.ofInt_toInt, BitVec.ofInt_natCast, BitVec.ofNat_toNat, BitVec.setWidth_eq]
+            rw [← hw]; sl_simp; unfold Bc.lo32; bv_decide)
          | (simp only [Bc.ofInt_add, Bc.ofInt_sub, Bc.ofInt_mul]
             rw [← hw]; sl_simp; unfold Bc.lo32; bv_decide)
          | (have hyb := Bc.ne_zero_of_toInt hy0

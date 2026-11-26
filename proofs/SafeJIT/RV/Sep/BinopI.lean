@@ -85,8 +85,8 @@ spec_holds bo_iop := by
 set_option maxHeartbeats 16000000 in
 /-- The second half of `>>>`. -/
 theorem bo_ushr2 {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg : FKeep f g)
-    (h9 : y 9 = x 12) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 12) -∗ boM x f nj Φ -∗
+    (h9 : y 9 = x 12) (h10 : Bc.IsInt (x 11) → Bc.lo32 (y 10) = Bc.lo32 (x 11)) :
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 12) -∗ boM x f nj Φ (arQ 18 (x 11) (x 12)) -∗
       WP (AExpr.run ⟨&rt_binop+0x2bc#64, y, g⟩) {{ Φ }} := by
   iintro #HC #HΦ #Hb ⟨⟨HU, H1, HS, H7, H8, H9⟩, Hl, HW, HJ, K⟩
   ihave #Hc := rtCtx_text $$ HC
@@ -96,10 +96,21 @@ theorem bo_ushr2 {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg
   have hg0 := hg
   sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc; sl_step Hc
   sl_cases h1
-  · sl_step Hc; sl_step Hc; sl_step Hc; bo_nfin
+  · sl_step Hc; sl_step Hc; sl_step Hc
+    bo_nfin (arQ 18 (x 11) (x 12))
+      intro r hM hF ha hb w hw hi
+      refine hM hF w hi ?_
+      have e := h10 ha
+      rw [Bc.arith_18 hw, BitVec.ofInt_toInt, BitVec.ofInt_toInt, ← hF.cvtU]
+      subst hgv hv; simp only [updF, if_true]; sl_simp
+      rw [← h9, ← e]
+      congr 2; unfold Bc.lo32; bv_decide
   sl_step Hc
   bo_t32 (x 12) Hb
-  sl_step Hc; sl_step Hc; sl_step Hc; bo_nfin
+  sl_step Hc; sl_step Hc; sl_step Hc
+  bo_nfin (arQ 18 (x 11) (x 12))
+    intro r _ _ _ hb
+    exfalso; unfold Bc.IsInt at hb; rw [h9] at h1; bv_decide
 
 set_option maxHeartbeats 16000000 in
 
@@ -115,7 +126,8 @@ spec_holds bo_ushr := by
   · sl_step Hc; sl_step Hc
     sl_regs v hv
     iapply bo_ushr2 hx0 hgp hsp hsl (y := v) hnj ⟨by subst hv; eclobu hcA, by subst hv; sl_simp; exact hc2⟩
-      hgK (by subst hv; sl_simp; exact h9) $$ HC HΦ Hb
+      hgK (by subst hv; sl_simp; exact h9) (fun _ => by subst hv; sl_simp; rw [h11]; unfold Bc.lo32; bv_decide)
+      $$ HC HΦ Hb
     isplitl [HU H1 HS H7 H8 H9]
     · isplitl [HU]; · iexact HU
       isplitl [H1]; · iexact H1
@@ -124,7 +136,8 @@ spec_holds bo_ushr := by
   bo_t32 (x 11) Ha
   sl_regs v hv
   iapply bo_ushr2 hx0 hgp hsp hsl (y := v) hnj ⟨by subst hv; eclobu hcA, by subst hv; sl_simp; exact hc2⟩
-    hgK (by subst hv; sl_simp; exact hc9) $$ HC HΦ Hb
+    hgK (by subst hv; sl_simp; exact hc9)
+    (fun ha => by exfalso; unfold Bc.IsInt at ha; rw [h11] at h1; bv_decide) $$ HC HΦ Hb
   isplitl [HU H1 HS H7 H8 H9]
   · isplitl [HU]; · iexact HU
     isplitl [H1]; · iexact H1

@@ -1,5 +1,6 @@
 import SafeJIT.Holds
 import SafeJIT.RV.Sep.Intf.BinopF
+import SafeJIT.RV.Sep.Intf.BinopA
 import SafeJIT.Sep.BcSem
 
 /-! The interface of `SafeJIT.Sep.BinopI`: the specifications it proves, and the
@@ -71,12 +72,12 @@ macro "bo_i2p" o:term:max : tactic => `(tactic| (
   sl_step Hc
   bo_ifinP $o (intro hI; exfalso; unfold Bc.IsInt at hI; rw [h9] at h1; bv_decide)))
 set_option hygiene false in
-/-- Close at `400094f0` (after `fcvt.d.wu` and `j`) via `bo_num`. -/
-macro "bo_nfin" : tactic => `(tactic| (
+/-- Close at `400094f0` (after `fcvt.d.wu` and `j`) via `bo_num`, proving its `hP` with `tac`. -/
+macro "bo_nfin" P:term:max tac:tacticSeq : tactic => `(tactic| (
   sl_regs v hv
   sl_fregs gv hgv
-  iapply bo_num hx0 hgp hsp hsl (y := v) ⟨by subst hv; eclobu hcA, by subst hv; sl_simp; exact hc2⟩
-    (by subst hgv; intro r hr; simp [updF, show r ≠ 10 by omega]; exact hgK r hr) (fun _ _ => trivial) $$ HC
+  iapply bo_num hx0 hgp hsp hsl (y := v) (P := $P) ⟨by subst hv; eclobu hcA, by subst hv; sl_simp; exact hc2⟩
+    (by subst hgv; intro r hr; simp [updF, show r ≠ 10 by omega]; exact hgK r hr) (by $tac) $$ HC
   isplitl [HU H1 HS H7 H8 H9]
   · isplitl [HU]; · iexact HU
     isplitl [H1]; · iexact H1
@@ -96,10 +97,11 @@ spec_theorem bo_iop {y g : Nat → BitVec 64} {pc : Addr} {o : Nat} (hnj : nj �
       boM x f nj Φ (fun r => Bc.IsInt (x 11) → Bc.IsInt (x 12) → ioQ o (x 11) (x 12) r) -∗
       WP (AExpr.run ⟨pc, y, g⟩) {{ Φ }}
 
-/-- `>>>`: `mk_number((uint32_t)to_int32(a) >> (to_int32(b) & 31))`. -/
+/-- `>>>`: `mk_number((uint32_t)to_int32(a) >> (to_int32(b) & 31))`, which on int32s is `arith`
+(given the floating-point facts). -/
 spec_theorem bo_ushr {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg : FKeep f g)
-    (h9 : y 9 = x 12) (h10 : y 10 = x 11) :
-    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 11) -∗ □ valOk (x 12) -∗ boM x f nj Φ -∗
+    (h9 : y 9 = x 12) (h10 : y 10 = x 11) (h11 : y 11 = x 11) :
+    ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 11) -∗ □ valOk (x 12) -∗ boM x f nj Φ (arQ 18 (x 11) (x 12)) -∗
       WP (AExpr.run ⟨&rt_binop+0x2a8#64, y, g⟩) {{ Φ }}
 
 end bo

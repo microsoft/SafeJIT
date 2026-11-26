@@ -972,6 +972,27 @@ theorem scrV_genIntArith (op : Nat) : ScrSegV (fun _ y z => SExt y → ArithV op
     refine ⟨fun w hw => absurd (Sep.Bc.bitOp_range hw).1 (by decide), fun v hv => ?_⟩
     obtain ⟨⟨hy0, hd, -⟩, rfl⟩ := Sep.Bc.arith_11 hv
     exact div_box hs0 hs1 hd hy0 h
+  by_cases h18 : op = 18
+  · subst h18
+    have cA3 : ScrR A3 := by decide
+    have hA0 : A0 < 32 := by decide
+    have hA1 : A1 < 32 := by decide
+    have hA3 : A3 < 32 := by decide
+    have hZ : ZERO < 32 := by decide
+    have blt : BrF3 BLT := by unfold BrF3; decide
+    rw [show genIntArith 18 = (SRLW A3 A0 A1 >>= fun _ => deoptIf BLT A3 ZERO) from rfl]
+    refine (ScrSegV.bind (ScrSegV.instrF cA3 (by decide)
+        (fun σ => by rw [SRLW_eq hA3 hA0 hA1]; exact put_spec _ σ)
+        (fun x => ((x A0).extractLsb' 0 32 >>> (x A1).extractLsb' 0 5).signExtend 64)
+        (fun hs hc => wp_SRLW (E := ⊤) hA3 hA0 hA1 hs hc))
+      (ScrSegV.deoptIf blt hA3 hZ)
+      (R := fun _ x z => z A3 = ((x A0).extractLsb' 0 32 >>> (x A1).extractLsb' 0 5).signExtend 64)
+      (fun _ _ _ _ _ h1 h2 => by rw [h2]; exact h1.1)).mono ?_
+    intro _ y z h _
+    refine ⟨fun w hw => absurd (Sep.Bc.bitOp_range hw).2 (by decide), fun v hv => ?_⟩
+    rw [Sep.Bc.arith_18 hv]
+    simp only [BitVec.ofInt_toInt, BitVec.ofInt_natCast, BitVec.ofNat_toNat, BitVec.setWidth_eq]
+    rw [h]; unfold boxV Sep.Bc.mkInt Sep.Bc.lo32 INT_BOX; bv_decide
   · exact (scrV_genIntArithB op).mono fun _ _ _ h _ =>
       ⟨h, fun v hv => absurd (Sep.Bc.arith_range hv) (by omega)⟩
 

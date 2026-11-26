@@ -12,7 +12,7 @@ and element reads, calls, globals) are unconstrained: this semantics does not mo
 floating point is opaque in the ISA model, so neither the interpreter nor the JIT can be shown to
 compute any particular one of them, with these exceptions (`Bc.BinRes`, `Bc.UnRes`): comparisons
 give booleans, `NOT` negates the truthiness, and the bitwise operators and `BNOT` on int32s give their exact int32
-results. `+`, `-`, `*` and exact `/` (and the unary `-`, `+`, `++`, `--`, `unArith`) on int32s with an int32 result give that number (as an int or a double,
+results. `+`, `-`, `*`, exact `/` and `>>>` (and the unary `-`, `+`, `++`, `--`, `unArith`) on int32s with an int32 result give that number (as an int or a double,
 `NumIs`), and comparisons on int32s give their exact boolean (`cmpOp`), given the IEEE 754 facts `FpExact` about the RISC-V floating-point instructions (with the
 dynamic rounding mode pinned to round-to-nearest-even by the machine invariant on `fcsr`). The truthiness of booleans, `null`, `undefined` and int32s is fixed (`Bc.Truthy`).
 
@@ -62,14 +62,15 @@ def bitOp (op : Nat) (x y : BitVec 32) : Option (BitVec 32) :=
   else if op = 17 then some (x.sshiftRight' (y &&& 31#32))
   else none
 
-/-- The arithmetic operators `+`, `-`, `*`, `/` (opcodes 8 to 11) on integers, where the result
-is the integer (`none` for a `*` or `/` whose result is `-0`, for a `/` that is not exact, and for
-the other operators). -/
+/-- The arithmetic operators `+`, `-`, `*`, `/` (opcodes 8 to 11) and `>>>` (18) on integers, where
+the result is the integer (`none` for a `*` or `/` whose result is `-0`, for a `/` that is not exact,
+and for the other operators). `>>>` shifts the int32 `x` as an unsigned 32-bit number. -/
 def arith (op : Nat) (x y : Int) : Option Int :=
   if op = 8 then some (x + y)
   else if op = 9 then some (x - y)
   else if op = 10 then (if x * y = 0 ∧ (x < 0 ∨ y < 0) then none else some (x * y))
   else if op = 11 then (if y ≠ 0 ∧ x % y = 0 ∧ ¬(x = 0 ∧ y < 0) then some (x / y) else none)
+  else if op = 18 then some (BitVec.ofInt 32 x >>> (BitVec.ofInt 32 y &&& 31#32)).toNat
   else none
 
 /-- The unary operators `-`, `+`, `++`, `--` (opcodes 27, 30, 31, 32) on integers, where the
@@ -125,6 +126,7 @@ structure FpExact : Prop where
     (riscv_f64Mul 0#3 (dblOfInt m) (dblOfInt n)).2 = dblOfInt (m * n)
   div : ∀ m n, Exact53 m → Exact53 n → n ≠ 0 → m % n = 0 → (m ≠ 0 ∨ 0 < n) →
     (riscv_f64Div 0#3 (dblOfInt m) (dblOfInt n)).2 = dblOfInt (m / n)
+  cvtU : ∀ w : BitVec 32, (riscv_ui32ToF64 0#3 w).2 = dblOfInt w.toNat
   le : ∀ m n, Exact53 m → Exact53 n → (riscv_f64Le (dblOfInt m) (dblOfInt n)).2 = decide (m ≤ n)
   lt : ∀ m n, Exact53 m → Exact53 n → (riscv_f64Lt (dblOfInt m) (dblOfInt n)).2 = decide (m < n)
   eq : ∀ m n, Exact53 m → Exact53 n → (riscv_f64Eq (dblOfInt m) (dblOfInt n)).2 = decide (m = n)
@@ -141,7 +143,7 @@ def NumIs (r : BitVec 64) (v : Int) : Prop := r = mkInt (BitVec.ofInt 32 v) ∨ 
 
 /-- What is fixed about the result `r` of the binary operator `op` on `a` and `b`: the comparisons
 (`LT` … `SNE`) give a boolean, the bitwise operators on int32s give the int32 `bitOp`, and, given
-the floating-point facts `FpExact`, `+`, `-`, `*` and `/` on int32s with an int32 result `arith` give
+the floating-point facts `FpExact`, `+`, `-`, `*`, `/` and `>>>` on int32s with an int32 result `arith` give
 that number and the comparisons on int32s give the boolean `cmpOp`. -/
 def BinRes (op : Nat) (a b r : BitVec 64) : Prop :=
   (19 ≤ op → IsBool r) ∧
@@ -162,13 +164,14 @@ def UnRes (op : Nat) (a r : BitVec 64) : Prop :=
   (FpExact → IsInt a → ∀ v, unArith op (lo32 a).toInt = some v → IsI32 v →
     (op = 30 → a = mkInt (lo32 a)) → NumIs r v)
 
-theorem arith_range {op : Nat} {x y v : Int} (h : arith op x y = some v) : 8 ≤ op ∧ op ≤ 11 := by
+theorem arith_range {op : Nat} {x y v : Int} (h : arith op x y = some v) : 8 ≤ op ∧ (op ≤ 11 ∨ op = 18) := by
   unfold arith at h; repeat' split at h
   all_goals first | omega | simp at h
 
 theorem arith_some {op : Nat} {x y v : Int} (h : arith op x y = some v) :
     (op = 8 ∧ v = x + y) ∨ (op = 9 ∧ v = x - y) ∨ (op = 10 ∧ v = x * y) ∨
-    (op = 11 ∧ (y ≠ 0 ∧ x % y = 0 ∧ ¬(x = 0 ∧ y < 0)) ∧ v = x / y) := by
+    (op = 11 ∧ (y ≠ 0 ∧ x % y = 0 ∧ ¬(x = 0 ∧ y < 0)) ∧ v = x / y) ∨
+    (op = 18 ∧ v = (BitVec.ofInt 32 x >>> (BitVec.ofInt 32 y &&& 31#32)).toNat) := by
   unfold arith at h
   split at h; · exact .inl ⟨by assumption, (Option.some.inj h).symm⟩
   split at h; · exact .inr (.inl ⟨by assumption, (Option.some.inj h).symm⟩)
@@ -177,19 +180,23 @@ theorem arith_some {op : Nat} {x y v : Int} (h : arith op x y = some v) :
     exact .inr (.inr (.inl ⟨by assumption, (Option.some.inj h).symm⟩))
   split at h
   · split at h
-    · exact .inr (.inr (.inr ⟨by assumption, by assumption, (Option.some.inj h).symm⟩))
+    · exact .inr (.inr (.inr (.inl ⟨by assumption, by assumption, (Option.some.inj h).symm⟩)))
     · cases h
+  split at h; · exact .inr (.inr (.inr (.inr ⟨by assumption, (Option.some.inj h).symm⟩)))
   cases h
 
 theorem arith_8 {x y v : Int} (h : arith 8 x y = some v) : v = x + y := by
-  rcases arith_some h with ⟨-, h⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ <;> first | exact h | omega
+  rcases arith_some h with ⟨-, h⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ <;> first | exact h | omega
 theorem arith_9 {x y v : Int} (h : arith 9 x y = some v) : v = x - y := by
-  rcases arith_some h with ⟨h, -⟩ | ⟨-, h⟩ | ⟨h, -⟩ | ⟨h, -⟩ <;> first | exact h | omega
+  rcases arith_some h with ⟨h, -⟩ | ⟨-, h⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ <;> first | exact h | omega
 theorem arith_10 {x y v : Int} (h : arith 10 x y = some v) : v = x * y := by
-  rcases arith_some h with ⟨h, -⟩ | ⟨h, -⟩ | ⟨-, h⟩ | ⟨h, -⟩ <;> first | exact h | omega
+  rcases arith_some h with ⟨h, -⟩ | ⟨h, -⟩ | ⟨-, h⟩ | ⟨h, -⟩ | ⟨h, -⟩ <;> first | exact h | omega
 theorem arith_11 {x y v : Int} (h : arith 11 x y = some v) :
     (y ≠ 0 ∧ x % y = 0 ∧ ¬(x = 0 ∧ y < 0)) ∧ v = x / y := by
-  rcases arith_some h with ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨-, h⟩ <;> first | exact h | omega
+  rcases arith_some h with ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨-, h⟩ | ⟨h, -⟩ <;> first | exact h | omega
+theorem arith_18 {x y v : Int} (h : arith 18 x y = some v) :
+    v = (BitVec.ofInt 32 x >>> (BitVec.ofInt 32 y &&& 31#32)).toNat := by
+  rcases arith_some h with ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨-, h⟩ <;> first | exact h | omega
 
 theorem dblOfInt_shape (v : Int) (h : Exact53 v) (h0 : v ≠ 0) : ∃ s k m : BitVec 64,
     (s = 0 ∨ s = 0x8000000000000000#64) ∧ k < 1076#64 ∧ m < 0x10000000000000#64 ∧
