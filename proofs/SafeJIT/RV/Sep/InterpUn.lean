@@ -164,7 +164,7 @@ spec_holds op_unop := by
   rw [e10, e11] at hP
   have hR1 : Bc.UnRes (fi.fc.byte pc) v (x1 10) :=
     ⟨fun h => (hP.1 (by rw [h]; rfl)).2, fun h => hP.2.1 (by rw [h]; rfl), fun hF ha w hw hi _ =>
-      .inl (hP.2.2 hF ha w (by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]; exact hw) hi)⟩
+      .inl ⟨hi, hP.2.2 hF ha w (by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]; exact hw) hi⟩⟩
   have hx1 : Clobbers y x1 (1 :: callerSaved) :=
     hzA.trans (hc1.mono fun j hj => List.mem_cons_of_mem _ hj)
   have hx12 : x1 2 = x 2 - 160 := (hx1 2 (by decide)).trans h2

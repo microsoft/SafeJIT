@@ -1092,7 +1092,7 @@ spec_holds wp_BinDA := by
         · rw [dOpV, if_neg (by rw [e]; decide), if_neg (by rw [e]; decide), if_neg (by rw [e]; decide)]
           exact hE.2.2.2 e
         · exfalso; subst e; simp [isDArith, Sep.Op.ADD, Op.SUB, Op.MUL, Op.DIV] at ha
-      have hl := Bc.lt_canon w (Bc.i32_exact w hi)
+      have hl := Bc.lt_canon w hi
       right
       rw [hrx (by rw [hx']; generalize Bc.dblOfInt w = d at hl; simp only [INT_BOX]; bv_omega), hx']
     unfold dblT at c1 ⊢

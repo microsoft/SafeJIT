@@ -20,7 +20,7 @@ set_option hygiene false in
 /-- `arQ` of `mk_number` of the floating-point result. -/
 local macro "bo_arP" : tactic => `(tactic| (
   intro r hm hF ha hb v hv hi
-  apply hm hF v hi
+  refine (hm hF v hi ?_).1
   have e1 := hn1 (by rw [hz10]; exact ha)
   have e2 := hn2 (by rw [hu10]; exact hb)
   rw [hz10] at e1; rw [hu10] at e2

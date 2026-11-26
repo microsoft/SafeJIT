@@ -90,7 +90,7 @@ set_option hygiene false in
 /-- `unQ o` of `mk_number` of the floating-point result. -/
 local macro "uo_unP" : tactic => `(tactic| (
   intro r hm hF ha v hv hi
-  apply hm hF v hi
+  refine (hm hF v (Bc.i32_exact v hi) ?_).2 hi
   have e1 := hn1 (by rw [hz10]; exact ha)
   rw [hz10] at e1
   subst hgv ho

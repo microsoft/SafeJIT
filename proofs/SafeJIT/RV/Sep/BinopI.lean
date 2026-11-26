@@ -99,7 +99,7 @@ theorem bo_ushr2 {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg
   · sl_step Hc; sl_step Hc; sl_step Hc
     bo_nfin (arQ 18 (x 11) (x 12))
       intro r hM hF ha hb w hw hi
-      refine hM hF w hi ?_
+      refine (hM hF w hi ?_).1
       have e := h10 ha
       rw [Bc.arith_18 hw, BitVec.ofInt_toInt, BitVec.ofInt_toInt, ← hF.cvtU]
       subst hgv hv; simp only [updF, if_true]; sl_simp

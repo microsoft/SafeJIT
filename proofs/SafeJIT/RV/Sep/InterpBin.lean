@@ -147,7 +147,7 @@ theorem bin_box {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
     (hlt : fi.fc.byte pc < 19)
     (hI : ∀ u, Bc.bitOp (fi.fc.byte pc) (Bc.lo32 va) (Bc.lo32 vb) = some u → Bc.lo32 (y 14) = u)
     (hA : ∀ v, Bc.arith (fi.fc.byte pc) (Bc.lo32 va).toInt (Bc.lo32 vb).toInt = some v →
-      Bc.lo32 (y 14) = BitVec.ofInt 32 v) :
+      Bc.IsI32 v ∧ Bc.lo32 (y 14) = BitVec.ofInt 32 v) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗
       rsRes x f nj d m Φ p fi a pc ls (st ++ [va, vb]) n -∗
       WP (AExpr.run ⟨&vm_call_body+0x8ec#64, y, g⟩) {{ Φ }} := by
@@ -160,9 +160,9 @@ theorem bin_box {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
     (by rw [← hw]; sl_simp)) hg ⟨fun h => absurd h (by omega), fun _ _ u hu => by
       have := hb.h0
       rw [← hw]; sl_simp; rw [← hI u hu]; unfold Bc.mkInt Bc.lo32; bv_decide,
-      fun _ _ _ v hv _ => .inl (by
+      fun _ _ _ v hv _ => .inl ⟨(hA v hv).1, by
       have := hb.h0
-      rw [← hw]; sl_simp; rw [← hA v hv]; unfold Bc.mkInt Bc.lo32; bv_decide),
+      rw [← hw]; sl_simp; rw [← (hA v hv).2]; unfold Bc.mkInt Bc.lo32; bv_decide⟩,
       fun _ _ _ _ hc => absurd (Bc.cmpOp_range hc).1 (by omega)⟩ $$ HR IH [] Hs
   iapply isNum_valOk
   have := hb.h0; rw [← hw]; sl_simp; unfold IsNum; right; bv_decide
@@ -219,8 +219,8 @@ theorem bin_slow {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)}
   have hR1 : Bc.BinRes (fi.fc.byte pc) va vb (x1 10) :=
     ⟨fun h => hP.1 (by rw [e10]; omega), fun ha hb u hu =>
       hP.2.1 (by rw [e11]; exact ha) (by rw [e12]; exact hb) u (by rw [e10, e11, e12]; exact hu),
-      fun hF ha hb v hv hi => .inl (hP.2.2.1 hF (by rw [e11]; exact ha) (by rw [e12]; exact hb) v
-        (by rw [e10, e11, e12]; exact hv) hi),
+      fun hF ha hb v hv hi => hP.2.2.1 hF (by rw [e11]; exact ha) (by rw [e12]; exact hb) v
+        (by rw [e10, e11, e12]; exact hv) hi,
       fun hF ha hb c hc => hP.2.2.2 hF (by rw [e11]; exact ha) (by rw [e12]; exact hb) c
         (by rw [e10, e11, e12]; exact hc)⟩
   have hx1 : Clobbers y x1 (1 :: callerSaved) :=
@@ -297,8 +297,8 @@ theorem bin_gen {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
   have hR1 : Bc.BinRes (fi.fc.byte pc) va vb (x1 10) :=
     ⟨fun h => hP.1 (by rw [e10]; omega), fun ha hb u hu =>
       hP.2.1 (by rw [e11]; exact ha) (by rw [e12]; exact hb) u (by rw [e10, e11, e12]; exact hu),
-      fun hF ha hb v hv hi => .inl (hP.2.2.1 hF (by rw [e11]; exact ha) (by rw [e12]; exact hb) v
-        (by rw [e10, e11, e12]; exact hv) hi),
+      fun hF ha hb v hv hi => hP.2.2.1 hF (by rw [e11]; exact ha) (by rw [e12]; exact hb) v
+        (by rw [e10, e11, e12]; exact hv) hi,
       fun hF ha hb c hc => hP.2.2.2 hF (by rw [e11]; exact ha) (by rw [e12]; exact hb) c
         (by rw [e10, e11, e12]; exact hc)⟩
   have hx1 : Clobbers y x1 (1 :: callerSaved) :=
@@ -379,12 +379,21 @@ macro "bin_fin" : tactic => `(tactic| first
          rcases Bc.arith_some hv with ⟨ho, rfl⟩ | ⟨ho, rfl⟩ | ⟨ho, rfl⟩ | ⟨ho, ⟨hy0, hd, -⟩, rfl⟩ | ⟨ho, rfl⟩ <;>
          first
          | (exfalso; revert ho; decide)
-         | (simp only [BitVec.ofInt_toInt, BitVec.ofInt_natCast, BitVec.ofNat_toNat, BitVec.setWidth_eq]
-            rw [← hw]; sl_simp; unfold Bc.lo32; bv_decide)
-         | (simp only [Bc.ofInt_add, Bc.ofInt_sub, Bc.ofInt_mul]
-            rw [← hw]; sl_simp; unfold Bc.lo32; bv_decide)
-         | (have hyb := Bc.ne_zero_of_toInt hy0
-            rw [Bc.ofInt_div _ _ hd, ← hw]; sl_simp; (try sl_simp at *); unfold Bc.lo32 at *; bv_decide)) $$ HR IH Hs)
+         | (refine ⟨?_, ?_⟩
+            · first
+              | (refine Bc.i32_add _ _ ?_; (try sl_simp at *); unfold Bc.lo32 at *; bv_decide)
+              | (refine Bc.i32_sub _ _ ?_; (try sl_simp at *); unfold Bc.lo32 at *; bv_decide)
+              | (refine Bc.i32_mul _ _ ?_; (try sl_simp at *); unfold Bc.lo32 at *; bv_decide)
+              | (refine Bc.i32_div _ _ ?_; (try sl_simp at *); unfold Bc.lo32 at *; bv_decide)
+              | (simp only [BitVec.ofInt_toInt]; refine Bc.i32_nat _ ?_
+                 (try sl_simp at *); unfold Bc.lo32 at *; bv_decide)
+            · first
+              | (simp only [BitVec.ofInt_toInt, BitVec.ofInt_natCast, BitVec.ofNat_toNat, BitVec.setWidth_eq]
+                 rw [← hw]; sl_simp; unfold Bc.lo32; bv_decide)
+              | (simp only [Bc.ofInt_add, Bc.ofInt_sub, Bc.ofInt_mul]
+                 rw [← hw]; sl_simp; unfold Bc.lo32; bv_decide)
+              | (have hyb := Bc.ne_zero_of_toInt hy0
+                 rw [Bc.ofInt_div _ _ hd, ← hw]; sl_simp; (try sl_simp at *); unfold Bc.lo32 at *; bv_decide))) $$ HR IH Hs)
   | bin_go bin_slow
   | (sl_regs w hw
      iapply bin_fb1 (va := va) (vb := vb) hfx (hb.toBH0.clob (by rw [← hw]; eclobu (fun _ _ => rfl))

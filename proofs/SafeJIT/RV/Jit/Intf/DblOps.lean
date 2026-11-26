@@ -172,7 +172,7 @@ def isDArith (op : Nat) : Prop := op = Sep.Op.ADD ∨ op = Op.SUB ∨ op = Op.MU
 floating-point facts, int32 operands with an int32 result of `+`, `-` or `*` give that number. -/
 def DQ (op : Nat) (a b r : BitVec 64) : Prop :=
   Bc.FpExact → Bc.IsInt a → Bc.IsInt b → ∀ v, Bc.arith op (Bc.lo32 a).toInt (Bc.lo32 b).toInt = some v →
-    Bc.IsI32 v → Bc.NumIs r v
+    Bc.Exact53 v → Bc.NumIs r v
 def dblT (k : Nat) : JM Unit := canonNan A3 >>= fun _ => storeStack A3 (k : Int) AT_DOUBLE
 theorem tyK_ldRest (fr t : Nat) : TyK (ldRest fr t) := by
   intro i s

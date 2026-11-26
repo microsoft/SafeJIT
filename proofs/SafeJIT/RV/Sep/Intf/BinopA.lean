@@ -90,7 +90,7 @@ macro "bo_tn_fin" hvA:ident hv2:ident P:term:max tac:tacticSeq : tactic => `(tac
 (given the floating-point facts). -/
 def arQ (o : Nat) (a b r : BitVec 64) : Prop :=
   Bc.FpExact → Bc.IsInt a → Bc.IsInt b → ∀ v, Bc.arith o (Bc.lo32 a).toInt (Bc.lo32 b).toInt = some v →
-    Bc.IsI32 v → r = Bc.mkInt (BitVec.ofInt 32 v)
+    Bc.Exact53 v → Bc.NumIs r v
 
 section bo
 variable {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {pm : Perm}

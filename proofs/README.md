@@ -61,14 +61,15 @@ whatever strategy the JIT picks:
 * on ints, the bitwise operators `&`, `|`, `^`, `<<`, `>>` yield exactly the int
   `Bc.mkInt (Bc.bitOp op (lo32 a) (lo32 b))`;
 * on an int, `~` yields exactly `Bc.mkInt (~~~ lo32 a)`;
-* on ints, `+`, `-` and `*` whose mathematical result `v` (`Bc.arith`) is an int32 yield the
-  number `v`, either as the int `Bc.mkInt v` or as the double `Bc.dblOfInt v` (`Bc.NumIs`), so
-  `6 + 7` yields 13;
-* on ints, `/` whose quotient is an exact int32 (divisor nonzero, divisible, and not `0 / negative`,
-  which is `-0`) yields that number (`Bc.NumIs`), so `91 / 7` yields 13;
-* on ints, `>>>` whose result `v` (the low 32 bits of `a` shifted right, as an unsigned number) is
-  an int32 yields the number `v` (`Bc.NumIs`), so `26 >>> 1` yields 13 (only `x >>> 0` of a
-  negative `x` exceeds int32);
+* on ints, `+`, `-` and `*` whose mathematical result `v` (`Bc.arith`) has magnitude below 2^53
+  (`Bc.Exact53`; this only excludes large products) yield the number `v` (`Bc.NumIs`): the int
+  `Bc.mkInt v` or the double `Bc.dblOfInt v` if `v` is an int32, and exactly the double
+  `Bc.dblOfInt v` otherwise, so `6 + 7` yields 13 and `2147483647 + 1` yields 2147483648.0;
+* on ints, `/` whose quotient is exact (divisor nonzero, divisible, and not `0 / negative`,
+  which is `-0`) yields that number (`Bc.NumIs`), so `91 / 7` yields 13 and
+  `-2147483648 / -1` yields 2147483648.0;
+* on ints, `>>>` yields the number `v` (`Bc.NumIs`), the low 32 bits of `a` shifted right as an
+  unsigned number, so `26 >>> 1` yields 13 and `-1 >>> 0` yields 4294967295.0;
 * on ints, the comparisons yield exactly the boolean `Bc.boolV (Bc.cmpOp op (lo32 a) (lo32 b))`
   (`Bc.CmpRes`), and a comparison fused with the following conditional jump jumps exactly when
   that boolean says so (`Bc.CmpDir`), so `6 < 7` yields `true`;

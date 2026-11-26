@@ -12,8 +12,8 @@ and element reads, calls, globals) are unconstrained: this semantics does not mo
 floating point is opaque in the ISA model, so neither the interpreter nor the JIT can be shown to
 compute any particular one of them, with these exceptions (`Bc.BinRes`, `Bc.UnRes`): comparisons
 give booleans, `NOT` negates the truthiness, and the bitwise operators and `BNOT` on int32s give their exact int32
-results. `+`, `-`, `*`, exact `/` and `>>>` (and the unary `-`, `+`, `++`, `--`, `unArith`) on int32s with an int32 result give that number (as an int or a double,
-`NumIs`), and comparisons on int32s give their exact boolean (`cmpOp`), given the IEEE 754 facts `FpExact` about the RISC-V floating-point instructions (with the
+results. `+`, `-`, `*`, exact `/` and `>>>` on int32s give their exact result below 2^53 (an int or a double if it is an
+int32, else the double, `NumIs`), the unary `-`, `+`, `++`, `--` (`unArith`) on int32s with an int32 result give that number, and comparisons on int32s give their exact boolean (`cmpOp`), given the IEEE 754 facts `FpExact` about the RISC-V floating-point instructions (with the
 dynamic rounding mode pinned to round-to-nearest-even by the machine invariant on `fcsr`). The truthiness of booleans, `null`, `undefined` and int32s is fixed (`Bc.Truthy`).
 
 The interpreter and the JIT code are both proved to follow `Bc.Steps`: in particular every
@@ -138,17 +138,18 @@ def CmpDir (op : Nat) (a b : BitVec 64) (bb : Bool) : Prop :=
 def CmpRes (op : Nat) (a b r : BitVec 64) : Prop :=
   FpExact → IsInt a → IsInt b → ∀ c, cmpOp op (lo32 a) (lo32 b) = some c → r = boolV c
 
-/-- `r` is the number `v`: the int32 `v`, or the double `v` (which no program can tell apart). -/
-def NumIs (r : BitVec 64) (v : Int) : Prop := r = mkInt (BitVec.ofInt 32 v) ∨ r = dblOfInt v
+/-- `r` is the number `v`: the int32 `v` (if `v` is an int32), or the double `v` (which no program
+can tell apart). -/
+def NumIs (r : BitVec 64) (v : Int) : Prop := (IsI32 v ∧ r = mkInt (BitVec.ofInt 32 v)) ∨ r = dblOfInt v
 
 /-- What is fixed about the result `r` of the binary operator `op` on `a` and `b`: the comparisons
 (`LT` … `SNE`) give a boolean, the bitwise operators on int32s give the int32 `bitOp`, and, given
-the floating-point facts `FpExact`, `+`, `-`, `*`, `/` and `>>>` on int32s with an int32 result `arith` give
-that number and the comparisons on int32s give the boolean `cmpOp`. -/
+the floating-point facts `FpExact`, `+`, `-`, `*`, `/` and `>>>` on int32s give the number `arith` (when a
+double represents it and all its neighbours exactly, `Exact53`: always but for large products) and the comparisons on int32s give the boolean `cmpOp`. -/
 def BinRes (op : Nat) (a b r : BitVec 64) : Prop :=
   (19 ≤ op → IsBool r) ∧
   (IsInt a → IsInt b → ∀ w, bitOp op (lo32 a) (lo32 b) = some w → r = mkInt w) ∧
-  (FpExact → IsInt a → IsInt b → ∀ v, arith op (lo32 a).toInt (lo32 b).toInt = some v → IsI32 v → NumIs r v) ∧
+  (FpExact → IsInt a → IsInt b → ∀ v, arith op (lo32 a).toInt (lo32 b).toInt = some v → Exact53 v → NumIs r v) ∧
   CmpRes op a b r
 
 /-- The result `r` of `NOT` on `a`: the boolean negating the truthiness of `a`. -/
@@ -282,14 +283,13 @@ theorem FpExact.mk_facts (hF : FpExact) {v : Int} (hv : IsI32 v) :
 /-- The floating-point operation of the arithmetic operator `o` on the doubles of int32s is the
 double of `arith`. -/
 theorem FpExact.arith_eq (hF : FpExact) {o : Nat} {x y : BitVec 32} {v : Int}
-    (h : arith o x.toInt y.toInt = some v) (hv : IsI32 v) :
+    (h : arith o x.toInt y.toInt = some v) (he : Exact53 v) :
     (o = 8 → (riscv_f64Add 0#3 (dblOfInt x.toInt) (dblOfInt y.toInt)).2 = dblOfInt v) ∧
     (o = 9 → (riscv_f64Sub 0#3 (dblOfInt x.toInt) (dblOfInt y.toInt)).2 = dblOfInt v) ∧
     (o = 10 → (riscv_f64Mul 0#3 (dblOfInt x.toInt) (dblOfInt y.toInt)).2 = dblOfInt v) ∧
     (o = 11 → (riscv_f64Div 0#3 (dblOfInt x.toInt) (dblOfInt y.toInt)).2 = dblOfInt v) := by
   have hx := toInt_exact x
   have hy := toInt_exact y
-  have he := i32_exact v hv
   refine ⟨fun ho => ?_, fun ho => ?_, fun ho => ?_, fun ho => ?_⟩ <;> subst ho
   · simp [arith] at h; subst h; exact hF.add _ _ hx hy he
   · simp [arith] at h; subst h; exact hF.sub _ _ hx hy he
@@ -301,6 +301,29 @@ theorem FpExact.arith_eq (hF : FpExact) {o : Nat} {x y : BitVec 32} {v : Int}
     · exact .inl h0
   · obtain ⟨⟨h0, hd, hn⟩, rfl⟩ := arith_11 h
     exact hF.div _ _ hx hy h0 hd (by omega)
+
+theorem FpExact.feq_self (hF : FpExact) {v : Int} (hv : Exact53 v) :
+    (riscv_f64Eq (dblOfInt v) (dblOfInt v)).2 = true := by rw [hF.eq _ _ hv hv]; simp
+
+/-- A double of an integer between the int32 bounds is the double of an int32. -/
+theorem FpExact.i32_of_le (hF : FpExact) {v : Int} (hv : Exact53 v)
+    (h1 : (riscv_f64Le 0xc1e0000000000000#64 (dblOfInt v)).2 = true)
+    (h2 : (riscv_f64Le (dblOfInt v) 0x41dfffffffc00000#64).2 = true) : IsI32 v := by
+  rw [← dbl_lo, hF.le _ _ (by unfold Exact53; decide) hv] at h1
+  rw [← dbl_hi, hF.le _ _ hv (by unfold Exact53; decide)] at h2
+  simp at h1 h2; unfold IsI32; omega
+
+/-! The int32 results of the fast paths: no signed 32-bit overflow. -/
+theorem i32_add (x y : BitVec 32) (h : x.saddOverflow y = false) : IsI32 (x.toInt + y.toInt) := by
+  simp [BitVec.saddOverflow] at h; unfold IsI32; omega
+theorem i32_sub (x y : BitVec 32) (h : x.ssubOverflow y = false) : IsI32 (x.toInt - y.toInt) := by
+  simp [BitVec.ssubOverflow] at h; unfold IsI32; omega
+theorem i32_mul (x y : BitVec 32) (h : x.smulOverflow y = false) : IsI32 (x.toInt * y.toInt) := by
+  simp [BitVec.smulOverflow] at h; unfold IsI32; omega
+theorem i32_div (x y : BitVec 32) (h : x.sdivOverflow y = false) : IsI32 (x.toInt / y.toInt) := by
+  simp [BitVec.sdivOverflow] at h; unfold IsI32; omega
+theorem i32_nat (w : BitVec 32) (h : w.msb = false) : IsI32 (w.toNat : Int) := by
+  rw [BitVec.msb_eq_decide] at h; simp at h; unfold IsI32; omega
 
 theorem unArith_some {op : Nat} {x v : Int} (h : unArith op x = some v) :
     (op = 27 ∧ x ≠ 0 ∧ v = -x) ∨ (op = 30 ∧ v = x) ∨ (op = 31 ∧ v = x + 1) ∨ (op = 32 ∧ v = x - 1) := by

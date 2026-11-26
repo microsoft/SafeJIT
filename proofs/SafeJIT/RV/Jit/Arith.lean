@@ -235,7 +235,7 @@ theorem wp_binGenNone {op : Nat} {a b : BitVec 64} (hop : op ≤ 26) (hr : RegsO
   have e : (BitVec.ofInt 64 (op : Int)).toNat = op := by rw [BitVec.toNat_ofInt]; omega
   have hB : Bc.BinRes op a b (x' A0) :=
     ⟨fun h19 => hP.1 (by rw [e]; omega), fun ha hb u hu => hP.2.1 ha hb u (by rw [e]; exact hu),
-      fun hF ha hb v hv hi => .inl (hP.2.2.1 hF ha hb v (by rw [e]; exact hv) hi),
+      fun hF ha hb v hv hi => hP.2.2.1 hF ha hb v (by rw [e]; exact hv) hi,
       fun hF ha hb c hc => hP.2.2.2 hF ha hb c (by rw [e]; exact hc)⟩
   rw [hs2]
   rw [show st ++ [a, b] = (st ++ [a]) ++ [b] by simp] at *
@@ -469,7 +469,7 @@ spec_holds wp_UnG := by
   have e : (BitVec.ofInt 64 (op : Int)).toNat = op := by rw [BitVec.toNat_ofInt]; omega
   have hB : Bc.UnRes op a (x' A0) :=
     ⟨fun hn => (hP.1 (by rw [e]; exact hn)).2, fun hn => hP.2.1 (by rw [e]; exact hn),
-      fun hF ha w hw hi _ => .inl (hP.2.2 hF ha w (by rw [e]; exact hw) hi)⟩
+      fun hF ha w hw hi _ => .inl ⟨hi, hP.2.2 hF ha w (by rw [e]; exact hw) hi⟩⟩
   rw [hs2]
   iapply (wp_stF (ls := ls) (st := st ++ [a]) (j := ε.i.fc.nlocals + st.length) (show A0 < 32 by decide)
     (by decide) hC2 hr' (by push_cast; rfl) (by simp; omega) (by omega) (ls' := ls) (st' := st ++ [x' A0])

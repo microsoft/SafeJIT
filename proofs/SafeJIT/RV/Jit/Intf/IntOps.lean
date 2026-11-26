@@ -432,6 +432,10 @@ theorem ScrSegV.instrF {m : JM Unit} {rd : Nat} (hrd : ScrR rd) (h0 : rd ≠ 0)
 spec_theorem ScrSegV.deoptIf {f3 a b : Nat} (hf : BrF3 f3) (h1 : a < 32) (h2 : b < 32) :
     ScrSegV (fun _ x x' => x' = x) (deoptIf f3 a b)
 
+/-- A guard leaves the registers alone, and its condition is false after it. -/
+spec_theorem ScrSegV.deoptIfC {f3 a b : Nat} (hf : BrF3 f3) (h1 : a < 32) (h2 : b < 32) :
+    ScrSegV (fun _ x x' => x' = x ∧ brCond f3 (x a) (x b) = false ∧ x 0 = 0) (deoptIf f3 a b)
+
 open Std.Do in
 /-- `guardInt r k` also sign-extends `r` and leaves the registers other than `r` and `T0` alone. -/
 spec_theorem scrV_guardInt {r : Nat} {k : Int} (hrc : ScrR r) (h1 : r < 32) (hT : r ≠ T0) :
@@ -529,7 +533,8 @@ def IntQ (op : Nat) (a b r : BitVec 64) : Prop :=
   (Sep.Bc.IsInt a → Sep.Bc.IsInt b → ∀ w,
     Sep.Bc.bitOp op (Sep.Bc.lo32 a) (Sep.Bc.lo32 b) = some w → r = Sep.Bc.mkInt w) ∧
   (Sep.Bc.IsInt a → Sep.Bc.IsInt b → ∀ v,
-    Sep.Bc.arith op (Sep.Bc.lo32 a).toInt (Sep.Bc.lo32 b).toInt = some v → r = Sep.Bc.mkInt (BitVec.ofInt 32 v))
+    Sep.Bc.arith op (Sep.Bc.lo32 a).toInt (Sep.Bc.lo32 b).toInt = some v →
+      Sep.Bc.IsI32 v ∧ r = Sep.Bc.mkInt (BitVec.ofInt 32 v))
 
 /-- A non-comparison binary operator with the `S_INT` strategy: guarded inline integer arithmetic. -/
 spec_theorem wp_BinIA {pc op : Nat} {a b : BitVec 64} (hb : isBinop op) (hfb : fbAt ε.i pc ≠ 0)

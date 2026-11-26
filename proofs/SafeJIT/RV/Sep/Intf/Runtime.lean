@@ -66,9 +66,11 @@ spec_theorem xrealloc_spec {x f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP
 abbrev mkRo (pm : Perm) : IP :=
   iprop(ptsN &__SDATA_BEGIN__#64 .discard pm 8 0xc1e0000000000000#64 ∗
     ptsN &sdata+0x8#64 .discard pm 8 0x41dfffffffc00000#64)
-/-- `mk_number` turns the double of an int32 into that int32 (given the floating-point facts). -/
+/-- `mk_number` turns the double of an integer into that number: the int32 if it is one, the double
+otherwise (given the floating-point facts). -/
 def MkEx (d r : BitVec 64) : Prop :=
-  Bc.FpExact → ∀ v, Bc.IsI32 v → d = Bc.dblOfInt v → r = Bc.mkInt (BitVec.ofInt 32 v)
+  Bc.FpExact → ∀ v, Bc.Exact53 v → d = Bc.dblOfInt v →
+    Bc.NumIs r v ∧ (Bc.IsI32 v → r = Bc.mkInt (BitVec.ofInt 32 v))
 /-- The continuation of `mk_number`. -/
 abbrev mkK (x f : Nat → BitVec 64) (Φ : Byte → IP) : IP :=
   iprop(∀ x' f', ⌜Clobbers x x' callerSaved ∧ FKeep f f' ∧ IsNum (x' 10) ∧ MkEx (f 10) (x' 10)⌝ -∗

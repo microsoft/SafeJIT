@@ -338,9 +338,9 @@ theorem wp_unIA {op : Nat} {a : BitVec 64} (hN : op ≠ 28) (hr : RegsOk ε x ls
     iapply K $$ %_ %f' %ls %(st ++ [_]) %⟨hr1.upd (preg_cs _) _, hf, hls, by simp, rfl, _,
       ⟨fun h28 => absurd h28 hN, fun h29 _ => by
         rw [← hx1, updX_same _ _ _ (by decide), show x' S2 = INT_BOX from hr'.1.2.2.2.1, ← hva]
-        exact hVal.1 h29, fun _ _ v hv _ _ => .inl (by
+        exact hVal.1 h29, fun _ _ v hv hi _ => .inl ⟨hi, by
         rw [← hx1, updX_same _ _ _ (by decide), show x' S2 = INT_BOX from hr'.1.2.2.2.1]
-        exact hVal.2 hr.1 v (by rw [hva]; exact hv))⟩, rfl⟩ [] R HV
+        exact hVal.2 hr.1 v (by rw [hva]; exact hv)⟩⟩, rfl⟩ [] R HV
     iapply (tyOk_pushT (s := s2) (t := AT_INT) (by simp) (by simp) (by simp))
     isplit
     · iapply (tyOk_int ir)
@@ -1044,10 +1044,10 @@ theorem wp_UnDN {pc op : Nat} {a : BitVec 64} (ho1 : 27 ≤ op) (ho2 : op ≤ 32
   ihave %hp := jCtx_frm $$ Hj
   obtain ⟨hNm, ha8, haE, -, hnl, hmx⟩ := hp
   have hU : Bc.UnRes op a a := ⟨fun h => absurd (hT.symm.trans h) (by decide),
-    fun h => absurd (hT.symm.trans h) (by decide), fun _ _ w hw _ hc => .inl (by
+    fun h => absurd (hT.symm.trans h) (by decide), fun _ _ w hw hi hc => .inl ⟨hi, by
       rcases Bc.unArith_some hw with ⟨h', -⟩ | ⟨-, rfl⟩ | ⟨h', -⟩ | ⟨h', -⟩
       all_goals try exact absurd (hT.symm.trans h') (by decide)
-      rw [BitVec.ofInt_toInt]; exact hc hT)⟩
+      rw [BitVec.ofInt_toInt]; exact hc hT⟩⟩
   have e := exec_genUnopDN (i := ε.i) (s := s) (k := st.length) (d := (st ++ [a]).length) (pc := pc) (op := op)
     h1 hT (by simp) (by omega)
   rw [exec_Un ho1 ho2 hfb, e] at hc ⊢
