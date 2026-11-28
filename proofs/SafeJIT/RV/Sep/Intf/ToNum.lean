@@ -19,16 +19,19 @@ abbrev tnK0 (x f : Nat → BitVec 64) (nj : Nat) (Φ : Byte → IP) : IP :=
   iprop(∀ x' f', ⌜Clobbers x x' callerSaved ∧ FAgS f f'⌝ -∗
     slots (x 2 - BitVec.ofNat 64 (8 * tnW nj)) (tnW nj) -∗ rtWorld -∗ joinSt nj -∗
     WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }})
-/-- The continuation of `to_number`: an int32 becomes `fcvt.d.w` of it. -/
+/-- The continuation of `to_number`: an int32 becomes `fcvt.d.w` of it, and a double (a tag
+below `TAG_INT`) is itself. -/
 abbrev tnK (x f : Nat → BitVec 64) (nj : Nat) (Φ : Byte → IP) : IP :=
   iprop(∀ x' f', ⌜Clobbers x x' callerSaved ∧ FAgS f f' ∧
-      (Bc.IsInt (x 10) → f' 10 = (riscv_i32ToF64 0#3 (Bc.lo32 (x 10))).2)⌝ -∗
+      (Bc.IsInt (x 10) → f' 10 = (riscv_i32ToF64 0#3 (Bc.lo32 (x 10))).2) ∧
+      (x 10 < 0xFFF9000000000000#64 → f' 10 = x 10)⌝ -∗
     slots (x 2 - BitVec.ofNat 64 (8 * tnW nj)) (tnW nj) -∗ rtWorld -∗ joinSt nj -∗
     WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }})
-theorem tnK_tnK0 {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} (h : ¬ Bc.IsInt (x 10)) :
+theorem tnK_tnK0 {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} (h : ¬ Bc.IsInt (x 10))
+    (h' : ¬ x 10 < 0xFFF9000000000000#64) :
     tnK x f nj Φ ⊢ tnK0 x f nj Φ := by
   iintro K %x' %f' %⟨hc, hf⟩
-  iapply K $$ %x' %f' %⟨hc, hf, fun hi => absurd hi h⟩
+  iapply K $$ %x' %f' %⟨hc, hf, fun hi => absurd hi h, fun hd => absurd hd h'⟩
 omit G HG in
 theorem cmp_sub (j : Nat) (hj : j ∈ cmpRegs) : j ∈ callerSaved := by
   simp only [cmpRegs, List.mem_cons, List.not_mem_nil, _root_.or_false] at hj

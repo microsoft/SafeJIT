@@ -318,11 +318,12 @@ theorem ext32_sext (w : BitVec 64) : ((w.extractLsb' 0 32).signExtend 64).extrac
 /-- The double of the int32 in the low half of `v`, as `FCVT.D.W` computes it. -/
 noncomputable def cvtI (v : BitVec 64) : BitVec 64 := (riscv_i32ToF64 0#3 (Sep.Bc.lo32 v)).2
 
-/-- What `ldRest fr t` does to `fr`: it changes no other FP register, and converts an int in `T1` (unless the
-static type says double). -/
+/-- What `ldRest fr t` does to `fr`: it changes no other FP register, converts an int in `T1` (unless the
+static type says double), and moves a double in `T1` (unless the static type says int). -/
 def LdP (fr t : Nat) (x f _x' f' : Nat → BitVec 64) : Prop :=
   (∀ j, j ≠ fr → f' j = f j) ∧
-  (t ≠ AT_DOUBLE → x S4 = BitVec.ofInt 64 TAG_INT → Sep.Bc.IsInt (x T1) → f' fr = cvtI (x T1))
+  (t ≠ AT_DOUBLE → x S4 = BitVec.ofInt 64 TAG_INT → Sep.Bc.IsInt (x T1) → f' fr = cvtI (x T1)) ∧
+  (t ≠ AT_INT → x S4 = BitVec.ofInt 64 TAG_INT → x T1 < 0xFFF9000000000000#64 → f' fr = x T1)
 
 theorem scrW_ldRest {fr t : Nat} (hfr : fr = FT0 ∨ fr = FT1) : ScrSegW (LdP fr t) (ldRest fr t) := by
   have h1 : fr < 32 := by rcases hfr with rfl | rfl <;> decide
@@ -350,13 +351,14 @@ theorem scrW_ldRest {fr t : Nat} (hfr : fr = FT0 ∨ fr = FT1) : ScrSegW (LdP fr
       subst hy hg hh
       refine ⟨fun j hj => by simp [hj], ?_⟩
       simp [cvtI, updX_same _ _ _ (show T1 ≠ 0 by decide), ext32_sext])
-  have hM : ScrSegW (fun _ f _ f' => ∀ j, j ≠ fr → f' j = f j) (FMV_D_X fr T1) :=
-    wM.mono (fun x f x' f' ⟨_, hf⟩ j hj => by simp only at hf; subst hf; simp [hj])
+  have hM : ScrSegW (fun x f _ f' => (∀ j, j ≠ fr → f' j = f j) ∧ f' fr = x T1) (FMV_D_X fr T1) :=
+    wM.mono (fun x f x' f' ⟨_, hf⟩ => by
+      simp only at hf; subst hf; exact ⟨fun j hj => by simp [hj], by simp [updF]⟩)
   unfold ldRest
   split
-  · exact hS.mono (fun x f x' f' ⟨a, b⟩ => ⟨a, fun _ _ _ => b⟩)
+  · rename_i hi; exact hS.mono (fun x f x' f' ⟨a, b⟩ => ⟨a, fun _ _ _ => b, fun h => absurd hi h⟩)
   split
-  · rename_i hd; exact hM.mono (fun x f x' f' a => ⟨a, fun h => absurd hd h⟩)
+  · rename_i hd; exact hM.mono (fun x f x' f' ⟨a, b⟩ => ⟨a, fun h => absurd hd h, fun _ _ _ => b⟩)
   · have wR := ScrSegW.gen (m := SRLI T0 T1 48)
       (fun σ => by rw [SRLI_eq (show T0 < 32 by decide) (show T1 < 32 by decide) (by decide)]; exact put_spec _ σ)
       (fun x f => (updX x T0 (x T1 >>> BitVec.ofInt 6 (48 : Int)), f))
@@ -364,8 +366,8 @@ theorem scrW_ldRest {fr t : Nat} (hfr : fr = FT0 ∨ fr = FT1) : ScrSegW (LdP fr
       (fun hs hc => wp_SRLI (E := ⊤) (show T0 < 32 by decide) (show T1 < 32 by decide) (by decide) hs hc)
     have wI := ScrSegW.ite (f3 := BNE) (a := T0) (b := S4) (by unfold BrF3; decide) (by decide) (by decide) hS
       ((ScrSegW.deoptIf (f3 := BGEU) (a := T0) (b := S4) (by unfold BrF3; decide) (by decide) (by decide)).bind hM
-        (R := fun _ f _ f' => ∀ j, j ≠ fr → f' j = f j)
-        (fun x f y g z h ⟨_, hg⟩ hh j hj => by rw [hh j hj, hg]))
+        (R := fun x f _ f' => (∀ j, j ≠ fr → f' j = f j) ∧ f' fr = x T1)
+        (fun x f y g z h ⟨hy, hg⟩ ⟨hh, hh2⟩ => ⟨fun j hj => by rw [hh j hj, hg], by rw [hh2, hy]⟩))
     refine wR.bind wI (fun x f y g z h ⟨hy, hg⟩ ⟨c2, c1⟩ => ?_)
     simp only at hy hg
     subst hy hg
@@ -375,7 +377,7 @@ theorem scrW_ldRest {fr t : Nat} (hfr : fr = FT0 ∨ fr = FT1) : ScrSegW (LdP fr
       updX_same _ _ _ (by decide)
     by_cases hb : brCond BNE (updX x T0 (x T1 >>> BitVec.ofInt 6 (48 : Int)) T0)
         (updX x T0 (x T1 >>> BitVec.ofInt 6 (48 : Int)) S4) = true
-    · refine ⟨c2 hb, fun _ hS4 hI => ?_⟩
+    · refine ⟨(c2 hb).1, fun _ hS4 hI => ?_, fun _ _ _ => by rw [(c2 hb).2, eT1]⟩
       exfalso
       rw [eT0, eS4, hS4] at hb
       unfold Sep.Bc.IsInt at hI
@@ -385,7 +387,14 @@ theorem scrW_ldRest {fr t : Nat} (hfr : fr = FT0 ∨ fr = FT1) : ScrSegW (LdP fr
         apply BitVec.eq_of_toNat_eq; simp
       rw [this, hI]; decide
     · obtain ⟨a, b⟩ := c1 hb
-      exact ⟨a, fun _ _ _ => by rw [b, eT1]⟩
+      refine ⟨a, fun _ _ _ => by rw [b, eT1], fun _ hS4 hl => ?_⟩
+      exfalso
+      rw [eT0, eS4, hS4] at hb
+      simp only [brCond, BNE, bne_iff_ne, ne_eq, Decidable.not_not] at hb
+      have : x T1 >>> BitVec.ofInt 6 (48 : Int) = x T1 >>> 48 := by
+        apply BitVec.eq_of_toNat_eq; simp
+      rw [this, show BitVec.ofInt 64 TAG_INT = 0xFFF9#64 by rfl] at hb
+      bv_decide
 
 end
 
@@ -672,7 +681,8 @@ theorem ScrFW.bind {ls st : List (BitVec 64)} {P Q R} {m1 m2 : JM Unit} (h1 : Sc
 /-- `loadDouble fr k` converts an int in slot `k` (unless the static type says double). -/
 theorem scrFW_ldD {fr k : Nat} {ls st : List (BitVec 64)} (hfr : fr = FT0 ∨ fr = FT1) (hk : k < st.length) :
     ScrFW ls st (fun s _ f _ f' => (∀ j, j ≠ fr → f' j = f j) ∧
-      (s.stype.getD k 0 ≠ AT_DOUBLE → Sep.Bc.IsInt st[k] → f' fr = cvtI st[k]))
+      (s.stype.getD k 0 ≠ AT_DOUBLE → Sep.Bc.IsInt st[k] → f' fr = cvtI st[k]) ∧
+      (s.stype.getD k 0 ≠ AT_INT → st[k] < 0xFFF9000000000000#64 → f' fr = st[k]))
       (loadDouble fr (k : Int)) := by
   refine ⟨fun σ => loadDouble_spec _ _ σ, pk_loadDouble _ _, ?_⟩
   intro ε Φ q s x f hl hm hv hs hc hr
@@ -700,10 +710,11 @@ theorem scrFW_ldD {fr k : Nat} {ls st : List (BitVec 64)} (hfr : fr = FT0 ∨ fr
     icases K with ⟨K, -⟩
     iapply K $$ %x' %f' %⟨hr1.trans h.1, h.2⟩
     iapply (jResP_agree (fun k _ _ => h.1.2 _ (preg_mem k))) $$ R
-  · iintro %x' %f' %⟨ha, hb, hc1, hc2⟩
+  · iintro %x' %f' %⟨ha, hb, hc1, hc2, hc3⟩
     icases K with ⟨-, K⟩
     iapply K $$ %x' %f' %⟨hr1.trans ha, hb, hc1, fun ht hI => by
-      have := hc2 ht hS4 (h1 ▸ hI); rwa [h1] at this⟩
+      have := hc2 ht hS4 (h1 ▸ hI); rwa [h1] at this, fun ht hl => by
+      have := hc3 ht hS4 (h1 ▸ hl); rwa [h1] at this⟩
     iapply (jResP_agree (fun k _ _ => ha.2 _ (preg_mem k))) $$ R
 
 /-- The FP operation `dOp op` computes. -/
@@ -751,26 +762,56 @@ theorem scrW_dOpX (op : Nat) :
   exact wD.bind wX (fun x f y g z h hg ⟨hz, hh⟩ => by
     simp only at hz hh; subst hz hh; simp [updX_same _ _ _ (show A3 ≠ 0 by decide), hg])
 
-/-- What `dblX op k` computes from int operands (whose static types do not say double). -/
-def DblXP (op k : Nat) (st : List (BitVec 64)) (s : JS) (x' : Nat → BitVec 64) : Prop :=
-  ∀ (h : k + 1 < st.length), s.stype.getD k 0 ≠ AT_DOUBLE → s.stype.getD (k + 1) 0 ≠ AT_DOUBLE →
-    Sep.Bc.IsInt st[k] → Sep.Bc.IsInt st[k + 1] → x' A3 = dOpV op (cvtI st[k]) (cvtI st[k + 1])
+/-- The double `u` that `loadDouble` makes of the operand `v` of static type `t`: an int (unless the
+static type says double) converted, or a double (unless the static type says int) itself. -/
+def LdV (t : Nat) (v u : BitVec 64) : Prop :=
+  (t ≠ AT_DOUBLE ∧ Sep.Bc.IsInt v ∧ u = cvtI v) ∨ (t ≠ AT_INT ∧ v < 0xFFF9000000000000#64 ∧ u = v)
 
-/-- What `dblL k` loads from int operands (whose static types do not say double). -/
+/-- What `dblX op k` computes from number operands (whose static types agree with them). -/
+def DblXP (op k : Nat) (st : List (BitVec 64)) (s : JS) (x' : Nat → BitVec 64) : Prop :=
+  ∀ (h : k + 1 < st.length) (u v : BitVec 64), LdV (s.stype.getD k 0) st[k] u →
+    LdV (s.stype.getD (k + 1) 0) st[k + 1] v → x' A3 = dOpV op u v
+
+/-- What `dblL k` loads from int operands (whose static types do not say double) and from double
+operands (whose static types do not say int). -/
 theorem scrFW_dblL {k : Nat} {ls st : List (BitVec 64)} (hk : k + 1 < st.length) :
     ScrFW ls st (fun s _ _ _ f' => (s.stype.getD k 0 ≠ AT_DOUBLE → Sep.Bc.IsInt st[k] → f' FT0 = cvtI st[k]) ∧
-      (s.stype.getD (k + 1) 0 ≠ AT_DOUBLE → Sep.Bc.IsInt st[k + 1] → f' FT1 = cvtI st[k + 1])) (dblL k) :=
+      (s.stype.getD (k + 1) 0 ≠ AT_DOUBLE → Sep.Bc.IsInt st[k + 1] → f' FT1 = cvtI st[k + 1]) ∧
+      (s.stype.getD k 0 ≠ AT_INT → st[k] < 0xFFF9000000000000#64 → f' FT0 = st[k]) ∧
+      (s.stype.getD (k + 1) 0 ≠ AT_INT → st[k + 1] < 0xFFF9000000000000#64 → f' FT1 = st[k + 1])) (dblL k) :=
   (scrFW_ldD (ls := ls) (fr := FT0) (Or.inl rfl) (show k < st.length by omega)).bind
     (scrFW_ldD (ls := ls) (fr := FT1) (Or.inr rfl) hk)
-    (fun i s x f y g z h hn hm hmx ⟨_, g0⟩ ⟨h1, h2⟩ => by
+    (fun i s x f y g z h hn hm hmx ⟨_, g0, d0⟩ ⟨h1, h2, h3⟩ => by
       have ty := (tyK_loadDouble FT0 k i s (by omega)).1
-      rw [ty] at h2
-      exact ⟨fun a b => (h1 FT0 (by decide)).trans (g0 a b), h2⟩)
+      rw [ty] at h2 h3
+      exact ⟨fun a b => (h1 FT0 (by decide)).trans (g0 a b), h2,
+        fun a b => (h1 FT0 (by decide)).trans (d0 a b), h3⟩)
 
 theorem scrFW_dblX {op k : Nat} {ls st : List (BitVec 64)} (hk : k + 1 < st.length) :
     ScrFW ls st (fun s _ _ x' _ => DblXP op k st s x') (dblX op k) :=
   (scrFW_dblL hk).bind (ScrFW.ofW (scrW_dOpX op) (by unfold dOp FADD_D FSUB_D FMUL_D FDIV_D FMV_X_D; pk_tac) ls st)
-    (fun i s x f y g z h _ _ _ ⟨a, b⟩ hz _ t0 t1 i0 i1 => by rw [hz, a t0 i0, b t1 i1])
+    (fun i s x f y g z h _ _ _ ⟨a, b, c, d⟩ hz _ u v hu hv => by
+      have eu : g FT0 = u := by
+        rcases hu with ⟨t, i, rfl⟩ | ⟨t, i, rfl⟩
+        · exact a t i
+        · exact c t i
+      have ev : g FT1 = v := by
+        rcases hv with ⟨t, i, rfl⟩ | ⟨t, i, rfl⟩
+        · exact b t i
+        · exact d t i
+      rw [hz, eu, ev])
+
+/-- `loadDouble` makes the double of the number `m` of the operand `a`, given the type state's facts. -/
+theorem ldV_numOf {t : Nat} {a : BitVec 64} {m : Int} (hF : Bc.FpExact) (hm : Bc.NumOf a m)
+    (hd : t = AT_DOUBLE → ¬ Bc.IsInt a) (hi : t = AT_INT → Bc.IsInt a) :
+    LdV t a (Bc.dblOfInt m) ∧ Bc.Exact53 m := by
+  by_cases hI : Bc.IsInt a
+  · refine ⟨.inl ⟨fun e => hd e hI, hI, ?_⟩, ?_⟩
+    · rw [hm.int hI, cvtI, hF.cvt]
+    · rw [hm.int hI]; exact Bc.toInt_exact _
+  · obtain ⟨he, rfl⟩ := hm.dbl hI
+    have := Bc.lt_canon m he
+    exact ⟨.inr ⟨fun e => hI (hi e), by generalize Bc.dblOfInt m = d at *; bv_decide, rfl⟩, he⟩
 
 end
 
@@ -1075,13 +1116,14 @@ spec_holds wp_BinDA := by
     replace hf := hf.trans hf'
     ihave %hta := tyOk_notD (s := s) (ls := ls) (st := st ++ [a, b]) (k := st.length) (v := a) (by simp) $$ Ht
     ihave %htb := tyOk_notD (s := s) (ls := ls) (st := st ++ [a, b]) (k := st.length + 1) (v := b) (by simp) $$ Ht
+    ihave %hia := tyOk_isInt (s := s) (ls := ls) (st := st ++ [a, b]) (k := st.length) (v := a) (by simp) $$ Ht
+    ihave %hib := tyOk_isInt (s := s) (ls := ls) (st := st ++ [a, b]) (k := st.length + 1) (v := b) (by simp) $$ Ht
     have hDQ : ∀ r, (x' A3 < INT_BOX → r = x' A3) → DQ op a b r := by
-      intro r hrx hF ha' hb' w hw hi
-      have hx := hP (by simp) (fun e => hta e ha') (fun e => htb e hb') (by simpa using ha') (by simpa using hb')
-      simp only [List.getElem_append_right, Nat.sub_self, List.getElem_cons_zero, Nat.add_sub_cancel_left,
-        List.getElem_cons_succ, Nat.le_refl, Nat.le_add_right] at hx
-      unfold cvtI at hx; rw [hF.cvt, hF.cvt] at hx
-      have hE := hF.arith_eq hw hi
+      intro r hrx hF m n hm hn w hw hi
+      obtain ⟨la, em⟩ := ldV_numOf hF hm (fun e => hta e) (fun e => hia e)
+      obtain ⟨lb, en⟩ := ldV_numOf hF hn (fun e => htb e) (fun e => hib e)
+      have hx := hP (by simp) _ _ (by simpa using la) (by simpa using lb)
+      have hE := hF.arith_eqZ em en hw hi
       have hx' : x' A3 = Bc.dblOfInt w := by
         rw [hx]
         rcases Bc.arith_some hw with ⟨e, -⟩ | ⟨e, -⟩ | ⟨e, -⟩ | ⟨e, -⟩ | ⟨e, -⟩
@@ -1164,7 +1206,7 @@ spec_holds wp_BinDC := by
     ihave %htb := tyOk_notD (s := s) (ls := ls) (st := st ++ [a, b]) (k := st.length + 1) (v := b) (by simp) $$ Ht
     have hu : Sep.Bc.FpExact → Sep.Bc.IsInt a → Sep.Bc.IsInt b → f' FT0 = cvtI a ∧ f' FT1 = cvtI b :=
       fun _ ha' hb' => ⟨by simpa using hP.1 (fun e => hta e ha') (by simpa using ha'),
-        by simpa using hP.2 (fun e => htb e hb') (by simpa using hb')⟩
+        by simpa using hP.2.1 (fun e => htb e hb') (by simpa using hb')⟩
     unfold dcT at c1 ⊢
     obtain ⟨c2, c3⟩ := CF.bindK (@fcmp_spec op) (@dnT_spec op st.length) s1 c1
     have s3 := (ext_exec (@fcmp_spec op) ε.i s1).sw
@@ -1271,7 +1313,7 @@ spec_holds wp_BinDF := by
     ihave %htb := tyOk_notD (s := s) (ls := ls) (st := st ++ [a, b]) (k := st.length + 1) (v := b) (by simp) $$ Ht
     have hu : Sep.Bc.FpExact → Sep.Bc.IsInt a → Sep.Bc.IsInt b → f' FT0 = cvtI a ∧ f' FT1 = cvtI b :=
       fun _ ha' hb' => ⟨by simpa using hP.1 (fun e => hta e ha') (by simpa using ha'),
-        by simpa using hP.2 (fun e => htb e hb') (by simpa using hb')⟩
+        by simpa using hP.2.1 (fun e => htb e hb') (by simpa using hb')⟩
     unfold dcF at c1 ⊢
     obtain ⟨c2, c3⟩ := CF.bindK (@fcmp_spec op) (@jumpToPcUnless_spec F A3 ZERO (ε.i.fc.u16 (pc + 2))) s1 c1
     have s3 := (ext_exec (@fcmp_spec op) ε.i s1).sw

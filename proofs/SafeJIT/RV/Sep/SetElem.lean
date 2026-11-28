@@ -696,7 +696,7 @@ theorem se_num {y g : Nat → BitVec 64} {a : Addr} (hnj : nj ≤ 1000) (hy : SE
     (by rw [hz2]; unfold seW at hsl; bv_omega) hnj $$ HC HΦ [] [Hl] HW HJ [H0 H1 H2 H3 H4 H5 K]
   · rw [hz10]; iexact Hi
   · iapply slots_mv (by rw [hz2]; unfold seW; bv_omega) $$ Hl
-  iintro %x1 %f1 %⟨hc1, hf1, _⟩ Hl HW HJ
+  iintro %x1 %f1 %⟨hc1, hf1, _, -⟩ Hl HW HJ
   sl_ret hz
   have hx1A : Clobbers x x1 (1 :: 2 :: 8 :: 9 :: 18 :: 19 :: callerSaved) := hzA.trans (hc1.mono fun j hj =>
     List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _

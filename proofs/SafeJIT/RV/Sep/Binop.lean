@@ -47,7 +47,7 @@ spec_holds to_int32_spec := by
     (by rw [hz2]; unfold t32W at hsl; bv_omega) hnj $$ HC HΦ [] [Hl] HW HJ [H0 H1 H2 H3 K]
   · rw [hz10]; iexact Hv
   · iapply slots_mv (by rw [hz2]; unfold t32W; bv_omega) $$ Hl
-  iintro %x1 %f1 %⟨hc1, hf1, _⟩ Hl HW HJ
+  iintro %x1 %f1 %⟨hc1, hf1, _, -⟩ Hl HW HJ
   rw [show z 1 &&& 18446744073709551614#64 = &to_int32+0xc#64 by subst hz; sl_simp; try rfl]
   ihave Hl := (show slots (z 2 - BitVec.ofNat 64 (8 * tnW nj)) (tnW nj) ⊢
     slots (x 2 - BitVec.ofNat 64 (8 * t32W nj)) (tnW nj) from slots_mv (by rw [hz2]; unfold t32W; bv_omega))

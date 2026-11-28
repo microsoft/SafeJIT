@@ -1327,6 +1327,16 @@ theorem wp_intA {op : Nat} {a b : BitVec 64} (hr : RegsOk ε x ls) (hva : x A0 =
   · iintro %x' %f' %⟨hr', hf', hP1, hP2, hVal⟩
     replace hf := hf.trans hf'
     replace ir := ir ⟨hP1, hP2⟩
+    ihave %hta := tyOk_isInt (s := s) (ls := ls) (st := st ++ [a, b]) (k := st.length) (v := a) (by simp) $$ Ht
+    ihave %htb := tyOk_isInt (s := s) (ls := ls) (st := st ++ [a, b]) (k := st.length + 1) (v := b) (by simp) $$ Ht
+    have hIa : Sep.Bc.IsInt a := by
+      rcases hP1 with h | h
+      · exact hta (by simpa using h)
+      · rwa [hva] at h
+    have hIb : Sep.Bc.IsInt b := by
+      rcases hP2 with h | h
+      · exact htb (by simpa using h)
+      · rwa [hvb] at h
     iapply (wp_boxWr (show A3 < 32 by decide) (by decide) (by decide) cb) $$ Hc
     iintro !>
     generalize hx1 : updX x' A3 (((x' A3 <<< 32) >>> 32) ||| x' S2) = x1
@@ -1348,7 +1358,8 @@ theorem wp_intA {op : Nat} {a b : BitVec 64} (hr : RegsOk ε x ls) (hva : x A0 =
       ⟨fun _ _ w hw => by
         rw [← hx1, updX_same _ _ _ (by decide), show x' S2 = INT_BOX from hr'.1.2.2.2.1]
         rw [← hva, ← hvb] at hw; exact hVal.1 w hw,
-       fun _ _ v hv => by
+       fun _ _ hm hn v hv => by
+        rw [hm.int hIa, hn.int hIb] at hv
         rw [← hx1, updX_same _ _ _ (by decide), show x' S2 = INT_BOX from hr'.1.2.2.2.1]
         rw [← hva, ← hvb] at hv; exact hVal.2 v hv⟩, rfl⟩ [] R HV
     iapply (tyOk_pushT (s := s2) (t := AT_INT) (by simp) (by simp) (by simp))

@@ -459,6 +459,14 @@ theorem tyOk_topInt {s : JS} {ls st : List (BitVec 64)} {v : BitVec 64} :
   iintro #Ht
   ihave #Ha := tyOk_getS (s := s) (ls := ls) (st := st ++ [v]) (k := st.length) (v := v) (by simp) $$ Ht
   iapply h $$ Ha
+/-- The type state's fact that a slot typed int holds an int. -/
+theorem tyOk_isInt {s : JS} {ls st : List (BitVec 64)} {k : Nat} {v : BitVec 64} (hk : st[k]? = some v) :
+    tyOk (G := G) (HG := HG) s ls st ⊢ ⌜s.stype.getD k 0 = AT_INT → Sep.Bc.IsInt v⌝ := by
+  have h : ∀ t, tyV (G := G) (HG := HG) t v ⊢ ⌜t = AT_INT → Sep.Bc.IsInt v⌝ := fun t => by
+    unfold tyV; iintro ⟨-, %h⟩; ipureintro; exact h.2.1
+  iintro #Ht
+  ihave #Ha := tyOk_getS hk $$ Ht
+  iapply h $$ Ha
 /-- The type state's fact that a slot typed double does not hold an int. -/
 theorem tyOk_notD {s : JS} {ls st : List (BitVec 64)} {k : Nat} {v : BitVec 64} (hk : st[k]? = some v) :
     tyOk (G := G) (HG := HG) s ls st ⊢ ⌜s.stype.getD k 0 = AT_DOUBLE → ¬ Sep.Bc.IsInt v⌝ := by

@@ -739,13 +739,15 @@ spec_holds to_number_spec := by
       sl_step Hc
       sl_regs z hz
       iapply K $$ %z %_ [] Hl HW HJ
-      ipureintro; refine ⟨by rw [← hz]; eclobu (fun _ _ => rfl), FAgS.updF (FAgS.updF hf _) _, fun hi => ?_⟩
-      simp only [updF]; rfl
+      ipureintro; refine ⟨by rw [← hz]; eclobu (fun _ _ => rfl), FAgS.updF (FAgS.updF hf _) _, fun hi => ?_, fun hd => ?_⟩
+      · simp only [updF]; rfl
+      · exfalso; clear hz; bv_decide
     sl_step Hc
     sl_regs z hz
     iapply K $$ %z %_ [] Hl HW HJ
-    ipureintro; refine ⟨by rw [← hz]; eclobu (fun _ _ => rfl), FAgS.updF hf _, fun hi => ?_⟩
-    exfalso; clear hz; unfold Bc.IsInt at hi; bv_decide
+    ipureintro; refine ⟨by rw [← hz]; eclobu (fun _ _ => rfl), FAgS.updF hf _, fun hi => ?_, fun _ => ?_⟩
+    · exfalso; clear hz; unfold Bc.IsInt at hi; bv_decide
+    · simp only [updF]; rfl
   iterate 6 sl_step Hc
   sl_cases h2
   · ihave ⟨%w, #Hn⟩ := numRo_at &sdata+0x38#64 (by simp) $$ HN
@@ -753,16 +755,18 @@ spec_holds to_number_spec := by
     sl_step Hc
     sl_regs z hz
     iapply K $$ %z %_ [] Hl HW HJ
-    ipureintro; refine ⟨by rw [← hz]; eclobu (fun _ _ => rfl), FAgS.updF hf _, fun hi => ?_⟩
-    exfalso; clear hz; unfold Bc.IsInt at hi; bv_decide
+    ipureintro; refine ⟨by rw [← hz]; eclobu (fun _ _ => rfl), FAgS.updF hf _, fun hi => ?_, fun hd => ?_⟩
+    · exfalso; clear hz; unfold Bc.IsInt at hi; bv_decide
+    · exfalso; clear hz; bv_decide
   iterate 2 sl_step Hc
   sl_cases h3
   · sl_step Hc
     sl_step Hc
     sl_regs z hz
     iapply K $$ %z %_ [] Hl HW HJ
-    ipureintro; refine ⟨by rw [← hz]; eclobu (fun _ _ => rfl), FAgS.updF hf _, fun hi => ?_⟩
-    exfalso; clear hz; unfold Bc.IsInt at hi; bv_decide
+    ipureintro; refine ⟨by rw [← hz]; eclobu (fun _ _ => rfl), FAgS.updF hf _, fun hi => ?_, fun hd => ?_⟩
+    · exfalso; clear hz; unfold Bc.IsInt at hi; bv_decide
+    · exfalso; clear hz; bv_decide
   iterate 4 sl_step Hc
   sl_cases h4
   · ihave ⟨%w, #Hn⟩ := numRo_at &sdata+0x30#64 (by simp) $$ HN
@@ -770,8 +774,9 @@ spec_holds to_number_spec := by
     sl_step Hc
     sl_regs z hz
     iapply K $$ %z %_ [] Hl HW HJ
-    ipureintro; refine ⟨by rw [← hz]; eclobu (fun _ _ => rfl), FAgS.updF hf _, fun hi => ?_⟩
-    exfalso; clear hz; unfold Bc.IsInt at hi; bv_decide
+    ipureintro; refine ⟨by rw [← hz]; eclobu (fun _ _ => rfl), FAgS.updF hf _, fun hi => ?_, fun hd => ?_⟩
+    · exfalso; clear hz; unfold Bc.IsInt at hi; bv_decide
+    · exfalso; clear hz; bv_decide
   sl_regs z hz
   unfold valOk
   icases Hv with (%hn | %hs | ⟨%k, %ht, #Ho⟩)
@@ -779,7 +784,7 @@ spec_holds to_number_spec := by
   · exfalso; clear hz; obtain ⟨hs1, hs2⟩ := hs
     have hs3 : x 10 &&& ptrMask ≤ 3#64 := by bv_omega
     unfold ptrMask at hs3; bv_decide
-  ihave K := tnK_tnK0 (by clear hz; unfold Bc.IsInt; bv_decide) $$ K
+  ihave K := tnK_tnK0 (by clear hz; unfold Bc.IsInt; bv_decide) (by clear hz; bv_decide) $$ K
   iapply tn_obj hx0 hgp hsp hsl (y := z) (g := f) (k := k) hnj (by rw [← hz]; eclobu (fun _ _ => rfl)) hf
     (by rw [← hz]; sl_simp) ht $$ HC HN HΦ Ho Hl HW HJ K
 

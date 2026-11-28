@@ -20,8 +20,8 @@ include hx0 hgp hsp hsl
 set_option hygiene false in
 /-- Continue with `bo_cat`. -/
 macro "bo_acat" : tactic => `(tactic| (
-  ihave Hm := boM_mono (Q := fun _ => True) (fun _ _ _ ha hb => by
-    exfalso; unfold Bc.IsInt at ha hb; bv_decide) $$ Hm
+  ihave Hm := boM_mono (Q := fun _ => True) (fun _ _ _ _ _ ha hb => by
+    exfalso; have := ha.lt; have := hb.lt; bv_decide) $$ Hm
   sl_regs v hv
   iapply bo_cat hx0 hgp hsp hsl hnj ⟨by subst hv; eclobu hyA, by subst hv; sl_simp; exact hy2⟩ hg
     (by subst hv; sl_simp; exact h9) (by subst hv; sl_simp; exact h10) $$ HC HΦ Ha Hb Hm))

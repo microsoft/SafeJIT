@@ -528,12 +528,12 @@ spec_theorem wp_BinIF {pc op : Nat} {a b : BitVec 64} (hb : isBinop op) (hfb : f
       WP (AExpr.run ⟨ipc ε.B s.buf.length, x, f⟩) {{ Φ }}
 
 /-- The result `r` of the `S_INT` arithmetic path on `a` and `b`: the int32 `bitOp` for the bitwise
-operators and the int32 `arith` for `+`, `-` and `*` (when it does not deoptimize). -/
+operators and the int32 `arith` for `+`, `-` and `*` (when it does not deoptimize, the operands are
+int32s, so they are the numbers `m` and `n` only as int32s). -/
 def IntQ (op : Nat) (a b r : BitVec 64) : Prop :=
   (Sep.Bc.IsInt a → Sep.Bc.IsInt b → ∀ w,
     Sep.Bc.bitOp op (Sep.Bc.lo32 a) (Sep.Bc.lo32 b) = some w → r = Sep.Bc.mkInt w) ∧
-  (Sep.Bc.IsInt a → Sep.Bc.IsInt b → ∀ v,
-    Sep.Bc.arith op (Sep.Bc.lo32 a).toInt (Sep.Bc.lo32 b).toInt = some v →
+  (∀ m n, Sep.Bc.NumOf a m → Sep.Bc.NumOf b n → ∀ v, Sep.Bc.arith op m n = some v →
       Sep.Bc.IsI32 v ∧ r = Sep.Bc.mkInt (BitVec.ofInt 32 v))
 
 /-- A non-comparison binary operator with the `S_INT` strategy: guarded inline integer arithmetic. -/

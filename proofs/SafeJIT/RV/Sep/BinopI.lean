@@ -98,7 +98,9 @@ theorem bo_ushr2 {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg
   sl_cases h1
   · sl_step Hc; sl_step Hc; sl_step Hc
     bo_nfin (arQ 18 (x 11) (x 12))
-      intro r hM hF ha hb w hw hi
+      intro r hM hF m n hm hn h18 w hw hi
+      obtain ⟨ha, hb⟩ := h18 rfl
+      rw [hm.int ha, hn.int hb] at hw
       refine (hM hF w hi ?_).1
       have e := h10 ha
       rw [Bc.arith_18 hw, BitVec.ofInt_toInt, BitVec.ofInt_toInt, ← hF.cvtU]
@@ -109,7 +111,8 @@ theorem bo_ushr2 {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : BO x y) (hg
   bo_t32 (x 12) Hb
   sl_step Hc; sl_step Hc; sl_step Hc
   bo_nfin (arQ 18 (x 11) (x 12))
-    intro r _ _ _ hb
+    intro r _ _ _ _ _ _ h18
+    have hb := (h18 rfl).2
     exfalso; unfold Bc.IsInt at hb; rw [h9] at h1; bv_decide
 
 set_option maxHeartbeats 16000000 in

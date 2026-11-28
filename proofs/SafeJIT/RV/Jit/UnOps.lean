@@ -950,7 +950,7 @@ theorem scrFW_dUX {op k : Nat} {ls st : List (BitVec 64)} (hk : k < st.length) :
       x' A3 = dUOpV op (cvtI st[k])) (dUX op k) :=
   (scrFW_ldD (ls := ls) (fr := FT0) (Or.inl rfl) hk).bind
     (ScrFW.ofW (scrW_dUOpX op) ((pk_dUOp op).bind fun _ => by unfold FMV_X_D; pk_tac) ls st)
-    (fun _ _ _ _ _ _ _ _ _ _ _ ⟨_, a⟩ hz t0 i0 z0 => by rw [hz z0, a t0 i0])
+    (fun _ _ _ _ _ _ _ _ _ _ _ ⟨_, a, _⟩ hz t0 i0 z0 => by rw [hz z0, a t0 i0])
 
 theorem pk_dNC : PK dNC := by unfold dNC SRLI; pk_tac
 theorem pk_canonNan' : PK (canonNan A3) := by unfold canonNan LUI SLLI; pk_tac

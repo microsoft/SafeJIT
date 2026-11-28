@@ -144,7 +144,7 @@ set_option maxHeartbeats 8000000 in
 /-- `40004f40`: box the `int32` in `a4`. -/
 theorem bin_box {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {va vb : BitVec 64}
     {n : Nat} (hfx : Fix fi a E m) (hb : BH0 x y fi p a pc ls st) (hg : FKeep f g)
-    (hlt : fi.fc.byte pc < 19)
+    (hlt : fi.fc.byte pc < 19) (hII : Bc.IsInt va ∧ Bc.IsInt vb)
     (hI : ∀ u, Bc.bitOp (fi.fc.byte pc) (Bc.lo32 va) (Bc.lo32 vb) = some u → Bc.lo32 (y 14) = u)
     (hA : ∀ v, Bc.arith (fi.fc.byte pc) (Bc.lo32 va).toInt (Bc.lo32 vb).toInt = some v →
       Bc.IsI32 v ∧ Bc.lo32 (y 14) = BitVec.ofInt 32 v) :
@@ -160,7 +160,9 @@ theorem bin_box {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
     (by rw [← hw]; sl_simp)) hg ⟨fun h => absurd h (by omega), fun _ _ u hu => by
       have := hb.h0
       rw [← hw]; sl_simp; rw [← hI u hu]; unfold Bc.mkInt Bc.lo32; bv_decide,
-      fun _ _ _ v hv _ => .inl ⟨(hA v hv).1, by
+      fun _ _ _ hm hn _ v hv _ => by
+      rw [hm.int hII.1, hn.int hII.2] at hv
+      exact .inl ⟨(hA v hv).1, by
       have := hb.h0
       rw [← hw]; sl_simp; rw [← (hA v hv).2]; unfold Bc.mkInt Bc.lo32; bv_decide⟩,
       fun _ _ _ _ hc => absurd (Bc.cmpOp_range hc).1 (by omega)⟩ $$ HR IH [] Hs
@@ -219,8 +221,8 @@ theorem bin_slow {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)}
   have hR1 : Bc.BinRes (fi.fc.byte pc) va vb (x1 10) :=
     ⟨fun h => hP.1 (by rw [e10]; omega), fun ha hb u hu =>
       hP.2.1 (by rw [e11]; exact ha) (by rw [e12]; exact hb) u (by rw [e10, e11, e12]; exact hu),
-      fun hF ha hb v hv hi => hP.2.2.1 hF (by rw [e11]; exact ha) (by rw [e12]; exact hb) v
-        (by rw [e10, e11, e12]; exact hv) hi,
+      fun hF mm nn ha hb h18 v hv hi => hP.2.2.1 hF mm nn (by rw [e11]; exact ha) (by rw [e12]; exact hb)
+        (by rw [e10, e11, e12]; exact h18) v (by rw [e10]; exact hv) hi,
       fun hF ha hb c hc => hP.2.2.2 hF (by rw [e11]; exact ha) (by rw [e12]; exact hb) c
         (by rw [e10, e11, e12]; exact hc)⟩
   have hx1 : Clobbers y x1 (1 :: callerSaved) :=
@@ -297,8 +299,8 @@ theorem bin_gen {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
   have hR1 : Bc.BinRes (fi.fc.byte pc) va vb (x1 10) :=
     ⟨fun h => hP.1 (by rw [e10]; omega), fun ha hb u hu =>
       hP.2.1 (by rw [e11]; exact ha) (by rw [e12]; exact hb) u (by rw [e10, e11, e12]; exact hu),
-      fun hF ha hb v hv hi => hP.2.2.1 hF (by rw [e11]; exact ha) (by rw [e12]; exact hb) v
-        (by rw [e10, e11, e12]; exact hv) hi,
+      fun hF mm nn ha hb h18 v hv hi => hP.2.2.1 hF mm nn (by rw [e11]; exact ha) (by rw [e12]; exact hb)
+        (by rw [e10, e11, e12]; exact h18) v (by rw [e10]; exact hv) hi,
       fun hF ha hb c hc => hP.2.2.2 hF (by rw [e11]; exact ha) (by rw [e12]; exact hb) c
         (by rw [e10, e11, e12]; exact hc)⟩
   have hx1 : Clobbers y x1 (1 :: callerSaved) :=
@@ -360,7 +362,7 @@ set_option hygiene false in
 macro "bin_fin" : tactic => `(tactic| first
   | (sl_regs w hw
      iapply bin_box (va := va) (vb := vb) hfx (hb.toBH0.clob (by rw [← hw]; eclobu (fun _ _ => rfl))
-       (by rw [← hw]; sl_simp)) hg (by omega)
+       (by rw [← hw]; sl_simp)) hg (by omega) hII
        (fun u hu => by
          (try rw [hkk] at hu)
          (try rw [hk8] at hu)
@@ -406,7 +408,7 @@ macro "bin_fin" : tactic => `(tactic| first
           (try rw [hkk] at hu)
           (try rw [hk8] at hu)
           exfalso; simp [Bc.bitOp] at hu,
-        fun _ _ _ v hv _ => by
+        fun _ _ _ _ _ _ v hv _ => by
           (try rw [hkk] at hv)
           (try rw [hk8] at hv)
           exfalso; simp [Bc.arith] at hv,
@@ -431,7 +433,7 @@ set_option maxHeartbeats 64000000 in
 /-- `40004e50`: both operands are `int32`s; the fast paths. -/
 theorem bin_int {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} {va vb : BitVec 64}
     {n : Nat} (hfx : Fix fi a E m) (hxf : XF x nj d) (hb : BH x y fi p a pc ls st va vb)
-    (hg : FKeep f g) (h15 : y 15 = BitVec.ofNat 64 (fi.fc.byte pc)) :
+    (hg : FKeep f g) (h15 : y 15 = BitVec.ofNat 64 (fi.fc.byte pc)) (hII : Bc.IsInt va ∧ Bc.IsInt vb) :
     ⊢ rcx pm Φ E ob p fi -∗ ▷ runLoop x f nj d m Φ p fi a -∗
       rsRes x f nj d m Φ p fi a pc ls (st ++ [va, vb]) n -∗
       WP (AExpr.run ⟨&vm_call_body+0x7fc#64, y, g⟩) {{ Φ }} := by
@@ -455,11 +457,18 @@ theorem bin_int {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
     try simp only [binTbl, Nat.reduceSub]
     repeat' (first | bin_fin | sl_step Hc | sl_step Hc with Ht | bin_cs | (simp only [h15]; bv_decide))
 
+omit G HG in
+theorem bin_isInt2 {u v t1 t2 : BitVec 64} (h1 : t1 = u >>> 48 ∧ t2 = 65529#64) (h2 : t1 = t2)
+    (h3 : ¬¬ v >>> 48#6 = t1) : Bc.IsInt u ∧ Bc.IsInt v := by
+  obtain ⟨rfl, rfl⟩ := h1
+  unfold Bc.IsInt; constructor <;> bv_decide
+
 set_option hygiene false in
 macro "bin_goi" : tactic => `(tactic| (
   sl_regs w hw
   iapply bin_int hfx hxf (hb.clob (by rw [← hw]; eclobu (fun _ _ => rfl)) (by rw [← hw]; sl_simp)
-    (by rw [← hw]; sl_simp) (by rw [← hw]; sl_simp)) hg (by rw [← hw]; sl_simp; exact hz15) $$ HR IH Hs))
+    (by rw [← hw]; sl_simp) (by rw [← hw]; sl_simp)) hg (by rw [← hw]; sl_simp; exact hz15)
+    (by rw [← hb.h11, ← hb.h12]; exact bin_isInt2 hzt ‹z 10 = z 14› hc) $$ HR IH Hs))
 
 set_option maxHeartbeats 16000000 in
 /-- `4000485c`: the operands are loaded; dispatch on their types. -/
@@ -483,6 +492,8 @@ theorem bin_cls {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
       by rw [← hz]; sl_simp; rw [h21]; bv_omega⟩, by rw [← hz]; sl_simp; exact h11,
       by rw [← hz]; sl_simp; exact h12⟩
   have hz15 : z 15 = BitVec.ofNat 64 (fi.fc.byte pc) := by rw [← hz]; sl_simp; exact h15
+  have hzt : z 10 = z 11 >>> 48 ∧ z 14 = 0xFFF9#64 := by
+    constructor <;> (rw [← hz]; sl_simp) <;> (try bv_decide)
   clear hz
   have := hb.h0
   repeat' (first | bin_go bin_gen | bin_go bin_clsb | bin_goi | sl_step Hc | sl_cases hc)

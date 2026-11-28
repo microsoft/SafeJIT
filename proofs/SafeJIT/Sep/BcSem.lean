@@ -12,7 +12,7 @@ and element reads, calls, globals) are unconstrained: this semantics does not mo
 floating point is opaque in the ISA model, so neither the interpreter nor the JIT can be shown to
 compute any particular one of them, with these exceptions (`Bc.BinRes`, `Bc.UnRes`): comparisons
 give booleans, `NOT` negates the truthiness, and the bitwise operators and `BNOT` on int32s give their exact int32
-results. `+`, `-`, `*`, exact `/` and `>>>` on int32s give their exact result below 2^53 (an int or a double if it is an
+results. `+`, `-`, `*` and exact `/` on integer numbers (`NumOf`: int32s or integer doubles below 2^53) and `>>>` on int32s give their exact result below 2^53 (an int or a double if it is an
 int32, else the double, `NumIs`), and so do the unary `-`, `+`, `++`, `--` (`unArith`) on int32s, and comparisons on int32s give their exact boolean (`cmpOp`), given the IEEE 754 facts `FpExact` about the RISC-V floating-point instructions (with the
 dynamic rounding mode pinned to round-to-nearest-even by the machine invariant on `fcsr`). The truthiness of booleans, `null`, `undefined` and int32s is fixed (`Bc.Truthy`).
 
@@ -142,14 +142,19 @@ def CmpRes (op : Nat) (a b r : BitVec 64) : Prop :=
 can tell apart). -/
 def NumIs (r : BitVec 64) (v : Int) : Prop := (IsI32 v ∧ r = mkInt (BitVec.ofInt 32 v)) ∨ r = dblOfInt v
 
+/-- `a` is the number `x`: the int32 `x`, or the double of the integer `x` (`|x| < 2^53`, `0` as `+0`). -/
+def NumOf (a : BitVec 64) (x : Int) : Prop := (IsInt a ∧ x = (lo32 a).toInt) ∨ (Exact53 x ∧ a = dblOfInt x)
+
 /-- What is fixed about the result `r` of the binary operator `op` on `a` and `b`: the comparisons
 (`LT` … `SNE`) give a boolean, the bitwise operators on int32s give the int32 `bitOp`, and, given
-the floating-point facts `FpExact`, `+`, `-`, `*`, `/` and `>>>` on int32s give the number `arith` (when a
-double represents it and all its neighbours exactly, `Exact53`: always but for large products) and the comparisons on int32s give the boolean `cmpOp`. -/
+the floating-point facts `FpExact`, `+`, `-`, `*`, `/` on integer numbers (int32s or integer-valued
+doubles, `NumOf`) and `>>>` on int32s give the number `arith` (when a double represents it and all its
+neighbours exactly, `Exact53`) and the comparisons on int32s give the boolean `cmpOp`. -/
 def BinRes (op : Nat) (a b r : BitVec 64) : Prop :=
   (19 ≤ op → IsBool r) ∧
   (IsInt a → IsInt b → ∀ w, bitOp op (lo32 a) (lo32 b) = some w → r = mkInt w) ∧
-  (FpExact → IsInt a → IsInt b → ∀ v, arith op (lo32 a).toInt (lo32 b).toInt = some v → Exact53 v → NumIs r v) ∧
+  (FpExact → ∀ x y, NumOf a x → NumOf b y → (op = 18 → IsInt a ∧ IsInt b) →
+    ∀ v, arith op x y = some v → Exact53 v → NumIs r v) ∧
   CmpRes op a b r
 
 /-- The result `r` of `NOT` on `a`: the boolean negating the truthiness of `a`. -/
@@ -222,6 +227,20 @@ theorem lt_canon (v : Int) (h : Exact53 v) : dblOfInt v < 0xFFF8000000000000#64 
   obtain ⟨s, k, m, hs, hk, hm, e⟩ := dblOfInt_shape v h h0
   rw [e]; rcases hs with rfl | rfl <;> bv_decide
 theorem i32_exact (v : Int) (h : IsI32 v) : Exact53 v := by unfold IsI32 Exact53 at *; omega
+theorem NumOf.of_int {a : BitVec 64} (h : IsInt a) : NumOf a (lo32 a).toInt := .inl ⟨h, rfl⟩
+theorem NumOf.int {a : BitVec 64} {x : Int} (h : IsInt a) (hn : NumOf a x) : x = (lo32 a).toInt := by
+  rcases hn with ⟨-, e⟩ | ⟨he, rfl⟩
+  · exact e
+  · exfalso; have := lt_canon x he; unfold IsInt at h; generalize dblOfInt x = d at *; bv_decide
+theorem NumOf.dbl {a : BitVec 64} {x : Int} (h : ¬ IsInt a) (hn : NumOf a x) : Exact53 x ∧ a = dblOfInt x := by
+  rcases hn with ⟨h', -⟩ | h'
+  · exact absurd h' h
+  · exact h'
+/-- A number is below the tags of the other values. -/
+theorem NumOf.lt {a : BitVec 64} {x : Int} (hn : NumOf a x) : a < 0xFFFA000000000000#64 := by
+  rcases hn with ⟨h, -⟩ | ⟨he, rfl⟩
+  · unfold IsInt at h; bv_decide
+  · have := lt_canon x he; generalize dblOfInt x = d at *; bv_decide
 theorem dblOfInt_zero : dblOfInt 0 = 0 := rfl
 theorem ofInt_add (x y : BitVec 32) : BitVec.ofInt 32 (x.toInt + y.toInt) = x + y := by
   apply BitVec.eq_of_toInt_eq; simp [BitVec.toInt_add]
@@ -233,6 +252,14 @@ theorem toInt_exact (x : BitVec 32) : Exact53 x.toInt := by
   unfold Exact53; have := x.toInt_lt; have := x.le_toInt; simp at *; omega
 theorem i32_toInt (x : BitVec 32) : IsI32 x.toInt := by
   unfold IsI32; have := x.toInt_lt; have := x.le_toInt; simp at *; omega
+/-- The double that `fcvt.d.w` (on an int32) or `fmv.d.x` (on a double) makes of the number `a`. -/
+theorem NumOf.fval {a g : BitVec 64} {x : Int} (hF : FpExact) (hn : NumOf a x)
+    (h1 : IsInt a → g = (riscv_i32ToF64 0#3 (lo32 a)).2) (h2 : a < 0xFFF9000000000000#64 → g = a) :
+    g = dblOfInt x ∧ Exact53 x := by
+  rcases hn with ⟨hI, rfl⟩ | ⟨he, rfl⟩
+  · exact ⟨(h1 hI).trans (hF.cvt _), toInt_exact _⟩
+  · have := lt_canon x he
+    exact ⟨h2 (by generalize dblOfInt x = d at *; bv_decide), he⟩
 theorem ne_zero_of_toInt {y : BitVec 32} (h : y.toInt ≠ 0) : y ≠ 0 := fun e => h (by rw [e]; rfl)
 theorem setWidth_eq_ofInt (z : BitVec 64) : z.setWidth 32 = BitVec.ofInt 32 z.toInt := by
   apply BitVec.eq_of_toInt_eq
@@ -284,25 +311,31 @@ theorem FpExact.mk_facts (hF : FpExact) {v : Int} (hv : IsI32 v) :
 
 /-- The floating-point operation of the arithmetic operator `o` on the doubles of int32s is the
 double of `arith`. -/
-theorem FpExact.arith_eq (hF : FpExact) {o : Nat} {x y : BitVec 32} {v : Int}
-    (h : arith o x.toInt y.toInt = some v) (he : Exact53 v) :
-    (o = 8 → (riscv_f64Add 0#3 (dblOfInt x.toInt) (dblOfInt y.toInt)).2 = dblOfInt v) ∧
-    (o = 9 → (riscv_f64Sub 0#3 (dblOfInt x.toInt) (dblOfInt y.toInt)).2 = dblOfInt v) ∧
-    (o = 10 → (riscv_f64Mul 0#3 (dblOfInt x.toInt) (dblOfInt y.toInt)).2 = dblOfInt v) ∧
-    (o = 11 → (riscv_f64Div 0#3 (dblOfInt x.toInt) (dblOfInt y.toInt)).2 = dblOfInt v) := by
-  have hx := toInt_exact x
-  have hy := toInt_exact y
+theorem FpExact.arith_eqZ (hF : FpExact) {o : Nat} {x y v : Int} (hx : Exact53 x) (hy : Exact53 y)
+    (h : arith o x y = some v) (he : Exact53 v) :
+    (o = 8 → (riscv_f64Add 0#3 (dblOfInt x) (dblOfInt y)).2 = dblOfInt v) ∧
+    (o = 9 → (riscv_f64Sub 0#3 (dblOfInt x) (dblOfInt y)).2 = dblOfInt v) ∧
+    (o = 10 → (riscv_f64Mul 0#3 (dblOfInt x) (dblOfInt y)).2 = dblOfInt v) ∧
+    (o = 11 → (riscv_f64Div 0#3 (dblOfInt x) (dblOfInt y)).2 = dblOfInt v) := by
   refine ⟨fun ho => ?_, fun ho => ?_, fun ho => ?_, fun ho => ?_⟩ <;> subst ho
   · simp [arith] at h; subst h; exact hF.add _ _ hx hy he
   · simp [arith] at h; subst h; exact hF.sub _ _ hx hy he
   · simp [arith] at h
     obtain ⟨h1, rfl⟩ := h
     refine hF.mul _ _ hx hy he ?_
-    by_cases h0 : x.toInt * y.toInt = 0
+    by_cases h0 : x * y = 0
     · exact .inr (by have := h1 h0; omega)
     · exact .inl h0
   · obtain ⟨⟨h0, hd, hn⟩, rfl⟩ := arith_11 h
     exact hF.div _ _ hx hy h0 hd (by omega)
+
+theorem FpExact.arith_eq (hF : FpExact) {o : Nat} {x y : BitVec 32} {v : Int}
+    (h : arith o x.toInt y.toInt = some v) (he : Exact53 v) :
+    (o = 8 → (riscv_f64Add 0#3 (dblOfInt x.toInt) (dblOfInt y.toInt)).2 = dblOfInt v) ∧
+    (o = 9 → (riscv_f64Sub 0#3 (dblOfInt x.toInt) (dblOfInt y.toInt)).2 = dblOfInt v) ∧
+    (o = 10 → (riscv_f64Mul 0#3 (dblOfInt x.toInt) (dblOfInt y.toInt)).2 = dblOfInt v) ∧
+    (o = 11 → (riscv_f64Div 0#3 (dblOfInt x.toInt) (dblOfInt y.toInt)).2 = dblOfInt v) :=
+  hF.arith_eqZ (toInt_exact x) (toInt_exact y) h he
 
 theorem FpExact.feq_self (hF : FpExact) {v : Int} (hv : Exact53 v) :
     (riscv_f64Eq (dblOfInt v) (dblOfInt v)).2 = true := by rw [hF.eq _ _ hv hv]; simp
@@ -559,7 +592,7 @@ theorem fused_steps {fc : FnCode} {cs : List (BitVec 64)} {pc : Nat} {ls st : Li
       ⟨if bb = decide (fc.byte (pc + 1) = Op.JMP_IF_TRUE) then fc.u16 (pc + 2) else pc + 4, ls, st⟩ :=
   .step (.binop (if bb then vTrue else vFalse) (by unfold Op.ADD; omega) h2
     ⟨fun _ => isBool_ite bb, fun _ _ _ hw => absurd (bitOp_range hw).2 (by omega),
-      fun _ _ _ _ hv => absurd (arith_range hv).2 (by omega),
+      fun _ _ _ _ _ _ _ hv => absurd (arith_range hv).2 (by omega),
       fun hF ha hb c hc => by rw [hd hF ha hb c hc]; rfl⟩) (.single (.jmpIf (pc := pc + 1) bb hj (truthy_of bb)))
 theorem fused_fall {fc : FnCode} {cs : List (BitVec 64)} {pc : Nat} {ls st : List (BitVec 64)} {a b : BitVec 64}
     (h1 : 19 ≤ fc.byte pc) (h2 : fc.byte pc ≤ Op.SNE)

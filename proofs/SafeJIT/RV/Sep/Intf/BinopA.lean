@@ -36,7 +36,7 @@ macro "bo_tn2" : tactic => `(tactic| (
     (by rw [hz2]; unfold boW t32W at hsl; bv_omega) hnj $$ HC HΦ [] [Hl] HW HJ [HU H1 HS H7 H8 H9 Hlo K]
   · rw [hz10]; iexact Ha
   · iapply slots_mv (by rw [hz2]) $$ Hl
-  iintro %x1 %f1 %⟨hc1, hf1, hn1⟩ Hl HW HJ
+  iintro %x1 %f1 %⟨hc1, hf1, hn1, hd1⟩ Hl HW HJ
   sl_ret hz
   have hx1A : Clobbers x x1 (1 :: 2 :: 8 :: 9 :: callerSaved) := hzA.trans (hc1.mono fun j hj =>
     List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hj))))
@@ -56,7 +56,7 @@ macro "bo_tn2" : tactic => `(tactic| (
     (by rw [hu2]; unfold boW t32W at hsl; bv_omega) hnj $$ HC HΦ [] [Hl] HW HJ [HU H1 HS H7 H8 H9 Hlo K]
   · rw [hu10]; iexact Hb
   · iapply slots_mv (by rw [hu2, hz2]) $$ Hl
-  iintro %x2 %f2 %⟨hc2, hf2, hn2⟩ Hl HW HJ
+  iintro %x2 %f2 %⟨hc2, hf2, hn2, hd2⟩ Hl HW HJ
   sl_ret hu
   have hx2A : Clobbers x x2 (1 :: 2 :: 8 :: 9 :: callerSaved) := huA.trans (hc2.mono fun j hj =>
     List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hj))))
@@ -86,11 +86,11 @@ macro "bo_tn_fin" hvA:ident hv2:ident P:term:max tac:tacticSeq : tactic => `(tac
   iapply (bo_lo x nj hsl).2
   iframe Hlo
   iapply slots_mv (by rw [hu2]) $$ Hl))
-/-- The result `r` of the arithmetic operator `o` on the int32s `a` and `b` is the int32 `arith`
-(given the floating-point facts). -/
+/-- The result `r` of the arithmetic operator `o` on the integer numbers `a` and `b` (int32s for `>>>`)
+is the number `arith` (given the floating-point facts). -/
 def arQ (o : Nat) (a b r : BitVec 64) : Prop :=
-  Bc.FpExact → Bc.IsInt a → Bc.IsInt b → ∀ v, Bc.arith o (Bc.lo32 a).toInt (Bc.lo32 b).toInt = some v →
-    Bc.Exact53 v → Bc.NumIs r v
+  Bc.FpExact → ∀ m n, Bc.NumOf a m → Bc.NumOf b n → (o = 18 → Bc.IsInt a ∧ Bc.IsInt b) →
+    ∀ v, Bc.arith o m n = some v → Bc.Exact53 v → Bc.NumIs r v
 
 section bo
 variable {x f : Nat → BitVec 64} {nj : Nat} {Φ : Byte → IP} {pm : Perm}

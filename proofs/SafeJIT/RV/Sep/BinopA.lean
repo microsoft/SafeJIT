@@ -19,18 +19,19 @@ variable [HG : HeapGS]
 set_option hygiene false in
 /-- `arQ` of `mk_number` of the floating-point result. -/
 local macro "bo_arP" : tactic => `(tactic| (
-  intro r hm hF ha hb v hv hi
+  intro r hm hF m n ha hb _ v hv hi
   refine (hm hF v hi ?_).1
-  have e1 := hn1 (by rw [hz10]; exact ha)
-  have e2 := hn2 (by rw [hu10]; exact hb)
-  rw [hz10] at e1; rw [hu10] at e2
+  obtain ⟨e1, em⟩ := Bc.NumOf.fval (g := f1 10) hF ha (fun h => by have := hn1 (by rw [hz10]; exact h); rwa [hz10] at this)
+    (fun h => by have := hd1 (by rw [hz10]; exact h); rwa [hz10] at this)
+  obtain ⟨e2, en⟩ := Bc.NumOf.fval (g := f2 10) hF hb (fun h => by have := hn2 (by rw [hu10]; exact h); rwa [hu10] at this)
+    (fun h => by have := hd2 (by rw [hu10]; exact h); rwa [hu10] at this)
   subst hgv
   simp only [updF, if_neg (show (10 : Nat) ≠ 8 by decide), if_true]
   rw [hf2 8 (by omega) (by omega) (by omega), e2]
   simp only [updF, if_true]
   rw [e1, show ∀ a : BitVec 64, a &&& 9223372036854775808#64 ||| a &&& 9223372036854775807#64 = a by
-    intro a; bv_decide, hF.cvt, hF.cvt]
-  have := hF.arith_eq hv hi
+    intro a; bv_decide]
+  have := hF.arith_eqZ em en hv hi
   first | exact this.1 rfl | exact this.2.1 rfl | exact this.2.2.1 rfl | exact this.2.2.2 rfl))
 
 section bo
