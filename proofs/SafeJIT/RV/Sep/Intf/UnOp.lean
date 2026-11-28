@@ -17,13 +17,12 @@ abbrev uoK (x f : Nat → BitVec 64) (nj : Nat) (Φ : Byte → IP) (P : BitVec 6
   iprop(∀ x' f', ⌜Clobbers x x' callerSaved ∧ FKeep f f'⌝ -∗ □ valOk (x' 10) -∗ ⌜P (x' 10)⌝ -∗
     slots (x 2 - BitVec.ofNat 64 (8 * uoW nj)) (uoW nj) -∗ rtWorld -∗ joinSt nj -∗
     WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }})
-/-- The result `r` of the numeric unary operator `o` on the int32 `a` is the int32 `unArith`
+/-- The result `r` of the numeric unary operator `o` on the int32 `a` is the number `unArith`
 (given the floating-point facts). -/
 def unQ (o : Nat) (a r : BitVec 64) : Prop :=
-  Bc.FpExact → Bc.IsInt a → ∀ v, Bc.unArith o (Bc.lo32 a).toInt = some v → Bc.IsI32 v →
-    r = Bc.mkInt (BitVec.ofInt 32 v)
+  Bc.FpExact → Bc.IsInt a → ∀ v, Bc.unArith o (Bc.lo32 a).toInt = some v → Bc.NumIs r v
 /-- `rt_unop`'s result predicate: `!` returns the boolean negating the truthiness, `~` of an
-int32 its complement, and `-`, `+`, `++`, `--` of an int32 the int32 `unArith` (`unQ`). -/
+int32 its complement, and `-`, `+`, `++`, `--` of an int32 the number `unArith` (`unQ`). -/
 def uoQ (o a r : BitVec 64) : Prop :=
   (o.toNat = 28 → isBoolV r ∧ Bc.NotRes a r) ∧ (o.toNat = 29 → Bc.IsInt a → r = Bc.mkInt (~~~ Bc.lo32 a)) ∧
   unQ o.toNat a r

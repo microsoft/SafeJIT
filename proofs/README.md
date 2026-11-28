@@ -74,8 +74,8 @@ whatever strategy the JIT picks:
   (`Bc.CmpRes`), and a comparison fused with the following conditional jump jumps exactly when
   that boolean says so (`Bc.CmpDir`), so `6 < 7` yields `true`;
 * on an int, unary `-`, `++` and `--` (and unary `+` on a canonical int, `a = Bc.mkInt (lo32 a)`)
-  whose result `v` (`Bc.unArith`) is an int32 yield the number `v` (`Bc.NumIs`), so `-(-13)`
-  yields 13.
+  yield the number `v` (`Bc.unArith`, `Bc.NumIs`), so `-(-13)` yields 13 and
+  `-(-2147483648)` yields 2147483648.0.
 
 The last five are conditional on `Bc.FpExact`, the IEEE 754 facts (round to nearest even) about
 the RISC-V `fcvt.d.w`, `fcvt.d.wu`, `fcvt.w.d`, `fadd.d`, `fsub.d`, `fmul.d`, `fdiv.d` and `flt/fle/feq.d` on doubles of

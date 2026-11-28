@@ -13,7 +13,7 @@ floating point is opaque in the ISA model, so neither the interpreter nor the JI
 compute any particular one of them, with these exceptions (`Bc.BinRes`, `Bc.UnRes`): comparisons
 give booleans, `NOT` negates the truthiness, and the bitwise operators and `BNOT` on int32s give their exact int32
 results. `+`, `-`, `*`, exact `/` and `>>>` on int32s give their exact result below 2^53 (an int or a double if it is an
-int32, else the double, `NumIs`), the unary `-`, `+`, `++`, `--` (`unArith`) on int32s with an int32 result give that number, and comparisons on int32s give their exact boolean (`cmpOp`), given the IEEE 754 facts `FpExact` about the RISC-V floating-point instructions (with the
+int32, else the double, `NumIs`), and so do the unary `-`, `+`, `++`, `--` (`unArith`) on int32s, and comparisons on int32s give their exact boolean (`cmpOp`), given the IEEE 754 facts `FpExact` about the RISC-V floating-point instructions (with the
 dynamic rounding mode pinned to round-to-nearest-even by the machine invariant on `fcsr`). The truthiness of booleans, `null`, `undefined` and int32s is fixed (`Bc.Truthy`).
 
 The interpreter and the JIT code are both proved to follow `Bc.Steps`: in particular every
@@ -157,12 +157,12 @@ def NotRes (a r : BitVec 64) : Prop := ∃ b, Truthy a b ∧ r = if b then vFals
 
 /-- What is fixed about the result `r` of the unary operator `op` on `a`: `NOT` negates the
 truthiness of `a` (`NotRes`), `~` (`BNOT`) of an int32 gives its complement, and, given the
-floating-point facts `FpExact`, `-`, `+`, `++` and `--` of an int32 with an int32 result `unArith`
-give that number. For `+` the int32 must be canonical (`a = mkInt (lo32 a)`): the JIT returns a
+floating-point facts `FpExact`, `-`, `+`, `++` and `--` of an int32 give the number `unArith`
+(an int or a double if it is an int32, else the double, `NumIs`). For `+` the int32 must be canonical (`a = mkInt (lo32 a)`): the JIT returns a
 number operand itself, and `IsInt` leaves bits 32 to 47 free. -/
 def UnRes (op : Nat) (a r : BitVec 64) : Prop :=
   (op = 28 → NotRes a r) ∧ (op = 29 → IsInt a → r = mkInt (~~~ lo32 a)) ∧
-  (FpExact → IsInt a → ∀ v, unArith op (lo32 a).toInt = some v → IsI32 v →
+  (FpExact → IsInt a → ∀ v, unArith op (lo32 a).toInt = some v →
     (op = 30 → a = mkInt (lo32 a)) → NumIs r v)
 
 theorem arith_range {op : Nat} {x y v : Int} (h : arith op x y = some v) : 8 ≤ op ∧ (op ≤ 11 ∨ op = 18) := by
@@ -231,6 +231,8 @@ theorem ofInt_mul (x y : BitVec 32) : BitVec.ofInt 32 (x.toInt * y.toInt) = x * 
   apply BitVec.eq_of_toInt_eq; simp [BitVec.toInt_mul]
 theorem toInt_exact (x : BitVec 32) : Exact53 x.toInt := by
   unfold Exact53; have := x.toInt_lt; have := x.le_toInt; simp at *; omega
+theorem i32_toInt (x : BitVec 32) : IsI32 x.toInt := by
+  unfold IsI32; have := x.toInt_lt; have := x.le_toInt; simp at *; omega
 theorem ne_zero_of_toInt {y : BitVec 32} (h : y.toInt ≠ 0) : y ≠ 0 := fun e => h (by rw [e]; rfl)
 theorem setWidth_eq_ofInt (z : BitVec 64) : z.setWidth 32 = BitVec.ofInt 32 z.toInt := by
   apply BitVec.eq_of_toInt_eq
@@ -336,6 +338,12 @@ theorem unArith_some {op : Nat} {x v : Int} (h : unArith op x = some v) :
   split at h; · exact .inr (.inr (.inr ⟨by assumption, (Option.some.inj h).symm⟩))
   cases h
 
+/-- The result of `unArith` on an int32 is below 2^53. -/
+theorem unArith_exact {op : Nat} {x : BitVec 32} {v : Int} (h : unArith op x.toInt = some v) : Exact53 v := by
+  have := x.toInt_lt; have := x.le_toInt; simp at *
+  unfold Exact53
+  rcases unArith_some h with ⟨-, -, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩ <;> omega
+
 /-- `fneg.d` (`fsgnjn.d` of a register with itself): flip the sign bit. -/
 def fnegV (u : BitVec 64) : BitVec 64 := ~~~u &&& 0x8000000000000000#64 ||| u &&& 0x7FFFFFFFFFFFFFFF#64
 
@@ -362,12 +370,12 @@ theorem dbl_one : dblOfInt 1 = 0x3ff0000000000000#64 := by decide
 /-- The floating-point operation of the unary operator `o` on the double of an int32 is the double
 of `unArith` (`TONUM` is the identity, `++` and `--` add and subtract `1.0`). -/
 theorem FpExact.un_eq (hF : FpExact) {o : Nat} {x : BitVec 32} {v : Int}
-    (h : unArith o x.toInt = some v) (hv : IsI32 v) :
+    (h : unArith o x.toInt = some v) :
     (o = 27 → fnegV (dblOfInt x.toInt) = dblOfInt v) ∧ (o = 30 → dblOfInt x.toInt = dblOfInt v) ∧
     (o = 31 → (riscv_f64Add 0#3 (dblOfInt x.toInt) (dblOfInt 1)).2 = dblOfInt v) ∧
     (o = 32 → (riscv_f64Sub 0#3 (dblOfInt x.toInt) (dblOfInt 1)).2 = dblOfInt v) := by
   have hx := toInt_exact x
-  have he := i32_exact v hv
+  have he := unArith_exact h
   have h1 : Exact53 1 := by unfold Exact53; decide
   rcases unArith_some h with ⟨rfl, h0, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
   · exact ⟨fun _ => dblOfInt_neg _ hx h0, nofun, nofun, nofun⟩

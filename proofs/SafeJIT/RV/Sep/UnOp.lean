@@ -89,14 +89,14 @@ macro "uo_tn_fin" tac:tacticSeq : tactic => `(tactic| (
 set_option hygiene false in
 /-- `unQ o` of `mk_number` of the floating-point result. -/
 local macro "uo_unP" : tactic => `(tactic| (
-  intro r hm hF ha v hv hi
-  refine (hm hF v (Bc.i32_exact v hi) ?_).2 hi
+  intro r hm hF ha v hv
+  refine (hm hF v (Bc.unArith_exact hv) ?_).1
   have e1 := hn1 (by rw [hz10]; exact ha)
   rw [hz10] at e1
   subst hgv ho
   try simp only [updF, if_true]
   rw [e1, hF.cvt]
-  have hE := hF.un_eq hv hi
+  have hE := hF.un_eq hv
   rw [Bc.dbl_one] at hE
   first | exact hE.1 rfl | exact hE.2.1 rfl | exact hE.2.2.1 rfl | exact hE.2.2.2 rfl))
 
@@ -364,11 +364,11 @@ spec_holds rt_unop_spec := by
     obtain ⟨o, hpo⟩ := ho
     ihave K := uoK_mono (P := uoQ (x 10) (x 11)) (Q := unQ o (x 11)) (fun r hq => ⟨fun h => absurd (hcm h) (by
       rcases hpo with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> decide), fun h => absurd (hcb h) (by
-      rcases hpo with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> decide), fun hF ha v hv hi => hq hF ha v (by
+      rcases hpo with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> decide), fun hF ha v hv => hq hF ha v (by
       rcases Bc.unArith_some hv with ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ <;>
         (have := hcN _ h (by omega); rw [h] at hv
          rcases hpo with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
-           first | exact hv | exact absurd this (by decide))) hi⟩) $$ K
+           first | exact hv | exact absurd this (by decide)))⟩) $$ K
     iapply uo_num hx0 hgp hsp hsl hnj hyU hg h10 hpo $$ HC HΦ Ha [H0 H1 Hl HW HJ K]
     uo_asm
   · ihave K := uoK_mono (P := uoQ (x 10) (x 11)) (Q := fun r => isBoolV r ∧ Bc.NotRes (x 11) r)

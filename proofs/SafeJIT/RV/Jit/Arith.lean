@@ -469,7 +469,7 @@ spec_holds wp_UnG := by
   have e : (BitVec.ofInt 64 (op : Int)).toNat = op := by rw [BitVec.toNat_ofInt]; omega
   have hB : Bc.UnRes op a (x' A0) :=
     ⟨fun hn => (hP.1 (by rw [e]; exact hn)).2, fun hn => hP.2.1 (by rw [e]; exact hn),
-      fun hF ha w hw hi _ => .inl ⟨hi, hP.2.2 hF ha w (by rw [e]; exact hw) hi⟩⟩
+      fun hF ha w hw _ => hP.2.2 hF ha w (by rw [e]; exact hw)⟩
   rw [hs2]
   iapply (wp_stF (ls := ls) (st := st ++ [a]) (j := ε.i.fc.nlocals + st.length) (show A0 < 32 by decide)
     (by decide) hC2 hr' (by push_cast; rfl) (by simp; omega) (by omega) (ls' := ls) (st' := st ++ [x' A0])
