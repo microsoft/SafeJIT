@@ -167,8 +167,7 @@ theorem wp_sys_os {E : CoPset} {f : Regs} {a : Addr} {bs : List Byte} {Φ : Byte
   · ipureintro; exact hprog h μ hok hm
   iintro %v %μ' %os' %hs
   obtain ⟨rfl, hp⟩ := hpost h μ v μ' os' hok hm hs
-  simp only [osIs]
-  imod ghost_var_update_halves os' $$ Hos0 Hos with ⟨Hos0, Hos⟩
+  imod osIs_update os' $$ Hos0 Hos with ⟨Hos0, Hos⟩
   imodintro
   iexists h
   iframe Hauth Hos0
@@ -376,8 +375,7 @@ theorem wp_sys_read {E : CoPset} {f : Regs} {a : Addr} {bs : List Byte} {Φ : By
     · exact ⟨d, .inr (.inl ⟨hin, hd, rfl, rfl⟩), rfl⟩
     · exact ⟨_, .inr (.inr ⟨cs, off, hcs, k, hk, hk', hk0, rfl, rfl, rfl⟩), rfl⟩
   have hdl := hres.len
-  simp only [osIs]
-  imod ghost_var_update_halves os' $$ Hos0 Hos with ⟨Hos0, Hos⟩
+  imod osIs_update os' $$ Hos0 Hos with ⟨Hos0, Hos⟩
   imod (SafeJIT.Sep.bytesQ_update (p' := p) ds (data ++ ds.drop data.length) (sysArg f 1) (by simp; omega)
     (by have := HasB.noWrap hh hok; have := (sysArg f 1).isLt; omega)) $$ Hauth Hb
     with ⟨%h', Hauth, Hb, %hh'⟩

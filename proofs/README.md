@@ -109,6 +109,21 @@ Limitations:
 * `callSpec` says nothing about native callees.
 * None of this appears in the top-level `Safe` statement: it is an invariant of the proof.
 
+### Output
+
+The infrastructure for statements about what the binary prints is in place (RISC-V only), but no
+output theorem about `safejit` is proven yet:
+* `OutputOn P ok entry segs` (`RV/Proc/Theorem.lean`) states that in every reachable
+  configuration, the bytes written to fd 1 so far (`stdoutOf`) satisfy `ok`.
+* `Wp ok n s` and `SafeN ok n σ` check `ok` after every syscall. `binaryOut_of_main` reduces
+  `BinarySafeOn P ∧ OutputOn P ok entry segs` to `Wp ok` at `main`.
+* In the separation logic, `osB os P` owns the kernel state together with an output budget `P`.
+  The state interpretation `osI` ties `P` to `ok`. `wp_sys_writeB` writes to stdout only within the
+  budget, and consumes the written bytes. `sep_adequacyB` turns a WP from `osB os P` into a safe
+  configuration whose output stays in `ok`.
+* `osIs os = osB os (fun _ => True)`: the existing proofs (and `memory_safe`) use the trivial
+  budget.
+
 ## The trusted base
 
 * **The Sail RISC-V model** and the free-monad Sail library (`vendor/lean-sail`).

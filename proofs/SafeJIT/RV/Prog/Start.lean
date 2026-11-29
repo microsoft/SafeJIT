@@ -12,17 +12,23 @@ import SafeJIT.Proc.MemFacts
 import SafeJIT.RV.Prog.Spec
 
 namespace SafeJIT.Image
+
+variable {ok : List Proc.Byte → Prop}
 open SafeJIT.Proc Mem
 
 /-- **Adequacy for `Wp`**: it suffices that every initial architectural state
-satisfies `Wp n` for every `n`. -/
-theorem binarySafe_of_wp {P : List (List Byte) → Prop}
-    (h : ∀ argv fs σ, P argv → Init entry segments argv fs σ → ∀ n, Wp n (AState.of σ)) :
-    BinarySafeOn P :=
-  safeOn_of_safeN fun argv fs σ hp hi n => by
-    obtain ⟨sp, lo, hi', hr, hs, -, -, hcl, -⟩ := id hi
-    exact h argv fs σ hp hi n σ rfl (execPost_of_initRegs hr).cfg
-      (hs textSegment (by simp [segments])) fun x hx => by simp [hcl x] at hx
+satisfies `Wp ok n` for every `n`; then the output also stays in `ok` (if the
+empty output is in `ok`). -/
+theorem binaryOut_of_wp {P : List (List Byte) → Prop} (h0 : ok [])
+    (h : ∀ argv fs σ, P argv → Init entry segments argv fs σ → ∀ n, Wp ok n (AState.of σ)) :
+    BinarySafeOn P ∧ OutputOn P ok entry segments := by
+  have hs : ∀ argv fs σ, P argv → Init entry segments argv fs σ → ∀ n, SafeN ok n σ :=
+    fun argv fs σ hp hi n => by
+      obtain ⟨sp, lo, hi', hr, hs, -, -, hcl, -, hos⟩ := id hi
+      refine h argv fs σ hp hi n ?_ σ rfl (execPost_of_initRegs hr).cfg
+        (hs textSegment (by simp [segments])) fun x hx => by simp [hcl x] at hx
+      show ok (stdoutOf σ.os.out); rw [hos]; exact h0
+  exact ⟨safeOn_of_safeN hs, outputOn_of_safeN h0 hs⟩
 
 /-- A sub-range of a loaded segment is accessible with the segment's protection. -/
 theorem Segment.loaded_can {s : Segment} {μ : Mem} (h : s.loaded μ) {p : Perm → Bool}
@@ -95,7 +101,7 @@ abbrev topM1 : BitVec 64 := 0x7FFFFFFFFFFF#64
 
 /-- `__libc_start`'s failure exit `_Exit(127)`. -/
 theorem start_fail (n : Nat) (x f : Nat → BitVec 64) (μ : Mem) (os : OS) (hx0 : x 0 = 0) :
-    Wp n ⟨&__libc_start+0x78#64, x, f, μ, os⟩ := by
+    Wp ok n ⟨&__libc_start+0x78#64, x, f, μ, os⟩ := by
   wp_step; wp_step
   exact exit_spec n _ f μ os (by simpa using hx0)
 
@@ -123,8 +129,8 @@ theorem start_inner (n : Nat) (f : Nat → BitVec 64) (μ : Mem) (os : OS) (p : 
     ∀ m j (x : Nat → BitVec 64), len - j = m → j ≤ len → x 0 = 0 → x 13 = topM1 →
     x 15 = p + BitVec.ofNat 64 j → p.toNat + j < 2 ^ 47 →
     (∀ x', Clobbers x x' [14, 15] → p.toNat + len < 2 ^ 47 →
-      Wp n ⟨&__libc_start+0x64#64, x', f, μ, os⟩) →
-    Wp n ⟨&__libc_start+0x5c#64, x, f, μ, os⟩ := by
+      Wp ok n ⟨&__libc_start+0x64#64, x', f, μ, os⟩) →
+    Wp ok n ⟨&__libc_start+0x5c#64, x, f, μ, os⟩ := by
   intro m
   induction m with
   | zero =>
@@ -169,8 +175,8 @@ theorem start_outer (n : Nat) (f : Nat → BitVec 64) (μ : Mem) (os : OS) (S : 
     (∀ x', Clobbers x x' [12, 14, 15, 16] →
       (∀ i', i ≤ i' → i' < N → ∀ p, μ.load (S + BitVec.ofNat 64 (8 * (i' + 1))) 8 = some p →
         p.toNat + ls i' < 2 ^ 47) →
-      Wp n ⟨&__libc_start+0x70#64, x', f, μ, os⟩) →
-    Wp n ⟨&__libc_start+0x48#64, x, f, μ, os⟩ := by
+      Wp ok n ⟨&__libc_start+0x70#64, x', f, μ, os⟩) →
+    Wp ok n ⟨&__libc_start+0x48#64, x, f, μ, os⟩ := by
   intro m
   induction m with
   | zero => intro i x hm hi; omega
@@ -252,11 +258,12 @@ theorem StackFrame.clamp {μ : Mem} {sp lo hi : Addr} {argv : List (List Byte)}
     have := hstr i hi p hl
     exact ⟨p, hl, hc, hp1, by rw [e]; omega⟩
 
-/-- **Start-up**: `BinarySafeOn P` follows from the safety of `main` on every
-`MainEntry P` state. -/
-theorem binarySafe_of_main {P : List (List Byte) → Prop} (h : ∀ n s, MainEntry P s → Wp n s) :
-    BinarySafeOn P := by
-  refine binarySafe_of_wp fun argv fs σ hp hi n => ?_
+/-- **Start-up**: `BinarySafeOn P` (and the output bound `ok`) follows from the
+safety of `main` on every `MainEntry P` state. -/
+theorem binaryOut_of_main {P : List (List Byte) → Prop} (h0 : ok [])
+    (h : ∀ n s, MainEntry P s → Wp ok n s) :
+    BinarySafeOn P ∧ OutputOn P ok entry segments := by
+  refine binaryOut_of_wp h0 fun argv fs σ hp hi n => ?_
   obtain ⟨sp₀, lo, hi', hr, hs, hf, hsane, hcl, hz, hos⟩ := hi
   have hep := execPost_of_initRegs hr
   generalize hAS : AState.of σ = s
@@ -324,7 +331,7 @@ theorem binarySafe_of_main {P : List (List Byte) → Prop} (h : ∀ n s, MainEnt
       x' 8 = 0 → x' 11 = sp₀ + 8 → x' 17 = BitVec.ofNat 64 argv.length →
       (∀ i, i < argv.length → ∀ p, μ₁.load (sp₀ + BitVec.ofNat 64 (8 * (i + 1))) 8 = some p →
         p.toNat + (argv.getD i []).length < 2 ^ 47) →
-      Wp n ⟨&__libc_start+0x70#64, x', f, μ₁, σ.os⟩ := by
+      Wp ok n ⟨&__libc_start+0x70#64, x', f, μ₁, σ.os⟩ := by
     intro x' h0 h2 h3 h8 h11 h17 hstr
     wp_step; wp_step; wp_step; wp_step; wp_step; wp_step
     rotate_left
@@ -370,5 +377,9 @@ theorem binarySafe_of_main {P : List (List Byte) → Prop} (h : ∀ n s, MainEnt
   all_goals first
     | (rw [hx' 0 (by decide)]; simp [hx0])
     | (rw [hx' _ (by decide)]; simp (disch := decide))
+
+theorem binarySafe_of_main {P : List (List Byte) → Prop} (h : ∀ n s, MainEntry P s → Wp (fun _ => True) n s) :
+    BinarySafeOn P :=
+  (binaryOut_of_main trivial h).1
 
 end SafeJIT.Image

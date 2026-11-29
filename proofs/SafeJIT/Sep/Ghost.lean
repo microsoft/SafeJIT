@@ -3,7 +3,8 @@ The architecture-neutral ghost state of the separation logic, shared by the
 RISC-V proofs (`Sep/Res`) and the x86 proofs (`SafeJIT/X86/Sep/Res`).
 
 * `a ↦ₘ{dq} c` owns the memory cell at `a` (its protection and byte);
-* `osIs os` owns the kernel state (half of a ghost variable);
+* `osIs os` owns the kernel state (half of a ghost variable), and `osB os P`
+  also bounds the standard output it may still write by `P`;
 * `cleanAt a`: the byte at `a` is coherent with the instruction cache.
 
 The state interpretation, which relates these to a machine's memory, and
@@ -33,6 +34,7 @@ abbrev EngineS : BundledGFunctors
   | 6 => ⟨constOF (HeapView Addr (Agree (DiscreteO Kind)) MemF), by infer_instance⟩
   | 7 => ⟨constOF (HeapView Addr (Agree (DiscreteO (List Nat))) MemF), by infer_instance⟩
   | 8 => ⟨constOF (HeapView Addr (Agree (DiscreteO Unit)) MemF), by infer_instance⟩
+  | 9 => ⟨GhostVarF (List Byte → Prop), by infer_instance⟩
   | _ => ⟨constOF Unit, by infer_instance⟩
 
 instance : InvGpreS EngineS where
@@ -64,6 +66,9 @@ instance : GhostMapG EngineS Addr Unit MemF := by
   constructor
   exists 8
 
+instance : GhostVarG EngineS (List Byte → Prop) where
+  elemG := by exists 9
+
 /-- The ghost names of a proof. -/
 class EngineGS where
   [invGS : InvGS_gen .hasLC EngineS]
@@ -75,6 +80,8 @@ class EngineGS where
   γl : GName
   /-- the addresses whose bytes are coherent with the instruction cache -/
   γk : GName
+  /-- the allowed continuations of the standard output -/
+  γb : GName
 
 attribute [reducible, instance] EngineGS.invGS
 
@@ -88,8 +95,21 @@ def ptsC (a : Addr) (dq : DFrac) (c : Cell) : IP := G.γm ↪◯MAP[a]{dq} c
 notation:50 a " ↦ₘ{" dq "} " c:50 => ptsC a dq c
 notation:50 a " ↦ₘ " c:50 => ptsC a (DFrac.own 1) c
 
-/-- Ownership of the kernel state. -/
-def osIs (os : OS) : IP := G.γo ↪VAR{.own (1 : Qp).half} os
+/-- Ownership of the kernel state, with the permission to extend the standard
+output by any `t` with `P t`. -/
+def osB (os : OS) (P : List Byte → Prop) : IP :=
+  iprop((G.γo ↪VAR{.own (1 : Qp).half} os) ∗ (G.γb ↪VAR{.own (1 : Qp).half} P))
+
+/-- Ownership of the kernel state, with any standard output allowed. -/
+def osIs (os : OS) : IP := osB os fun _ => True
+
+/-- The kernel-state part of the state interpretation: the authoritative halves of
+the kernel state and of the output budget `P`, which, after the output so far,
+stays in `ok`. -/
+def osI (os : OS) (ok : List Byte → Prop) : IP :=
+  iprop((G.γo ↪VAR{.own (1 : Qp).half} os) ∗ ∃ P : List Byte → Prop,
+    (G.γb ↪VAR{.own (1 : Qp).half} P) ∗
+    ⌜ok (stdoutOf os.out) ∧ ∀ t, P t → ok (stdoutOf os.out ++ t)⌝)
 
 /-- The byte at `a` is coherent with the instruction cache (persistent). -/
 def cleanAt (a : Addr) : IP := G.γk ↪◯MAP[a]{.discard} ()

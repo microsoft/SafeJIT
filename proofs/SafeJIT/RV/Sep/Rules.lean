@@ -22,7 +22,7 @@ theorem AStep.inv_insn {r : ARegs} {m : AMem} {e' : AExpr} {m' : AMem} {i : Inst
     (hf : Fetch m.mem r.pc i.encode) (hd : Instr.decode i.encode = some i)
     (hs : AStep (.run r) m e' m') :
     ∃ fl, e' = .run (i.next (r.st m) fl).regs ∧
-      m' = ⟨(i.next (r.st m) fl).mem, (i.next (r.st m) fl).os⟩ := by
+      m' = ⟨(i.next (r.st m) fl).mem, (i.next (r.st m) fl).os, m.ok⟩ := by
   cases hs with
   | insn i' fl hf' hd' _ =>
     have he : i'.encode = i.encode := Option.some.inj (hf'.2.2.symm.trans hf.2.2)
@@ -42,14 +42,15 @@ theorem wp_run {E : CoPset} {r : ARegs} {Φ : Byte → IP} :
   iintro H
   iapply wp_lift_step rfl
   iintro %σ %ns %obs %obs' %nt Hσ
+  ihave %hσ := memInterp_ok σ $$ Hσ
   imod H $$ %σ Hσ with ⟨%hred, H⟩
   imodintro
   isplitr
   · ipureintro
     obtain ⟨e', m', hs⟩ := hred
-    exact ⟨[], e', m', [], rfl, rfl, hs⟩
+    exact ⟨[], e', m', [], rfl, rfl, hσ, hs⟩
   iintro !> %e₂ %σ₂ %eₜ %hstep _
-  obtain ⟨-, rfl, hs⟩ := hstep
+  obtain ⟨-, rfl, -, hs⟩ := hstep
   imod H $$ %e₂ %σ₂ %hs with ⟨Hσ, Hwp⟩
   imodintro
   iframe Hσ Hwp

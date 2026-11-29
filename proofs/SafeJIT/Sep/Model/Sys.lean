@@ -237,6 +237,21 @@ def WriteRes (os : OS) (s : Nat) (bs : List Byte) (v : BitVec 64) (os' : OS) : P
     os' = { os with out := os.out ++ [(s, bs.take k)] }
 end
 
+omit LY J in
+theorem stdoutOf_append (out : List (Nat × List Byte)) (s : Nat) (bs : List Byte) :
+    stdoutOf (out ++ [(s, bs)]) = stdoutOf out ++ if s = 1 then bs else [] := by
+  unfold stdoutOf
+  by_cases h : s = 1 <;> simp [h, List.filter_append, List.flatMap_append]
+
+omit LY J in
+/-- Only `write` changes the recorded output. -/
+theorem sysStep_out {nr : BitVec 64} {a : Nat → BitVec 64} {μ μ' : Mem} {os os' : OS} {v : BitVec 64}
+    (h : sysStep nr a μ os (.ret v μ' os')) (hw : nr.toNat ≠ Sys.nr_write) : os'.out = os.out := by
+  unfold sysStep at h
+  simp only [if_neg hw, SysOutcome.ret.injEq, reduceCtorEq] at h
+  repeat' (split at h)
+  all_goals grind
+
 section
 variable [G : EngineGS]
 omit LY J in

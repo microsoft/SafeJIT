@@ -315,11 +315,57 @@ theorem inRange_mono {a x : Addr} {m n : Nat} (h : m ≤ n) (hr : Mem.inRange a 
 
 /-! ## Kernel state -/
 
-theorem osIs_agree {os os' : OS} :
-    ⊢ (G.γo ↪VAR{.own (1 : Qp).half} os) -∗ osIs os' -∗ ⌜os = os'⌝ := by
-  simp only [osIs]
-  iintro H1 H2
+theorem osB_agree {os os' : OS} {P : List Byte → Prop} :
+    ⊢ (G.γo ↪VAR{.own (1 : Qp).half} os) -∗ osB os' P -∗ ⌜os = os'⌝ := by
+  simp only [osB]
+  iintro H1 ⟨H2, -⟩
   iapply ghost_var_agree $$ H1 H2
+
+theorem osIs_agree {os os' : OS} :
+    ⊢ (G.γo ↪VAR{.own (1 : Qp).half} os) -∗ osIs os' -∗ ⌜os = os'⌝ := osB_agree
+
+theorem osB_update {os0 os : OS} {P : List Byte → Prop} (os' : OS) :
+    ⊢ (G.γo ↪VAR{.own (1 : Qp).half} os0) -∗ osB os P ==∗
+      (G.γo ↪VAR{.own (1 : Qp).half} os') ∗ osB os' P := by
+  simp only [osB]
+  iintro H1 ⟨H2, Hb⟩
+  imod ghost_var_update_halves os' $$ H1 H2 with ⟨H1, H2⟩
+  imodintro
+  iframe H1 H2 Hb
+
+theorem osIs_update {os0 os : OS} (os' : OS) :
+    ⊢ (G.γo ↪VAR{.own (1 : Qp).half} os0) -∗ osIs os ==∗
+      (G.γo ↪VAR{.own (1 : Qp).half} os') ∗ osIs os' := osB_update os'
+
+theorem osI_agree {os0 os : OS} {ok P : List Byte → Prop} :
+    ⊢ osI os0 ok -∗ osB os P -∗ ⌜os0 = os⌝ := by
+  simp only [osI]
+  iintro ⟨H1, -⟩ H2
+  iapply osB_agree $$ H1 H2
+
+/-- Extending the standard output by `d` (allowed by the budget `P`) consumes `d`
+from the budget. -/
+theorem osI_write {os os' : OS} {ok P : List Byte → Prop} (d : List Byte)
+    (hd : stdoutOf os'.out = stdoutOf os.out ++ d) (hPd : d = [] ∨ P d) :
+    ⊢ osI os ok -∗ osB os P ==∗ osI os' ok ∗ osB os' (fun t => P (d ++ t)) := by
+  simp only [osI, osB]
+  iintro ⟨Ho0, %P0, Hb0, %hok⟩ ⟨Ho, Hb⟩
+  ihave %hPP := ghost_var_agree $$ Hb0 Hb
+  subst hPP
+  imod ghost_var_update_halves os' $$ Ho0 Ho with ⟨Ho0, Ho⟩
+  imod ghost_var_update_halves (fun t => P0 (d ++ t)) $$ Hb0 Hb with ⟨Hb0, Hb⟩
+  imodintro
+  isplitl [Ho0 Hb0]
+  · iframe Ho0
+    iexists (fun t => P0 (d ++ t))
+    iframe Hb0
+    ipureintro
+    rw [hd]
+    refine ⟨?_, fun t ht => by rw [List.append_assoc]; exact hok.2 _ ht⟩
+    rcases hPd with rfl | h
+    · simpa using hok.1
+    · exact hok.2 _ h
+  · iframe Ho Hb
 
 omit G in
 theorem isErr_neg_one : Sys.isErr (-1) := ⟨1, by decide, by decide, rfl⟩

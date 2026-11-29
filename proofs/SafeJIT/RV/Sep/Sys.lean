@@ -56,15 +56,15 @@ theorem fetch_ecall_ne {μ : Mem} {pc : Addr} {i : Instr} (h1 : Fetch μ pc ecal
     (h2 : Fetch μ pc i.encode) : False :=
   i.encode_ne_ecall (Option.some.inj (h2.2.2.symm.trans h1.2.2))
 
-/-- **A returning syscall.** -/
-theorem wp_ecall_ret {E : CoPset} {r : ARegs} {Φ : Byte → IP} (htx : TextPC r.pc)
+/-- **A returning syscall**, with the kernel-state part of the state
+interpretation (`osI`, which bounds the standard output). -/
+theorem wp_ecall_retI {E : CoPset} {r : ARegs} {Φ : Byte → IP} (htx : TextPC r.pc)
     (hnx : ¬ ((r.x 17).toNat = Sys.nr_exit_group ∨ (r.x 17).toNat = Sys.nr_exit)) :
     ⊢ instrAt r.pc ecallInsn -∗
-      (∀ h μ os, (G.γm ↪●MAP h) -∗ ⌜MemOK h μ⌝ -∗ (G.γo ↪VAR{.own (1 : Qp).half} os) -∗
-        cleanI h μ ==∗
+      (∀ h μ os ok, (G.γm ↪●MAP h) -∗ ⌜MemOK h μ⌝ -∗ osI os ok -∗ cleanI h μ ==∗
         ⌜∃ o, sysStep (r.x 17) (sysArgs r) μ os o⌝ ∗
         ∀ v μ' os', ⌜sysStep (r.x 17) (sysArgs r) μ os (.ret v μ' os')⌝ ==∗
-          ∃ h', (G.γm ↪●MAP h') ∗ ⌜MemOK h' μ'⌝ ∗ (G.γo ↪VAR{.own (1 : Qp).half} os') ∗
+          ∃ h', (G.γm ↪●MAP h') ∗ ⌜MemOK h' μ'⌝ ∗ osI os' ok ∗
             cleanI h' μ' ∗ WP (AExpr.run ⟨r.pc + 4, updX r.x 10 v, r.f⟩) @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run r) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro #Hi H
@@ -72,7 +72,7 @@ theorem wp_ecall_ret {E : CoPset} {r : ARegs} {Φ : Byte → IP} (htx : TextPC r
   simp only [memInterp]
   iintro %m ⟨%h, Hauth, %hok, Hos, Hcl⟩
   ihave %hf := instrAt_fetch htx hok $$ Hauth Hcl Hi
-  imod H $$ %h %m.mem %m.os Hauth %hok Hos Hcl with ⟨%hprog, H⟩
+  imod H $$ %h %m.mem %m.os %m.ok Hauth %hok Hos Hcl with ⟨%hprog, H⟩
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose
   isplitr
@@ -96,6 +96,41 @@ theorem wp_ecall_ret {E : CoPset} {r : ARegs} {Φ : Byte → IP} (htx : TextPC r
       iframe Hauth Hos Hcl
       ipureintro; exact hok'
     · iexact Hwp
+
+/-- **A returning syscall** other than `write`: it leaves the output alone. -/
+theorem wp_ecall_ret {E : CoPset} {r : ARegs} {Φ : Byte → IP} (htx : TextPC r.pc)
+    (hnx : ¬ ((r.x 17).toNat = Sys.nr_exit_group ∨ (r.x 17).toNat = Sys.nr_exit ∨
+      (r.x 17).toNat = Sys.nr_write)) :
+    ⊢ instrAt r.pc ecallInsn -∗
+      (∀ h μ os, (G.γm ↪●MAP h) -∗ ⌜MemOK h μ⌝ -∗ (G.γo ↪VAR{.own (1 : Qp).half} os) -∗
+        cleanI h μ ==∗
+        ⌜∃ o, sysStep (r.x 17) (sysArgs r) μ os o⌝ ∗
+        ∀ v μ' os', ⌜sysStep (r.x 17) (sysArgs r) μ os (.ret v μ' os')⌝ ==∗
+          ∃ h', (G.γm ↪●MAP h') ∗ ⌜MemOK h' μ'⌝ ∗ (G.γo ↪VAR{.own (1 : Qp).half} os') ∗
+            cleanI h' μ' ∗ WP (AExpr.run ⟨r.pc + 4, updX r.x 10 v, r.f⟩) @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run r) @ Stuckness.NotStuck; E {{ Φ }} := by
+  iintro #Hi H
+  iapply wp_ecall_retI htx (fun h => hnx (h.elim .inl (.inr ∘ .inl))) $$ Hi
+  iintro %h %μ %os %ok Hauth %hok Hos Hcl
+  simp only [osI]
+  icases Hos with ⟨Hos, %P, Hb, %hP⟩
+  imod H $$ %h %μ %os Hauth %hok Hos Hcl with ⟨%hprog, H⟩
+  imodintro
+  isplitr
+  · ipureintro; exact hprog
+  iintro %v %μ' %os' %hs
+  have hout := sysStep_out hs fun h => hnx (.inr (.inr h))
+  imod H $$ %v %μ' %os' %hs with ⟨%h', Hauth, %hok', Hos, Hcl, Hwp⟩
+  imodintro
+  iexists h'
+  iframe Hauth Hcl Hwp
+  isplitr
+  · ipureintro; exact hok'
+  · iframe Hos
+    iexists P
+    iframe Hb
+    ipureintro
+    rw [hout]; exact hP
 
 /-- **`exit`/`exit_group`.** -/
 theorem wp_ecall_exit {E : CoPset} {r : ARegs} {Φ : Byte → IP} (htx : TextPC r.pc)
@@ -133,7 +168,8 @@ theorem wp_ecall_exit {E : CoPset} {r : ARegs} {Φ : Byte → IP} (htx : TextPC 
 what it needs to know about it. -/
 theorem wp_ecall_os {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} {R : IP}
     (Mh : MemF Cell → Prop) (Post : BitVec 64 → OS → Prop) (htx : TextPC r.pc)
-    (hnx : ¬ ((r.x 17).toNat = Sys.nr_exit_group ∨ (r.x 17).toNat = Sys.nr_exit))
+    (hnx : ¬ ((r.x 17).toNat = Sys.nr_exit_group ∨ (r.x 17).toNat = Sys.nr_exit ∨
+      (r.x 17).toNat = Sys.nr_write))
     (hR : ∀ h, ⊢ (G.γm ↪●MAP h) -∗ R -∗ ⌜Mh h⌝)
     (hprog : ∀ h μ, MemOK h μ → Mh h → ∃ o, sysStep (r.x 17) (sysArgs r) μ os o)
     (hpost : ∀ h μ v μ' os', MemOK h μ → Mh h → sysStep (r.x 17) (sysArgs r) μ os (.ret v μ' os') →
@@ -153,8 +189,7 @@ theorem wp_ecall_os {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} {R : I
   · ipureintro; exact hprog h μ hok hm
   iintro %v %μ' %os' %hs
   obtain ⟨rfl, hp⟩ := hpost h μ v μ' os' hok hm hs
-  simp only [osIs]
-  imod ghost_var_update_halves os' $$ Hos0 Hos with ⟨Hos0, Hos⟩
+  imod osIs_update os' $$ Hos0 Hos with ⟨Hos0, Hos⟩
   imodintro
   iexists h
   iframe Hauth Hos0 Hcl
@@ -194,12 +229,16 @@ theorem HasB.below {h : MemF Cell} {μ : Mem} {a : Addr} {p : Perm} {bs : List B
 
 /-! ## `write` -/
 
-theorem wp_sys_write {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} {s : Nat} {dq : DFrac}
-    {p : Perm} {bs : List Byte} {a : Addr} (htx : TextPC r.pc) (ha : r.x 11 = a) (hnr : r.x 17 = 64#64)
+/-- **`write`**, with an output budget: writing to stdout (`s = 1`) needs every
+prefix of `bs` to be in the budget `P`, and consumes the written bytes `d`. -/
+theorem wp_sys_writeB {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} {s : Nat} {dq : DFrac}
+    {p : Perm} {bs : List Byte} {a : Addr} {P : List Byte → Prop} (htx : TextPC r.pc)
+    (ha : r.x 11 = a) (hnr : r.x 17 = 64#64)
     (hfd : os.fds (r.x 10).toNat = some (.out s)) (hlen : bs.length = (r.x 12).toNat)
-    (hpr : p.r = true) :
-    ⊢ instrAt r.pc ecallInsn -∗ osIs os -∗ bytesQ a dq p bs -∗
-      (∀ v os', ⌜WriteRes os s bs v os'⌝ -∗ osIs os' -∗ bytesQ a dq p bs -∗
+    (hpr : p.r = true) (hP : s = 1 → ∀ k ≤ bs.length, 0 < k → P (bs.take k)) :
+    ⊢ instrAt r.pc ecallInsn -∗ osB os P -∗ bytesQ a dq p bs -∗
+      (∀ v os' d, ⌜WriteRes os s bs v os'⌝ -∗ ⌜stdoutOf os'.out = stdoutOf os.out ++ d⌝ -∗
+        osB os' (fun t => P (d ++ t)) -∗ bytesQ a dq p bs -∗
         WP (AExpr.run ⟨r.pc + 4, updX r.x 10 v, r.f⟩) @ Stuckness.NotStuck; E {{ Φ }}) -∗
       WP (AExpr.run r) @ Stuckness.NotStuck; E {{ Φ }} := by
   subst ha
@@ -210,12 +249,21 @@ theorem wp_sys_write {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} {s : 
           ∃ s, os.fds (r.x 10).toNat = some (.out s) ∧
             o = .ret (BitVec.ofNat 64 k) μ { os with out := os.out ++ [(s, bs)] })) := by
     intro μ o; rw [hnr]; unfold sysStep; rw [if_neg (by decide), if_pos (by decide)]; rfl
-  refine wp_ecall_os (HasB · (r.x 11) p bs) (WriteRes os s bs) htx (by rw [hnr]; decide)
-    (fun h => bytesQ_lookup bs _) (fun h μ hok hh => ?_) (fun h μ v μ' os' hok hh ho => ?_)
-  · have hw := hh.noWrap hok
+  iintro #Hi Hos Hb K
+  iapply wp_ecall_retI htx (by rw [hnr]; decide) $$ Hi
+  iintro %h %μ %os0 %ok Hauth %hok HI Hcl
+  ihave %he := osI_agree $$ HI Hos
+  subst he
+  ihave %hh := bytesQ_lookup bs _ $$ Hauth Hb
+  imodintro
+  isplitr
+  · ipureintro
+    have hw := hh.noWrap hok
     refine ⟨_, (hst μ _).2 ⟨⟨s, hfd⟩, ?_, .inl ⟨_, isErr_neg_one, rfl⟩⟩⟩
     rw [← hlen]; exact hh.can hok hw _ hpr
-  · obtain ⟨-, -, ho⟩ := (hst μ _).1 ho
+  iintro %v %μ' %os' %ho
+  obtain ⟨rfl, hres⟩ : μ' = μ ∧ WriteRes os0 s bs v os' := by
+    obtain ⟨-, -, ho⟩ := (hst μ _).1 ho
     rcases ho with ⟨v', he, ho⟩ | ⟨k, bs', ⟨hk, hk0⟩, hl, s', hs', ho⟩
     · cases ho; exact ⟨rfl, .inl ⟨he, rfl⟩⟩
     · cases ho
@@ -224,11 +272,44 @@ theorem wp_sys_write {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} {s : 
       rw [List.length_take, Nat.min_eq_left (by omega), hl] at hl'
       cases hl'
       exact ⟨rfl, .inr ⟨k, by omega, by omega, rfl, rfl⟩⟩
+  obtain ⟨d, hd, hPd⟩ : ∃ d, stdoutOf os'.out = stdoutOf os0.out ++ d ∧ (d = [] ∨ P d) := by
+    rcases hres with ⟨-, rfl⟩ | ⟨k, hk, hk0, -, rfl⟩
+    · exact ⟨[], by simp, .inl rfl⟩
+    · refine ⟨_, stdoutOf_append _ _ _, ?_⟩
+      by_cases hs1 : s = 1
+      · rw [if_pos hs1]
+        rcases Nat.eq_zero_or_pos k with rfl | hk1
+        · exact .inl (by simp)
+        · exact .inr (hP hs1 k hk hk1)
+      · rw [if_neg hs1]; exact .inl rfl
+  imod osI_write d hd hPd $$ HI Hos with ⟨HI, Hos⟩
+  imodintro
+  iexists h
+  iframe Hauth HI Hcl
+  isplitr
+  · ipureintro; exact hok
+  · iapply K $$ %v %os' %d %hres %hd Hos Hb
+
+theorem wp_sys_write {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} {s : Nat} {dq : DFrac}
+    {p : Perm} {bs : List Byte} {a : Addr} (htx : TextPC r.pc) (ha : r.x 11 = a) (hnr : r.x 17 = 64#64)
+    (hfd : os.fds (r.x 10).toNat = some (.out s)) (hlen : bs.length = (r.x 12).toNat)
+    (hpr : p.r = true) :
+    ⊢ instrAt r.pc ecallInsn -∗ osIs os -∗ bytesQ a dq p bs -∗
+      (∀ v os', ⌜WriteRes os s bs v os'⌝ -∗ osIs os' -∗ bytesQ a dq p bs -∗
+        WP (AExpr.run ⟨r.pc + 4, updX r.x 10 v, r.f⟩) @ Stuckness.NotStuck; E {{ Φ }}) -∗
+      WP (AExpr.run r) @ Stuckness.NotStuck; E {{ Φ }} := by
+  simp only [osIs]
+  iintro #Hi Hos Hb K
+  iapply wp_sys_writeB (P := fun _ => True) htx ha hnr hfd hlen hpr (fun _ _ _ _ => trivial)
+    $$ Hi Hos Hb
+  iintro %v %os' %d %hres %_ Hos Hb
+  iapply K $$ %v %os' %hres Hos Hb
 
 /-- `wp_ecall_os` for a call that reads no memory. -/
 theorem wp_ecall_os0 {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS}
     (Post : BitVec 64 → OS → Prop) (htx : TextPC r.pc)
-    (hnx : ¬ ((r.x 17).toNat = Sys.nr_exit_group ∨ (r.x 17).toNat = Sys.nr_exit))
+    (hnx : ¬ ((r.x 17).toNat = Sys.nr_exit_group ∨ (r.x 17).toNat = Sys.nr_exit ∨
+      (r.x 17).toNat = Sys.nr_write))
     (hprog : ∀ μ, ∃ o, sysStep (r.x 17) (sysArgs r) μ os o)
     (hpost : ∀ μ v μ' os', sysStep (r.x 17) (sysArgs r) μ os (.ret v μ' os') → μ' = μ ∧ Post v os') :
     ⊢ instrAt r.pc ecallInsn -∗ osIs os -∗
@@ -492,8 +573,7 @@ theorem wp_sys_read {E : CoPset} {r : ARegs} {Φ : Byte → IP} {os : OS} {f : F
     · exact ⟨d, .inr (.inl ⟨hin, hd, rfl, rfl⟩), rfl⟩
     · exact ⟨_, .inr (.inr ⟨cs, off, hcs, k, hk, hk', hk0, rfl, rfl, rfl⟩), rfl⟩
   have hdl := hres.len
-  simp only [osIs]
-  imod ghost_var_update_halves os' $$ Hos0 Hos with ⟨Hos0, Hos⟩
+  imod osIs_update os' $$ Hos0 Hos with ⟨Hos0, Hos⟩
   imod (bytesQ_update (p' := p) bs (data ++ bs.drop data.length) (r.x 11) (by simp; omega)
     (by have := hh.noWrap hok; have := (r.x 11).isLt; omega)) $$ Hauth Hb
     with ⟨%h', Hauth, Hb, %hh'⟩

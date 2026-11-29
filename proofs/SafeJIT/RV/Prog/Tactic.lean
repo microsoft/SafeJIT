@@ -107,7 +107,7 @@ elab "pc_is " n:num : tactic => do
   let pc ← wpGoalPc (← getMainGoal)
   unless pc == n.getNat do throwError "pc_is: pc is {pc}"
 
-theorem Wp.zero (s : AState) : Wp 0 s := fun σ _ _ _ _ => safeN_zero σ
+theorem Wp.zero {ok : List Byte → Prop} (s : AState) : Wp ok 0 s := fun _ _ _ _ _ _ => trivial
 
 /-- `wp_step` on a goal `Wp (m + 1) s` for a non-syscall instruction, leaving `Wp m` goals:
 use it on a loop's back edge, with the loop proved by induction on `m`. -/

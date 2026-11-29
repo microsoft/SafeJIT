@@ -37,4 +37,13 @@ def SafeOn (P : List (List Byte) → Prop) (entry : Addr) (segs : List Segment) 
   ∀ argv fs σ₀, P argv → Init entry segs argv fs σ₀ →
     ∀ c, Reach (Loop, σ₀) c → PrimStep.NotStuck c
 
+/-- `OutputOn P ok entry segs`: for the argument lists satisfying `P` and every file
+system, the standard output written so far satisfies `ok` in every reachable
+configuration.  For `ok` closed under prefixes, this says exactly that every
+output the process produces is allowed by `ok`. -/
+def OutputOn (P : List (List Byte) → Prop) (ok : List Byte → Prop) (entry : Addr)
+    (segs : List Segment) : Prop :=
+  ∀ argv fs σ₀, P argv → Init entry segs argv fs σ₀ →
+    ∀ c, Reach (Loop, σ₀) c → ok (stdoutOf c.2.os.out)
+
 end SafeJIT.Proc

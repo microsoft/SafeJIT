@@ -39,47 +39,61 @@ theorem StepOK.mono {I J : PState → Prop} (hIJ : ∀ σ, I σ → J σ) {σ : 
   · exact .inl ⟨he, hex, fun e' σ' hs hl => hIJ _ (hall e' σ' hs hl)⟩
   · exact .inr ⟨hne, wpS_mono _ _ _ _ (fun _ σ' h => hIJ σ' h) hw⟩
 
-/-- `σ` runs safely for `n` more cycles or syscalls. -/
-def SafeN : Nat → PState → Prop
+/-- `ok` holds of the standard output written so far. -/
+abbrev OutOK (ok : List Byte → Prop) (σ : PState) : Prop := ok (stdoutOf σ.os.out)
+
+/-- `σ` runs safely for `n` more cycles or syscalls, and the standard output
+satisfies `ok` after each of them. -/
+def SafeN (ok : List Byte → Prop) : Nat → PState → Prop
   | 0, _ => True
-  | n + 1, σ => StepOK (SafeN n) σ
+  | n + 1, σ => StepOK (fun σ' => OutOK ok σ' ∧ SafeN ok n σ') σ
 
-@[simp] theorem safeN_zero (σ : PState) : SafeN 0 σ := trivial
+variable {ok : List Byte → Prop}
 
-theorem safeN_succ (n : Nat) (σ : PState) : SafeN (n + 1) σ ↔ StepOK (SafeN n) σ := Iff.rfl
+@[simp] theorem safeN_zero (σ : PState) : SafeN ok 0 σ := trivial
+
+theorem safeN_succ (n : Nat) (σ : PState) :
+    SafeN ok (n + 1) σ ↔ StepOK (fun σ' => OutOK ok σ' ∧ SafeN ok n σ') σ := Iff.rfl
 
 /-- Running safely for longer implies running safely for less. -/
-theorem SafeN.mono : ∀ {m n : Nat} {σ : PState}, m ≤ n → SafeN n σ → SafeN m σ
+theorem SafeN.mono : ∀ {m n : Nat} {σ : PState}, m ≤ n → SafeN ok n σ → SafeN ok m σ
   | 0, _, _, _, _ => trivial
   | m + 1, n + 1, _, h, hs =>
-    StepOK.mono (fun _ => SafeN.mono (m := m) (n := n) (by omega)) hs
+    StepOK.mono (fun _ h' => ⟨h'.1, SafeN.mono (m := m) (n := n) (by omega) h'.2⟩) hs
   | _ + 1, 0, _, h, _ => absurd h (by omega)
 
-theorem SafeN.pred {n : Nat} {σ : PState} (h : SafeN (n + 1) σ) : SafeN n σ :=
+theorem SafeN.pred {n : Nat} {σ : PState} (h : SafeN ok (n + 1) σ) : SafeN ok n σ :=
   h.mono (by omega)
 
 /-- **The step rule.** One cycle or syscall whose every outcome is safe for `n`
 is safe for `n + 1` (the `▷` of Iris). -/
-theorem safeN_later {n : Nat} {σ : PState} (h : StepOK (SafeN n) σ) : SafeN (n + 1) σ := h
+theorem safeN_later {n : Nat} {σ : PState} (h : StepOK (fun σ' => OutOK ok σ' ∧ SafeN ok n σ') σ) :
+    SafeN ok (n + 1) σ := h
 
 /-- **The step rule, same index.** Inside straight-line code, prove the goal for
 the next state at the same index; the step index is only needed at back edges. -/
-theorem safeN_step {n : Nat} {σ : PState} (h : StepOK (SafeN n) σ) : SafeN n σ := by
+theorem safeN_step {n : Nat} {σ : PState} (h : StepOK (fun σ' => OutOK ok σ' ∧ SafeN ok n σ') σ) :
+    SafeN ok n σ := by
   cases n with
   | zero => trivial
-  | succ n => exact StepOK.mono (fun _ h => SafeN.pred h) h
+  | succ n => exact StepOK.mono (fun _ h => ⟨h.1, SafeN.pred h.2⟩) h
 
-theorem stepOK_safeAll {σ : PState} (h : ∀ n, SafeN n σ) : StepOK (fun σ => ∀ n, SafeN n σ) σ := by
+theorem stepOK_safeAll {σ : PState} (h : ∀ n, SafeN ok n σ) :
+    StepOK (fun σ => OutOK ok σ ∧ ∀ n, SafeN ok n σ) σ := by
   by_cases he : atEcall σ
-  · have hs : ∀ n, StepOK (SafeN n) σ := fun n => h (n + 1)
-    refine .inl ⟨he, ?_, fun e' σ' hst hl n => ?_⟩
+  · have hs : ∀ n, StepOK (fun σ' => OutOK ok σ' ∧ SafeN ok n σ') σ := fun n => h (n + 1)
+    refine .inl ⟨he, ?_, fun e' σ' hst hl => ⟨?_, fun n => ?_⟩⟩
     · rcases hs 0 with ⟨-, hex, -⟩ | ⟨hne, -⟩
       · exact hex
       · exact absurd he hne
-    · rcases hs n with ⟨-, -, hall⟩ | ⟨hne, -⟩
-      · exact hall e' σ' hst hl
+    · rcases hs 0 with ⟨-, -, hall⟩ | ⟨hne, -⟩
+      · exact (hall e' σ' hst hl).1
       · exact absurd he hne
-  · refine .inr ⟨he, wpS_forall _ σ (fun n _ σ' => SafeN n σ') fun n => ?_⟩
+    · rcases hs n with ⟨-, -, hall⟩ | ⟨hne, -⟩
+      · exact (hall e' σ' hst hl).2
+      · exact absurd he hne
+  · refine .inr ⟨he, wpS_mono _ _ _ _ (fun _ σ' h' => ⟨(h' 0).1, fun n => (h' n).2⟩)
+      (wpS_forall _ σ (fun n _ σ' => OutOK ok σ' ∧ SafeN ok n σ') fun n => ?_)⟩
     rcases h (n + 1) with ⟨he', -⟩ | ⟨-, hw⟩
     · exact absurd he' he
     · exact hw
@@ -87,12 +101,24 @@ theorem stepOK_safeAll {σ : PState} (h : ∀ n, SafeN n σ) : StepOK (fun σ =>
 /-- **Adequacy of `SafeN`**: if every initial state runs safely for any number
 of steps, the program is `Safe`. -/
 theorem safe_of_safeN {entry : Addr} {segs : List Segment}
-    (h : ∀ argv fs σ₀, Init entry segs argv fs σ₀ → ∀ n, SafeN n σ₀) : Safe entry segs :=
-  safe_of_inv h fun _ hσ => stepOK_safeAll hσ
+    (h : ∀ argv fs σ₀, Init entry segs argv fs σ₀ → ∀ n, SafeN ok n σ₀) : Safe entry segs :=
+  safe_of_inv h fun _ hσ => (stepOK_safeAll hσ).mono fun _ h => h.2
 
 theorem safeOn_of_safeN {P : List (List Byte) → Prop} {entry : Addr} {segs : List Segment}
-    (h : ∀ argv fs σ₀, P argv → Init entry segs argv fs σ₀ → ∀ n, SafeN n σ₀) : SafeOn P entry segs :=
-  safeOn_of_inv h fun _ hσ => stepOK_safeAll hσ
+    (h : ∀ argv fs σ₀, P argv → Init entry segs argv fs σ₀ → ∀ n, SafeN ok n σ₀) : SafeOn P entry segs :=
+  safeOn_of_inv h fun _ hσ => (stepOK_safeAll hσ).mono fun _ h => h.2
+
+/-- **Adequacy of `SafeN` for output**: if moreover `ok` holds initially, every
+reachable configuration's standard output satisfies `ok`. -/
+theorem outputOn_of_safeN {P : List (List Byte) → Prop} {entry : Addr} {segs : List Segment}
+    (h0 : ok [])
+    (h : ∀ argv fs σ₀, P argv → Init entry segs argv fs σ₀ → ∀ n, SafeN ok n σ₀) :
+    OutputOn P ok entry segs :=
+  outputOn_of_inv (Inv := fun σ => OutOK ok σ ∧ ∀ n, SafeN ok n σ)
+    (fun argv fs σ₀ hp hi => ⟨by
+      obtain ⟨-, -, -, -, -, -, -, -, -, hos⟩ := hi
+      show ok (stdoutOf σ₀.os.out); rw [hos]; exact h0, h argv fs σ₀ hp hi⟩)
+    (fun _ hσ => stepOK_safeAll hσ.2) (fun _ hσ => hσ.1)
 
 /-! ## Memory facts for frame reasoning -/
 

@@ -5,7 +5,9 @@ Separation-logic resources for the instruction-level language.
   state interpretation keeps an authoritative ghost map `h` of owned cells
   that agrees with memory (`MemOK`); memory not in `h` (e.g. pages the
   kernel mapped that no proof cares about) is unconstrained.
-* `osIs os` owns the kernel state (half of a ghost variable).
+* `osIs os` owns the kernel state (half of a ghost variable); `osB os P` also
+  lets the process extend the standard output only by `t` with `P t`.  The
+  state interpretation (`osI`) ties `P` to the allowed outputs `m.ok`.
 
 `sep_adequacy` turns an Iris WP for a configuration into `SafeFrom`.
 -/
@@ -34,8 +36,12 @@ variable [G : EngineGS]
 
 /-- The state interpretation. -/
 def memInterp (m : AMem) : IP :=
-  iprop(∃ h, (G.γm ↪●MAP h) ∗ ⌜MemOK h m.mem⌝ ∗ (G.γo ↪VAR{.own (1 : Qp).half} m.os) ∗
-    cleanI h m.mem)
+  iprop(∃ h, (G.γm ↪●MAP h) ∗ ⌜MemOK h m.mem⌝ ∗ osI m.os m.ok ∗ cleanI h m.mem)
+
+theorem memInterp_ok (m : AMem) : ⊢ memInterp m -∗ ⌜m.ok (stdoutOf m.os.out)⌝ := by
+  simp only [memInterp, osI]
+  iintro ⟨%h, -, -, ⟨-, %P, -, %hok⟩, -⟩
+  ipureintro; exact hok.1
 
 instance engineIrisGS : IrisGS_gen .hasLC AExpr EngineS where
   stateInterp m _ _ _ := memInterp m
@@ -92,19 +98,28 @@ theorem boot_clean {h : MemF Cell} {μ : Mem} :
     iframe H0 Hl
 
 /-- The proof obligation for a configuration: from the cells in `l` (see
-`bootCell`), ownership of the kernel state and of the (empty) map of shapes,
-the process runs safely. -/
+`bootCell`), ownership of the kernel state with output budget `P` and of the
+(empty) maps of shapes, the process runs safely. -/
+abbrev SepSafeB (r : ARegs) (l : List (Addr × Cell)) (os : OS) (P : List Byte → Prop) : Prop :=
+  ∀ [G : EngineGS], ⊢ ([∗list] kv ∈ l, bootCell kv.1 kv.2) -∗ osB os P -∗
+    (G.γs ↪●MAP (∅ : MemF (List Nat))) -∗
+    (G.γl ↪●MAP (∅ : MemF (List Nat))) -∗ WP (AExpr.run r) {{ _v, iprop(True) }}
+
+/-- `SepSafeB` with any output allowed. -/
 abbrev SepSafe (r : ARegs) (l : List (Addr × Cell)) (os : OS) : Prop :=
   ∀ [G : EngineGS], ⊢ ([∗list] kv ∈ l, bootCell kv.1 kv.2) -∗ osIs os -∗
     (G.γs ↪●MAP (∅ : MemF (List Nat))) -∗
     (G.γl ↪●MAP (∅ : MemF (List Nat))) -∗ WP (AExpr.run r) {{ _v, iprop(True) }}
 
 omit G in
-/-- **Adequacy of the separation logic.** -/
-theorem sep_adequacy (r : ARegs) (m : AMem) (l : List (Addr × Cell)) (hnd : NoDupKeys l)
+/-- **Adequacy of the separation logic**: if the output so far is allowed, and
+stays allowed when extended by anything in the budget `P`, the process runs
+safely (and, by `SafeFrom.ok`, only produces allowed output). -/
+theorem sep_adequacyB (r : ARegs) (m : AMem) (l : List (Addr × Cell)) (hnd : NoDupKeys l)
     (hok : MemOK (PartialMap.ofList l) m.mem)
-    (hcl : ∀ kv ∈ l, kv.2.perm.w = false → m.mem.dirty kv.1 = false)
-    (Hwp : SepSafe r l m.os) : SafeFrom (.run r, m) := by
+    (hcl : ∀ kv ∈ l, kv.2.perm.w = false → m.mem.dirty kv.1 = false) (P : List Byte → Prop)
+    (hP : m.ok (stdoutOf m.os.out) ∧ ∀ t, P t → m.ok (stdoutOf m.os.out ++ t))
+    (Hwp : SepSafeB r l m.os P) : SafeFrom (.run r, m) := by
   intro t σ hr e he
   refine (wp_adequacy (GF := EngineS) .NotStuck (AExpr.run r) m (fun _ => True) ?_).adequate_not_stuck
     t σ e rfl hr he
@@ -117,7 +132,10 @@ theorem sep_adequacy (r : ARegs) (m : AMem) (l : List (Addr × Cell)) (hnd : NoD
   imod (ghost_map_alloc_empty (GF := EngineS) (K := Addr) (V := List Nat) (H := MemF)) with ⟨%γs, Hs⟩
   imod (ghost_map_alloc_empty (GF := EngineS) (K := Addr) (V := List Nat) (H := MemF)) with ⟨%γl, Hl⟩
   imod (ghost_map_alloc_empty (GF := EngineS) (K := Addr) (V := Unit) (H := MemF)) with ⟨%γk, Hk⟩
-  letI G : EngineGS := ⟨γm, γo, γs, γl, γk⟩
+  imod (ghost_var_alloc (GF := EngineS) P) with ⟨%γb, Hb⟩
+  ihave ⟨Hb1, Hb2⟩ := (ghost_var_split (GF := EngineS) γb P (1 : Qp).half (1 : Qp).half) $$ [Hb]
+  · rw [Qp.half_add_half]; iexact Hb
+  letI G : EngineGS := ⟨γm, γo, γs, γl, γk, γb⟩
   have H := @Hwp G
   have hl : ([∗map] k ↦ v ∈ (PartialMap.ofList l : MemF Cell), γm ↪◯MAP[k] v) ⊢
       [∗list] kv ∈ l, kv.1 ↦ₘ kv.2 :=
@@ -126,17 +144,32 @@ theorem sep_adequacy (r : ARegs) (m : AMem) (l : List (Addr × Cell)) (hnd : NoD
   ihave Hc := cleanI_empty (h := PartialMap.ofList l) (μ := m.mem) $$ Hk
   imod boot_clean l (fun kv hkv => LawfulPartialMap.get?_ofList_some hkv hnd) hcl $$ Hc Hpts
     with ⟨Hc, Hpts⟩
-  simp only [osIs] at H
+  simp only [osB] at H
   imodintro
   iexists (fun m _ => memInterp m)
   iexists (fun _ => iprop(True))
-  dsimp only [memInterp]
-  isplitl [Hauth Hos1 Hc]
+  dsimp only [memInterp, osI]
+  isplitl [Hauth Hos1 Hb1 Hc]
   · iexists PartialMap.ofList l
-    iframe Hauth Hos1 Hc
-    ipureintro
-    exact hok
-  · iapply H $$ Hpts Hos2 Hs Hl
+    iframe Hauth Hc
+    isplitr
+    · ipureintro
+      exact hok
+    · iframe Hos1
+      iexists P
+      iframe Hb1
+      ipureintro
+      exact hP
+  · iapply H $$ Hpts [Hos2 Hb2] Hs Hl
+    iframe Hos2 Hb2
+
+omit G in
+/-- **Adequacy of the separation logic** (any output allowed). -/
+theorem sep_adequacy (r : ARegs) (m : AMem) (l : List (Addr × Cell)) (hnd : NoDupKeys l)
+    (hok : MemOK (PartialMap.ofList l) m.mem)
+    (hcl : ∀ kv ∈ l, kv.2.perm.w = false → m.mem.dirty kv.1 = false)
+    (hm : ∀ t, m.ok t) (Hwp : SepSafe r l m.os) : SafeFrom (.run r, m) :=
+  sep_adequacyB r m l hnd hok hcl (fun _ => True) ⟨hm _, fun _ _ => hm _⟩ Hwp
 
 end SafeJIT.Sep
 

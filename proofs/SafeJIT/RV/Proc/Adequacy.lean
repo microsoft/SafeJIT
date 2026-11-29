@@ -95,6 +95,58 @@ theorem safeOn_of_inv {P : List (List Byte) → Prop} {entry : Addr} {segs : Lis
   | refl => exact id
   | step hs _ ih => exact fun hg => ih (good_step hstep _ _ hg hs)
 
+
+/-- Events never change the kernel state. -/
+theorem evStep_os {o} {σ σ' : PState} {v}
+    (h : evStep o σ v σ') : σ'.os = σ.os := by
+  revert h
+  unfold evStep
+  split <;> intro h <;> grind
+
+/-- A step keeps the kernel state, or returns from a syscall to a cycle boundary. -/
+theorem step_os {c c' : Expr × PState} (h : Step c c') : c'.2.os = c.2.os ∨ c'.1 = Loop := by
+  obtain ⟨e, σ⟩ := c
+  obtain ⟨e', σ'⟩ := c'
+  obtain ⟨-, -, h⟩ := h
+  cases e with
+  | exited _ => exact h.elim
+  | run m =>
+    cases m with
+    | pure _ =>
+      rcases h with ⟨-, o, -, ho⟩ | ⟨-, -, rfl⟩
+      · cases o with
+        | exit c => exact .inl (by rw [ho.2])
+        | ret r μ os => exact .inr ho.1
+      · exact .inl rfl
+    | impure call k =>
+      cases call with
+      | error _ => exact h.elim
+      | ok o => obtain ⟨v, -, hs⟩ := h; exact .inl (evStep_os hs)
+
+/-- **Adequacy for output**: if the invariant also bounds the output, so does
+every reachable configuration. -/
+theorem outputOn_of_inv {P : List (List Byte) → Prop} {ok : List Byte → Prop} {entry : Addr}
+    {segs : List Segment}
+    (hinit : ∀ argv fs σ₀, P argv → Init entry segs argv fs σ₀ → Inv σ₀)
+    (hstep : ∀ σ, Inv σ → StepOK Inv σ) (hok : ∀ σ, Inv σ → ok (stdoutOf σ.os.out)) :
+    OutputOn P ok entry segs := by
+  intro argv fs σ₀ hp h₀ c hr
+  have h₀' := hinit argv fs σ₀ hp h₀
+  suffices ∀ c c', Reach c c' → Good Inv c ∧ ok (stdoutOf c.2.os.out) →
+      Good Inv c' ∧ ok (stdoutOf c'.2.os.out) from (this _ _ hr ⟨h₀', hok _ h₀'⟩).2
+  intro c c' hr
+  induction hr with
+  | refl => exact id
+  | @step c₁ c₂ _ hs _ ih =>
+    intro ⟨hg, ho⟩
+    have hg' := good_step hstep _ _ hg hs
+    refine ih ⟨hg', ?_⟩
+    rcases step_os hs with he | he
+    · rw [he]; exact ho
+    · obtain ⟨e₂, σ₂⟩ := c₂
+      dsimp only at he; subst he
+      exact hok _ hg'
+
 end
 
 end SafeJIT.Proc

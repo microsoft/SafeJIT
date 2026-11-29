@@ -93,14 +93,18 @@ theorem sep_adequacy (f : Regs) (m : AMem) (l : List (Addr × Cell)) (hnd : NoDu
   imod (ghost_map_alloc_empty (GF := EngineS) (K := Addr) (V := List Nat) (H := MemF)) with ⟨%γs, -⟩
   imod (ghost_map_alloc_empty (GF := EngineS) (K := Addr) (V := List Nat) (H := MemF)) with ⟨%γl, -⟩
   imod (ghost_map_alloc_empty (GF := EngineS) (K := Addr) (V := Unit) (H := MemF)) with ⟨%γk, -⟩
-  letI G : EngineGS := ⟨γm, γo, γs, γl, γk⟩
+  imod (ghost_var_alloc (GF := EngineS) (fun _ : List Byte => True)) with ⟨%γb, Hb⟩
+  ihave ⟨Hb1, Hb2⟩ := (ghost_var_split (GF := EngineS) γb (fun _ : List Byte => True)
+    (1 : Qp).half (1 : Qp).half) $$ [Hb]
+  · rw [Qp.half_add_half]; iexact Hb
+  letI G : EngineGS := ⟨γm, γo, γs, γl, γk, γb⟩
   have H := @Hwp G
   have hl : ([∗map] k ↦ v ∈ (PartialMap.ofList l : MemF Cell), γm ↪◯MAP[k] v) ⊢
       [∗list] kv ∈ l, kv.1 ↦ₘ kv.2 :=
     (BigSepM.bigSepM_ofList (Φ := fun a c => iprop(γm ↪◯MAP[a] c)) hnd).1
   ihave Hpts := hl $$ Hpts
   imod boot_cells l $$ Hpts with Hpts
-  simp only [osIs] at H
+  simp only [osIs, osB] at H
   imodintro
   iexists (fun m _ => memInterp m)
   iexists (fun _ => iprop(True))
@@ -110,6 +114,7 @@ theorem sep_adequacy (f : Regs) (m : AMem) (l : List (Addr × Cell)) (hnd : NoDu
     iframe Hauth Hos1
     ipureintro
     exact hok
-  · iapply H $$ Hpts Hos2
+  · iapply H $$ Hpts [Hos2 Hb2]
+    iframe Hos2 Hb2
 
 end SafeJIT.X86.Sep

@@ -38,6 +38,10 @@ structure OS where
   /-- Everything written to output streams, oldest first. -/
   out : List (Nat × List Byte)
 
+/-- The bytes written to standard output (stream 1), oldest first. -/
+def stdoutOf (out : List (Nat × List Byte)) : List Byte :=
+  (out.filter (·.1 == 1)).flatMap (·.2)
+
 namespace Sys
 
 /-- `-errno` for some `errno ∈ [1, 4095]`. -/

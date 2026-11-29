@@ -457,19 +457,20 @@ omit G in
 
 spec_holds memory_safe_of_cp := by
   suffices h : BinarySafeOn fun _ => True from fun argv fs σ hi => h argv fs σ trivial hi
-  refine binarySafe_of_main fun n s hs σ hσ hc _ _ => ?_
+  refine binarySafe_of_main fun n s hs _ σ hσ hc _ _ => ?_
   obtain ⟨hpc, hx0, hra, hsp, hgp, -, argv, fs, μ₀, sp₀, lo, hi, -, hseg, hf, h47, hsane, hdirty, -, hos,
     h10, h11, hmem⟩ := hs
-  refine safeN_of_safeFrom n σ hc ?_
-  have hconf : conf σ = (.run ⟨s.pc, s.x, s.f⟩, ⟨s.mem, s.os⟩) := by subst hσ; rfl
+  refine safeN_of_safeFrom (fun _ => True) n σ hc ?_
+  have hconf : conf σ (fun _ => True) = (.run ⟨s.pc, s.x, s.f⟩, ⟨s.mem, s.os, fun _ => True⟩) := by
+    subst hσ; rfl
   rw [hconf]
   have ht := hseg textSegment (by simp [segments])
   have hd := hseg dataSegment (by simp [segments])
   have hf' := hf
   obtain ⟨h37, -, hsp16, hlsp, hsphi, -, -, -, -, hl31⟩ := hf'
   have h47' : hi.toNat ≤ 2 ^ 47 := h47
-  refine sep_adequacy _ ⟨s.mem, s.os⟩ (bootCells μ₀ lo hi) (boot_nodup (μ₀ := μ₀) h37 h47') ?_ ?_
-    fun {G} => ?_
+  refine sep_adequacy _ ⟨s.mem, s.os, fun _ => True⟩ (bootCells μ₀ lo hi) (boot_nodup (μ₀ := μ₀) h37 h47') ?_ ?_
+    (fun _ => trivial) fun {G} => ?_
   · rw [hmem]; exact boot_ok ht hd hf h47 hsane
   · -- only the saved return addresses, in the writable stack, are dirty
     rintro ⟨x, c⟩ hm hw
