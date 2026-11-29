@@ -13,7 +13,7 @@ floating point is opaque in the ISA model, so neither the interpreter nor the JI
 compute any particular one of them, with these exceptions (`Bc.BinRes`, `Bc.UnRes`): comparisons
 give booleans, `NOT` negates the truthiness, and the bitwise operators and `BNOT` on int32s give their exact int32
 results. `+`, `-`, `*` and exact `/` on integer numbers (`NumOf`: int32s or integer doubles below 2^53) and `>>>` on int32s give their exact result below 2^53 (an int or a double if it is an
-int32, else the double, `NumIs`), and so do the unary `-`, `+`, `++`, `--` (`unArith`) on int32s, and comparisons on int32s give their exact boolean (`cmpOp`), given the IEEE 754 facts `FpExact` about the RISC-V floating-point instructions (with the
+int32, else the double, `NumIs`), and so do the unary `-`, `+`, `++`, `--` (`unArith`) on int32s, and comparisons on integer numbers give their exact boolean (`cmpZ`), given the IEEE 754 facts `FpExact` about the RISC-V floating-point instructions (with the
 dynamic rounding mode pinned to round-to-nearest-even by the machine invariant on `fcsr`). The truthiness of booleans, `null`, `undefined` and int32s is fixed (`Bc.Truthy`).
 
 The interpreter and the JIT code are both proved to follow `Bc.Steps`: in particular every
@@ -90,6 +90,14 @@ def cmpOp (op : Nat) (x y : BitVec 32) : Option Bool :=
   else if op = 23 ∨ op = 25 then some (x == y) else if op = 24 ∨ op = 26 then some (x != y)
   else none
 
+/-- The comparisons `<`, `<=`, `>`, `>=`, `==`, `!=`, `===`, `!==` (opcodes 19 to 26) on the
+integers `x` and `y` (as the numbers they are). -/
+def cmpZ (op : Nat) (x y : Int) : Option Bool :=
+  if op = 19 then some (decide (x < y)) else if op = 20 then some (decide (x ≤ y))
+  else if op = 21 then some (decide (y < x)) else if op = 22 then some (decide (y ≤ x))
+  else if op = 23 ∨ op = 25 then some (decide (x = y)) else if op = 24 ∨ op = 26 then some (!decide (x = y))
+  else none
+
 /-- The boolean value of `b` (`mk_bool`). -/
 def boolV (b : Bool) : BitVec 64 := if b then vTrue else vFalse
 
@@ -131,13 +139,6 @@ structure FpExact : Prop where
   lt : ∀ m n, Exact53 m → Exact53 n → (riscv_f64Lt (dblOfInt m) (dblOfInt n)).2 = decide (m < n)
   eq : ∀ m n, Exact53 m → Exact53 n → (riscv_f64Eq (dblOfInt m) (dblOfInt n)).2 = decide (m = n)
 
-/-- Given the floating-point facts `FpExact`, the comparison `op` on the int32s `a` and `b` gives
-`c` (`r` is its boolean for `CmpRes`, `bb` is `c` for `CmpDir`). -/
-def CmpDir (op : Nat) (a b : BitVec 64) (bb : Bool) : Prop :=
-  FpExact → IsInt a → IsInt b → ∀ c, cmpOp op (lo32 a) (lo32 b) = some c → c = bb
-def CmpRes (op : Nat) (a b r : BitVec 64) : Prop :=
-  FpExact → IsInt a → IsInt b → ∀ c, cmpOp op (lo32 a) (lo32 b) = some c → r = boolV c
-
 /-- `r` is the number `v`: the int32 `v` (if `v` is an int32), or the double `v` (which no program
 can tell apart). -/
 def NumIs (r : BitVec 64) (v : Int) : Prop := (IsI32 v ∧ r = mkInt (BitVec.ofInt 32 v)) ∨ r = dblOfInt v
@@ -145,11 +146,18 @@ def NumIs (r : BitVec 64) (v : Int) : Prop := (IsI32 v ∧ r = mkInt (BitVec.ofI
 /-- `a` is the number `x`: the int32 `x`, or the double of the integer `x` (`|x| < 2^53`, `0` as `+0`). -/
 def NumOf (a : BitVec 64) (x : Int) : Prop := (IsInt a ∧ x = (lo32 a).toInt) ∨ (Exact53 x ∧ a = dblOfInt x)
 
+/-- Given the floating-point facts `FpExact`, the comparison `op` on the integer numbers `a` and `b`
+(`NumOf`) gives `c` (`r` is its boolean for `CmpRes`, `bb` is `c` for `CmpDir`). -/
+def CmpDir (op : Nat) (a b : BitVec 64) (bb : Bool) : Prop :=
+  FpExact → ∀ x y, NumOf a x → NumOf b y → ∀ c, cmpZ op x y = some c → c = bb
+def CmpRes (op : Nat) (a b r : BitVec 64) : Prop :=
+  FpExact → ∀ x y, NumOf a x → NumOf b y → ∀ c, cmpZ op x y = some c → r = boolV c
+
 /-- What is fixed about the result `r` of the binary operator `op` on `a` and `b`: the comparisons
 (`LT` … `SNE`) give a boolean, the bitwise operators on int32s give the int32 `bitOp`, and, given
 the floating-point facts `FpExact`, `+`, `-`, `*`, `/` on integer numbers (int32s or integer-valued
 doubles, `NumOf`) and `>>>` on int32s give the number `arith` (when a double represents it and all its
-neighbours exactly, `Exact53`) and the comparisons on int32s give the boolean `cmpOp`. -/
+neighbours exactly, `Exact53`) and the comparisons on integer numbers give the boolean `cmpZ`. -/
 def BinRes (op : Nat) (a b r : BitVec 64) : Prop :=
   (19 ≤ op → IsBool r) ∧
   (IsInt a → IsInt b → ∀ w, bitOp op (lo32 a) (lo32 b) = some w → r = mkInt w) ∧
@@ -435,6 +443,29 @@ theorem cmpOp_range {op : Nat} {x y : BitVec 32} {c : Bool} (h : cmpOp op x y = 
   unfold cmpOp at h; repeat' split at h
   all_goals first | omega | simp at h
 
+theorem cmpZ_range {op : Nat} {x y : Int} {c : Bool} (h : cmpZ op x y = some c) :
+    19 ≤ op ∧ op ≤ 26 := by
+  unfold cmpZ at h; repeat' split at h
+  all_goals first | omega | simp at h
+
+/-- On int32s, `cmpOp` is `cmpZ` of their values. -/
+theorem cmpOp_toInt (op : Nat) (p q : BitVec 32) : cmpOp op p q = cmpZ op p.toInt q.toInt := by
+  have e : ∀ p q : BitVec 32, (p.toInt = q.toInt) ↔ p = q := fun _ _ => BitVec.toInt_inj
+  unfold cmpOp cmpZ
+  repeat' split
+  all_goals first
+    | rfl
+    | (simp only [Option.some.injEq, e]; by_cases h : p = q <;> simp [h])
+    | (simp only [Option.some.injEq, Bool.eq_iff_iff, decide_eq_true_eq, BitVec.slt_iff_toInt_lt,
+        BitVec.sle_iff_toInt_le])
+/-- The comparison on the int32s `a` and `b`, as `CmpRes`. -/
+theorem CmpRes.of_int {op : Nat} {a b r : BitVec 64} (hI : IsInt a ∧ IsInt b)
+    (h : FpExact → ∀ c, cmpOp op (lo32 a) (lo32 b) = some c → r = boolV c) : CmpRes op a b r :=
+  fun hF _ _ hm hn c hc => h hF c (by rw [cmpOp_toInt, ← hm.int hI.1, ← hn.int hI.2]; exact hc)
+theorem CmpDir.of_int {op : Nat} {a b : BitVec 64} {bb : Bool} (hI : IsInt a ∧ IsInt b)
+    (h : FpExact → ∀ c, cmpOp op (lo32 a) (lo32 b) = some c → c = bb) : CmpDir op a b bb :=
+  fun hF _ _ hm hn c hc => h hF c (by rw [cmpOp_toInt, ← hm.int hI.1, ← hn.int hI.2]; exact hc)
+
 theorem bitOp_range {op : Nat} {x y w : BitVec 32} (h : bitOp op x y = some w) : 13 ≤ op ∧ op ≤ 17 := by
   unfold bitOp at h; repeat' split at h
   all_goals first | omega | simp at h
@@ -593,7 +624,7 @@ theorem fused_steps {fc : FnCode} {cs : List (BitVec 64)} {pc : Nat} {ls st : Li
   .step (.binop (if bb then vTrue else vFalse) (by unfold Op.ADD; omega) h2
     ⟨fun _ => isBool_ite bb, fun _ _ _ hw => absurd (bitOp_range hw).2 (by omega),
       fun _ _ _ _ _ _ _ hv => absurd (arith_range hv).2 (by omega),
-      fun hF ha hb c hc => by rw [hd hF ha hb c hc]; rfl⟩) (.single (.jmpIf (pc := pc + 1) bb hj (truthy_of bb)))
+      fun hF _ _ ha hb c hc => by rw [hd hF _ _ ha hb c hc]; rfl⟩) (.single (.jmpIf (pc := pc + 1) bb hj (truthy_of bb)))
 theorem fused_fall {fc : FnCode} {cs : List (BitVec 64)} {pc : Nat} {ls st : List (BitVec 64)} {a b : BitVec 64}
     (h1 : 19 ≤ fc.byte pc) (h2 : fc.byte pc ≤ Op.SNE)
     (hj : fc.byte (pc + 1) = Op.JMP_IF_FALSE ∨ fc.byte (pc + 1) = Op.JMP_IF_TRUE)

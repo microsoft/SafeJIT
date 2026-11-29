@@ -14,42 +14,63 @@ variable [HG : HeapGS]
 
 /-! ## `strict_eq` (`40007ff4`) and `loose_eq` (`40009104`) -/
 
-/-- The equality's result `r` on the int32s `a` and `b` is whether they are equal (given the
-floating-point facts, as the int32s are compared as doubles). -/
+/-- The equality's result `r` on the integer numbers `a` and `b` (`Bc.NumOf`) is whether they are
+equal (given the floating-point facts, as the numbers are compared as doubles). -/
 def EqI (a b r : BitVec 64) : Prop :=
-  Bc.FpExact → Bc.IsInt a → Bc.IsInt b → r = if Bc.lo32 a = Bc.lo32 b then 1 else 0
+  Bc.FpExact → ∀ m n, Bc.NumOf a m → Bc.NumOf b n → r = if m = n then 1 else 0
 
 /-- The continuation of a comparison returning `0` or `1`. -/
 abbrev eqK (x f : Nat → BitVec 64) (Φ : Byte → IP) : IP :=
   iprop(∀ x' f', ⌜Clobbers x x' callerSaved ∧ FAgS f f' ∧ (x' 10 = 0 ∨ x' 10 = 1) ∧ EqI (x 10) (x 11) (x' 10)⌝ -∗
     slots (x 2 - 16) 2 -∗ rtWorld -∗ WP (AExpr.run ⟨x 1 &&& 18446744073709551614#64, x', f'⟩) {{ Φ }})
-theorem eqI_cvt (hF : Bc.FpExact) (a b : BitVec 64) :
-    (if (riscv_f64Eq (riscv_i32ToF64 0#3 (a.extractLsb' 0 32)).2 (riscv_i32ToF64 0#3 (b.extractLsb' 0 32)).2).2
-      then (1 : BitVec 64) else 0) = if Bc.lo32 a = Bc.lo32 b then 1 else 0 := by
-  rw [hF.eq_i32]; simp [Bc.lo32, BitVec.setWidth_eq_extractLsb' (by decide : 32 ≤ 64)]
-
-theorem eqI_cvt' (hF : Bc.FpExact) (a b : BitVec 64) :
-    (if (riscv_f64Eq (riscv_i32ToF64 0#3 (b.extractLsb' 0 32)).2 (riscv_i32ToF64 0#3 (a.extractLsb' 0 32)).2).2
-      then (1 : BitVec 64) else 0) = if Bc.lo32 a = Bc.lo32 b then 1 else 0 := by
-  rw [eqI_cvt hF]; by_cases h : Bc.lo32 a = Bc.lo32 b
+/-- `feq.d` of the doubles that `fcvt.d.w` (on an int32) or `fmv.d.x` (on a double) make of the
+numbers `a` and `b` is whether they are equal. -/
+theorem eqI_fv (hF : Bc.FpExact) {a b ga gb : BitVec 64} {m n : Int} (hm : Bc.NumOf a m) (hn : Bc.NumOf b n)
+    (ha1 : Bc.IsInt a → ga = (riscv_i32ToF64 0#3 (Bc.lo32 a)).2) (ha2 : a < 0xFFF9000000000000#64 → ga = a)
+    (hb1 : Bc.IsInt b → gb = (riscv_i32ToF64 0#3 (Bc.lo32 b)).2) (hb2 : b < 0xFFF9000000000000#64 → gb = b) :
+    (if (riscv_f64Eq gb ga).2 then (1 : BitVec 64) else 0) = if m = n then 1 else 0 := by
+  obtain ⟨ea, em⟩ := hm.fval hF ha1 ha2
+  obtain ⟨eb, en⟩ := hn.fval hF hb1 hb2
+  rw [ea, eb, hF.eq _ _ en em]
+  by_cases h : m = n
   · simp [h]
   · simp [h, Ne.symm h]
+theorem eqI_fv' (hF : Bc.FpExact) {a b ga gb : BitVec 64} {m n : Int} (hm : Bc.NumOf a m) (hn : Bc.NumOf b n)
+    (ha1 : Bc.IsInt a → ga = (riscv_i32ToF64 0#3 (Bc.lo32 a)).2) (ha2 : a < 0xFFF9000000000000#64 → ga = a)
+    (hb1 : Bc.IsInt b → gb = (riscv_i32ToF64 0#3 (Bc.lo32 b)).2) (hb2 : b < 0xFFF9000000000000#64 → gb = b) :
+    (if (riscv_f64Eq ga gb).2 then (1 : BitVec 64) else 0) = if m = n then 1 else 0 := by
+  rw [eqI_fv hF hn hm hb1 hb2 ha1 ha2]
+  by_cases h : m = n
+  · simp [h]
+  · simp [h, Ne.symm h]
+/-- An object is not a number. -/
+theorem numOf_obj {v : BitVec 64} {m : Int} (h : v >>> 48 = 0xFFFC#64) (hm : Bc.NumOf v m) : False := by
+  have := hm.lt; bv_decide
 
-theorem nullish_ni {v c : BitVec 64}
+/-- `null` and `undefined` are not numbers. -/
+theorem nullish_nn {v c : BitVec 64}
     (hc : (if v + (3#64 <<< 49#6 + 18446744073709551614#64) < 2#64 then (1 : BitVec 64) else 0) = c)
-    (hn : ¬ c = 0) : ¬ Bc.IsInt v := by
-  subst hc; unfold Bc.IsInt; split at hn
+    (hn : ¬ c = 0) {m : Int} (hm : Bc.NumOf v m) : False := by
+  have := hm.lt
+  subst hc; split at hn
   · bv_decide
   · exact absurd rfl hn
 
-/-- `EqI` at the end of an equality: impossible unless both are int32s, then by `eqI_cvt`. -/
+/-- `EqI` at the end of an equality: impossible unless both are numbers. -/
 macro "eq_int" : tactic => `(tactic| (
-  intro hF ha hb
+  intro hF m n hm hn
+  have := hm.lt; have := hn.lt
   first
-    | (exfalso; unfold Bc.IsInt at ha hb; bv_decide)
+    | (exfalso; bv_decide)
     | (try simp only [updX]
        rw [if_pos (by decide)]
-       first | exact eqI_cvt hF _ _ | exact eqI_cvt' hF _ _)))
+       first | refine eqI_fv hF hm hn ?_ ?_ ?_ ?_ | refine eqI_fv' hF hm hn ?_ ?_ ?_ ?_
+       all_goals intro h
+       all_goals first
+         | rfl
+         | (simp [Bc.lo32, BitVec.setWidth_eq_extractLsb' (by decide : 32 ≤ 64)]; done)
+         | (exfalso; unfold Bc.IsInt at h; bv_decide)
+         | (exfalso; bv_decide))))
 
 set_option hygiene false in
 macro "eq_fin" : tactic => `(tactic| (
@@ -86,8 +107,8 @@ macro "le_fin" : tactic => `(tactic| (
     try exact Classical.em _
     try exact (Classical.em _).symm
     try (split <;> simp_all)
-  exact (fun _ ha hb => by
-    first | exact absurd ha (nullish_ni hc1 n1) | exact absurd hb (nullish_ni hc2 n2))))
+  exact (fun _ _ _ ha hb => by
+    first | exact (nullish_nn hc1 n1 ha).elim | exact (nullish_nn hc2 n2 hb).elim)))
 spec_theorem loose_eq_spec {x f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {nj : Nat} (hx0 : x 0 = 0)
     (hgp : x 3 = gpAddr) (hsp : (x 2).toNat % 16 = 0) (hsl : 8 * leW nj ≤ (x 2).toNat) (hnj : nj ≤ 1000) :
     ⊢ □ rtCtx pm -∗ □ Φ 1 -∗ □ valOk (x 10) -∗ □ valOk (x 11) -∗

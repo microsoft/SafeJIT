@@ -25,24 +25,34 @@ theorem sext_toNat {a : Nat} (ha : a < 2 ^ 31) : ((BitVec.ofNat 32 a).signExtend
   rw [this _ (by simp; omega)]; simp; omega
 
 omit G HG in
-/-- The comparison tail's boolean for the doubles of int32s is the int32 comparison. -/
-theorem ctB_cmp (hF : Bc.FpExact) {o : BitVec 64} {a b : BitVec 32} {c : Bool}
-    (hr : 19 ≤ o.toNat ∧ o.toNat ≤ 22) (hc : Bc.cmpOp o.toNat a b = some c) :
-    ctB o (BitVec.signExtend 64
-      (BitVec.extractLsb' 0 32 (if (riscv_f64Lt (riscv_i32ToF64 0#3 b).2 (riscv_i32ToF64 0#3 a).2).2 = true
-          then 1#64 else 0#64) -
-        BitVec.extractLsb' 0 32 (if (riscv_f64Lt (riscv_i32ToF64 0#3 a).2 (riscv_i32ToF64 0#3 b).2).2 = true
-          then 1#64 else 0#64))) = c := by
-  rw [hF.lt_i32, hF.lt_i32]
-  obtain ⟨n, hn, rfl⟩ : ∃ n, (n = 19 ∨ n = 20 ∨ n = 21 ∨ n = 22) ∧ o = BitVec.ofNat 64 n :=
-    ⟨o.toNat, by omega, by simp⟩
-  rcases hn with rfl | rfl | rfl | rfl <;> simp [Bc.cmpOp] at hc <;> subst hc <;> unfold ctB <;> bv_decide
+theorem ctB_pq (o : Nat) (h : 19 ≤ o ∧ o ≤ 22) (p q : Bool) :
+    ctB (BitVec.ofNat 64 o) (BitVec.signExtend 64
+      (BitVec.extractLsb' 0 32 (if p = true then 1#64 else 0#64) -
+        BitVec.extractLsb' 0 32 (if q = true then 1#64 else 0#64))) =
+      if o = 19 then (q && !p) else if o = 20 then (!p || q) else if o = 21 then (p && !q) else (p || !q) := by
+  rcases (by omega : o = 19 ∨ o = 20 ∨ o = 21 ∨ o = 22) with rfl | rfl | rfl | rfl <;>
+    cases p <;> cases q <;> decide
 omit G HG in
-/-- The double of an int32 is not `NaN`. -/
-theorem cmp_nan (hF : Bc.FpExact) {a : BitVec 32} {d z : BitVec 64}
+/-- The comparison tail's boolean for the doubles of integers is their comparison. -/
+theorem ctB_cmp (hF : Bc.FpExact) {o : BitVec 64} {m n : Int} {c : Bool} (hm : Bc.Exact53 m) (hn : Bc.Exact53 n)
+    (hr : 19 ≤ o.toNat ∧ o.toNat ≤ 22) (hc : Bc.cmpZ o.toNat m n = some c) :
+    ctB o (BitVec.signExtend 64
+      (BitVec.extractLsb' 0 32 (if (riscv_f64Lt (Bc.dblOfInt n) (Bc.dblOfInt m)).2 = true
+          then 1#64 else 0#64) -
+        BitVec.extractLsb' 0 32 (if (riscv_f64Lt (Bc.dblOfInt m) (Bc.dblOfInt n)).2 = true
+          then 1#64 else 0#64))) = c := by
+  rw [hF.lt _ _ hn hm, hF.lt _ _ hm hn]
+  have e : o = BitVec.ofNat 64 o.toNat := by simp
+  rw [e, ctB_pq _ hr]
+  rcases (by omega : o.toNat = 19 ∨ o.toNat = 20 ∨ o.toNat = 21 ∨ o.toNat = 22) with h | h | h | h <;>
+    simp only [Bc.cmpZ, h] at hc ⊢ <;> simp at hc ⊢ <;> subst hc <;>
+    by_cases h1 : m < n <;> by_cases h2 : n < m <;> simp [h1, h2] <;> omega
+omit G HG in
+/-- The double of an integer is not `NaN`. -/
+theorem cmp_nan (hF : Bc.FpExact) {m : Int} {d z : BitVec 64}
     (h : (if (riscv_f64Eq d d).snd = true then 1#64 else 0#64) = z) (hz : z = 0)
-    (hd : d = (riscv_i32ToF64 0#3 a).2) : False := by
-  subst hd hz; rw [hF.eq_i32] at h; simp at h
+    (hd : d = Bc.dblOfInt m) (he : Bc.Exact53 m) : False := by
+  subst hd hz; rw [hF.eq _ _ he he] at h; simp at h
 omit G HG in
 theorem fsgnj_id (a : BitVec 64) : a &&& 9223372036854775808#64 ||| a &&& 9223372036854775807#64 = a := by
   bv_decide
@@ -50,16 +60,19 @@ theorem fsgnj_id (a : BitVec 64) : a &&& 9223372036854775808#64 ||| a &&& 922337
 set_option hygiene false in
 /-- `CmpQ` of the numeric comparison's boolean. -/
 local macro "bo_cP" : tactic => `(tactic| (
-  have e1 := hn1 (by rw [hz10]; exact hia)
-  have e2 := hn2 (by rw [hu10]; exact hib)
-  rw [hz10] at e1; rw [hu10] at e2
-  have e8 : f2 8 = (riscv_i32ToF64 0#3 (Bc.lo32 (x 11))).2 := by
-    rw [hf2 8 (by omega) (by omega) (by omega)]; simp only [updF, if_true]; rw [e1, fsgnj_id]
+  have f8 : f2 8 = f1 10 := by
+    rw [hf2 8 (by omega) (by omega) (by omega)]; simp only [updF, if_true]; rw [fsgnj_id]
+  obtain ⟨e8, em⟩ := Bc.NumOf.fval (g := f2 8) hF hia
+    (fun ha => by rw [f8, hn1 (by rw [hz10]; exact ha), hz10])
+    (fun hl => by rw [f8, hd1 (by rw [hz10]; exact hl), hz10])
+  obtain ⟨e2, en⟩ := Bc.NumOf.fval (g := f2 10) hF hib
+    (fun ha => by rw [hn2 (by rw [hu10]; exact ha), hu10])
+    (fun hl => by rw [hd2 (by rw [hu10]; exact hl), hu10])
   have hz0 : x2 0 = 0 := (hx2A 0 (by decide)).trans hx0
   first
-  | exact absurd (cmp_nan hF hb1 hz0 e8) id
-  | exact absurd (cmp_nan hF hb2 hz0 e2) id
-  | (rw [hb8 rfl]; congr 1; subst hv; sl_simp; rw [e8, e2]; exact ctB_cmp hF hr hc)))
+  | exact absurd (cmp_nan hF hb1 hz0 e8 em) id
+  | exact absurd (cmp_nan hF hb2 hz0 e2 en) id
+  | (rw [hb8 rfl]; congr 1; subst hv; sl_simp; rw [e8, e2]; exact ctB_cmp hF em en hr hc)))
 
 set_option hygiene false in
 /-- At `40009478`/`400094a0` after restoring `fs0`: close via `bo_ctail`. -/
@@ -79,7 +92,7 @@ macro "bo_cfin" : tactic => `(tactic| (
       rw [e2, e1]; exact hg r hr
   iapply bo_ctail hx0 hgp hsp hsl (y := v) ⟨by subst hv; eclobu hx2A, by subst hv; sl_simp; exact hx22⟩ hfk
     (by first | exact Or.inl rfl | exact Or.inr rfl) (P := CmpQ (x 10) (x 11) (x 12))
-    (fun b hb0 hb8 => ⟨isBoolV_boolV b, fun hr hF hia hib c hc => by rw [hv8] at hb8; bo_cP⟩) $$ Hc
+    (fun b hb0 hb8 => ⟨isBoolV_boolV b, fun hr hF _ _ hia hib c hc => by rw [hv8] at hb8; bo_cP⟩) $$ Hc
   isplitl [HU H1 HS H7 H8 H9]
   · isplitl [HU]; · iexact HU
     isplitl [H1]; · iexists _; iexact H1
@@ -104,7 +117,7 @@ macro "bo_sfin" : tactic => `(tactic| (
   iapply bo_ctail hx0 hgp hsp hsl (y := v)
     ⟨clob_fix (by subst hv; eclobu hxA) h18, by subst hv; sl_simp; exact hx2⟩ hg
     (by first | exact Or.inl rfl | exact Or.inr rfl) (P := CmpQ (x 10) (x 11) (x 12))
-    (fun b _ _ => ⟨isBoolV_boolV b, fun _ _ ha => absurd ha hni⟩) $$ Hc
+    (fun b _ _ => ⟨isBoolV_boolV b, fun _ _ _ _ ha => absurd ha (hni _)⟩) $$ Hc
   isplitl [HU H1 HS1 HS2 HS3 HS4 H7 H8 H9]
   · isplitl [HU]; · iexact HU
     isplitl [H1]; · iexact H1
@@ -228,7 +241,7 @@ spec_holds bo_cmp := by
   sl_cases hb1
   all_goals try (bo_tonum; done)
   rw [h11] at hb1
-  have hni : ¬ Bc.IsInt (x 11) := fun ha => by unfold Bc.IsInt at ha; bv_decide
+  have hni : ∀ m, ¬ Bc.NumOf (x 11) m := fun _ hm => by have := hm.lt; bv_decide
   ihave #Ha' := valOk_open _ $$ Ha
   icases Ha' with (%hn | %hs | ⟨%k, %ht, #Ho⟩)
   · exfalso; unfold IsNum at hn; rcases hn with h | h <;> bv_decide

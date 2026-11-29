@@ -201,9 +201,10 @@ theorem brCond_cmpOp {op : Nat} {p q : BitVec 32} {c : Bool} (hc : Sep.Bc.cmpOp 
 /-- The boxed result of `cmpB` on the guarded operands is the boolean `Bc.cmpOp`. -/
 theorem cmp_res {op : Nat} {x : Nat → BitVec 64} {a b v : BitVec 64}
     (hA0 : x A0 = (Sep.Bc.lo32 a).signExtend 64) (hA1 : x A1 = (Sep.Bc.lo32 b).signExtend 64)
-    (hv : v = if brCond (compareCond op).1 (x (cmpX op)) (x (cmpY op)) then 1#64 else 0#64) :
+    (hv : v = if brCond (compareCond op).1 (x (cmpX op)) (x (cmpY op)) then 1#64 else 0#64)
+    (hI : Sep.Bc.IsInt a ∧ Sep.Bc.IsInt b) :
     Sep.Bc.CmpRes op a b (v ||| V_FALSE) := by
-  intro _ _ _ c hc
+  refine Sep.Bc.CmpRes.of_int hI fun _ c hc => ?_
   have h := (brCond_cmpOp hc).1
   unfold cmpX cmpY at hv
   by_cases hs : (compareCond op).2 <;> simp only [hs, if_true, if_false, Bool.false_eq_true] at hv h <;>
@@ -212,13 +213,15 @@ theorem cmp_res {op : Nat} {x : Nat → BitVec 64} {a b v : BitVec 64}
 /-- The fused branch on the guarded operands goes the way of `Bc.cmpOp`. -/
 theorem cmp_dir {op nop F : Nat} {x : Nat → BitVec 64} {a b : BitVec 64}
     (hA0 : x A0 = (Sep.Bc.lo32 a).signExtend 64) (hA1 : x A1 = (Sep.Bc.lo32 b).signExtend 64)
-    (hF : F = if nop = Sep.Op.JMP_IF_TRUE then (compareCond op).1 ^^^ 1 else (compareCond op).1) :
+    (hF : F = if nop = Sep.Op.JMP_IF_TRUE then (compareCond op).1 ^^^ 1 else (compareCond op).1)
+    (hI : Sep.Bc.IsInt a ∧ Sep.Bc.IsInt b) :
     (brCond F (x (cmpX op)) (x (cmpY op)) = true →
       Sep.Bc.CmpDir op a b (!decide (nop = Sep.Op.JMP_IF_TRUE))) ∧
     (brCond F (x (cmpX op)) (x (cmpY op)) = false →
       Sep.Bc.CmpDir op a b (decide (nop = Sep.Op.JMP_IF_TRUE))) := by
   subst hF
-  constructor <;> intro h _ _ _ c hc <;> have h2 := brCond_cmpOp hc <;> unfold cmpX cmpY at h <;>
+  constructor <;> intro h <;> refine Sep.Bc.CmpDir.of_int hI fun _ c hc => ?_ <;>
+    have h2 := brCond_cmpOp hc <;> unfold cmpX cmpY at h <;>
     by_cases hs : (compareCond op).2 <;> simp only [hs, if_true, if_false, Bool.false_eq_true] at h h2 <;>
     rw [hA0, hA1] at h <;> by_cases hn : nop = Sep.Op.JMP_IF_TRUE <;> simp only [hn, if_true, if_false] at h <;>
     simp_all
@@ -1423,10 +1426,20 @@ theorem wp_cmpN {op : Nat} {a b : BitVec 64} (hr : RegsOk ε x ls) (hva : x A0 =
   · iintro %x' %f' %⟨hr', hf', hP, hA0, hA1⟩
     replace hf := hf.trans hf'
     replace ir := ir hP
+    ihave %hta := tyOk_isInt (s := s) (ls := ls) (st := st ++ [a, b]) (k := st.length) (v := a) (by simp) $$ Ht
+    ihave %htb := tyOk_isInt (s := s) (ls := ls) (st := st ++ [a, b]) (k := st.length + 1) (v := b) (by simp) $$ Ht
+    have hII : Sep.Bc.IsInt a ∧ Sep.Bc.IsInt b := by
+      refine ⟨?_, ?_⟩
+      · rcases hP.1 with h | h
+        · exact hta (by simpa using h)
+        · rwa [hva] at h
+      · rcases hP.2 with h | h
+        · exact htb (by simpa using h)
+        · rwa [hvb] at h
     rw [hva] at hA0; rw [hvb] at hA1
     iapply (wp_cmpB (show A3 < 32 by decide) (by decide) (cmpX_lt op) (cmpY_lt op) (compareCond_cases op) hr'.1.1 s1 c2) $$ Hc
     iintro %v %hvv
-    have hcr := cmp_res hA0 hA1 hvv
+    have hcr := cmp_res hA0 hA1 hvv hII
     have hv : v = 0#64 ∨ v = 1#64 := by rw [hvv]; split <;> simp
     rw [exec_cmpB (show A3 < 32 by decide) (cmpX_lt op) (cmpY_lt op)]
     iapply (wp_seg (fun s => by rw [OR_eq (show A3 < 32 by decide) (show A3 < 32 by decide)
@@ -1521,8 +1534,18 @@ theorem wp_cmpF {F op nop t : Nat} {a b : BitVec 64} (hF : BrF3 F)
   · iintro %x' %f' %⟨hr', hf', hP, hA0, hA1⟩
     replace hf := hf.trans hf'
     replace ir := ir hP
+    ihave %hta := tyOk_isInt (s := s) (ls := ls) (st := st ++ [a, b]) (k := st.length) (v := a) (by simp) $$ Ht
+    ihave %htb := tyOk_isInt (s := s) (ls := ls) (st := st ++ [a, b]) (k := st.length + 1) (v := b) (by simp) $$ Ht
+    have hII : Sep.Bc.IsInt a ∧ Sep.Bc.IsInt b := by
+      refine ⟨?_, ?_⟩
+      · rcases hP.1 with h | h
+        · exact hta (by simpa using h)
+        · rwa [hva] at h
+      · rcases hP.2 with h | h
+        · exact htb (by simpa using h)
+        · rwa [hvb] at h
     rw [hva] at hA0; rw [hvb] at hA1
-    have hD := cmp_dir (nop := nop) hA0 hA1 hFe
+    have hD := cmp_dir (nop := nop) hA0 hA1 hFe hII
     rw [show st ++ [a, b] = (st ++ [a]) ++ [b] by simp] at *
     ihave R := jResP_pop $$ R
     ihave R := (jResP_pop (v := a)).trans (jResP_to hpb) $$ R

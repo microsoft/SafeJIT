@@ -165,7 +165,7 @@ theorem bin_box {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
       exact .inl ⟨(hA v hv).1, by
       have := hb.h0
       rw [← hw]; sl_simp; rw [← (hA v hv).2]; unfold Bc.mkInt Bc.lo32; bv_decide⟩,
-      fun _ _ _ _ hc => absurd (Bc.cmpOp_range hc).1 (by omega)⟩ $$ HR IH [] Hs
+      fun _ _ _ _ _ _ hc => absurd (Bc.cmpZ_range hc).1 (by omega)⟩ $$ HR IH [] Hs
   iapply isNum_valOk
   have := hb.h0; rw [← hw]; sl_simp; unfold IsNum; right; bv_decide
 
@@ -223,8 +223,8 @@ theorem bin_slow {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)}
       hP.2.1 (by rw [e11]; exact ha) (by rw [e12]; exact hb) u (by rw [e10, e11, e12]; exact hu),
       fun hF mm nn ha hb h18 v hv hi => hP.2.2.1 hF mm nn (by rw [e11]; exact ha) (by rw [e12]; exact hb)
         (by rw [e10, e11, e12]; exact h18) v (by rw [e10]; exact hv) hi,
-      fun hF ha hb c hc => hP.2.2.2 hF (by rw [e11]; exact ha) (by rw [e12]; exact hb) c
-        (by rw [e10, e11, e12]; exact hc)⟩
+      fun hF mm nn ha hb c hc => hP.2.2.2 hF mm nn (by rw [e11]; exact ha) (by rw [e12]; exact hb) c
+        (by rw [e10]; exact hc)⟩
   have hx1 : Clobbers y x1 (1 :: callerSaved) :=
     hzA.trans (hc1.mono fun j hj => List.mem_cons_of_mem _ hj)
   have hx12 : x1 2 = x 2 - 160 := (hx1 2 (by decide)).trans h2
@@ -301,8 +301,8 @@ theorem bin_gen {y g : Nat → BitVec 64} {pc : Nat} {ls st : List (BitVec 64)} 
       hP.2.1 (by rw [e11]; exact ha) (by rw [e12]; exact hb) u (by rw [e10, e11, e12]; exact hu),
       fun hF mm nn ha hb h18 v hv hi => hP.2.2.1 hF mm nn (by rw [e11]; exact ha) (by rw [e12]; exact hb)
         (by rw [e10, e11, e12]; exact h18) v (by rw [e10]; exact hv) hi,
-      fun hF ha hb c hc => hP.2.2.2 hF (by rw [e11]; exact ha) (by rw [e12]; exact hb) c
-        (by rw [e10, e11, e12]; exact hc)⟩
+      fun hF mm nn ha hb c hc => hP.2.2.2 hF mm nn (by rw [e11]; exact ha) (by rw [e12]; exact hb) c
+        (by rw [e10]; exact hc)⟩
   have hx1 : Clobbers y x1 (1 :: callerSaved) :=
     hzA.trans (hc1.mono fun j hj => List.mem_cons_of_mem _ hj)
   have hx12 : x1 2 = x 2 - 160 := (hx1 2 (by decide)).trans h2
@@ -412,7 +412,7 @@ macro "bin_fin" : tactic => `(tactic| first
           (try rw [hkk] at hv)
           (try rw [hk8] at hv)
           exfalso; simp [Bc.arith] at hv,
-        fun _ _ _ c hc => by
+        Bc.CmpRes.of_int hII fun _ c hc => by
           (try rw [hkk] at hc)
           (try rw [hk8] at hc)
           first

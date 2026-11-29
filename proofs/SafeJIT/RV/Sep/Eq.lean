@@ -111,11 +111,11 @@ spec_holds strict_eq_spec := by
         iterate 3 sl_step Hc
         iapply K $$ %_ %_ [] [H0 H1] HW
         · ipureintro
-          refine ⟨by restore_clob hxA, fun _ _ _ _ => rfl, ?_, fun _ ha _ => ?_⟩
+          refine ⟨by restore_clob hxA, fun _ _ _ _ => rfl, ?_, fun _ _ _ ha _ => ?_⟩
           · simp only [updX]; simp
             try exact Classical.em _
             try exact (Classical.em _).symm
-          · unfold Bc.IsInt at ha; rw [ha] at ht; exact absurd ht (by decide)
+          · exact (numOf_obj ht ha).elim
         · iapply slots_succ.2; isplitl [H0]; · iexact H0
           iapply slots_succ.2; isplitl [H1]; · iexists _; iexact H1
           simp only [slots]; iempintro
@@ -232,7 +232,7 @@ theorem le_num {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : LE x y) (hg :
     (by rw [hz2]; unfold leW at hsl; bv_omega) hnj $$ HC HΦ [] [Hl] HW HJ [H0 H1 H2 H3 K]
   · rw [hz10]; iexact Ha
   · iapply slots_mv (by rw [hz2]; unfold leW; bv_omega) $$ Hl
-  iintro %x1 %f1 %⟨hc1, hf1, hn1, -⟩ Hl HW HJ
+  iintro %x1 %f1 %⟨hc1, hf1, hn1, hd1⟩ Hl HW HJ
   rw [show z 1 &&& 18446744073709551614#64 = &loose_eq+0x5c#64 by subst hz; sl_simp; try rfl]
   have hx1A : Clobbers x x1 (1 :: 2 :: 8 :: callerSaved) := hzA.trans (hc1.mono fun j hj =>
     List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hj)))
@@ -251,7 +251,7 @@ theorem le_num {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : LE x y) (hg :
     (by rw [hu2]; unfold leW at hsl; bv_omega) hnj $$ HC HΦ [] [Hl] HW HJ [H0 H1 H2 H3 K]
   · rw [hu10]; iexact Hb
   · iapply slots_mv (by rw [hu2, hz2]) $$ Hl
-  iintro %x2 %f2 %⟨hc2, hf2, hn2, -⟩ Hl HW HJ
+  iintro %x2 %f2 %⟨hc2, hf2, hn2, hd2⟩ Hl HW HJ
   rw [show u 1 &&& 18446744073709551614#64 = &loose_eq+0x68#64 by subst hu hz; sl_simp; try rfl]
   have hx2A : Clobbers x x2 (1 :: 2 :: 8 :: callerSaved) := huA.trans (hc2.mono fun j hj =>
     List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hj)))
@@ -267,15 +267,15 @@ theorem le_num {y g : Nat → BitVec 64} (hnj : nj ≤ 1000) (hy : LE x y) (hg :
   iapply le_ret hx0 hgp hsp hsl (y := v) ⟨by subst hv; eclobu hx2A, by subst hv; sl_simp; exact hx22⟩ hfg
     (by
       subst hv; sl_simp
-      refine ⟨by split <;> simp, fun hF ha hb => ?_⟩
-      have e1 := hn1 (by rw [hz10]; exact ha)
-      have e2 := hn2 (by rw [hu10]; exact hb)
-      rw [hz10] at e1; rw [hu10] at e2
+      refine ⟨by split <;> simp, fun hF _ _ ha hb => ?_⟩
       rw [hf2 8 (by omega) (by omega) (by omega)]
       simp only [updF, if_true]
-      rw [e1, e2, show ∀ a : BitVec 64, a &&& 9223372036854775808#64 ||| a &&& 9223372036854775807#64 = a by
+      rw [show ∀ a : BitVec 64, a &&& 9223372036854775808#64 ||| a &&& 9223372036854775807#64 = a by
         intro a; bv_decide]
-      exact eqI_cvt hF _ _) $$ Hc [H0 H1 H2 H3 Hl HW HJ K]
+      exact eqI_fv' hF ha hb (fun h => by rw [hn1 (by rw [hz10]; exact h), hz10])
+        (fun h => by rw [hd1 (by rw [hz10]; exact h), hz10])
+        (fun h => by rw [hn2 (by rw [hu10]; exact h), hu10])
+        (fun h => by rw [hd2 (by rw [hu10]; exact h), hu10])) $$ Hc [H0 H1 H2 H3 Hl HW HJ K]
   isplitl [H0 H1 H2 H3]
   · isplitl [H0]; · iexact H0
     isplitl [H1]; · iexists _; iapply ptsN_mv (by bv_omega) $$ H1
@@ -294,8 +294,7 @@ macro "le_seqz" : tactic => `(tactic| (
   sl_step Hc
   sl_regs z hz
   iapply le_ret hx0 hgp hsp hsl (y := z) ⟨by subst hz; eclobu (fun _ _ => rfl), by subst hz; sl_simp; bv_omega⟩ hf
-    ⟨by subst hz; sl_simp; split <;> simp, fun _ ha _ => by
-      unfold Bc.IsInt at ha; rw [ha] at ht; exact absurd ht (by decide)⟩ $$ Hc [H0 H1 H2 H3 Hl HW HJ K]
+    ⟨by subst hz; sl_simp; split <;> simp, fun _ _ _ ha _ => (numOf_obj ht ha).elim⟩ $$ Hc [H0 H1 H2 H3 Hl HW HJ K]
   isplitl [H0 H1 H2 H3]
   · isplitl [H0]; · iexists _; iapply ptsN_mv (by bv_omega) $$ H0
     isplitl [H1]; · iexists _; iapply ptsN_mv (by bv_omega) $$ H1

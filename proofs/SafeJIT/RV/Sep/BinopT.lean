@@ -132,7 +132,7 @@ local macro "bo_weak" : tactic => `(tactic| (
     fun _ _ _ _ _ _ _ hv _ => by
       rcases har (Bc.arith_range hv) with ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ <;>
       exact absurd h (by first | decide | (rcases hpc with rfl | rfl | rfl | rfl | rfl <;> decide)),
-    fun _ _ _ _ hc => absurd (hcm (Bc.cmpOp_range hc)) (by
+    fun _ _ _ _ _ _ hc => absurd (hcm (Bc.cmpZ_range hc)) (by
     unfold CmpT
     first | decide | (rcases hpc with rfl | rfl | rfl | rfl | rfl <;> decide))⟩) $$ K))
 
@@ -273,7 +273,7 @@ spec_holds rt_binop_spec := by
         rcases har (Bc.arith_range hv) with ⟨-, ho⟩ | ⟨h', -⟩ | ⟨h', -⟩ | ⟨h', -⟩ | ⟨h', -⟩
         · rw [ho] at hv h18; exact h hF m n ha hb h18 v hv hi
         all_goals exact absurd h' (by decide),
-       fun _ _ _ _ hc => absurd (hcm (Bc.cmpOp_range hc)) (by unfold CmpT; decide)⟩) $$ K
+       fun _ _ _ _ _ _ hc => absurd (hcm (Bc.cmpZ_range hc)) (by unfold CmpT; decide)⟩) $$ K
     iapply bo_add hx0 hgp hsp hsl hnj hyB hg h9 h10 h11 h12 $$ HC HΦ Ha Hb; bo_mk
   · obtain ⟨o, hpo, hoK⟩ : ∃ o, ((p = &rt_binop+0x31c#64 ∧ o = 8) ∨ (p = &rt_binop+0x33c#64 ∧ o = 9) ∨
         (p = &rt_binop+0x35c#64 ∧ o = 10) ∨ (p = &rt_binop+0xe8#64 ∧ o = 11)) ∧
@@ -284,7 +284,7 @@ spec_holds rt_binop_spec := by
         ⟨fun hc => absurd (hcm hc) (by unfold CmpT; decide),
          fun _ _ _ hw => absurd (hio.1 (Bc.bitOp_range hw)) (by decide),
          fun hF m n ha hb h18 v hv hi => ?_,
-         fun _ _ _ _ hc => absurd (hcm (Bc.cmpOp_range hc)) (by unfold CmpT; decide)⟩⟩
+         fun _ _ _ _ _ _ hc => absurd (hcm (Bc.cmpZ_range hc)) (by unfold CmpT; decide)⟩⟩
       all_goals rcases har (Bc.arith_range hv) with ⟨h', ho⟩ | ⟨h', ho⟩ | ⟨h', ho⟩ | ⟨h', ho⟩ | ⟨h', ho⟩
       all_goals first | exact absurd h' (by decide) | (rw [ho] at hv h18; exact h hF m n ha hb h18 v hv hi)
     ihave K := boK_mono hoK $$ K
@@ -299,7 +299,7 @@ spec_holds rt_binop_spec := by
         fun _ _ _ _ _ _ _ hv _ => by
           rcases har (Bc.arith_range hv) with ⟨h', -⟩ | ⟨h', -⟩ | ⟨h', -⟩ | ⟨h', -⟩ | ⟨h', -⟩ <;>
           exact absurd h' (by rcases hpc with rfl | rfl | rfl | rfl | rfl <;> decide),
-        fun _ _ _ _ hc => absurd (hcm (Bc.cmpOp_range hc)) (by unfold CmpT; rcases hpc with rfl | rfl | rfl | rfl | rfl <;> decide)⟩) $$ K
+        fun _ _ _ _ _ _ hc => absurd (hcm (Bc.cmpZ_range hc)) (by unfold CmpT; rcases hpc with rfl | rfl | rfl | rfl | rfl <;> decide)⟩) $$ K
     iapply bo_iop hx0 hgp hsp hsl hnj hyB hg h9 h10 h11 ho $$ HC HΦ Ha Hb; bo_mk
   · ihave K := boK_mono (P := boQ (x 10) (x 11) (x 12)) (Q := arQ 18 (x 11) (x 12)) (fun r h =>
       ⟨fun hc => absurd (hcm hc) (by unfold CmpT; decide),
@@ -307,15 +307,15 @@ spec_holds rt_binop_spec := by
        fun hF m n ha hb h18 v hv hi => by
         rcases har (Bc.arith_range hv) with ⟨h', -⟩ | ⟨h', -⟩ | ⟨h', -⟩ | ⟨h', -⟩ | ⟨-, ho⟩
         all_goals first | (rw [ho] at hv h18; exact h hF m n ha hb h18 v hv hi) | exact absurd h' (by decide),
-       fun _ _ _ _ hc => absurd (hcm (Bc.cmpOp_range hc)) (by unfold CmpT; decide)⟩) $$ K
+       fun _ _ _ _ _ _ hc => absurd (hcm (Bc.cmpZ_range hc)) (by unfold CmpT; decide)⟩) $$ K
     iapply bo_ushr hx0 hgp hsp hsl hnj hyB hg h9 h10 h11 $$ HC HΦ Ha Hb; bo_mk
   · ihave K := boK_mono (P := boQ (x 10) (x 11) (x 12)) (Q := CmpQ (x 10) (x 11) (x 12))
       (fun r ⟨hb, hq⟩ => ⟨fun _ => hb, fun _ _ _ hw => absurd (hio.1 (Bc.bitOp_range hw)) (by decide),
       fun _ _ _ _ _ _ _ hv _ => by
         rcases har (Bc.arith_range hv) with ⟨h', -⟩ | ⟨h', -⟩ | ⟨h', -⟩ | ⟨h', -⟩ | ⟨h', -⟩ <;> exact absurd h' (by decide),
-      fun hF ha hb' c hc => by
-        rcases hco (Bc.cmpOp_range hc) with ⟨-, h⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩
-        · exact hq h hF ha hb' c hc
+      fun hF m n ha hb' c hc => by
+        rcases hco (Bc.cmpZ_range hc) with ⟨-, h⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩
+        · exact hq h hF m n ha hb' c hc
         all_goals exact absurd h (by decide)⟩) $$ K
     have h8 : y 8 = x 10 := by subst hy hv; sl_simp
     iapply bo_cmp hx0 hgp hsp hsl hnj hyB hg h8 h9 h10 h11 $$ HC HΦ Ha Hb; bo_mk
@@ -326,7 +326,7 @@ spec_holds rt_binop_spec := by
       fun _ _ _ _ _ _ _ hv _ => by
         rcases har (Bc.arith_range hv) with ⟨h', -⟩ | ⟨h', -⟩ | ⟨h', -⟩ | ⟨h', -⟩ | ⟨h', -⟩ <;>
         exact absurd h' (by rcases hpc with rfl | rfl | rfl | rfl <;> decide),
-      fun hF ha hb' c hc => hq _ (hco (Bc.cmpOp_range hc)) hF ha hb' c hc⟩) $$ K
+      fun hF m n ha hb' c hc => hq _ (hco (Bc.cmpZ_range hc)) hF m n ha hb' c hc⟩) $$ K
     iapply bo_eq hx0 hgp hsp hsl hnj hyB hg h10 h12 hpc $$ HC HΦ Ha Hb; bo_mk
 
 end SafeJIT.Sep

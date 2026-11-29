@@ -858,39 +858,41 @@ noncomputable def fcmpV (op : Nat) (u v : BitVec 64) : Bool :=
   else if op = Op.LE then (riscv_f64Le u v).2 else if op = Op.GE then (riscv_f64Le v u).2
   else (riscv_f64Eq u v).2
 
-/-- Given `FpExact`, `fcmpV` on the converted int32s is `Bc.cmpOp` (negated for `!=`, `!==`). -/
-theorem fcmpV_cmp (hF : Sep.Bc.FpExact) {op : Nat} {a b : BitVec 64} {c : Bool}
-    (hc : Sep.Bc.cmpOp op (Sep.Bc.lo32 a) (Sep.Bc.lo32 b) = some c) :
-    fcmpV op (cvtI a) (cvtI b) = if op = Op.NE ∨ op = Sep.Op.SNE then !c else c := by
-  have h := Sep.Bc.cmpOp_range hc
+/-- Given `FpExact`, `fcmpV` on the doubles of integers is `Bc.cmpZ` (negated for `!=`, `!==`). -/
+theorem fcmpV_cmp (hF : Sep.Bc.FpExact) {op : Nat} {m n : Int} {c : Bool} (em : Sep.Bc.Exact53 m)
+    (en : Sep.Bc.Exact53 n) (hc : Sep.Bc.cmpZ op m n = some c) :
+    fcmpV op (Sep.Bc.dblOfInt m) (Sep.Bc.dblOfInt n) = if op = Op.NE ∨ op = Sep.Op.SNE then !c else c := by
+  have h := Sep.Bc.cmpZ_range hc
   have : op = 19 ∨ op = 20 ∨ op = 21 ∨ op = 22 ∨ op = 23 ∨ op = 24 ∨ op = 25 ∨ op = 26 := by omega
-  unfold cvtI
   rcases this with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;>
-    simp only [Sep.Bc.cmpOp] at hc <;> simp at hc <;> subst hc <;>
-    simp [fcmpV, Op.LT, Op.GT, Op.LE, Op.GE, Op.NE, Sep.Op.SNE, hF.lt_i32, hF.le_i32, hF.eq_i32] <;>
-    cases hd : decide (Sep.Bc.lo32 a = Sep.Bc.lo32 b) <;> simp_all
+    simp only [Sep.Bc.cmpZ] at hc <;> simp at hc <;>
+    (first | subst hc | obtain rfl : c = !decide (m = n) := by rw [hc, Bool.not_not]) <;>
+    simp [fcmpV, Op.LT, Op.GT, Op.LE, Op.GE, Op.NE, Sep.Op.SNE, hF.lt _ _ em en, hF.lt _ _ en em,
+      hF.le _ _ em en, hF.le _ _ en em, hF.eq _ _ em en]
 
-/-- The boxed result of the unfused double comparison is the boolean `Bc.cmpOp`. -/
+/-- The boxed result of the unfused double comparison is the boolean `Bc.cmpZ` of the operands' numbers. -/
 theorem dcn_res {op : Nat} {a b u0 u1 v w : BitVec 64}
     (hv : v = if fcmpV op u0 u1 then 1#64 else 0#64)
     (hw : w = if op = Op.NE ∨ op = Sep.Op.SNE then v ^^^ 1#64 else v)
-    (hu : Sep.Bc.FpExact → Sep.Bc.IsInt a → Sep.Bc.IsInt b → u0 = cvtI a ∧ u1 = cvtI b) :
+    (hu : Sep.Bc.FpExact → ∀ m n, Sep.Bc.NumOf a m → Sep.Bc.NumOf b n →
+      u0 = Sep.Bc.dblOfInt m ∧ u1 = Sep.Bc.dblOfInt n ∧ Sep.Bc.Exact53 m ∧ Sep.Bc.Exact53 n) :
     Sep.Bc.CmpRes op a b (w ||| V_FALSE) := by
-  intro hF ha hb c hc
-  obtain ⟨rfl, rfl⟩ := hu hF ha hb
-  rw [fcmpV_cmp hF hc] at hv
+  intro hF m n ha hb c hc
+  obtain ⟨rfl, rfl, em, en⟩ := hu hF m n ha hb
+  rw [fcmpV_cmp hF em en hc] at hv
   subst hv hw
   by_cases hn : op = Op.NE ∨ op = Sep.Op.SNE <;> simp only [hn, if_true, if_false] <;> cases c <;> decide
 
-/-- The fused double comparison branches the way of `Bc.cmpOp`. -/
+/-- The fused double comparison branches the way of `Bc.cmpZ` on the operands' numbers. -/
 theorem dcf_dir {op nop F : Nat} {a b u0 u1 v : BitVec 64}
     (hF : F = if (nop = Sep.Op.JMP_IF_TRUE) ≠ (op = Op.NE ∨ op = Sep.Op.SNE) then BEQ else BNE)
     (hv : v = if fcmpV op u0 u1 then 1#64 else 0#64)
-    (hu : Sep.Bc.FpExact → Sep.Bc.IsInt a → Sep.Bc.IsInt b → u0 = cvtI a ∧ u1 = cvtI b) :
+    (hu : Sep.Bc.FpExact → ∀ m n, Sep.Bc.NumOf a m → Sep.Bc.NumOf b n →
+      u0 = Sep.Bc.dblOfInt m ∧ u1 = Sep.Bc.dblOfInt n ∧ Sep.Bc.Exact53 m ∧ Sep.Bc.Exact53 n) :
     (brCond F v 0 = true → Sep.Bc.CmpDir op a b (!decide (nop = Sep.Op.JMP_IF_TRUE))) ∧
     (brCond F v 0 = false → Sep.Bc.CmpDir op a b (decide (nop = Sep.Op.JMP_IF_TRUE))) := by
-  constructor <;> intro h hF' ha hb c hc <;> obtain ⟨rfl, rfl⟩ := hu hF' ha hb <;>
-    rw [fcmpV_cmp hF' hc] at hv <;> subst hv hF <;>
+  constructor <;> intro h hF' m n ha hb c hc <;> obtain ⟨rfl, rfl, em, en⟩ := hu hF' m n ha hb <;>
+    rw [fcmpV_cmp hF' em en hc] at hv <;> subst hv hF <;>
     by_cases hn : op = Op.NE ∨ op = Sep.Op.SNE <;> by_cases hj : nop = Sep.Op.JMP_IF_TRUE <;>
     simp only [hn, hj, if_true, if_false, ne_eq] at h ⊢ <;> cases c <;> simp_all [brCond, BEQ, BNE]
 theorem exec_genBinopDCN {pc op k : Nat} {d : Int} {i : JIn} {s : JS}
@@ -1204,9 +1206,20 @@ spec_holds wp_BinDC := by
     replace hf := hf.trans hf'
     ihave %hta := tyOk_notD (s := s) (ls := ls) (st := st ++ [a, b]) (k := st.length) (v := a) (by simp) $$ Ht
     ihave %htb := tyOk_notD (s := s) (ls := ls) (st := st ++ [a, b]) (k := st.length + 1) (v := b) (by simp) $$ Ht
-    have hu : Sep.Bc.FpExact → Sep.Bc.IsInt a → Sep.Bc.IsInt b → f' FT0 = cvtI a ∧ f' FT1 = cvtI b :=
-      fun _ ha' hb' => ⟨by simpa using hP.1 (fun e => hta e ha') (by simpa using ha'),
-        by simpa using hP.2.1 (fun e => htb e hb') (by simpa using hb')⟩
+    ihave %hia := tyOk_isInt (s := s) (ls := ls) (st := st ++ [a, b]) (k := st.length) (v := a) (by simp) $$ Ht
+    ihave %hib := tyOk_isInt (s := s) (ls := ls) (st := st ++ [a, b]) (k := st.length + 1) (v := b) (by simp) $$ Ht
+    have hu : Sep.Bc.FpExact → ∀ m n, Sep.Bc.NumOf a m → Sep.Bc.NumOf b n →
+        f' FT0 = Sep.Bc.dblOfInt m ∧ f' FT1 = Sep.Bc.dblOfInt n ∧ Sep.Bc.Exact53 m ∧ Sep.Bc.Exact53 n :=
+      fun hF m n hm hn => by
+        obtain ⟨la, em⟩ := ldV_numOf hF hm (fun e => hta e) (fun e => hia e)
+        obtain ⟨lb, en⟩ := ldV_numOf hF hn (fun e => htb e) (fun e => hib e)
+        refine ⟨?_, ?_, em, en⟩
+        · rcases la with ⟨t, i, e⟩ | ⟨t, i, e⟩
+          · rw [e]; simpa using hP.1 (by simpa using t) (by simpa using i)
+          · rw [e]; simpa using hP.2.2.1 (by simpa using t) (by simpa using i)
+        · rcases lb with ⟨t, i, e⟩ | ⟨t, i, e⟩
+          · rw [e]; simpa using hP.2.1 (by simpa using t) (by simpa using i)
+          · rw [e]; simpa using hP.2.2.2 (by simpa using t) (by simpa using i)
     unfold dcT at c1 ⊢
     obtain ⟨c2, c3⟩ := CF.bindK (@fcmp_spec op) (@dnT_spec op st.length) s1 c1
     have s3 := (ext_exec (@fcmp_spec op) ε.i s1).sw
@@ -1311,9 +1324,20 @@ spec_holds wp_BinDF := by
     replace hf := hf.trans hf'
     ihave %hta := tyOk_notD (s := s) (ls := ls) (st := st ++ [a, b]) (k := st.length) (v := a) (by simp) $$ Ht
     ihave %htb := tyOk_notD (s := s) (ls := ls) (st := st ++ [a, b]) (k := st.length + 1) (v := b) (by simp) $$ Ht
-    have hu : Sep.Bc.FpExact → Sep.Bc.IsInt a → Sep.Bc.IsInt b → f' FT0 = cvtI a ∧ f' FT1 = cvtI b :=
-      fun _ ha' hb' => ⟨by simpa using hP.1 (fun e => hta e ha') (by simpa using ha'),
-        by simpa using hP.2.1 (fun e => htb e hb') (by simpa using hb')⟩
+    ihave %hia := tyOk_isInt (s := s) (ls := ls) (st := st ++ [a, b]) (k := st.length) (v := a) (by simp) $$ Ht
+    ihave %hib := tyOk_isInt (s := s) (ls := ls) (st := st ++ [a, b]) (k := st.length + 1) (v := b) (by simp) $$ Ht
+    have hu : Sep.Bc.FpExact → ∀ m n, Sep.Bc.NumOf a m → Sep.Bc.NumOf b n →
+        f' FT0 = Sep.Bc.dblOfInt m ∧ f' FT1 = Sep.Bc.dblOfInt n ∧ Sep.Bc.Exact53 m ∧ Sep.Bc.Exact53 n :=
+      fun hF m n hm hn => by
+        obtain ⟨la, em⟩ := ldV_numOf hF hm (fun e => hta e) (fun e => hia e)
+        obtain ⟨lb, en⟩ := ldV_numOf hF hn (fun e => htb e) (fun e => hib e)
+        refine ⟨?_, ?_, em, en⟩
+        · rcases la with ⟨t, i, e⟩ | ⟨t, i, e⟩
+          · rw [e]; simpa using hP.1 (by simpa using t) (by simpa using i)
+          · rw [e]; simpa using hP.2.2.1 (by simpa using t) (by simpa using i)
+        · rcases lb with ⟨t, i, e⟩ | ⟨t, i, e⟩
+          · rw [e]; simpa using hP.2.1 (by simpa using t) (by simpa using i)
+          · rw [e]; simpa using hP.2.2.2 (by simpa using t) (by simpa using i)
     unfold dcF at c1 ⊢
     obtain ⟨c2, c3⟩ := CF.bindK (@fcmp_spec op) (@jumpToPcUnless_spec F A3 ZERO (ε.i.fc.u16 (pc + 2))) s1 c1
     have s3 := (ext_exec (@fcmp_spec op) ε.i s1).sw

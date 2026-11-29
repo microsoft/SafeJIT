@@ -72,9 +72,10 @@ whatever strategy the JIT picks:
   `-2147483648 / -1` yields 2147483648.0;
 * on ints, `>>>` yields the number `v` (`Bc.NumIs`), the low 32 bits of `a` shifted right as an
   unsigned number, so `26 >>> 1` yields 13 and `-1 >>> 0` yields 4294967295.0;
-* on ints, the comparisons yield exactly the boolean `Bc.boolV (Bc.cmpOp op (lo32 a) (lo32 b))`
-  (`Bc.CmpRes`), and a comparison fused with the following conditional jump jumps exactly when
-  that boolean says so (`Bc.CmpDir`), so `6 < 7` yields `true`;
+* on integer numbers `m`, `n` (`Bc.NumOf`), the comparisons yield exactly the boolean
+  `Bc.boolV c` of `Bc.cmpZ op m n = some c` (`Bc.CmpRes`), and a comparison fused with the
+  following conditional jump jumps exactly when that boolean says so (`Bc.CmpDir`), so `6 < 7`
+  yields `true` and `2147483648.0 > 2147483647` yields `true`;
 * on an int, unary `-`, `++` and `--` (and unary `+` on a canonical int, `a = Bc.mkInt (lo32 a)`)
   yield the number `v` (`Bc.unArith`, `Bc.NumIs`), so `-(-13)` yields 13 and
   `-(-2147483648)` yields 2147483648.0.

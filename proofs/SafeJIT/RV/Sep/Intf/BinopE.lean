@@ -13,16 +13,16 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : EngineGS]
 variable [HG : HeapGS]
 
-theorem eqR_eq {o : Nat} {r : BitVec 64} {a b : BitVec 32} {c : Bool} (ho : o = 23 ∨ o = 25)
-    (hc : Bc.cmpOp o a b = some c) (h : r = if a = b then 1 else 0) :
+theorem eqR_eq {o : Nat} {r : BitVec 64} {a b : Int} {c : Bool} (ho : o = 23 ∨ o = 25)
+    (hc : Bc.cmpZ o a b = some c) (h : r = if a = b then 1 else 0) :
     r + 0xFFFA000000000000#64 = Bc.boolV c := by
-  have : c = (a == b) := by
+  have : c = decide (a = b) := by
     rcases ho with rfl | rfl <;> exact (Option.some.inj hc).symm
   subst h this; by_cases e : a = b <;> simp [e, Bc.boolV, Bc.vTrue, Bc.vFalse]
-theorem eqR_ne {o : Nat} {r : BitVec 64} {a b : BitVec 32} {c : Bool} (ho : o = 24 ∨ o = 26)
-    (hc : Bc.cmpOp o a b = some c) (h : r = if a = b then 1 else 0) :
+theorem eqR_ne {o : Nat} {r : BitVec 64} {a b : Int} {c : Bool} (ho : o = 24 ∨ o = 26)
+    (hc : Bc.cmpZ o a b = some c) (h : r = if a = b then 1 else 0) :
     0xFFFA000000000001#64 - r = Bc.boolV c := by
-  have : c = (a != b) := by
+  have : c = !decide (a = b) := by
     rcases ho with rfl | rfl <;> exact (Option.some.inj hc).symm
   subst h this; by_cases e : a = b <;> simp [e, Bc.boolV, Bc.vTrue, Bc.vFalse]
 
@@ -33,9 +33,9 @@ macro "bo_bfin" : tactic => `(tactic| (
   iapply bo_ret hx0 hgp hsp hsl (y := v) ⟨by subst hv; eclobu hcA, by subst hv; sl_simp; exact hc2⟩ hgK
     (P := Q) (by subst hv hQ; sl_simp
                  refine ⟨by rcases hb1 with hb1 | hb1 <;> simp only [hb1, hx10] <;> unfold isBoolV <;> decide, ?_⟩
-                 intro o ho hF ha hb c hc
+                 intro o ho hF m n ha hb c hc
                  rcases ho with ⟨hp, ho⟩ | ⟨hp, ho⟩ | ⟨hp, ho⟩ | ⟨hp, ho⟩ | ⟨hp, ho⟩ <;>
-                   first | exact absurd hp (by decide) | (have ho := (by omega : o = 23 ∨ o = 25); exact eqR_eq ho hc (he1 hF ha hb)) | (have ho := (by omega : o = 24 ∨ o = 26); exact eqR_ne ho hc (he1 hF ha hb))) $$ Hc []
+                   first | exact absurd hp (by decide) | (have ho := (by omega : o = 23 ∨ o = 25); exact eqR_eq ho hc (he1 hF m n ha hb)) | (have ho := (by omega : o = 24 ∨ o = 26); exact eqR_ne ho hc (he1 hF m n ha hb))) $$ Hc []
   · iapply special_valOk; subst hv; sl_simp
     rcases hb1 with hb1 | hb1 <;> simp only [hb1, hx10] <;> unfold IsSpecial ptrMask <;> decide
   isplitl [HU H1 HS H7 H8 H9]

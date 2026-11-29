@@ -174,7 +174,7 @@ theorem cmpDir_br {op nop : Nat} {a b r v : BitVec 64} (hv : v = V_FALSE) (hR : 
     (brCond (if nop = Sep.Op.JMP_IF_TRUE then BEQ else BNE) r v = false →
       Bc.CmpDir op a b (decide (nop = Sep.Op.JMP_IF_TRUE))) := by
   subst hv
-  constructor <;> intro h hF ha hb c hc <;> have e := hR hF ha hb c hc <;> subst e <;>
+  constructor <;> intro h hF m n ha hb c hc <;> have e := hR hF m n ha hb c hc <;> subst e <;>
     by_cases hn : nop = Sep.Op.JMP_IF_TRUE <;> cases c <;>
     simp_all [brCond, Bc.boolV, Bc.vTrue, Bc.vFalse, V_FALSE, BEQ, BNE]
 
@@ -236,7 +236,7 @@ theorem wp_binGenNone {op : Nat} {a b : BitVec 64} (hop : op ≤ 26) (hr : RegsO
   have hB : Bc.BinRes op a b (x' A0) :=
     ⟨fun h19 => hP.1 (by rw [e]; omega), fun ha hb u hu => hP.2.1 ha hb u (by rw [e]; exact hu),
       fun hF m n hm hn h18 v hv hi => hP.2.2.1 hF m n hm hn (by rw [e]; exact h18) v (by rw [e]; exact hv) hi,
-      fun hF ha hb c hc => hP.2.2.2 hF ha hb c (by rw [e]; exact hc)⟩
+      fun hF m n ha hb c hc => hP.2.2.2 hF m n ha hb c (by rw [e]; exact hc)⟩
   rw [hs2]
   rw [show st ++ [a, b] = (st ++ [a]) ++ [b] by simp] at *
   ihave R := jRes_pop $$ R
