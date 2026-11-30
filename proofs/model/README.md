@@ -8,3 +8,7 @@
 * `sail-modules.txt`: the Sail modules to compile, plus `FD_instructions`;
 * `Xv6Extras.lean`: hand-written realisations of the Sail platform hooks
   (verbatim; the regen script checks the generated copy is identical).
+
+These files are covered by xv6iris's MIT license (`LICENSE-xv6iris`); the
+configuration and the generated model derive from
+[sail-riscv](https://github.com/riscv/sail-riscv), BSD two-clause (`LICENCE`).

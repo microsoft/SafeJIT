@@ -4,6 +4,7 @@
 (pinned at 1829cb6e) to Lean in `Lean_X86/` (not committed). Regeneration takes
 about 9 minutes (15 with a cold SMT cache); `cd Lean_X86 && lake build` then takes about 1.5 minutes
 (72 jobs). `SAIL_ONLY=check` stops after Sail's type check (about a minute).
+sail-x86 is MIT-licensed; its license is reproduced in `LICENSE`.
 
 Inputs:
 

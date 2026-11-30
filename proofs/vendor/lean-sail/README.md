@@ -13,3 +13,12 @@ Taken verbatim from xv6iris's `vendor/lean-sail`
   reference interpreter (`PreSailM.interp`) and takes a `PaToNat` instance.
 
 Everything else is verbatim upstream.
+
+## License
+
+lean-sail was split off from the Sail repository
+(https://github.com/rems-project/sail, PR #1565) and is covered by Sail's
+BSD two-clause licence, reproduced in `LICENSE`. `Sail/BitVec.lean` is
+additionally copyright Amazon.com, Inc. or its affiliates and released under
+the Apache License 2.0 (from https://github.com/leanprover/LNSym), reproduced
+in `LICENSE-APACHE`.
