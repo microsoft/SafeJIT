@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Regenerate model-x86/Lean_X86/ (the sail-x86 model compiled to Lean; not committed)
-# from a pinned checkout of https://github.com/shina-lab/sail-x86.
+# from a pinned checkout of https://github.com/gebner/sail-x86 (a fork of
+# https://github.com/shina-lab/sail-x86).
 #
 #   model-x86/sail-x86.patch    local fixes to the model (see below)
 #   model-x86/juicy_mem.sail    the process's memory as concurrency-interface events;
@@ -22,8 +23,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 SRC="$REPO_ROOT/model-x86"
 
-SAIL_X86_URL="${SAIL_X86_URL:-https://github.com/shina-lab/sail-x86}"
-SAIL_X86_REV="${SAIL_X86_REV:-1829cb6ecc5f924b0fd920582953a2402357a12a}"
+SAIL_X86_URL="${SAIL_X86_URL:-https://github.com/gebner/sail-x86}"
+SAIL_X86_REV="${SAIL_X86_REV:-f876b8222d88dc3446c569d9db43504f96daceab}"
 SAIL_X86_DIR="${1:-${SAIL_X86_DIR:-$REPO_ROOT/.sail-x86}}"
 LEAN_SAIL_DIR="$REPO_ROOT/vendor/lean-sail"
 
@@ -32,6 +33,7 @@ command -v sail >/dev/null || { echo "sail not on PATH (see the header)" >&2; ex
 if [ ! -d "$SAIL_X86_DIR/.git" ]; then
   git clone -q "$SAIL_X86_URL" "$SAIL_X86_DIR"
 fi
+git -C "$SAIL_X86_DIR" remote set-url origin "$SAIL_X86_URL"
 git -C "$SAIL_X86_DIR" fetch -q origin "$SAIL_X86_REV" 2>/dev/null || true
 git -C "$SAIL_X86_DIR" checkout -q -f "$SAIL_X86_REV"
 git -C "$SAIL_X86_DIR" clean -q -fdx model

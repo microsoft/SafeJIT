@@ -20,7 +20,7 @@ theorem cycle_mov_r32_imm (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (h
   all_goals
     simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true]
     refine ⟨?_, ?_, ?_, trivial, trivial, trivial, trivial, trivial, trivial, ?_⟩
-    · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, *]
+    · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, mxcsr_masks_or, *]
     · simp only [BitVec.addInt]; bv_decide
     all_goals (try twalk_fold)
     all_goals (try simp only [hi])
@@ -51,7 +51,7 @@ theorem cycle_mov_r32_imm_rex (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f
   all_goals
     simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true]
     refine ⟨?_, ?_, ?_, trivial, trivial, trivial, trivial, trivial, trivial, ?_⟩
-    · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, *]
+    · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, mxcsr_masks_or, *]
     · simp only [BitVec.addInt]; bv_decide
     all_goals (try twalk_fold)
     all_goals (try simp only [access_mask, Nat.reduceLT, hi])
@@ -81,7 +81,7 @@ theorem cycle_mov_r64_imm (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (h
   all_goals
     simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true]
     refine ⟨?_, ?_, ?_, trivial, trivial, trivial, trivial, trivial, trivial, ?_⟩
-    · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, *]
+    · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, mxcsr_masks_or, *]
     · simp only [BitVec.addInt]; bv_decide
     all_goals (try twalk_fold)
     all_goals (try simp only [access_mask, Nat.reduceLT, hi])

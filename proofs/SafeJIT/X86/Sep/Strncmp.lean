@@ -45,6 +45,13 @@ variable [G : EngineGS]
 
 theorem strncmp_code : textCode ⊢ codeAt 0x40ae30#64 strncmpCode := textCode_code (by decide +kernel)
 
+/-- The GPRs at the mismatch exit, with the overwritten writes dropped. -/
+theorem vector_set!_018 {α : Type} {n : Nat} (v : Vector α n) (a b c d e g : α) :
+    (((((v.set! 0 a).set! 1 b).set! 8 c).set! 1 d).set! 8 e).set! 0 g =
+      ((v.set! 0 g).set! 1 d).set! 8 e := by
+  ext j hj; simp only [Vector.getElem_set! hj]; repeat' split
+  all_goals first | rfl | omega
+
 section
 variable {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {sa sb : List Byte} {dqa dqb dq' : DFrac}
   {pa pb pm' : Perm} {Gr : Vector (BitVec 64) 16} {n : Nat}
@@ -154,7 +161,7 @@ theorem strncmp_iter (h0a : (0 : Byte) ∉ sa) (h0b : (0 : Byte) ∉ sb) (hn : G
     xstep Hc
     simp (disch := decide) only [gpr32, e, vector_set!_getElem!_ne, vector_set!_getElem!_self] at hgpr
     iapply (strncmp_exit hsp hpr' hcfg (.inl hrip) _ (BitVec.setWidth 64 ((sa ++ [0]).getD i 0))
-      (BitVec.setWidth 64 ((sb ++ [0]).getD i 0)) (by rw [hgpr]; vset_ext)
+      (BitVec.setWidth 64 ((sb ++ [0]).getD i 0)) (by rw [hgpr, vector_set!_018])
       (fun h => absurd (sub_byte_eq_zero32 h) he)) $$ Hc Ha Hb Hr HK
 
 theorem strncmp_loop (h0a : (0 : Byte) ∉ sa) (h0b : (0 : Byte) ∉ sb) (hn : Gr[2]!.toNat = n)

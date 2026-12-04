@@ -146,6 +146,7 @@ theorem xb_resP_of_le {ε : XJEnv} {Φ : Byte → IP} {pk : List Nat} {pa : List
   imodintro; iintro %k %v %⟨h1, h2⟩
   have := (List.getElem?_eq_some_iff.1 h2).1; omega
 
+set_option maxHeartbeats 400000 in
 /-- `mov rd, rs` into a register of the pending pool. -/
 theorem xstep_movp {ε : XJEnv} {I A : Regs → Prop} {R : IP} {E : CoPset} {Φ : Byte → IP} {f : Regs}
     {n rd rs : Nat} {v : BitVec 64} (hrd : rd = 6 ∨ rd = 7 ∨ rd = 8 ∨ rd = 9) (hrs : rs = 0 ∨ rs = 2 ∨ rs = 11)

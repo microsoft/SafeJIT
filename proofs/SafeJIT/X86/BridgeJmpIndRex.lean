@@ -28,7 +28,7 @@ theorem cycle_jmp_ind_sxd_rex (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f
   all_goals
     simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true]
     refine ⟨?_, ?_, ?_, trivial, trivial, trivial, trivial, trivial, trivial, ?_⟩
-    · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, *]
+    · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, mxcsr_masks_or, *]
     all_goals (try twalk_fold) <;> (try simp only [Functions.zero_extend, zero_extend_eq, Int.reduceToNat, BitVec.setWidth_eq, idx_rm, idx_reg, idx_rm_rex, idx_reg_rex, access_mask, Nat.reduceLT, gpr32, ix, ea, hsc, BitVec.shiftLeft_eq', BitVec.reduceToNat])
     all_goals (try simp only [toNat_zero_append3, toNat_zero_append, toNat_zero_append'])
     all_goals first | rfl | (simp only [vectorUpdate]; congr 1; mem_close) | mem_close

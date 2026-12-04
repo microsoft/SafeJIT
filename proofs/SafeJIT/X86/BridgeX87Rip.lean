@@ -47,7 +47,7 @@ theorem cycle_fldl_rip_any (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (
     first
     | contradiction
     | refine ⟨?_, ?_, trivial, trivial, trivial, trivial, trivial, trivial, trivial, ?_⟩
-      · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, *]
+      · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, mxcsr_masks_or, *]
       · simp only [BitVec.addInt]; bv_omega
       all_goals (try simp only [ea])
       all_goals x87r_close

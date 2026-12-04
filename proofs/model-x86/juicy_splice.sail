@@ -23,10 +23,12 @@ function write_mem_linear(n, addr, data) = {
   juicy_write(translate_addr(addr, PT_Write), data)
 }
 
-function __read_mem(addr, n) = juicy_read(addr, PT_Read)
-function __write_mem(addr, n, data) = juicy_write(addr, data)
-function __mem_read_crossing(addr, n, access) = juicy_read(addr, access)
-function __mem_write_crossing(addr, n, data) = juicy_write(addr, data)
+// Physical accesses other than read_mem_linear/write_mem_linear's (descriptor
+// tables, the TSS, ...), which the engine never makes.  A single-threaded
+// process has no other processor to order against, so fences are no-ops.
+function __read_mem(_, addr, n) = juicy_read(addr, PT_Read)
+function __write_mem(_, addr, n, data) = juicy_write(addr, data)
+function __mem_barrier(_) = ()
 
 function __tlb_lookup(_, _) = None()
 function __tlb_insert(_, _, _) = ()
@@ -34,6 +36,9 @@ function __tlb_flush() = ()
 
 function __ldmxcsr(v) = juicy_MXCSR = v
 function __stmxcsr() = juicy_MXCSR
+// The floating-point externs are opaque (X86Extras.lean), so the exceptions
+// they raise are unknown: any flags, chosen by the process language.
+function __simd_fp_take_flags() = undefined
 
 function __check_pending_irq() = -1
 function __check_pending_smi() = false
@@ -56,3 +61,9 @@ function __port_in32(_) = { assert(false, "juicy: IN"); sail_zeros(32) }
 function __port_out8(_, _) = assert(false, "juicy: OUT")
 function __port_out16(_, _) = assert(false, "juicy: OUT")
 function __port_out32(_, _) = assert(false, "juicy: OUT")
+
+// Unused, so sail places it here rather than next to a caller: the Lean
+// backend (0.20.2) miscounts its output modules when this file's slice is
+// empty ("List.combine").
+val juicy_splice_end : unit -> unit
+function juicy_splice_end() = ()

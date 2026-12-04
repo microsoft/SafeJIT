@@ -13,11 +13,20 @@ def cmpPF : FPCompareResult → BitVec 1
 def cmpCF : FPCompareResult → BitVec 1
   | .FP_UNORDERED | .FP_LT => 1#1 | _ => 0#1
 
+/-- Makes `bv_decide` realize its `FPCompareResult` enum helpers
+(`FPCompareResult.enumToBitVec`, ...) here.  Otherwise every module that runs
+`bv_decide` with a compare result in context realizes its own copy, and
+importing two of them fails with "environment already contains". -/
+theorem fpCompareResult_bv_realize (c : FPCompareResult) (x : BitVec 1)
+    (h : (c == .FP_UNORDERED) = true)
+    (hx : x = (if (c == .FP_UNORDERED) = true then 1#1 else 0#1)) : x = 1#1 := by
+  bv_decide
+
 /-- `set_eflags_fp_compare` without the match on the compare result. twalk
 stops at it (`twalk.stop`) and rewrites with this. -/
-theorem set_eflags_fp_compare_eq {k : Nat} (a b : BitVec k) :
-    Functions.set_eflags_fp_compare a b = (do
-      let c ← Functions.fp_compare a b
+theorem set_eflags_fp_compare_eq {k : Nat} (a b : BitVec k) (s : Bool) :
+    Functions.set_eflags_fp_compare a b s = (do
+      let c ← Functions.fp_compare_sig a b s
       writeReg ZF (cmpZF c); writeReg PF (cmpPF c); writeReg CF (cmpCF c)
       writeReg OF 0#1; writeReg SF 0#1; writeReg AF 0#1) := by
   unfold Functions.set_eflags_fp_compare

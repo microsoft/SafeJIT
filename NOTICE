@@ -306,9 +306,9 @@ SUCH DAMAGE.
 
 ---------------------------------------------------------
 
-Component. sail-x86 (https://github.com/shina-lab/sail-x86)
+Component. sail-x86 (https://github.com/gebner/sail-x86, a fork of https://github.com/shina-lab/sail-x86)
 
-Location: proofs/model-x86/sail-x86.patch (patch against commit 1829cb6e).
+Location: proofs/model-x86/sail-x86.patch (patch against commit f876b822).
 
 Open Source License/Copyright Notice.
 

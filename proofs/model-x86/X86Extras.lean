@@ -352,6 +352,7 @@ opaque __f16_fnmadd : BitVec 16 → BitVec 16 → BitVec 16 → BitVec 16
 opaque __f16_fnmsub : BitVec 16 → BitVec 16 → BitVec 16 → BitVec 16
 opaque __f16_to_f32 : BitVec 16 → BitVec 32
 opaque __f32_to_f16 : BitVec 32 → BitVec 16
+opaque __vcvtps2ph_flags : BitVec 32 → BitVec 2 → BitVec 6
 opaque __f16_to_f64 : BitVec 16 → BitVec 64
 opaque __f64_to_f16 : BitVec 64 → BitVec 16
 opaque __f16_to_int32 : BitVec 16 → BitVec 32

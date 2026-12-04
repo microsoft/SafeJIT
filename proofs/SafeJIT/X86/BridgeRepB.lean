@@ -118,7 +118,7 @@ theorem cycle_rep_movs_b (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hp
   refine (tfin_rep_movs_b' _ _ _ ?cfg ?dbp ?rr ?pfx v ?hc _ ?ans).mono ?post
   case pfx => rfl
   case ans => simp only [Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, List.append_eq, List.nil_append]
-  case cfg => constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, *]
+  case cfg => constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, mxcsr_masks_or, *]
   case dbp => simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true]
   case rr => simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true]
   case hc => simp only [Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true]; exact hc
@@ -129,7 +129,7 @@ theorem cycle_rep_movs_b (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hp
     all_goals
       simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true]
       refine ⟨?_, ?_, ?_, trivial, trivial, trivial, trivial, trivial, trivial, ?_⟩
-      · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, *]
+      · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, mxcsr_masks_or, *]
       · (try twalk_fold) <;> first | rfl | mem_close
       · rw [BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.sub_self]
       · simp only [List.append_nil, List.cons_append, List.nil_append]

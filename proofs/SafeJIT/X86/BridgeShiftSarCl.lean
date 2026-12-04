@@ -25,7 +25,7 @@ theorem cycle_sar_r32_cl (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hp
   all_goals
     simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true]
     refine ⟨?_, ?_, ?_, ?_, trivial, ?_⟩
-    · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, *]
+    · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, mxcsr_masks_or, *]
     · simp only [BitVec.addInt]; bv_decide
     all_goals (try intro hn) <;> (try twalk_fold) <;> (try simp only [idx_rm, idx_rm_rex, access_mask, Nat.reduceLT, gpr32, m, a, n, v] at *) <;> (try simp only [toNat_zero_append3, toNat_zero_append, toNat_zero_append'] at *)
     all_goals first | rfl | (simp only [vectorUpdate]; congr 1; shift_close) | shift_close
@@ -51,7 +51,7 @@ theorem cycle_sar_r32_cl_rex (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f)
   all_goals
     simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true]
     refine ⟨?_, ?_, ?_, ?_, trivial, ?_⟩
-    · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, *]
+    · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, mxcsr_masks_or, *]
     · simp only [BitVec.addInt]; bv_decide
     all_goals (try intro hn) <;> (try twalk_fold) <;> (try simp only [idx_rm, idx_rm_rex, access_mask, Nat.reduceLT, gpr32, m, a, n, v] at *) <;> (try simp only [toNat_zero_append3, toNat_zero_append, toNat_zero_append'] at *)
     all_goals first | rfl | (simp only [vectorUpdate]; congr 1; shift_close) | shift_close
@@ -77,7 +77,7 @@ theorem cycle_sar_r64_cl (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hp
   all_goals
     simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true]
     refine ⟨?_, ?_, ?_, ?_, trivial, ?_⟩
-    · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, *]
+    · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, mxcsr_masks_or, *]
     · simp only [BitVec.addInt]; bv_decide
     all_goals (try intro hn) <;> (try twalk_fold) <;> (try simp only [idx_rm, idx_rm_rex, access_mask, Nat.reduceLT, gpr32, m, a, n, v] at *) <;> (try simp only [toNat_zero_append3, toNat_zero_append, toNat_zero_append'] at *)
     all_goals first | rfl | (simp only [vectorUpdate]; congr 1; shift_close) | shift_close

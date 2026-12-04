@@ -50,8 +50,8 @@
       "component": {
         "type": "git",
         "git": {
-          "repositoryUrl": "https://github.com/shina-lab/sail-x86",
-          "commitHash": "1829cb6ecc5f924b0fd920582953a2402357a12a"
+          "repositoryUrl": "https://github.com/gebner/sail-x86",
+          "commitHash": "f876b8222d88dc3446c569d9db43504f96daceab"
         }
       },
       "developmentDependency": false,

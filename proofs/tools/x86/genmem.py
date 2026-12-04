@@ -270,7 +270,7 @@ theorem {name} (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc : f .RIP
   all_goals
     simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true]
     refine ⟨?_, ?_, ?_, {"?_, ?_, ?_, ?_, ?_" if alu else "trivial, trivial, trivial, trivial, trivial"}, trivial, ?_⟩
-    · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, *]
+    · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, mxcsr_masks_or, *]
 {"" if jmpi else "    · simp only [BitVec.addInt]; bv_decide" + chr(10)}    all_goals (try twalk_fold) <;> (try simp only [{"Functions.zero_extend, zero_extend_eq, Int.reduceToNat, BitVec.setWidth_eq, " if jmpi else ""}{"gpr8, gpr8h, getElem!_int_sub4, " if b8 else ""}idx_rm, idx_reg, idx_rm_rex, idx_reg_rex, access_mask, Nat.reduceLT, gpr32, {"gpr8, " if op in ("movsb", "movzb") and rr else "gpr8h, getElem!_int_sub4, " if op == "movzbh" else ""}{", ".join(lets + SCALE if idx else lets)}])
     all_goals (try simp only [toNat_zero_append3, toNat_zero_append, toNat_zero_append'])
     all_goals first | rfl | (simp only [vectorUpdate]; congr 1; mem_close) | {"alum_close" if alu else "memi_close" if sti else "mem_close"}{" | mem_close_upd" if op == "lea" and not w64 else ""}{" | movsx_close" if op in ("movsb", "movsw") else ""}

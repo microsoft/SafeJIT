@@ -39,12 +39,17 @@ attribute [twalk_simp] Nat.reduceEqDiff Int.reduceEq Int.reduceSub Int.reduceAdd
 @[twalk_simp] theorem ite_prop_tf (c : Prop) [Decidable c] : (if c then True else False) = c := by
   split <;> simp_all
 
-/-- `pxor`'s lane loop computes the plain 128-bit XOR. -/
+/-- `pxor`'s lane loop computes the plain 128-bit XOR (after marking each
+lane for SIMD FP exception masking, which the walk then steps through). -/
 @[twalk_simp] theorem packed_binop_xor (a b : BitVec 128) :
-    Functions.packed_binop (k_vl := 128) .PB_Xor 32 a b = pure (a ^^^ b) := by
+    Functions.packed_binop (k_vl := 128) .PB_Xor 32 a b = (do
+      Functions.simd_fp_set_lane 0; Functions.simd_fp_set_lane 1
+      Functions.simd_fp_set_lane 2; Functions.simd_fp_set_lane 3
+      pure (a ^^^ b)) := by
   simp only [Functions.packed_binop, Functions.packed_elem_op]
   simp only [forIn, ForIn'.forIn', IntRange.forIn']
   repeat (rw [IntRange.forIn'.loop]; simp [Membership.mem, Functions.packed_elem_op_base])
+  congr 1; funext _; congr 1; funext _; congr 1; funext _; congr 1; funext _
   congr 1
   simp only [BitVec.updateSubrange, Functions.velem_nat, Sail.BitVec.extractLsb, Functions.zeros, updateSubrange'_eq,
     Sail.shiftr, BitVec.length, BitVec.zero]

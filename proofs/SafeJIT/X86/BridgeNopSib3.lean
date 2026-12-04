@@ -30,7 +30,7 @@ theorem cycle_nop_sx32_p6666 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f)
   all_goals
     simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true]
     refine ⟨?_, ?_, ?_, trivial, trivial, trivial, trivial, trivial, trivial, ?_⟩
-    · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, *]
+    · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, mxcsr_masks_or, *]
     · simp only [BitVec.addInt]; bv_decide
     all_goals (try twalk_fold) <;> (try simp only [idx_rm, idx_reg, idx_rm_rex, idx_reg_rex, access_mask, Nat.reduceLT, gpr32, m, r, ix, ea, hsc, BitVec.shiftLeft_eq', BitVec.reduceToNat])
     all_goals (try simp only [toNat_zero_append3, toNat_zero_append, toNat_zero_append'])

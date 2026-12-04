@@ -1,8 +1,9 @@
 // The process's memory, as Sail concurrency-interface events.
 //
-// sail-x86 leaves memory to its C++ harness: `__read_mem`, `__write_mem` and the
-// page-crossing slow paths are `val`s with no body, and Sail treats them as pure.
-// Here every access becomes a `sail_mem_read`/`sail_mem_write` outcome instead,
+// sail-x86's emulators implement memory with the `__read_mem`/`__write_mem`
+// externs (sail-x86.patch makes the Lean model use them too, rather than the V2
+// concurrency interface). Here every access becomes a V1 `sail_mem_read`/
+// `sail_mem_write` outcome instead,
 // tagged with what it is for, so the process language (as for RISC-V) can answer
 // it from the address space and check the page's protection: X for a fetch, R for
 // a read, W for a write.

@@ -31,7 +31,7 @@ theorem cycle_fnstsw_ax (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc
   all_goals
     simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true]
     refine ⟨?_, ?_, ?_, ?_, trivial, trivial, trivial, trivial, trivial, trivial, trivial, trivial, ?_⟩
-    · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, *]
+    · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, mxcsr_masks_or, *]
     · simp only [BitVec.addInt]; bv_decide
     · simp only [vectorUpdate, Sail.BitVec.extractLsb]
       exact congrArg (Vector.set! _ _) (setWidth_low16 _ _)
@@ -58,7 +58,7 @@ theorem cycle_fstp_st1 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc 
     first
     | contradiction
     | refine ⟨?_, ?_, ?_, ?_, ?_, trivial, trivial, trivial, trivial, trivial, trivial, trivial, ?_⟩
-      · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, *]
+      · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, mxcsr_masks_or, *]
       · simp only [BitVec.addInt]; bv_decide
       all_goals x87_close
 
@@ -84,7 +84,7 @@ theorem cycle_fprem (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc : f
     first
     | contradiction
     | refine ⟨?_, ?_, ?_, ?_, ?_, ?_, trivial, trivial, trivial, trivial, trivial, trivial, trivial, ?_⟩
-      · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, *]
+      · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, mxcsr_masks_or, *]
       · simp only [BitVec.addInt]; bv_decide
       all_goals first | x87_close | (first | rfl | assumption | bv_decide | (generalize Functions.__f80_prem _ _ = r' at *; bv_decide))
 
@@ -114,7 +114,7 @@ theorem cycle_fldl_sn8 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc 
     first
     | contradiction
     | refine ⟨?_, ?_, ?_, ?_, ?_, trivial, trivial, trivial, trivial, trivial, trivial, trivial, ?_⟩
-      · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, *]
+      · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, mxcsr_masks_or, *]
       · simp only [BitVec.addInt]; bv_decide
       all_goals (try simp only [ea]) <;> x87_close
 
@@ -144,7 +144,7 @@ theorem cycle_fstpl_sn8 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc
     first
     | contradiction
     | refine ⟨?_, ?_, ?_, ?_, ?_, trivial, trivial, trivial, trivial, trivial, trivial, trivial, ?_⟩
-      · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, *]
+      · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, mxcsr_masks_or, *]
       · simp only [BitVec.addInt]; bv_decide
       all_goals (try simp only [ea]) <;> x87_close
 
@@ -174,7 +174,7 @@ theorem cycle_fldl_rip (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc 
     first
     | contradiction
     | refine ⟨?_, ?_, ?_, ?_, ?_, trivial, trivial, trivial, trivial, trivial, trivial, trivial, ?_⟩
-      · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, *]
+      · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, mxcsr_masks_or, *]
       · simp only [BitVec.addInt]; bv_decide
       all_goals (try simp only [ea]) <;> x87_close
 

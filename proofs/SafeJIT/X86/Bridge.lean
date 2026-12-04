@@ -4,7 +4,8 @@ import SafeJIT.X86.ExecPost
 /-! # ISA bridge: one `cycle` per instruction encoding
 
 `Cfg f` is the part of `ExecPost` that user-mode code never changes (mode,
-control registers, segments, system flags, debug registers).  A bridge lemma
+control registers, segments, system flags, debug registers, MXCSR exception
+masks).  A bridge lemma
 walks `cycle` with symbolic `RIP` and operand registers and shows that one
 instruction updates `RIP`, the GPRs and the arithmetic flags as expected and
 keeps `Cfg`.  `TextPC pc` says `pc` is in the lower canonical half.  `bv_decide`
@@ -42,9 +43,19 @@ structure Cfg (f : Regs) : Prop where
   DR2 : f .DR2 = 0#64
   DR3 : f .DR3 = 0#64
   DR7 : f .DR7 = 0x0000000000000400#64
+  /-- All SIMD FP exceptions masked: user code never writes the mask bits
+  (raised exceptions only set MXCSR's sticky status bits). -/
+  MXCSR_masks : (f .juicy_MXCSR).extractLsb' 7 6 = 0x3f#6
+
+/-- `simd_fp_end` ORs the raised (masked) exceptions into MXCSR's status bits,
+which keeps `Cfg.MXCSR_masks`. -/
+theorem mxcsr_masks_or (x : BitVec 32) (r : BitVec 6) (h : x.extractLsb' 7 6 = 0x3f#6) :
+    (x ||| Functions.zero_extend (m := 32) r).extractLsb' 7 6 = 0x3f#6 := by
+  simp only [Functions.zero_extend, Sail.BitVec.zeroExtend]
+  bv_decide
 
 theorem ExecPost.cfg {entry sp : BitVec 64} {f : Regs} (h : ExecPost entry sp f) : Cfg f := by
-  cases h; constructor <;> assumption
+  cases h; constructor <;> first | assumption | simp only [*]; decide
 
 /-- Instruction addresses: below `userTop` (`2^47 - 4096`, the top of user space), which
 leaves room for a 15-byte instruction below the canonical hole. -/
@@ -93,7 +104,7 @@ theorem cycle_xor_r32 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc :
   all_goals
     simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true]
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, rfl, rfl, trivial, ?_⟩
-    · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, *]
+    · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, mxcsr_masks_or, *]
     · simp only [BitVec.addInt]; bv_decide
     all_goals (try twalk_fold) <;> (try simp only [idx_rm, idx_reg, v, gpr32, m, r])
     · simp [vectorUpdate, Functions.zero_extend, Sail.BitVec.zeroExtend, Sail.BitVec.extractLsb]
@@ -146,7 +157,7 @@ theorem cycle_mov_rr64 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc 
   all_goals
     simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true]
     refine ⟨?_, ?_, ?_, trivial, trivial, trivial, trivial, trivial, trivial, ?_⟩
-    · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, *]
+    · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, mxcsr_masks_or, *]
     · simp only [BitVec.addInt]; bv_decide
     all_goals (try twalk_fold) <;> (try simp only [idx_rm_rex, idx_reg_rex, access_mask, Nat.reduceLT, m, r])
     · simp [vectorUpdate]
@@ -275,7 +286,7 @@ theorem cycle_jcc_rel32 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc
       | rw [if_pos (show ccHolds f (o.extractLsb' 0 4) from hsplit)]
       | rw [if_neg (show ¬ccHolds f (o.extractLsb' 0 4) from hsplit)]
     refine ⟨?_, ?_, trivial, trivial, trivial, trivial, trivial, trivial, trivial, ?_⟩
-    · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, *]
+    · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, mxcsr_masks_or, *]
     · simp only [BitVec.addInt]
       (try twalk_fold)
       (try simp only [Functions.zero_extend, Functions.sign_extend, Sail.BitVec.zeroExtend,
@@ -308,7 +319,7 @@ theorem cycle_jcc_rel8 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc 
       | rw [if_pos (show ccHolds f (o.extractLsb' 0 4) from hsplit)]
       | rw [if_neg (show ¬ccHolds f (o.extractLsb' 0 4) from hsplit)]
     refine ⟨?_, ?_, trivial, trivial, trivial, trivial, trivial, trivial, trivial, ?_⟩
-    · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, *]
+    · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, mxcsr_masks_or, *]
     · simp only [BitVec.addInt]
       (try twalk_fold)
       (try simp only [Functions.zero_extend, Functions.sign_extend, Sail.BitVec.zeroExtend,
@@ -333,7 +344,7 @@ theorem cycle_jmp_rel32 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc
   all_goals
     simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true]
     refine ⟨?_, ?_, trivial, trivial, trivial, trivial, trivial, trivial, trivial, ?_⟩
-    · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, *]
+    · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, mxcsr_masks_or, *]
     · simp only [BitVec.addInt]
       (try twalk_fold)
       (try simp only [Functions.zero_extend, Functions.sign_extend, Sail.BitVec.zeroExtend,
@@ -358,7 +369,7 @@ theorem cycle_jmp_rel8 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc 
   all_goals
     simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true]
     refine ⟨?_, ?_, trivial, trivial, trivial, trivial, trivial, trivial, trivial, ?_⟩
-    · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, *]
+    · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, mxcsr_masks_or, *]
     · simp only [BitVec.addInt]
       (try twalk_fold)
       (try simp only [Functions.zero_extend, Functions.sign_extend, Sail.BitVec.zeroExtend,

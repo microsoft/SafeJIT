@@ -1,7 +1,7 @@
 # The Sail x86-64 model
 
-`tools/regen_model_x86.sh` compiles [sail-x86](https://github.com/shina-lab/sail-x86)
-(pinned at 1829cb6e) to Lean in `Lean_X86/` (not committed). Regeneration takes
+`tools/regen_model_x86.sh` compiles our fork [gebner/sail-x86](https://github.com/gebner/sail-x86)
+of [sail-x86](https://github.com/shina-lab/sail-x86) (pinned at f876b82) to Lean in `Lean_X86/` (not committed). Regeneration takes
 about 9 minutes (15 with a cold SMT cache); `cd Lean_X86 && lake build` then takes about 1.5 minutes
 (72 jobs). `SAIL_ONLY=check` stops after Sail's type check (about a minute).
 sail-x86 is MIT-licensed; its license is reproduced in `LICENSE`.
@@ -12,7 +12,8 @@ Inputs:
 * `juicy_mem.sail`: memory accesses as concurrency-interface events (the
   process language answers them, as for RISC-V), and MXCSR as a register;
 * `juicy_splice.sail`: the harness hooks for a single-threaded Linux process at
-  CPL 3 with paging off; hooks the engine never reaches fail an assertion;
+  CPL 3 with paging off (memory fences are no-ops); hooks the engine never
+  reaches fail an assertion;
 * `X86Extras.lean`: the remaining pure externs (162 floating-point
   operations) as opaque constants, written by `tools/gen_x86_extras.py`;
 * `HostFP.lean`: executable bodies for 34 of them (f64/f32 arithmetic,
@@ -37,7 +38,12 @@ Inputs:
   the XSAVE layout) comes from `enable_features_v1()` in the initial state.
 * **Floating point.** The FP externs are opaque. This is sound only while MXCSR
   keeps its default (round to nearest, exceptions masked), i.e. the engine never
-  executes LDMXCSR, FXRSTOR or XRSTOR.
+  executes LDMXCSR, FXRSTOR or XRSTOR. The exceptions they raise are unknown too:
+  `__simd_fp_take_flags` returns `undefined` (any flags, chosen by the process
+  language), which `simd_fp_end` ORs into MXCSR's sticky flags, so every
+  instruction may set any of them. With all exceptions masked they never fault.
+  The model does not set the x87 exception flags for arithmetic; the engine reads
+  the x87 status word only to test C2 after FPREM.
 * **Loops.** Sail `while` loops become Lean `for _ in Lean.Loop.mk`, i.e. core's
   `whileM`, which on the free monad `SailM` is unspecified (a finite tree has
   no fixed point for a diverging loop) and does not reduce. `FuelLoop.lean`
@@ -49,21 +55,19 @@ Inputs:
   is an assertion failure (the C emulator would overflow its stack). This only
   matters in system mode.
 
-## Changes to the model (`sail-x86.patch`)
+## Changes to the model
+
+The fork carries the model changes the Lean backend needs (see the bugs below):
+`deliver_exception` with fuel, `step`'s try/catch blocks and some loops moved
+into functions of their own, `packed_elem_op` split, `lean:` bindings in
+`prelude.sail`, and no Lean keywords as identifiers. `sail-x86.patch` adds the
+SafeJIT-specific ones:
 
 | File | Change | Reason |
 |---|---|---|
 | `regs.sail` | CPU feature flags become v1 constants | see above |
-| `prelude.sail` | `lean:` bindings for `-`, `/` and `%` (as in sail-riscv) | missing |
-| `vm86.sail` | `redirect_vm86_interrupt` uses a `let` instead of a `var` | Sail 1 |
-| `interrupts.sail` | `deliver_exception` → `deliver_exception_fuel(64, …)`, without early returns | Sail 2, 3, Lean 2 |
-| `fetch_execute.sail` | `step`'s try/catch blocks moved into `deliver_external_int` and `step_execute` | Sail 2, 3 |
-| `fetch_execute.sail` | `open` → `open_bps` | Sail 6 |
-| `insn_dispatch.sail` | `prefix` → `rep` in `exec_rep` | Sail 6 |
-| `insn_dispatch.sail` | JRCXZ binds the address size before use | Sail 7 |
-| `mem.sail` | loops of `write_legacy_frame` moved into `write_legacy_frame_at` | Lean 1 |
-| `vmx.sail` | MSR loops of `complete_vm_exit` moved into `vm_exit_msr_store` and `vm_exit_msr_load` | Lean 1 |
-| `insn_simd.sail` | `packed_elem_op` split into a base (non-horizontal ops) and a wrapper | Lean 2 |
+| `simd_fp_exceptions.sail` | `simd_fp_end` sets MXCSR to `mxcsr \| f` directly when no raised exception is unmasked (same result, also for `f` = 0) | otherwise every instruction's proof splits on the unknown flags `f` |
+| `mem_interface.sail` | always take the emulators' memory path (`X86_EMULATOR_MEMORY`), without the V2 concurrency interface | `juicy_splice.sail` routes `__read_mem`/`__write_mem` to V1 events |
 
 ## Upstream bugs
 
@@ -87,6 +91,8 @@ Sail 0.20.2, Lean backend:
    `FetchExecute` (`fix_lean_x86.py` adds it).
 10. The root's `def main` needs a `PaToNat` instance the Arch instance lacks
     (`fix_lean_x86.py` drops it).
+11. The output modules are miscounted ("List.combine") when the splice file
+    contributes no definition (`juicy_splice.sail` keeps an unused one).
 
 Lean 4.32:
 

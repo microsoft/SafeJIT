@@ -85,7 +85,7 @@ feedback it produces. The proof has no `sorry`.
 
 The same engine also builds as a statically linked x86-64 ELF binary `safejit-x86_64`, with its
 own JIT backend (`src/x86_64/jit.c`). The x86-64 proof (`proofs/SafeJIT/X86/`, in the same Lean
-project as the RISC-V one in `proofs/SafeJIT/RV/`) proves the same property for it against the [Sail x86-64 model](https://github.com/shina-lab/sail-x86),
+project as the RISC-V one in `proofs/SafeJIT/RV/`) proves the same property for it against the [Sail x86-64 model](https://github.com/shina-lab/sail-x86) (our fork, [gebner/sail-x86](https://github.com/gebner/sail-x86)),
 likewise for every command line, including the debugging flags:
 
 ```lean

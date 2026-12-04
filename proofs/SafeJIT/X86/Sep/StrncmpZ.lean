@@ -124,7 +124,7 @@ theorem strncmpz_iter (h0a : (0 : Byte) ∉ sa) (h0b : (0 : Byte) ∉ sb) (hn : 
     xstep Hc
     simp (disch := decide) only [gpr32, e, vector_set!_getElem!_ne, vector_set!_getElem!_self] at hgpr
     iapply (strncmpz_exit hsp hpr' hcfg (.inl hrip) _ (BitVec.setWidth 64 ((sa ++ [0]).getD i 0))
-      (BitVec.setWidth 64 ((sb ++ [0]).getD i 0)) (by rw [hgpr]; vset_ext)
+      (BitVec.setWidth 64 ((sb ++ [0]).getD i 0)) (by rw [hgpr, vector_set!_018])
       (fun h => absurd (strncmpz_sub h) he)) $$ Hc Ha Hb Hr HK
 
 theorem strncmpz_loop (h0a : (0 : Byte) ∉ sa) (h0b : (0 : Byte) ∉ sb) (hn : Gr[2]!.toNat = n)
