@@ -99,8 +99,14 @@ $(eval $(call ARCH_TARGETS,x86_64))
 test robustness bench: $(addprefix safejit-,$(ARCHS))
 	@for a in $(ARCHS); do $(MAKE) --no-print-directory $@-$$a || exit 1; done
 
+# A hyperlinked website of the verification (C <-> assembly <-> specs/proofs <-> JIT models),
+# in build/site (needs both cross binutils' objdump and python3-pyelftools).
+site: safejit-riscv64 safejit-x86_64
+	rm -rf build/site
+	python3 proofs/tools/specsite/gen.py -o build/site
+
 clean:
 	rm -rf safejit-riscv64 safejit-x86_64 safejit-host build
 	$(MAKE) -C tests/libc clean
 
-.PHONY: all test bench clean libc-test robustness
+.PHONY: all test bench clean libc-test robustness site

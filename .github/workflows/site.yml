@@ -1,0 +1,44 @@
+# Builds the hyperlinked verification website (`make site`, see proofs/README.md) and deploys it
+# to GitHub Pages. The proofs are about the exact binaries, so this runs on the Ubuntu release
+# whose GCC built them (gen.py stops if the addresses disagree with the proofs' Symbols.lean).
+name: site
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-riscv64-linux-gnu \
+            binutils-riscv64-linux-gnu python3-pyelftools python3-pygments
+      - name: Generate the site
+        run: make site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

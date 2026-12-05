@@ -33,6 +33,15 @@ The Lake project is at the repository root (`lakefile.toml`, sources in `proofs/
 * `X86` (`proofs/SafeJIT/X86/`, modules `SafeJIT.X86.*`): the x86-64 proof, described in
   [`README-x86.md`](README-x86.md); also the `x86sim` executable.
 
+`make site` (from the repository root) generates a hyperlinked version of the specifications in
+`build/site` (`proofs/tools/specsite/gen.py`; view it with `python3 -m http.server -d build/site`):
+the C sources, with each line linked to its RISC-V and x86-64 instructions and the JIT backends
+linked to their functional models (`*/Jit/Model.lean`); the disassembly of every function, with
+the C source and the separation-logic specifications interleaved at their code addresses and
+linked to their proofs; and the Lean sources, with code addresses and identifiers linked (proofs
+are elided there, with links to them on GitHub). `.github/workflows/site.yml` deploys it to
+GitHub Pages on every push to `master`.
+
 ## The theorem (`SafeJIT/RV/Proc/Theorem.lean`)
 
 `Safe entry segs`: for every `argv` and every file system, every configuration reachable
