@@ -34,8 +34,8 @@ theorem wpS_cycle_of_tfin {σ : PState} {ans : List Ans} {P : Regs → List MemE
     Serves μ (.write pa n w :: evs) μ' ↔
       μ.readable pa n ∧ μ.writable pa n ∧ Serves (μ.store pa n w) evs μ' := Iff.rfl
 
-theorem accessOk_ifetch (μ : Mem) (u : Unit) (a : Addr) (n : Nat) :
-    accessOk μ (.AK_ifetch u) a n ↔ μ.fetchable a n := by
+theorem accessOk_ifetch (μ : Mem) (rk : LeanRV64D.read_kind) (u : Unit) (a : Addr) (n : Nat) :
+    accessOk μ (.AK_Read (rk, .InstructionFetch u)) a n ↔ μ.fetchable a n := by
   simp [accessOk, akIfetch]
 
 end SafeJIT.Proc

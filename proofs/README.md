@@ -6,20 +6,20 @@ input**, including while running the machine code its JIT generates. As in
 itself, executed instruction by instruction against the
 [Sail RISC-V model](https://github.com/riscv/sail-riscv), using separation logic from
 [iris-lean](https://github.com/leanprover-community/iris-lean). From xv6iris (MIT) we take
-the Sail model configuration (`model/`), its free-monad fork of lean-sail
-(`vendor/lean-sail`), and a few small pieces of its MachCSL framework
+parts of the Sail model configuration (`model/`), the free-monad concurrency interface
+used for x86 (`vendor/lean-sail`), and a few small pieces of its MachCSL framework
 (`SafeJIT/RV/MachCSL/`: access kinds, the boot-register interpreter and its `boot_peel`
 tactic, the board writes and the reset facts).
 
 ```sh
-proofs/tools/setup.sh   # one-time: apt deps, elan, opam switch + patched sail, both models, lake build
+proofs/tools/setup.sh   # one-time: apt deps, elan, opam switch + sail, both models, lake build
 lake build              # from the repository root: both models and both proofs (long)
 lake build RV           # only the RISC-V proof (`SafeJIT.RV`; the first build compiles the model, ~45 CPU-minutes)
 lake build X86          # only the x86-64 proof (`SafeJIT.X86`, see README-x86.md)
 ```
 
 `tools/setup.sh` (Ubuntu/Debian) is idempotent; `SKIP_BUILD=1` stops before `lake build`.
-The patched sail is built under `~/.cache/safejit-sail` (override with `SAIL_HOME`).
+Sail (a pinned master commit) is built under `~/.cache/safejit-sail` (override with `SAIL_HOME`).
 
 The Lake project is at the repository root (`lakefile.toml`, sources in `proofs/`), so run
 `lake` and the tools in `proofs/tools/` from there. It has three libraries:
@@ -60,10 +60,10 @@ from an initial state of the program is *not stuck*. The process language
 ## The trusted base
 
 * **The Sail RISC-V model** and the free-monad Sail library (`vendor/lean-sail`).
-  `tools/regen_model.sh` generates the model into `model/Lean_RV64D/` from xv6iris's
-  configuration, adding `FD_instructions`, which xv6iris leaves out (there every FP
-  instruction decodes as illegal). It needs the patched Sail toolchain; see the comments
-  in the script. The script also fixes a bug in Sail's Lean backend:
+  `tools/regen_model.sh` generates the model into `model/Lean_RV64D/` from upstream
+  riscv/sail-riscv with its default configuration plus the edits in
+  `tools/gen_rv_config.py` (V, B, H and Sdtrig off, ...), and with `FD_instructions`, which xv6iris
+  leaves out (there every FP instruction decodes as illegal). See the comments in the script. The script also fixes a bug in Sail's Lean backend:
   `flen = flen_bytes * 8` is printed without parentheses, so it parses as `flen = 8` and
   every FP register is 8 bits wide.
 * **The process abstraction** (`Proc/Lang.lean`, `Proc/Init.lean`): one U-mode hart with
@@ -72,7 +72,7 @@ from an initial state of the program is *not stuck*. The process language
   **Instruction cache.** Sail executes `fence.i` as a no-op (`sail_barrier`) and leaves
   I-cache coherence to the memory model. On SMP Linux, `fence.i` alone is not enough
   anyway, because the thread may migrate to another hart. So `Proc.Mem` tracks *dirty*
-  bytes: every store marks the bytes it writes. An instruction fetch (`.AK_ifetch`, and
+  bytes: every store marks the bytes it writes. An instruction fetch (`MachCSL.akFetch`, and
   the `ecall` the process layer decodes) of a dirty byte has no step, so the process is
   stuck. Only a `riscv_flush_icache` that returns 0 clears the dirty bits (`Mem.flushICache`).
   The initial image is clean.
@@ -96,6 +96,10 @@ from an initial state of the program is *not stuck*. The process language
   The initial stack (`StackFrame`) lies in `[2^37, 2^56)`. Linux places it below
   `STACK_TOP`, which is 2^38, 2^47, or (on Sv57 before Linux 6.6) up to 2^56, with at
   most 1 GiB of randomization.
+  The current sail-riscv recomputes `mip` from the CLINT at every step, so `execWrites` also
+  pins the CLINT: `msip = 0` and `mtimecmp = 2^64-1` with `mtime = 0` (no software or
+  timer interrupt reaches the process). It also clears `written_trigger_index`, model
+  bookkeeping that the step function asserts is empty while Sdtrig is off.
 * **The ELF loader** (`Proc/Elf.lean`): how an ELF64 executable's entry point and PT_LOAD
   segments are read from its bytes, and the well-formedness conditions `Elf.Wf` we require
   (a RISC-V executable without an interpreter, segments inside the file, `filesz ≤ memsz`, no

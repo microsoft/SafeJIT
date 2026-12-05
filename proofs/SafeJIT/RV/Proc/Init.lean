@@ -25,7 +25,7 @@ import SafeJIT.RV.MachCSL.ArchReset
 
 namespace SafeJIT.Proc
 
-open Sail Sail.ConcurrencyInterfaceV1
+open Sail Sail.ArchSem
 open LeanRV64D LeanRV64D.Functions
 open MachCSL (BootRegs bootRun boardInit)
 open Register
@@ -41,7 +41,8 @@ def mainAttrs : PMA where
   writable := true
   read_idempotent := true
   write_idempotent := true
-  misaligned_exceptions := { load_store := none, vector := none, amo := .AccessFault }
+  misaligned_exceptions :=
+    { load_store := none, vector := none, amo := .AccessFault, lrsc := .AccessFault }
   atomic_support := .AMOCASQ
   reservability := .RsrvEventual
   supports_cbo_zero := true
@@ -60,7 +61,8 @@ def clintAttrs : PMA where
   writable := true
   read_idempotent := false
   write_idempotent := false
-  misaligned_exceptions := { load_store := none, vector := none, amo := .AccessFault }
+  misaligned_exceptions :=
+    { load_store := none, vector := none, amo := .AccessFault, lrsc := .AccessFault }
   atomic_support := .AMONone
   reservability := .RsrvNone
   supports_cbo_zero := false
@@ -114,6 +116,15 @@ def execWrites (entry sp : BitVec 64) : SailM Unit := do
   writeReg mip 0#64
   writeReg sig_meip 0#1
   writeReg sig_seip 0#1
+  -- the model recomputes `mip` from the CLINT at every step: no software
+  -- interrupt and a timer that never expires (the process runs with no clock
+  -- tick, so `mtime` stays put)
+  writeReg msip 0#32
+  writeReg mtime 0#64
+  writeReg mtimecmp (BitVec.allOnes 64)
+  -- model-internal bookkeeping (not architectural state): no trigger CSR
+  -- write is pending; the model asserts this at every step while Sdtrig is off
+  writeReg written_trigger_index none
   -- machine-mode counter configuration (invisible to the process, which
   -- never reads the counters): nothing inhibited or filtered
   writeReg mcountinhibit 0#32

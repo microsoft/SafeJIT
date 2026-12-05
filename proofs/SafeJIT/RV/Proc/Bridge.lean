@@ -92,6 +92,10 @@ structure Cfg (f : BootRegs) : Prop where
   mip : f .mip = 0#64
   sig_meip : f .sig_meip = 0#1
   sig_seip : f .sig_seip = 0#1
+  msip : f .msip = 0#32
+  mtime : f .mtime = 0#64
+  mtimecmp : f .mtimecmp = BitVec.allOnes 64
+  written_trigger_index : f .written_trigger_index = none
   mcountinhibit : f .mcountinhibit = 0#32
   minstretcfg : f .minstretcfg = 0#64
   mideleg : f .mideleg = 0#64
@@ -105,7 +109,7 @@ structure Cfg (f : BootRegs) : Prop where
 
 theorem ExecPost.cfg {pc sp : BitVec 64} {f : BootRegs} (h : ExecPost pc sp f) : Cfg f :=
   ⟨h.priv, h.hart, h.mhartid, h.mstatus, h.misa, h.mseccfg, h.menvcfg, h.senvcfg, h.htif, h.elp,
-    h.pma, h.mie, h.mip, h.sig_meip, h.sig_seip, h.mcountinhibit, h.minstretcfg, h.mideleg,
+    h.pma, h.mie, h.mip, h.sig_meip, h.sig_seip, h.msip, h.mtime, h.mtimecmp, h.written_trigger_index, h.mcountinhibit, h.minstretcfg, h.mideleg,
     h.mstateen0, h.sstateen0, h.satp, ⟨0, h.fcsr⟩, h.pmpcfg, h.pmpaddr⟩
 
 /-- Close `Cfg f'` for a post-state `f'` built by `BootRegs.set`/`setGpr` over `f`. -/
@@ -151,7 +155,7 @@ macro "alu_leaf" rd:term : tactic => `(tactic| (
   all_goals (try twalk_fold)
   all_goals (try simp only [ridx_Regidx])
   all_goals (
-    refine ⟨by simp only [BitVec.add_zero], by cfg_post,
+    refine ⟨by simp only [BitVec.add_zero, Sail.ArchSem.Mem_request.toArchSem, Sail.ArchSem.MemRequest.pa, MachCSL.akFetch], by cfg_post,
       by simp (disch := decide) only [BootRegs.set, setGpr_apply_notGpr, reduceCtorEq,
         dite_false, dite_true]; rfl,
       by simp (disch := decide) only [BootRegs.set, setGpr_apply_notGpr, reduceCtorEq,
@@ -174,7 +178,7 @@ macro "ctl_leaf" : tactic => `(tactic| (
   all_goals (try simp only [ridx_Regidx, zopz0zI_u_eq, zopz0zI_s_eq, zopz0zKzJ_s_eq,
     zopz0zKzJ_u_eq] at *)
   all_goals (
-    refine ⟨by simp only [BitVec.add_zero], by cfg_post, ?_, ?_, fun j => ?_, fun j => by fpr_pres⟩
+    refine ⟨by simp only [BitVec.add_zero, Sail.ArchSem.Mem_request.toArchSem, Sail.ArchSem.MemRequest.pa, MachCSL.akFetch], by cfg_post, ?_, ?_, fun j => ?_, fun j => by fpr_pres⟩
     · simp (disch := decide) only [BootRegs.set, setGpr_apply_notGpr, reduceCtorEq,
         dite_false, dite_true]
       try split
@@ -195,7 +199,7 @@ def DataAddr (a : BitVec 64) (n : Nat) : Prop :=
    (0x20C0000#64 ≤ a ∧ a < 0x00F0000000000000#64))
 
 /-- The access kind of an ordinary data load. -/
-abbrev akData : AK := .AK_explicit { variety := .AV_plain, strength := .AS_normal }
+abbrev akData : AK := .AK_Read (.Read_plain, .Load .Data)
 
 /-- Close the leaves of a load/store walk (post: fetch and data events, `Cfg`,
 `PC = nextPC = pc + 4`, and the register file). -/
@@ -205,7 +209,7 @@ macro "mem_leaf" : tactic => `(tactic| (
   all_goals (try twalk_fold)
   all_goals (try simp only [ridx_Regidx] at *)
   all_goals (
-    refine ⟨by simp only [BitVec.add_zero], by cfg_post,
+    refine ⟨by simp only [BitVec.add_zero, Sail.ArchSem.Mem_request.toArchSem, Sail.ArchSem.MemRequest.pa, MachCSL.akFetch], by cfg_post,
       by simp (disch := decide) only [BootRegs.set, setGpr_apply_notGpr, reduceCtorEq,
         dite_false, dite_true]; rfl,
       by simp (disch := decide) only [BootRegs.set, setGpr_apply_notGpr, reduceCtorEq,
@@ -240,7 +244,7 @@ macro "fp_leaf" rd:term : tactic => `(tactic| (
   all_goals (try simp only [ridx_Regidx, fidx_Fregidx, encdec_freg_backwards_eq,
     Regidx_beq_zreg] at *)
   all_goals (
-    refine ⟨by simp only [BitVec.add_zero], by cfg_post,
+    refine ⟨by simp only [BitVec.add_zero, Sail.ArchSem.Mem_request.toArchSem, Sail.ArchSem.MemRequest.pa, MachCSL.akFetch], by cfg_post,
       by simp (disch := decide) only [BootRegs.set, setGpr_apply_notGpr, setFpr_apply_notFpr,
         reduceCtorEq, dite_false, dite_true]; rfl,
       by simp (disch := decide) only [BootRegs.set, setGpr_apply_notGpr, setFpr_apply_notFpr,
@@ -267,13 +271,13 @@ set_option maxHeartbeats 0 in
 /-- `addi rd, rs1, imm`, for all `rd`, `rs1`, `imm`. -/
 theorem cycle_addi (orc : Orc) (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc)
     (htx : TextPC pc) (rd rs1 : BitVec 5) (imm : BitVec 12) :
-    TFin (fun _ f' _ evs => evs = [.read (.AK_ifetch ()) pc 4 (imm ++ rs1 ++ 0#3 ++ rd ++ 0x13#7)] ∧
+    TFin (fun _ f' _ evs => evs = [.read MachCSL.akFetch pc 4 (imm ++ rs1 ++ 0#3 ++ rd ++ 0x13#7)] ∧
         Cfg f' ∧ f' .PC = pc + 4 ∧ f' .nextPC = pc + 4 ∧
         (∀ j, gpr f' j = gpr (setGpr f rd.toNat (gpr f rs1.toNat + imm.signExtend 64)) j) ∧
         ∀ j, fpr f' j = fpr f j) orc
       [⟨4, (imm ++ rs1 ++ 0#3 ++ rd ++ 0x13#7 : BitVec 32)⟩] f cycle := by
   obtain ⟨hpriv, hhart, hmhid, hmstat, hmisa, hmsec, hmenv, hsenv, hhtif, help, hpma,
-    hmie, hmip, hmeip, hseip, hmci, hmic, hmdl, hms0, hss0, hsatp, hfcsr, hpmpc, hpmpa⟩ := id hc
+    hmie, hmip, hmeip, hseip, hmsip, hmtime, hmtcmp, hwti, hmci, hmic, hmdl, hms0, hss0, hsatp, hfcsr, hpmpc, hpmpa⟩ := id hc
   obtain ⟨hal, hpcr⟩ := htx
   (
     twalk
@@ -282,13 +286,13 @@ theorem cycle_addi (orc : Orc) (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc
 set_option maxHeartbeats 0 in
 theorem cycle_add (orc : Orc) (f : BootRegs) (pc : BitVec 64) (hc : Cfg f) (hpc : f .PC = pc)
     (htx : TextPC pc) (rd rs1 rs2 : BitVec 5) :
-    TFin (fun _ f' _ evs => evs = [.read (.AK_ifetch ()) pc 4 (0#7 ++ rs2 ++ rs1 ++ 0#3 ++ rd ++ 0x33#7)] ∧
+    TFin (fun _ f' _ evs => evs = [.read MachCSL.akFetch pc 4 (0#7 ++ rs2 ++ rs1 ++ 0#3 ++ rd ++ 0x33#7)] ∧
         Cfg f' ∧ f' .PC = pc + 4 ∧ f' .nextPC = pc + 4 ∧
         (∀ j, gpr f' j = gpr (setGpr f rd.toNat (gpr f rs1.toNat + gpr f rs2.toNat)) j) ∧
         ∀ j, fpr f' j = fpr f j) orc
       [⟨4, (0#7 ++ rs2 ++ rs1 ++ 0#3 ++ rd ++ 0x33#7 : BitVec 32)⟩] f cycle := by
   obtain ⟨hpriv, hhart, hmhid, hmstat, hmisa, hmsec, hmenv, hsenv, hhtif, help, hpma,
-    hmie, hmip, hmeip, hseip, hmci, hmic, hmdl, hms0, hss0, hsatp, hfcsr, hpmpc, hpmpa⟩ := id hc
+    hmie, hmip, hmeip, hseip, hmsip, hmtime, hmtcmp, hwti, hmci, hmic, hmdl, hms0, hss0, hsatp, hfcsr, hpmpc, hpmpa⟩ := id hc
   obtain ⟨hal, hpcr⟩ := htx
   (
     twalk

@@ -1,9 +1,11 @@
-# The Sail modules model/Lean_RV64D is generated from (copied from xv6iris).
+# The Sail modules model/Lean_RV64D is generated from (adapted from xv6iris).
 #
-# This is sail-riscv's own SAIL_MODULES list for the rv64d build -- a curated
-# subset of riscv.sail_project's modules, NOT `--all-modules` -- plus
-# FD_instructions, which xv6iris leaves out (there every FP instruction decodes
-# as ILLEGAL; safejit's C code and JIT use RV64D).  It is recorded
+# A curated subset of riscv.sail_project's modules (sail-riscv itself builds
+# `--all-modules`), plus FD_instructions, which xv6iris leaves out (there
+# every FP instruction decodes as ILLEGAL; safejit's C code and JIT use
+# RV64D), and Zkr and Zfbfmin, whose `currentlyEnabled` the core and FD
+# modules evaluate.  Extensions whose module is missing here are disabled in
+# the configuration (tools/gen_rv_config.py, UNCOMPILED).  It is recorded
 # here because it is a build input for the generated model: change it and the
 # model gains or loses whole instruction families.  tools/regen_model.sh
 # reads this file (comments and blank lines ignored; whitespace-separated
@@ -24,7 +26,7 @@ Zba Zbb Zbc Zbs B_types
 Zca Zcb
 Zicsr_insts Zicsr_types
 Zifencei
-Zicntr Zihpm Smcntrpmf Sscofpmf
+Zicntr Zihpm Smcntrpmf Sscofpmf Smcdeleg Csrind_types Csrind_regs
 Zicbom_insts Zicbom_types
 Zicbop_insts Zicbop_types
 Zicboz
@@ -43,5 +45,6 @@ PM_types PM_utils
 H
 FD_core
 FD_instructions
+bfloat16_core Zfbfmin
 V_core V_types
-K_core
+K_core Zkr

@@ -71,7 +71,9 @@ SafeJIT-specific ones:
 
 ## Upstream bugs
 
-Sail 0.20.2, Lean backend:
+Found with Sail 0.20.2's Lean backend; the model is now built with Sail master
+(e9e7eb31, see `tools/setup.sh`), and the `fix_lean_x86.py` workarounds below are
+still applied:
 
 1. An internal check fails while rewriting a `var` updated under an `if` in a
    function with early returns.
@@ -93,6 +95,10 @@ Sail 0.20.2, Lean backend:
     (`fix_lean_x86.py` drops it).
 11. The output modules are miscounted ("List.combine") when the splice file
     contributes no definition (`juicy_splice.sail` keeps an unused one).
+12. Since 0.20.3, every module sets `backward.do.legacy`, whose `while`
+    expansion ignores the fuel-bounded loop instance, and the import file
+    (`X86Extras.lean`, which provides that instance) is imported only where
+    one of its definitions is used (`regen_model_x86.sh` fixes both).
 
 Lean 4.32:
 

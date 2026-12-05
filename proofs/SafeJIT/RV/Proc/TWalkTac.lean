@@ -18,6 +18,7 @@ lemmas:
 -/
 import SafeJIT.RV.Proc.Fpr
 import SafeJIT.RV.Proc.WalkSimp
+import SafeJIT.RV.Proc.Push
 
 /-- Evaluate closed `Bool`/`Nat`/`Int`/`BitVec` subterms of the goal and hypotheses. -/
 syntax "twalk_fold" : tactic
@@ -27,6 +28,10 @@ syntax "twalk_norm" : tactic
 register_option twalk.split : Bool := {
   defValue := true
   descr := "case split on conditions the discharger cannot decide" }
+
+register_option twalk.kcheck : Bool := {
+  defValue := false
+  descr := "debugging: kernel-check each twalk step and log slow ones to the twalk log" }
 
 register_option twalk.trace : Bool := {
   defValue := false
@@ -64,31 +69,149 @@ inductive Stop where
   | cond (ite : Lean.Expr)
   /-- a matcher or recursor stuck on an undecided discriminant -/
   | disc (d : Lean.Expr)
+  /-- a register access at a symbolic index under an exception-monad fold -/
+  | prim (e : Lean.Expr)
 
-/-- Head-normalise a program to `pure`/`impure`/`bind`, definitionally.
-Returns the normalised program, or the point where it got stuck. -/
+/-- A register access at a symbolic index, which `twalk` steps over in one go
+(at the head of the program) instead of unfolding it. -/
+def isPrim (e : Lean.Expr) : Bool :=
+  (e.isAppOfArity ``LeanRV64D.Functions.rX_bits 1 && e.appArg!.hasFVar) ||
+  (e.isAppOfArity ``LeanRV64D.Functions.wX_bits 2 && e.appFn!.appArg!.hasFVar) ||
+  (e.isAppOfArity ``LeanRV64D.Functions.rF_bits 1 && e.appArg!.hasFVar) ||
+  (e.isAppOfArity ``LeanRV64D.Functions.wF_bits 2 && e.appFn!.appArg!.hasFVar)
+
+/-- Defined by structural recursion (`PreSailME.run`, the `MonadLift` and
+`tryCatch` instances, …), other than `FreeM.bind`. -/
+def isStructRec (env : Environment) (n : Name) : Bool :=
+  n != ``FreeM.bind && (Elab.Structural.eqnInfoExt.find? env n).isSome
+
+/-- `p : e = e'` and `q : e' = e''` (`none`: definitional) give `e = e''`. -/
+def ptrans (e e'' : Lean.Expr) (p q : Option Lean.Expr) : MetaM (Option Lean.Expr) := do
+  match p, q with
+  | none, none => return none
+  | some p, some q => return some (← mkExpectedTypeHint (← mkEqTrans p q) (← mkEq e e''))
+  | some h, none | none, some h => return some (← mkExpectedTypeHint h (← mkEq e e''))
+
+/-- From `p : x = x'`, a proof of `f x = f x'` (`none` if `p` is). -/
+def pcongr (f : Lean.Expr → Lean.Expr) (x : Lean.Expr) (p : Option Lean.Expr) :
+    MetaM (Option Lean.Expr) := do
+  let some p := p | return none
+  let lam ← withLocalDeclD `z (← inferType x) fun z => mkLambdaFVars #[z] (f z)
+  return some (← mkCongrArg lam p)
+
+/-- Prove a side condition of a match equation (`d = pat → False`, …). -/
+def proveMatchHyp (ty : Lean.Expr) : MetaM (Option Lean.Expr) := do
+  let ctx ← Simp.mkContext (simpTheorems := #[← getSimpTheorems])
+    (congrTheorems := ← getSimpCongrTheorems)
+  let (r, _) ← simp ty ctx
+  unless r.expr.isConstOf ``True do return none
+  return some (← mkOfEqTrue (← r.getProof))
+
+/-- Reduce a matcher application on constructors by its equation theorem:
+`(rhs, proof of e = rhs)`.  (Reducing it definitionally can make the kernel
+evaluate unrelated undecided conditions: the result's head comes from an
+alternative, not from the matcher.) -/
+def matchEqProof? (e : Lean.Expr) : MetaM (Option (Lean.Expr × Lean.Expr)) := do
+  let .const n _ := e.getAppFn | return none
+  let some info ← getMatcherInfo? n | return none
+  let args := e.getAppArgs
+  if args.size < info.arity then return none
+  let lhs0 := mkAppN e.getAppFn args[:info.arity]
+  let eqns ← Match.getEquationsFor n
+  for eqn in eqns.eqnNames do
+    let s ← saveState
+    let c ← mkConstWithFreshMVarLevels eqn
+    let (ms, _, ty) ← forallMetaTelescopeReducing (← inferType c)
+    let some (_, l, r) := ty.eq? | s.restore; continue
+    if ← withReducible (isDefEq l lhs0) then
+      let mut ok := true
+      for m in ms do
+        if ← m.mvarId!.isAssigned then continue
+        let ty ← instantiateMVars (← inferType m)
+        if ty.hasExprMVar || !(← isProp ty) then ok := false; break
+        match ← proveMatchHyp ty with
+        | some h => m.mvarId!.assign h
+        | none => ok := false; break
+      if ok then
+        let mut pf ← instantiateMVars (mkAppN c ms)
+        let mut rhs ← instantiateMVars r
+        for x in args[info.arity:] do
+          pf ← mkCongrFun pf x; rhs := mkApp rhs x
+        return some (rhs, pf)
+    s.restore
+  return none
+
+mutual
+/-- Normalise a program to a constructor (`pure`/`impure`), pushing `bind`s
+of a constructor; the point where it got stuck otherwise.  Also returns a
+proof that `e` equals the result (`none`: definitionally). -/
+partial def hnfCtor (e : Lean.Expr) (fuel : Nat) :
+    MetaM (Lean.Expr × Option Stop × Option Lean.Expr) := do
+  if fuel = 0 then throwError "twalk: hnfCtor out of fuel{indentExpr e}"
+  let e0 := (← instantiateMVars e).headBeta
+  if isPrim e0 then return (e0, some (.prim e0), none)
+  let (e1, stop, p1) ← hnfHead e fuel
+  if stop.isSome || !e1.getAppFn.isConstOf ``FreeM.bind then return (e1, stop, p1)
+  let a := e1.getAppArgs
+  let x := a[a.size - 2]!; let k := a[a.size - 1]!
+  let mkB (z : Lean.Expr) := mkAppN e1.getAppFn (a.set! (a.size - 2) z)
+  let (x', stop, px) ← hnfCtor x (fuel - 1)
+  let e2 := mkB x'
+  let p2 ← ptrans e e2 p1 (← pcongr mkB x px)
+  if stop.isSome then return (e2, stop, p2)
+  if x'.getAppFn.isConstOf ``FreeM.pure then
+    let v := x'.appArg!
+    let e3 := k.beta #[v]
+    let q ← mkExpectedTypeHint (← mkAppOptM ``freeM_bind_pure_left #[none, none, none, none, some v, some k])
+      (← mkEq e2 e3)
+    let p3 ← ptrans e e3 p2 (some q)
+    let (e4, stop, p4) ← hnfCtor e3 (fuel - 1)
+    return (e4, stop, ← ptrans e e4 p3 p4)
+  unless x'.getAppFn.isConstOf ``FreeM.impure do throwError "twalk: hnfCtor{indentExpr x'}"
+  let xa := x'.getAppArgs
+  let op := xa[xa.size - 2]!; let k1 := xa[xa.size - 1]!
+  let m' ← withLocalDeclD `r (← inferType k1).bindingDomain! fun rv => do
+    mkLambdaFVars #[rv] (← mkAppM ``FreeM.bind #[k1.beta #[rv], k])
+  let e3 ← mkAppOptM ``FreeM.impure #[none, none, none, some op, some m']
+  let q ← mkExpectedTypeHint (← mkAppOptM ``freeM_bind_impure #[none, none, none, none, some op, some k1, some k])
+    (← mkEq e2 e3)
+  return (e3, none, ← ptrans e e3 p2 (some q))
+
+/-- Head-normalise a program to `pure`/`impure`/`bind`.  Returns the
+normalised program, or the point where it got stuck, and a proof that `e`
+equals it (`none`: definitionally). -/
 partial def hnfHead (e : Lean.Expr) (fuel : Nat := 100000) :
-    MetaM (Lean.Expr × Option Stop) := do
+    MetaM (Lean.Expr × Option Stop × Option Lean.Expr) := do
   if fuel = 0 then throwError "twalk: hnfHead out of fuel{indentExpr e}"
-  let e ← whnfCore e.headBeta
+  -- `e ⟶ e'` by `q` (`none`: definitionally), then continue from `e'`
+  let next (e' : Lean.Expr) (q : Option Lean.Expr) := do
+    let (e'', s, p) ← hnfHead e' (fuel - 1)
+    return (e'', s, ← ptrans e e'' q p)
+  let e ← withConfig (fun c => { c with iota := false }) <| whnfCore e.headBeta
   let fn := e.getAppFn
   if fn.isConstOf ``FreeM.pure || fn.isConstOf ``FreeM.impure || fn.isConstOf ``FreeM.bind then
-    return (e, none)
+    return (e, none, none)
   if let .const n _ := fn then
     if n == ``ite && e.getAppNumArgs == 5 then
       let a := e.getAppArgs
       match ← decideClosed a[1]! a[2]! with
-      | some true => return ← hnfHead a[3]! (fuel - 1)
-      | some false => return ← hnfHead a[4]! (fuel - 1)
-      | none => return (e, some (.cond e))
+      | some true =>
+        let h ← mkDecideProof a[1]!
+        return ← next a[3]! (some (← mkAppOptM ``if_pos #[a[1]!, a[2]!, h, a[0]!, a[3]!, a[4]!]))
+      | some false =>
+        let h ← mkDecideProof (mkNot a[1]!)
+        return ← next a[4]! (some (← mkAppOptM ``if_neg #[a[1]!, a[2]!, h, a[0]!, a[3]!, a[4]!]))
+      | none => return (e, some (.cond e), none)
     if n == ``dite && e.getAppNumArgs == 5 then
       let a := e.getAppArgs
       match ← decideClosed a[1]! a[2]! with
       | some true =>
-        return ← hnfHead (mkApp a[3]! (← mkDecideProof a[1]!)) (fuel - 1)
+        let h ← mkDecideProof a[1]!
+        return ← next (mkApp a[3]! h) (some (← mkAppOptM ``dif_pos #[a[1]!, a[2]!, h, a[0]!, a[3]!, a[4]!]))
       | some false =>
-        return ← hnfHead (mkApp a[4]! (← mkDecideProof (mkNot a[1]!))) (fuel - 1)
-      | none => return (e, some (.cond e))
+        let h ← mkDecideProof (mkNot a[1]!)
+        return ← next (mkApp a[4]! h) (some (← mkAppOptM ``dif_neg #[a[1]!, a[2]!, h, a[0]!, a[3]!, a[4]!]))
+      | none => return (e, some (.cond e), none)
     if let some mi ← Meta.getMatcherInfo? n then
       -- reduce the discriminants; a stuck Bool one is reported
       let args := e.getAppArgs
@@ -105,7 +228,7 @@ partial def hnfHead (e : Lean.Expr) (fuel : Nat := 100000) :
         if d'.isConstOf ``Bool.true || d'.isConstOf ``Bool.false then
           if d' != d then changed := true; args' := args'.set! j d'
         else if isBool then
-          return (e, some (.disc d))
+          return (e, some (.disc d), none)
         else if d' != d && (d'.getAppFn.isConst &&
             ((← getEnv).find? d'.getAppFn.constName!).any (·.isCtor)) then
           changed := true; args' := args'.set! j d'
@@ -117,29 +240,61 @@ partial def hnfHead (e : Lean.Expr) (fuel : Nat := 100000) :
         if d.hasFVar && (← whnfR (← inferType d)).isAppOfArity ``BitVec 1 then
           -- an atom: expose the matcher's `x = lit` chain, which is then split
           if d.isFVar then
-            let some ci := (← getEnv).find? n | return (e2, some (.disc d))
+            let some ci := (← getEnv).find? n | return (e2, some (.disc d), none)
             let body := (← instantiateValueLevelParams ci fn.constLevels!).beta args'
-            return ← hnfHead body (fuel - 1)
-          return (e2, some (.disc d))
+            return ← next body none
+          return (e2, some (.disc d), none)
       match ← withTransparency .all <| Meta.reduceMatcher? e2 with
-      | ReduceMatcherResult.reduced e' => return ← hnfHead e' (fuel - 1)
+      | ReduceMatcherResult.reduced e' =>
+        -- closed discriminants (e.g. the string-literal CSR name maps, whose
+        -- equation theorems are huge): definitional reduction is safe
+        if (args'[mi.getFirstDiscrPos:mi.getFirstDiscrPos + mi.numDiscrs]).all
+            (fun d => !d.hasFVar && !d.hasMVar) then
+          return ← next e' none
+        if let some (rhs, pf) ← matchEqProof? e2 then
+          return ← next rhs (some (← mkExpectedTypeHint pf (← mkEq e rhs)))
+        if twalk.trace.get (← getOptions) then
+          traceLine s!"[twalk match] no equation for {n}"
+        return ← next e' none
       | _ =>
-        if changed then return ← hnfHead e2 (fuel - 1)
+        if changed then return ← next e2 none
+    if isStructRec (← getEnv) n then
+      -- bring the program arguments to a constructor, so that the
+      -- recursor in the unfolding reduces
+      let mut args := e.getAppArgs
+      let mut p : Option Lean.Expr := none
+      for i in [0:args.size] do
+        let ty ← whnfR (← inferType args[i]!)
+        unless ty.isAppOf ``FreeM do continue
+        let old := args[i]!
+        let (x, stop, px) ← hnfCtor old (fuel - 1)
+        let args0 := args
+        let mk (z : Lean.Expr) := mkAppN fn (args0.set! i z)
+        args := args.set! i x
+        p ← ptrans e (mkAppN fn args) p (← pcongr mk old px)
+        if stop.isSome then return (mkAppN fn args, stop, p)
+      let e2 := mkAppN fn args
+      let e' ← withTransparency .all <| whnf e2
+      if e' != e2 then
+        let (e'', s, p') ← hnfHead e' (fuel - 1)
+        return (e'', s, ← ptrans e e'' p p')
+      throwError "twalk: stuck at recursive{indentExpr e2}"
     if let some e' ← withTransparency .all <| unfoldDefinition? e then
-      return ← hnfHead e' (fuel - 1)
+      return ← next e' none
     if let some e' ← withTransparency .all <| delta? e then
-      return ← hnfHead e' (fuel - 1)
+      return ← next e' none
   if fn.isProj || fn.isConstOf ``Bind.bind || fn.isConstOf ``Pure.pure then
     let e' ← withTransparency .instances <| whnf e
-    if e' != e then return ← hnfHead e' (fuel - 1)
+    if e' != e then return ← next e' none
   let e' ← withTransparency .all <| whnf e
-  if e' != e then return ← hnfHead e' (fuel - 1)
+  if e' != e then return ← next e' none
   -- a recursor stuck on its major premise
   if let .const n _ := fn then
     if let some (.recInfo rv) := (← getEnv).find? n then
       if let some d := e.getAppArgs[rv.getMajorIdx]? then
-        return (e, some (.disc d))
+        return (e, some (.disc d), none)
   throwError "twalk: stuck at{indentExpr e}"
+end
 
 /-! ## Register reads -/
 
@@ -393,6 +548,23 @@ def WCache.mk' (g : MVarId) : TacticM WCache := do
   finally
     setGoals saved
 
+/-- Debugging (`twalk.kcheck`): kernel-check proof `v` in the current context. -/
+def kcheckProof (tag : String) (v : Lean.Expr) : MetaM Unit := do
+  unless twalk.kcheck.get (← getOptions) do return
+  try
+    let v ← instantiateMVars v
+    let ty ← instantiateMVars (← inferType v)
+    let fvs := (← getLCtx).getFVars
+    let v ← mkLambdaFVars fvs v
+    let ty ← mkForallFVars fvs ty
+    let t0 ← IO.monoMsNow
+    let nm := ((← getEnv).asyncPrefix?.getD `x) ++ Name.mkSimple s!"_twalk_kc_{← IO.monoNanosNow}"
+    match (← getEnv).addDeclCore 0 (.thmDecl { name := nm, levelParams := [], type := ty, value := v }) none with
+    | .ok _ => pure ()
+    | .error e => traceLine s!"[kc {tag}] ERROR {(← (e.toMessageData {}).toString).take 500}"
+    traceLine s!"[kc {tag}] {(← IO.monoMsNow) - t0}ms"
+  catch e => traceLine s!"[kc {tag}] EXC {(← e.toMessageData.toString).take 300}"
+
 /-- Normalise `e` with the `twalk_norm` simp set and fold closed subterms,
 alternately, to a fixpoint (folding exposes new rewrites).  Memoised: the
 result depends on `e` alone (no hypotheses are used). -/
@@ -503,9 +675,11 @@ def rewriteGoal (g : MVarId) (h : Lean.Expr) : MetaM MVarId := do
       if body == tgt then return none
       return some (← mkLambdaFVars #[x] body)
     if let some m := m? then
-      let eNew := m.bindingBody!.instantiate1 r
-      let pf := mkApp6 (mkConst ``congrArg [u, levelOne]) α (mkSort levelZero) l r m h
-      return ← g.replaceTargetEq eNew pf
+      do
+        let eNew := m.bindingBody!.instantiate1 r
+        let pf := mkApp6 (mkConst ``congrArg [u, levelOne]) α (mkSort levelZero) l r m h
+        kcheckProof "rw" pf
+        return ← g.replaceTargetEq eNew pf
   let r ← g.rewrite tgt h
   g.replaceTargetEq r.eNew r.eqProof
 
@@ -546,6 +720,8 @@ def normFields (wc : WCache) (g : MVarId) : TacticM MVarId := g.withContext do
     let r ← simpNorm wc c
     if r.expr == c then continue
     let some h := r.proof? | continue
+    if tr then traceLine s!"[twalk fields] {(toString (← ppExpr c)).take 300} ~> {(toString (← ppExpr r.expr)).take 300}"
+    kcheckProof "field" h
     try g ← rewriteGoal g h; nrw := nrw + 1
     catch ex =>
       if tr then traceLine s!"[twalk fields] rewrite failed: {← ex.toMessageData.toString}"
@@ -603,12 +779,76 @@ def useDecided (wc : WCache) (g : MVarId) (c h : Lean.Expr) (mk : MVarId → Lea
   | some g3 => return [g3]
   | none => return []
 
+/-- The program argument of an exception-monad fold. -/
+def foldArgPos (n : Name) : Option Nat :=
+  if n == ``Sail.ArchSem.PreSail.PreSailME.run then some 3
+  else if n == ``Sail.ArchSem.PreSail.instMonadLiftPreSailMPreSailME.lift then some 4
+  else if n == ``Sail.ArchSem.instMonadExceptErrorPreSailME.tryCatch then some 4
+  else if n == ``Sail.ArchSem.PreSail.instMonadExceptOfErrorPreSailM.tryCatch then some 3
+  else if n == ``Sail.ArchSem.PreSail.sailTryCatch then some 3
+  else none
+
+/-- `NoThrow p` for a register access `p`. -/
+def noThrowPrim (p : Lean.Expr) : MetaM Lean.Expr := do
+  if p.isAppOf ``LeanRV64D.Functions.rX_bits then return ← mkAppM ``noThrow_rX_bits p.getAppArgs
+  if p.isAppOf ``LeanRV64D.Functions.wX_bits then return ← mkAppM ``noThrow_wX_bits p.getAppArgs
+  if p.isAppOf ``LeanRV64D.Functions.rF_bits then return ← mkAppM ``noThrow_rF_bits p.getAppArgs
+  throwError "twalk: no NoThrow lemma for{indentExpr p}"
+
+/-- An equation `l = r` moving the first register access of the program `e`
+out of one exception-monad fold (or reassociating a `bind` under one). -/
+partial def pushPrim (e : Lean.Expr) : MetaM (Option Lean.Expr) := do
+  let e := e.headBeta
+  let fn := e.getAppFn
+  let args := e.getAppArgs
+  if fn.isConstOf ``FreeM.bind then return ← pushPrim args[args.size - 2]!
+  let .const n _ := fn | return none
+  let some pos := foldArgPos n | return none
+  let some m := args[pos]? | return none
+  let m := m.headBeta
+  let isLiftPrim (y : Lean.Expr) : Bool :=
+    isPrim y || (y.isAppOf ``Sail.ArchSem.PreSail.instMonadLiftPreSailMPreSailME.lift &&
+      isPrim y.appArg!.headBeta)
+  let hint (pf : Lean.Expr) : MetaM Lean.Expr := do
+    let some (_, _, r) := (← instantiateMVars (← inferType pf)).eq? | throwError "twalk: push"
+    mkExpectedTypeHint pf (← mkEq e r)
+  if isLiftPrim m then
+    -- `T p` ↦ `T (bind p pure)`
+    let pf ← mkEqSymm (← mkAppM ``freeM_bind_pure_right #[m])
+    let lam ← withLocalDeclD `z (← inferType m) fun z => mkLambdaFVars #[z] (mkAppN fn (args.set! pos z))
+    return some (← mkCongrArg lam pf)
+  unless m.getAppFn.isConstOf ``FreeM.bind do return ← pushPrim m
+  let ma := m.getAppArgs
+  let y := ma[ma.size - 2]!.headBeta; let k := ma[ma.size - 1]!
+  if y.getAppFn.isConstOf ``FreeM.bind then
+    let ya := y.getAppArgs
+    return some (← mkAppM ``freeM_bind_assoc #[ya[ya.size - 2]!, ya[ya.size - 1]!, k])
+  unless isLiftPrim y do return ← pushPrim m
+  if n == ``Sail.ArchSem.PreSail.instMonadLiftPreSailMPreSailME.lift then
+    return some (← hint (← mkAppOptM ``lift_bind #[none, none, args[2]!, none, none, y, k]))
+  let p := if isPrim y then y else y.appArg!.headBeta
+  if n == ``Sail.ArchSem.PreSail.PreSailME.run then
+    return some (← hint (← mkAppM ``run_bind_lift #[p, k]))
+  let hp ← noThrowPrim p
+  if n == ``Sail.ArchSem.instMonadExceptErrorPreSailME.tryCatch then
+    return some (← hint (← mkAppM ``tryCatchE_bind_lift #[hp, k, args[5]!]))
+  if n == ``Sail.ArchSem.PreSail.instMonadExceptOfErrorPreSailM.tryCatch then
+    return some (← hint (← mkAppM ``tryCatchM_bind #[hp, k, args[4]!]))
+  if n == ``Sail.ArchSem.PreSail.sailTryCatch then
+    return some (← hint (← mkAppM ``sailTryCatch_bind #[hp, k, args[4]!]))
+  return none
+
 /-- Resolve a stop: decide it with the discharger and rewrite the goal; if
 neither polarity is provable and `twalk.split` is on, case split. -/
 def resolveStop (wc : WCache) (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (g : MVarId) (s : Stop) :
     TacticM (List MVarId) := g.withContext do
   let split := twalk.split.get (← getOptions)
   match s with
+  | .prim p =>
+    let a ← tfinArgs (← instantiateMVars (← g.getType))
+    if twalk.trace.get (← getOptions) then traceLine s!"[twalk prim] {← ppExpr p}"
+    let some h ← pushPrim a[5]! | throwError "twalk: cannot bring to the head{indentExpr p}"
+    return [← rewriteGoal g h]
   | .cond e =>
     let a := e.getAppArgs
     let c := a[1]!
@@ -640,7 +880,12 @@ def resolveStop (wc : WCache) (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (
       | some h => return [← rewriteGoal g h]
       | none => return [← rewriteGoal g (← mkEqRefl r.expr)]  -- unreachable in practice
     else
+      -- the operands of `<&&>`/`<||>` are `toBool b`: expose `b`
+      if d.isAppOfArity ``ToBool.toBool 3 then
+        let b := d.appArg!
+        return [← rewriteGoal g (← mkExpectedTypeHint (← mkEqRefl b) (← mkEq d b))]
       let tt ← mkEq d (mkConst ``Bool.true)
+      if twalk.trace.get (← getOptions) then traceLine s!"[twalk bool] {← ppExpr d}"
       match ← decideFast wc tt with
       | some (true, h) => return [← rewriteGoal g h]
       | some (false, h) => return [← rewriteGoal g (← mkAppM ``eq_false_of_ne_true #[h])]
@@ -660,7 +905,12 @@ def step (wc : WCache) (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (g : MVa
   let a ← tfinArgs tgt
   let X := a[0]!; let Q := a[1]!; let orc := a[2]!; let ans := a[3]!; let f := a[4]!
   let replace (m' : Lean.Expr) : MetaM MVarId := g.replaceTargetDefEq (mkTFin a m')
-  let (m, stop) ← hnfHead a[5]!
+  -- rewrite by a proof `a[5] = m'`
+  let replaceEq (m' pf : Lean.Expr) : MetaM MVarId := do
+    let tf := mkAppN (mkConst ``TFin) #[a[0]!, a[1]!, a[2]!, a[3]!, a[4]!]
+    g.replaceTargetEq (mkTFin a m') (← mkCongrArg tf (← mkExpectedTypeHint pf (← mkEq a[5]! m')))
+  let (m, stop, pm) ← hnfHead a[5]!
+  if let some pm := pm then return [.inl (← replaceEq m pm)]
   if let some s := stop then
     let g' ← replace m
     let g2 ← normFields wc g'
@@ -676,6 +926,15 @@ def step (wc : WCache) (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (g : MVa
     let ma := m.getAppArgs
     let call ← whnf ma[ma.size - 2]!
     let k := ma[ma.size - 1]!
+    if call.isAppOfArity ``Sum.inr 3 then
+      -- a finite choice among `n` alternatives (an undefined value)
+      let n ← whnf call.appArg!
+      let some n := n.rawNatLit? <|> (← (evalNat n).run) | throwError "twalk: choice of unknown size{indentExpr n}"
+      if n == 0 then throwError "twalk: empty choice"
+      let pf ← mkAppOptM ``tfin_choose #[X, Q, orc, ans, f, mkNatLit (n - 1), k]
+      let [g'] ← g.apply pf | throwError "twalk: choose apply"
+      return [.inl g']
+    let call ← whnf call.appArg!
     unless call.isAppOfArity ``Except.ok 3 do
       -- only an infeasible branch may fail: refute its hypotheses
       if let some h ← discharge disch (mkConst ``False) then
@@ -686,62 +945,50 @@ def step (wc : WCache) (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (g : MVa
     let oa := o.getAppArgs
     let some (.const cn _) := some o.getAppFn | throwError "twalk: event{indentExpr o}"
     match cn with
-    | ``Sail.ConcurrencyInterfaceV1.Outcome.regRead =>
-      let r := oa[oa.size - 1]!
+    | ``Sail.ArchSem.InstructionEffect.regRead =>
+      let r := oa[oa.size - 2]!; let acc := oa[oa.size - 1]!
       let (v, hv) ← resolve f r
       let g' ← mkFreshExprSyntheticOpaqueMVar (mkTFin a (k.beta #[v]))
-      g.assign (← mkAppOptM ``tfin_regRead #[X, Q, orc, ans, f, r, k, v, hv, g'])
+      g.assign (← mkAppOptM ``tfin_regRead #[X, Q, orc, ans, f, r, acc, k, v, hv, g'])
       return [.inl g'.mvarId!]
-    | ``Sail.ConcurrencyInterfaceV1.Outcome.regWrite =>
-      let r := oa[oa.size - 2]!; let v := oa[oa.size - 1]!
+    | ``Sail.ArchSem.InstructionEffect.regWrite =>
+      let r := oa[oa.size - 3]!; let acc := oa[oa.size - 2]!; let v := oa[oa.size - 1]!
       let f' := mkAppN (mkConst ``MachCSL.BootRegs.set) #[f, r, v]
       let hok ← mkExpectedTypeHint (← mkEqRefl (mkConst ``Bool.true))
         (← mkEq (← mkAppM ``regWriteOk #[r, v]) (mkConst ``Bool.true))
       let g' ← mkFreshExprSyntheticOpaqueMVar
-        (mkAppN (mkConst ``TFin) #[X, Q, orc, ans, f', k.beta #[mkConst ``PUnit.unit [Level.one]]])
-      g.assign (← mkAppOptM ``tfin_regWrite #[X, Q, orc, ans, f, r, v, k, hok, g'])
+        (mkAppN (mkConst ``TFin) #[X, Q, orc, ans, f', k.beta #[mkConst ``Unit.unit]])
+      g.assign (← mkAppOptM ``tfin_regWrite #[X, Q, orc, ans, f, r, acc, v, k, hok, g'])
       return [.inl g'.mvarId!]
-    | ``Sail.ConcurrencyInterfaceV1.Outcome.memRead =>
+    | ``Sail.ArchSem.InstructionEffect.memRead =>
       let ans' ← whnf ans
       unless ans'.isAppOfArity ``List.cons 3 do
         throwError "twalk: memory read with no answer left{indentExpr o}"
       let hd ← whnf (ans'.getArg! 1)
       let w := hd.getArg! 3
       let req := oa[oa.size - 1]!
-      let n := oa[oa.size - 3]!; let vas := oa[oa.size - 2]!
       let rest := ans'.getArg! 2
-      let pf ← mkAppOptM ``tfin_memRead #[X, Q, orc, rest, f, n, vas, req, k, w]
+      let pf ← mkAppOptM ``tfin_memRead #[X, Q, orc, rest, f, req, k, w]
       let gs ← g.apply pf
       let [g'] := gs | throwError "twalk: memRead apply"
       return [.inl g']
-    | ``Sail.ConcurrencyInterfaceV1.Outcome.memWrite =>
-      let req := oa[oa.size - 1]!
-      let n := oa[oa.size - 3]!; let vas := oa[oa.size - 2]!
-      let val ← whnf (← mkAppM ``Sail.ConcurrencyInterfaceV1.Mem_write_request.value #[req])
-      unless val.isAppOfArity ``Option.some 2 do
-        throwError "twalk: memory write without a value{indentExpr val}"
-      let w := val.appArg!
-      let hw ← mkExpectedTypeHint (← mkEqRefl val)
-        (← mkEq (← mkAppM ``Sail.ConcurrencyInterfaceV1.Mem_write_request.value #[req]) val)
-      let pf ← mkAppOptM ``tfin_memWrite #[X, Q, orc, ans, f, n, vas, req, k, w, hw]
+    | ``Sail.ArchSem.InstructionEffect.memWrite =>
+      let req := oa[oa.size - 3]!; let w := oa[oa.size - 2]!; let t := oa[oa.size - 1]!
+      let pf ← mkAppOptM ``tfin_memWrite #[X, Q, orc, ans, f, req, w, t, k]
       let [g'] ← g.apply pf | throwError "twalk: memWrite apply"
       return [.inl g']
-    | ``Sail.ConcurrencyInterfaceV1.Outcome.choose =>
-      let p := oa[oa.size - 1]!
-      let pf ← mkAppOptM ``tfin_choose #[X, Q, orc, ans, f, p, k]
-      let [g'] ← g.apply pf | throwError "twalk: choose apply"
-      return [.inl g']
-    | ``Sail.ConcurrencyInterfaceV1.Outcome.barrier | ``Sail.ConcurrencyInterfaceV1.Outcome.cacheOp
-    | ``Sail.ConcurrencyInterfaceV1.Outcome.tlbi
-    | ``Sail.ConcurrencyInterfaceV1.Outcome.translationStart
-    | ``Sail.ConcurrencyInterfaceV1.Outcome.translationEnd
-    | ``Sail.ConcurrencyInterfaceV1.Outcome.takeException
-    | ``Sail.ConcurrencyInterfaceV1.Outcome.returnException
-    | ``Sail.ConcurrencyInterfaceV1.Outcome.cycleCount
-    | ``Sail.ConcurrencyInterfaceV1.Outcome.getCycleCount
-    | ``Sail.ConcurrencyInterfaceV1.Outcome.message =>
+    | ``Sail.ArchSem.InstructionEffect.memWriteAnnounce
+    | ``Sail.ArchSem.InstructionEffect.barrier | ``Sail.ArchSem.InstructionEffect.cacheOp
+    | ``Sail.ArchSem.InstructionEffect.tlbOp
+    | ``Sail.ArchSem.InstructionEffect.translationStart
+    | ``Sail.ArchSem.InstructionEffect.translationEnd
+    | ``Sail.ArchSem.InstructionEffect.archException
+    | ``Sail.ArchSem.InstructionEffect.returnException
+    | ``Sail.ArchSem.InstructionEffect.clockCycle
+    | ``Sail.ArchSem.InstructionEffect.getCycleCount
+    | ``Sail.ArchSem.InstructionEffect.printMessage =>
       let dom := (← whnf (← inferType k)).bindingDomain!
-      let u := if cn == ``Sail.ConcurrencyInterfaceV1.Outcome.getCycleCount then
+      let u := if cn == ``Sail.ArchSem.InstructionEffect.getCycleCount then
           toExpr (0 : Nat) else mkConst ``Unit.unit
       let u ← mkExpectedTypeHint u dom
       let pf0 ← mkAppOptM ``tfin_silent #[X, Q, orc, ans, f, o, k, u]
@@ -786,22 +1033,31 @@ def step (wc : WCache) (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (g : MVa
       let g' ← mkFreshExprSyntheticOpaqueMVar (mkAppN (mkConst ``TFin) #[X, Q, orc, ans, f', k'])
       g.assign (← mkAppOptM ``tfin_wF_bits #[X, Q, orc, ans, f, r, v, k, g'])
       return [.inl g'.mvarId!]
-    let (x, stop) ← hnfHead x
-    let m1 ← mkAppM ``FreeM.bind #[x, k]
+    let xOld := x
+    let (x, stop, px) ← hnfHead x
+    let mkB (z : Lean.Expr) := mkAppN m.getAppFn (ma.set! (ma.size - 2) z)
+    let m1 := mkB x
+    if let some px ← pcongr mkB xOld px then return [.inl (← replaceEq m1 px)]
     if let some s := stop then
       let g' ← replace m1
       let g2 ← normFields wc g'
       if g2 != g' then return [.inl g2]
       return (← resolveStop wc disch g' s).map .inl
     let xf := x.getAppFn
-    if xf.isConstOf ``FreeM.pure then return [.inl (← replace (k.beta #[x.appArg!]))]
+    if xf.isConstOf ``FreeM.pure then
+      let v := x.appArg!
+      let m' := k.beta #[v]
+      let q ← mkAppOptM ``freeM_bind_pure_left #[none, none, none, none, some v, some k]
+      return [.inl (← replaceEq m' q)]
     if xf.isConstOf ``FreeM.impure then
       let xa := x.getAppArgs
       let op := xa[xa.size - 2]!; let k1 := xa[xa.size - 1]!
       let kty ← inferType k1
       let m' ← withLocalDeclD `r kty.bindingDomain! fun rv => do
         mkLambdaFVars #[rv] (← mkAppM ``FreeM.bind #[k1.beta #[rv], k])
-      return [.inl (← replace (← mkAppOptM ``FreeM.impure #[none, none, none, some op, some m']))]
+      let m'' ← mkAppOptM ``FreeM.impure #[none, none, none, some op, some m']
+      let q ← mkAppOptM ``freeM_bind_impure #[none, none, none, none, some op, some k1, some k]
+      return [.inl (← replaceEq m'' q)]
     if xf.isConstOf ``FreeM.bind then
       let xa := x.getAppArgs
       let y := xa[xa.size - 2]!; let g1 := xa[xa.size - 1]!
@@ -839,7 +1095,8 @@ macro_rules
         decide_not, Bool.not_eq_true', decide_eq_false_iff_not, Sail.BitVec.addInt,
         Sail.BitVec.extractLsb, Bool.false_and, Bool.and_false, Bool.true_and,
         Bool.and_true, Bool.or_false, Bool.false_or, Bool.or_true, Bool.true_or,
-        Bool.or_eq_true, Bool.and_eq_true, Bool.not_eq_eq_eq_not, Bool.not_true,
+        Bool.or_eq_true, Bool.and_eq_true, Bool.and_eq_false_iff, Bool.or_eq_false_iff,
+        Bool.not_eq_eq_eq_not, Bool.not_true,
         Bool.not_false, not_or, not_and, ite_true, ite_false, beq_self_eq_true,
         beq_iff_eq, Classical.not_not, Bool.false_eq_true, ↓reduceIte] at *)
 
@@ -874,7 +1131,29 @@ open Lean Elab Tactic in
         let p := t.getAppArgs.back!
         pure s!"{p.getAppFn.constName?.getD `_}"
       SafeJIT.Proc.TWalk.traceLine s!"[twalk {n}] {m}"
+    let gty ← g.withContext do instantiateMVars (← g.getType)
     let r ← SafeJIT.Proc.TWalk.step wc disch g
+    if twalk.kcheck.get (← getOptions) then try g.withContext do
+      let tA ← IO.monoMsNow
+      let pf ← instantiateMVars (.mvar g)
+      SafeJIT.Proc.TWalk.traceLine s!"[twalk kcheck {n}] inst {(← IO.monoMsNow) - tA}ms size {pf.approxDepth}"
+      let pf ← Meta.transform pf (pre := fun e => do
+        if e.getAppFn.isMVar then
+          let ty ← Meta.inferType e
+          return .done (mkApp2 (mkConst ``sorryAx [← Meta.getLevel ty]) ty (mkConst ``Bool.false))
+        return .continue)
+      let fvs := (← getLCtx).getFVars
+      let v ← Meta.mkLambdaFVars fvs pf
+      let ty ← Meta.mkForallFVars fvs gty
+      let t0 ← IO.monoMsNow
+      let nm := ((← Term.getDeclName?).getD `x) ++ Name.mkSimple s!"_twalk_kcheck_{n}"
+      match (← getEnv).addDeclCore 0 (.thmDecl { name := nm, levelParams := [], type := ty, value := v }) none with
+      | .ok _ => pure ()
+      | .error e =>
+        SafeJIT.Proc.TWalk.traceLine s!"[twalk kcheck {n}] ERROR {(← (e.toMessageData {}).toString).take 500}"
+      let dt := (← IO.monoMsNow) - t0
+      SafeJIT.Proc.TWalk.traceLine s!"[twalk kcheck {n}] {dt}ms"
+      catch e => SafeJIT.Proc.TWalk.traceLine s!"[twalk kcheck {n}] EXC {(← e.toMessageData.toString).take 300}"
     if tr then SafeJIT.Proc.TWalk.traceLine s!"[twalk {n}] {(← IO.monoMsNow) - t0}ms"
     let mut next := []
     for x in r do

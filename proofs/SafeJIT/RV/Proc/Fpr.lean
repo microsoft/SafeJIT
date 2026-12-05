@@ -171,7 +171,7 @@ theorem wF_bits_eq (r : fregidx) (v : BitVec 64) :
   have : n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 ∨ n = 4 ∨ n = 5 ∨ n = 6 ∨ n = 7 ∨ n = 8 ∨ n = 9 ∨ n = 10 ∨ n = 11 ∨ n = 12 ∨ n = 13 ∨ n = 14 ∨ n = 15 ∨ n = 16 ∨ n = 17 ∨ n = 18 ∨ n = 19 ∨ n = 20 ∨ n = 21 ∨ n = 22 ∨ n = 23 ∨ n = 24 ∨ n = 25 ∨ n = 26 ∨ n = 27 ∨ n = 28 ∨ n = 29 ∨ n = 30 ∨ n = 31 := by simp at hn; omega
   rcases this with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;>
   (simp only [wF_bits, wF, wFraw, fidx, fregval_into_freg, BitVec.toNatInt]
-   show (do assert _ _; _) = _
+   show (do Sail.ArchSem.PreSail.assert _ _; _) = _
    with_unfolding_all rfl)
 
 theorem texec_wFraw {X : Type} (orc : Orc) (ans : List Ans) (f : Regs) (n : Nat) (hn : n < 32)

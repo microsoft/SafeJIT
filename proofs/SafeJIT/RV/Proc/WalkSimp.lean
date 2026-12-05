@@ -37,6 +37,53 @@ open LeanRV64D LeanRV64D.Functions
 @[twalk_simp] theorem bits_of_physaddr_Physaddr (a : BitVec 64) :
     bits_of_physaddr (.Physaddr a) = a := rfl
 
+theorem id_pure_eq {α} (a : α) : (pure a : Id α) = a := rfl
+
+theorem vector_getElem_int {α n} (v : Vector α n) (i : Int) (h) : v[i]'h = v[i.toNat]'h := rfl
+
+/-- Unroll `from_bytes_le ∘ bitvec_to_vecbytes` at a concrete width. -/
+local macro "bytes_roundtrip" : tactic => `(tactic| (
+  simp only [from_bytes_le, Sail.bitvec_to_vecbytes, forIn, ForIn'.forIn', IntRange.forIn', Id.run]
+  repeat (rw [IntRange.forIn'.loop]
+          simp (config := {decide := true}) only [Membership.mem, dite_true, dite_false, pure_bind])
+  simp (config := {decide := true}) [Sail.BitVec.updateSubrange, Sail.BitVec.updateSubrange',
+    Sail.BitVec.slice, id_pure_eq, vector_getElem_int]
+  bv_decide))
+
+/-! Memory accesses go through bytes: `from_bytes_le (Sail.bitvec_to_vecbytes x) = x`. -/
+@[twalk_simp] theorem from_bytes_le_to_vecbytes_1 (x : BitVec 8) :
+    from_bytes_le (n := 1) (Sail.bitvec_to_vecbytes x) = x := by bytes_roundtrip
+@[twalk_simp] theorem from_bytes_le_to_vecbytes_2 (x : BitVec 16) :
+    from_bytes_le (n := 2) (Sail.bitvec_to_vecbytes x) = x := by bytes_roundtrip
+@[twalk_simp] theorem from_bytes_le_to_vecbytes_4 (x : BitVec 32) :
+    from_bytes_le (n := 4) (Sail.bitvec_to_vecbytes x) = x := by bytes_roundtrip
+@[twalk_simp] theorem from_bytes_le_to_vecbytes_8 (x : BitVec 64) :
+    from_bytes_le (n := 8) (Sail.bitvec_to_vecbytes x) = x := by bytes_roundtrip
+
+theorem array_foldl_full {α β} (f : β → α → β) (i : β) (as : Array α) (n : Nat) (h : as.size = n) :
+    as.foldl f i 0 n = as.toList.foldl f i := by subst h; simp
+
+/-- Unroll `vecbytes_to_bitvec ∘ to_bytes_le` at a concrete width. -/
+local macro "bytes_roundtrip'" : tactic => `(tactic| (
+  simp only [to_bytes_le, Sail.vecbytes_to_bitvec, forIn, ForIn'.forIn', IntRange.forIn', Id.run]
+  repeat (rw [IntRange.forIn'.loop]
+          simp (config := {decide := true}) only [Membership.mem, dite_true, dite_false, pure_bind])
+  simp (config := {decide := true}) [Vector.foldl, Sail.BitVec.extractLsb, Sail.vectorUpdate, Sail.vectorInit,
+    id_pure_eq, vector_getElem_int, array_foldl_full, Array.size_setIfInBounds, Array.size_replicate,
+    Array.toList_setIfInBounds, Array.toList_replicate, List.replicate, List.set, List.foldl]
+  bv_decide))
+
+/-! Stores go through bytes: `vecbytes_to_bitvec (to_bytes_le x) = x`. -/
+@[twalk_simp] theorem vecbytes_to_bitvec_to_bytes_le_1 (x : BitVec 8) :
+    Sail.vecbytes_to_bitvec (to_bytes_le (n := 1) x) = x := by bytes_roundtrip'
+@[twalk_simp] theorem vecbytes_to_bitvec_to_bytes_le_2 (x : BitVec 16) :
+    Sail.vecbytes_to_bitvec (to_bytes_le (n := 2) x) = x := by bytes_roundtrip'
+@[twalk_simp] theorem vecbytes_to_bitvec_to_bytes_le_4 (x : BitVec 32) :
+    Sail.vecbytes_to_bitvec (to_bytes_le (n := 4) x) = x := by bytes_roundtrip'
+set_option maxHeartbeats 1000000 in
+@[twalk_simp] theorem vecbytes_to_bitvec_to_bytes_le_8 (x : BitVec 64) :
+    Sail.vecbytes_to_bitvec (to_bytes_le (n := 8) x) = x := by bytes_roundtrip'
+
 @[twalk_simp] theorem zero_extend_self {w : Nat} (a : BitVec w) :
     zero_extend (m := w) a = a := by
   simp [zero_extend, Sail.BitVec.zeroExtend]
@@ -59,7 +106,7 @@ open LeanRV64D LeanRV64D.Functions
 
 @[twalk_simp] theorem regval_from_reg_eq (x : BitVec 64) : regval_from_reg x = x := rfl
 @[twalk_simp] theorem regval_into_reg_eq (x : BitVec 64) : regval_into_reg x = x := rfl
-@[twalk_simp] theorem not_eq (b : Bool) : Functions.not b = !b := rfl
+@[twalk_simp] theorem not_eq (b : Bool) : LeanRV64D.not b = !b := rfl
 
 @[twalk_simp] theorem sign_extend_eq {k m : Nat} (v : BitVec k) :
     sign_extend (m := m) v = v.signExtend m := rfl
@@ -85,9 +132,6 @@ open LeanRV64D LeanRV64D.Functions
 
 @[twalk_simp] theorem update_eq {w : Nat} (x : BitVec w) (n : Nat) (b : BitVec 1) :
     Sail.BitVec.update x n b = Sail.BitVec.updateSubrange' x n 1 b := rfl
-
-@[twalk_simp] theorem isRVC_eq (h : BitVec 16) :
-    isRVC h = !(Sail.BitVec.extractLsb h 1 0 == 0b11#2) := rfl
 
 /-! Instruction fields: extraction from a concatenation. -/
 

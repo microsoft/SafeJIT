@@ -178,7 +178,7 @@ macro "md_leaf" rd:term : tactic => `(tactic| (
   all_goals (try twalk_fold)
   all_goals (try simp only [ridx_Regidx])
   all_goals (
-    refine ⟨by simp only [BitVec.add_zero], by cfg_post,
+    refine ⟨by simp only [BitVec.add_zero, Sail.ArchSem.Mem_request.toArchSem, Sail.ArchSem.MemRequest.pa, MachCSL.akFetch], by cfg_post,
       by simp (disch := decide) only [BootRegs.set, setGpr_apply_notGpr, reduceCtorEq,
         dite_false, dite_true]; rfl,
       by simp (disch := decide) only [BootRegs.set, setGpr_apply_notGpr, reduceCtorEq,

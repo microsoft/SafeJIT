@@ -337,8 +337,12 @@ def reg_deref (reg_ref : @RegisterRef Register RegisterType α) : PreSailM Regis
   readRegRef reg_ref
 
 @[simp_sail]
-def assert (p : Bool) (s : String) : PreSailM RegisterType c ue Unit :=
+def sail_assert (p : Bool) (s : String) : PreSailM RegisterType c ue Unit :=
   if p then pure () else fail (.Assertion s)
+
+--- Older versions of Sail used assert, which clashes with newer versions of Lean
+@[simp_sail]
+def assert (p : Bool) (s : String) : PreSailM RegisterType c ue Unit := sail_assert p s
 
 @[simp_sail]
 def write_ram (addr_size data_size : Nat) (_hex_ram addr : BitVec addr_size) (value : BitVec (8 * data_size)) :
@@ -395,6 +399,11 @@ def print_bits_effect {w : Nat} (str : String) (x : BitVec w) : PreSailM Registe
 
 def print_endline_effect (str : String) : PreSailM RegisterType c ue Unit :=
   print_effect s!"{str}\n"
+
+def prerr_effect (str : String) : PreSailM RegisterType c ue Unit := print_effect str
+def prerr_int_effect (str : String) (n : Int) : PreSailM RegisterType c ue Unit := print_int_effect str n
+def prerr_bits_effect {w : Nat} (str : String) (x : BitVec w) : PreSailM RegisterType c ue Unit := print_bits_effect str x
+def prerr_endline_effect (str : String) : PreSailM RegisterType c ue Unit := print_endline_effect str
 
 @[simp_sail]
 def sailTryCatchE (e : ExceptT β (PreSailM RegisterType c ue) α)

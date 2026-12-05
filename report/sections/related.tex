@@ -119,7 +119,7 @@ verifies the RISC-V binary of the xv6 kernel and user programs against the Sail
 model in Lean, with a concurrent separation logic, MachCSL, built on
 iris-lean~\cite{iris,iris-lean}. Its proofs were also developed with AI
 agents, and found 11 bugs in xv6. \safejit builds directly on xv6iris: we
-reuse its Sail model configuration, its fork of the Sail Lean backend, and
+adapt its Sail model configuration and reuse its free-monad lean-sail interface and
 parts of MachCSL (access kinds, the boot sequence, and board writes). What is new
 in \safejit is what a JIT needs on top of this: code as a resource that
 is created at run time and installed through \code{mprotect} and a cache flush,

@@ -34,10 +34,11 @@ A SEALED head (`reset_pmp`, Rocq's `Opaque reset_pmp`) is never unfolded: at
 `R`'s conjuncts as hypotheses, and continues.
 -/
 import SafeJIT.RV.MachCSL.BootRun
+import Lean.Elab.PreDefinition.WF.Eqns
 
 namespace MachCSL
 
-open Sail Sail.ConcurrencyInterfaceV1
+open Sail Sail.ArchSem
 open Sail.ArchSem (FreeM)
 open LeanRV64D
 
@@ -48,6 +49,27 @@ def BootFrameExcept (r₀ : Register) (f₁ g : BootRegs) : Prop :=
 
 theorem BootFrameExcept.get {r₀ : Register} {f₁ g : BootRegs} (h : BootFrameExcept r₀ f₁ g)
     (r : Register) (hr : r ≠ r₀) : f₁ r = g r := h r hr
+
+/-- `<||>` / `<&&>` as an explicit `bind`.  The walker rewrites with these
+rather than unfolding the combinators definitionally: on a closed
+`pure v <||> y` the kernel's lazy delta prefers unfolding `FreeM.bind` over
+`orM`, and then evaluates `y` -- the rest of the check -- in the defeq test. -/
+theorem orM_free {β : Type} [ToBool β] (x y : SailM β) :
+    (x <||> y) = FreeM.bind x (fun v => bif toBool v then FreeM.pure v else y) := by
+  show FreeM.bind x _ = _; congr 1
+
+theorem andM_free {β : Type} [ToBool β] (x y : SailM β) :
+    (x <&&> y) = FreeM.bind x (fun v => bif toBool v then y else FreeM.pure v) := by
+  show FreeM.bind x _ = _; congr 1
+
+/-- `bif` with a decided condition.  The walker rewrites with these rather
+than unfolding `cond` definitionally: the kernel overflows comparing
+`cond c a b` with its `cond.match_1` unfolding when the branches are large. -/
+theorem cond_eq_of_true.{u} {α : Type u} {c : Bool} (a b : α) (h : c = true) :
+    cond c a b = a := by subst h; rfl
+
+theorem cond_eq_of_false.{u} {α : Type u} {c : Bool} (a b : α) (h : c = false) :
+    cond c a b = b := by subst h; rfl
 
 open Lean Meta Elab Tactic
 
@@ -61,6 +83,10 @@ structure Ctx where
   limit : Nat := 100000
 
 def isApp (e : Lean.Expr) (n : Name) : Bool := e.getAppFn.isConstOf n
+
+/-- Defined by well-founded recursion. -/
+def isWFRec (env : Environment) (n : Name) : Bool :=
+  (Elab.WF.eqnInfoExt.find? env n).isSome
 
 /-- Decide a closed proposition by evaluation (Rocq `pcrack`): `some b`. -/
 def decideClosed (c inst : Lean.Expr) : MetaM (Option Bool) := do
@@ -80,6 +106,7 @@ partial def hnfHead (cx : Ctx) (e : Lean.Expr) (fuel : Nat := 10000) : MetaM Lea
     return e
   if let .const n _ := fn then
     if cx.seals.any (·.1 == n) then return e
+    if n == ``orM || n == ``andM || n == ``cond || isWFRec (← getEnv) n then return e
     if n == ``ite then
       let a := e.getAppArgs
       match ← decideClosed a[1]! a[2]! with
@@ -174,6 +201,41 @@ partial def splitAnd (gg : MVarId) (h : Lean.Expr) (ty : Lean.Expr) : MetaM MVar
 
 def bootFinTy (X Q m f : Lean.Expr) : Lean.Expr := mkAppN (mkConst ``BootFin) #[X, Q, m, f]
 
+/-- `e = e'` for a head the walker unfolds by an equation rather than
+definitionally: `orM` / `andM` (`orM_free` / `andM_free`), and a function
+defined by well-founded recursion (its `eq_def`; the kernel would otherwise
+unfold the `WellFounded.fix` encoding). -/
+def combEq? (e : Lean.Expr) : MetaM (Option (Lean.Expr × Lean.Expr)) := do
+  let fn := e.getAppFn
+  let a := e.getAppArgs
+  let pf ← if fn.isConstOf ``cond then
+      unless a.size ≥ 4 do throwError "boot_peel: partial cond{indentExpr e}"
+      let c := a[1]!
+      let some b ← decideClosed (← mkEq c (mkConst ``Bool.true)) (mkApp2 (mkConst ``instDecidableEqBool) c (mkConst ``Bool.true))
+        | throwError "boot_peel: undecided condition{indentExpr c}"
+      let bv := if b then mkConst ``Bool.true else mkConst ``Bool.false
+      let h ← mkDecideProof (← mkEq c bv)
+      let mut pf ← mkAppOptM (if b then ``cond_eq_of_true else ``cond_eq_of_false)
+        #[a[0]!, c, a[2]!, a[3]!, h]
+      for x in a[4:] do pf ← mkCongrFun pf x
+      pure pf
+    else if fn.isConstOf ``orM || fn.isConstOf ``andM then
+      unless a.size == 6 do throwError "boot_peel: partial combinator{indentExpr e}"
+      mkAppM (if fn.isConstOf ``orM then ``orM_free else ``andM_free) #[a[4]!, a[5]!]
+    else
+      let .const n lvls := fn | return none
+      unless isWFRec (← getEnv) n do return none
+      let some eqn ← getUnfoldEqnFor? n (nonRec := true)
+        | throwError "boot_peel: no unfolding equation for {n}"
+      let eqc := mkConst eqn lvls
+      let k ← forallTelescope (← inferType eqc) fun xs _ => pure xs.size
+      unless a.size ≥ k do throwError "boot_peel: partial application{indentExpr e}"
+      let mut pf := mkAppN eqc a[:k]
+      for x in a[k:] do pf ← mkCongrFun pf x
+      pure pf
+  let some (_, _, rhs) := (← inferType pf).eq? | throwError "boot_peel: bad equation{indentExpr pf}"
+  return some (rhs.headBeta, pf)
+
 /-- One walker step on `BootFin Q m f`; `none` when the program is `pure`. -/
 def step (cx : Ctx) (g : MVarId) : MetaM (Option (List MVarId)) := g.withContext do
   let tgt ← instantiateMVars (← g.getType)
@@ -184,29 +246,36 @@ def step (cx : Ctx) (g : MVarId) : MetaM (Option (List MVarId)) := g.withContext
     let g' ← g.replaceTargetDefEq (bootFinTy X Q m' f)
     return some [g']
   let m ← hnfHead cx m
+  if let some (m', pf) ← combEq? m then
+    let motive ← withLocalDeclD `m (← inferType m) fun mv =>
+      mkLambdaFVars #[mv] (bootFinTy X Q mv f)
+    let g' ← g.replaceTargetEq (bootFinTy X Q m' f) (← mkCongrArg motive pf)
+    return some [g']
   let fn := m.getAppFn
   if fn.isConstOf ``FreeM.pure then return none
   if fn.isConstOf ``FreeM.impure then
     let ma := m.getAppArgs
     let call ← whnf ma[ma.size - 2]!
     let k := ma[ma.size - 1]!
+    unless call.isAppOfArity ``Sum.inl 3 do throwError "boot_peel: choice reached{indentExpr m}"
+    let call ← whnf call.appArg!
     unless call.isAppOfArity ``Except.ok 3 do throwError "boot_peel: failure reached{indentExpr m}"
     let o ← whnf call.appArg!
     let oa := o.getAppArgs
-    if o.getAppFn.isConstOf ``Outcome.regRead then
-      let r := oa[oa.size - 1]!
+    if o.getAppFn.isConstOf ``InstructionEffect.regRead then
+      let r := oa[oa.size - 2]!; let acc := oa[oa.size - 1]!
       let (v, hv) ← resolve f r
       let g' ← mkFreshExprSyntheticOpaqueMVar (bootFinTy X Q (k.beta #[v]) f)
-      g.assign (mkAppN (mkConst ``bootFin_regRead) #[X, Q, r, k, f, v, hv, g'])
+      g.assign (mkAppN (mkConst ``bootFin_regRead) #[X, Q, r, acc, k, f, v, hv, g'])
       return some [g'.mvarId!]
-    if o.getAppFn.isConstOf ``Outcome.regWrite then
-      let r := oa[oa.size - 2]!; let v := oa[oa.size - 1]!
+    if o.getAppFn.isConstOf ``InstructionEffect.regWrite then
+      let r := oa[oa.size - 3]!; let acc := oa[oa.size - 2]!; let v := oa[oa.size - 1]!
       let f' := mkAppN (mkConst ``BootRegs.set) #[f, r, v]
       let g' ← mkFreshExprSyntheticOpaqueMVar
-        (bootFinTy X Q (k.beta #[mkConst ``PUnit.unit [Level.one]]) f')
-      g.assign (mkAppN (mkConst ``bootFin_regWrite) #[X, Q, r, v, k, f, g'])
+        (bootFinTy X Q (k.beta #[mkConst ``Unit.unit]) f')
+      g.assign (mkAppN (mkConst ``bootFin_regWrite) #[X, Q, r, acc, v, k, f, g'])
       return some [g'.mvarId!]
-    if o.getAppFn.isConstOf ``Outcome.message then
+    if o.getAppFn.isConstOf ``InstructionEffect.printMessage then
       let s := oa[oa.size - 1]!
       let g' ← mkFreshExprSyntheticOpaqueMVar (bootFinTy X Q (k.beta #[mkConst ``Unit.unit]) f)
       g.assign (mkAppN (mkConst ``bootFin_message) #[X, Q, s, k, f, g'])
@@ -216,8 +285,18 @@ def step (cx : Ctx) (g : MVarId) : MetaM (Option (List MVarId)) := g.withContext
     let ma := m.getAppArgs
     let x := ma[ma.size - 2]!; let k := ma[ma.size - 1]!
     let x ← hnfHead cx x
+    if let some (x', pf) ← combEq? x then
+      let motive ← withLocalDeclD `x (← inferType x) fun xv =>
+        mkLambdaFVars #[xv] (bootFinTy X Q (mkAppN m.getAppFn (ma.set! (ma.size - 2) xv)) f)
+      let g' ← g.replaceTargetEq (bootFinTy X Q (mkAppN m.getAppFn (ma.set! (ma.size - 2) x')) f)
+        (← mkCongrArg motive pf)
+      return some [g']
     let xf := x.getAppFn
-    if xf.isConstOf ``FreeM.pure then return ← replaceM (k.beta #[x.appArg!])
+    if xf.isConstOf ``FreeM.pure then
+      let xv := x.appArg!
+      let g' ← mkFreshExprSyntheticOpaqueMVar (bootFinTy X Q (k.beta #[xv]) f)
+      g.assign (← mkAppM ``bootFin_bindPure #[Q, xv, k, f, g'])
+      return some [g'.mvarId!]
     if xf.isConstOf ``FreeM.impure then
       let xa := x.getAppArgs
       let op := xa[xa.size - 2]!; let k1 := xa[xa.size - 1]!

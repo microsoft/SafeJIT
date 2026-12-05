@@ -30,7 +30,7 @@ import LeanRV64D.Step
 
 namespace SafeJIT.Proc
 
-open Sail Sail.ConcurrencyInterfaceV1
+open Sail Sail.ArchSem
 open LeanRV64D
 open MachCSL (BootRegs akIfetch akExcl)
 
@@ -64,34 +64,47 @@ def Loop : Expr := .run (pure ())
 /-- The process emits no observations; its output is in `OS.out`. -/
 abbrev Obs := Empty
 
-/-- `evStep o σ v σ'`: event `o` is answered with `v`, moving to `σ'`. -/
-abbrev evStep (o : Outcome Register RegisterType) (σ : PState) : o.ret → PState → Prop :=
+/-- The effects of a Sail computation: an ISA event, a failure (a Sail
+assertion, …), or a finite choice (Sail's undefined values). -/
+abbrev Eff := (Except (Sail.Error exception) InstructionEffect) ⊕ FinChoice
+
+/-- The physical address of a memory request. -/
+abbrev _root_.Sail.ArchSem.MemRequest.pa (req : MemRequest) : Addr := req.address
+
+/-- `isaStep o σ v σ'`: ISA event `o` is answered with `v`, moving to `σ'`. -/
+abbrev isaStep (o : InstructionEffect) (σ : PState) : o.ret → PState → Prop :=
   match o with
-  | .regRead r => fun v σ' => v = σ.regs r ∧ σ' = σ
+  | .regRead r _ => fun v σ' => v = σ.regs r ∧ σ' = σ
   -- leaving User mode is a trap: the process would be killed
-  | .regWrite .cur_privilege p => fun _ σ' => p = .User ∧ σ' = σ.setReg .cur_privilege p
-  | .regWrite r v => fun _ σ' => σ' = σ.setReg r v
-  | .memRead n _ req => fun v σ' =>
-      σ' = σ ∧ ∃ w, σ.mem.load req.pa n = some w ∧ v = .Ok (w, none) ∧
-        (if akIfetch req.access_kind then σ.mem.fetchable req.pa n
-         else if akExcl req.access_kind then σ.mem.readable req.pa n ∧ σ.mem.writable req.pa n
-         else σ.mem.readable req.pa n)
-  | .memWrite n _ req => fun v σ' =>
-      ∃ w, req.value = some w ∧ σ.mem.readable req.pa n ∧ σ.mem.writable req.pa n ∧
-        v = .Ok (some true) ∧ σ' = { σ with mem := σ.mem.store req.pa n w }
-  | .readRam .. => fun _ _ => False
-  | .writeRam .. => fun _ _ => False
+  | .regWrite .cur_privilege _ p => fun _ σ' => p = .User ∧ σ' = σ.setReg .cur_privilege p
+  | .regWrite r _ v => fun _ σ' => σ' = σ.setReg r v
+  | .memRead req => fun v σ' =>
+      σ' = σ ∧ ∃ w, σ.mem.load req.pa req.size = some w ∧ v = .ok (w, 0) ∧
+        (if akIfetch req.accessKind then σ.mem.fetchable req.pa req.size
+         else if akExcl req.accessKind then
+           σ.mem.readable req.pa req.size ∧ σ.mem.writable req.pa req.size
+         else σ.mem.readable req.pa req.size)
+  | .memWrite req w _ => fun v σ' =>
+      σ.mem.readable req.pa req.size ∧ σ.mem.writable req.pa req.size ∧
+        v = .ok () ∧ σ' = { σ with mem := σ.mem.store req.pa req.size w }
+  | .memWriteAnnounce _ => fun _ σ' => σ' = σ
   | .barrier _ => fun _ σ' => σ' = σ
   | .cacheOp _ => fun _ σ' => σ' = σ
-  | .tlbi _ => fun _ σ' => σ' = σ
+  | .tlbOp _ => fun _ σ' => σ' = σ
+  | .clockCycle => fun _ σ' => σ' = σ
+  | .getCycleCount => fun v σ' => v = (0 : Nat) ∧ σ' = σ
   | .translationStart _ => fun _ σ' => σ' = σ
   | .translationEnd _ => fun _ σ' => σ' = σ
-  | .takeException _ => fun _ σ' => σ' = σ
-  | .returnException _ => fun _ σ' => σ' = σ
-  | .cycleCount => fun _ σ' => σ' = σ
-  | .getCycleCount => fun v σ' => v = (0 : Nat) ∧ σ' = σ
-  | .message _ => fun _ σ' => σ' = σ
-  | .choose _ => fun _ σ' => σ' = σ
+  | .archException _ => fun _ σ' => σ' = σ
+  | .returnException => fun _ σ' => σ' = σ
+  | .printMessage _ => fun _ σ' => σ' = σ
+
+/-- `evStep o σ v σ'`: effect `o` is answered with `v`, moving to `σ'`.  A
+failure has no answer; a choice may be answered with any value. -/
+abbrev evStep : (o : Eff) → PState → Effect.ret o → PState → Prop
+  | .inl (.error _), _ => fun _ _ => False
+  | .inl (.ok o), σ => isaStep o σ
+  | .inr _, σ => fun _ σ' => σ' = σ
 
 /-- The encoding of `ecall`. -/
 def ecallInsn : BitVec 32 := 0x00000073
@@ -119,8 +132,7 @@ def procStep : Expr → PState → Expr → PState → Prop
   | .exited _, _, _, _ => False
   | .run (.pure _), σ, e', σ' =>
       (atEcall σ ∧ syscallStep σ e' σ') ∨ (¬ atEcall σ ∧ e' = .run cycle ∧ σ' = σ)
-  | .run (.impure (.error _) _), _, _, _ => False
-  | .run (.impure (.ok o) k), σ, e', σ' => ∃ v, e' = .run (k v) ∧ evStep o σ v σ'
+  | .run (.impure o k), σ, e', σ' => ∃ v, e' = .run (k v) ∧ evStep o σ v σ'
 
 def primStep : Expr × PState → List Obs → Expr × PState × List Expr → Prop
   | (e, σ), obs, (e', σ', efs) => obs = [] ∧ efs = [] ∧ procStep e σ e' σ'

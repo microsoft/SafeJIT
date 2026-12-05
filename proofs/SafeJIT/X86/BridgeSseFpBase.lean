@@ -30,7 +30,8 @@ theorem set_eflags_fp_compare_eq {k : Nat} (a b : BitVec k) (s : Bool) :
       writeReg ZF (cmpZF c); writeReg PF (cmpPF c); writeReg CF (cmpCF c)
       writeReg OF 0#1; writeReg SF 0#1; writeReg AF 0#1) := by
   unfold Functions.set_eflags_fp_compare
-  congr 1; funext c; cases c <;> rfl
+  simp only [bind_assoc]
+  congr 1; funext c; cases c <;> simp only [bind_assoc] <;> rfl
 
 theorem ext64_ext128 (y : BitVec 512) :
     (y.extractLsb' 0 128).extractLsb' 0 64 = y.extractLsb' 0 64 := by

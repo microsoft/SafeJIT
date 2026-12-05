@@ -53,6 +53,7 @@ theorem tfin_rep_movs_b (g : Regs) (orc : Orc) (pfx : Prefixes) (h : Cfg g)
         congr 1
         simp only [vu_get_same, vu_get_other, ne_eq, Nat.reduceEqDiff, not_false_eq_true,
           Nat.reduceLT]
+        simp only [rep_sub_one, rep_add_int, rep_ofInt 8 1 rfl]
         rw [vu_comm _ 1 6 (by decide), vu_comm _ 1 7 (by decide), vu_vu_same,
           vu_comm _ 7 6 (by decide), vu_vu_same, vu_vu_same, ofNat_step_sub,
           ofNat_step_add _ 1, ofNat_step_add _ 1]

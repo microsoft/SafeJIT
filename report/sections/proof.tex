@@ -44,11 +44,16 @@ subterms by kernel reduction and decides branch conditions with
 hypotheses that mention the condition's variables. When a condition cannot be
 decided it splits on it. Decoding a symbolic instruction word with a symbolic
 register field needs special simplification procedures, which select
-instruction fields by width.
+instruction fields by width. Every reduction whose result comes from an
+argument of the reduced term (a \code{match} on a constructor, an
+\code{if} on a decided condition, a \code{bind} of a returned value) is
+justified by an equation lemma rather than by definitional unfolding. Otherwise
+the kernel, when it rechecks the step, may try to evaluate a branch condition
+on symbolic bit vectors, which does not terminate.
 
 Each \emph{bridge lemma} proves one instruction form for all operands. For
 example, \lean{cycle_addi} covers \code{addi rd, rs1, imm} for all
-\code{rd}, \code{rs1} and \code{imm}. It takes 487 steps and about 25~seconds.
+\code{rd}, \code{rs1} and \code{imm}. It takes 712 steps and about 30~seconds.
 The lemma states that the cycle fetches the instruction, preserves the
 configuration invariant \lean{Cfg} (U-mode, no translation, the PMP and PMA
 settings, interrupts disabled), sets \code{PC} to $\mathit{pc}+4$ and updates

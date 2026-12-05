@@ -13,9 +13,9 @@
 # model-x86/README.md documents the patch, the trusted assumptions (CPU profile
 # x86-64-v1, opaque floating point) and the Sail/Lean bugs worked around.
 #
-# Requires the same patched sail as tools/regen_model.sh (built by tools/setup.sh):
+# Requires the same sail as tools/regen_model.sh (built by tools/setup.sh):
 #   eval "$(opam env --switch=lean-xv6 --set-switch)"
-#   PATH=$HOME/.cache/safejit-sail/sail-sc/_inst/bin:$PATH tools/regen_model_x86.sh
+#   PATH=$HOME/.cache/safejit-sail/sail-master/_inst/bin:$PATH tools/regen_model_x86.sh
 # SAIL_ONLY=check stops after type checking (much faster than the Lean rewrites).
 set -euo pipefail
 
@@ -76,14 +76,14 @@ cp -r "$TMP_OUT/Lean_X86" "$OUT"
 cp "$REPO_ROOT/../lean-toolchain" "$OUT/lean-toolchain"
 sed -i "s|path = \"$LEAN_SAIL_DIR\"|path = \"../../vendor/lean-sail\"|" "$OUT/lakefile.toml"
 rm -f "$OUT/lake-manifest.json"
-# As in tools/regen_model.sh: pin the memory primitives to the Arch instance's types.
+# Pin the memory primitives to the Arch instance's types.
 sed -i \
   -e 's/(req : Mem_write_request n vasize (BitVec pa_size) ts arch)/(req : Mem_write_request n vasize Arch.pa Arch.translation Arch.arch_ak)/' \
   -e 's/(req : Mem_read_request n vasize (BitVec pa_size) ts arch)/(req : Mem_read_request n vasize Arch.pa Arch.translation Arch.arch_ak)/' \
   -e 's/abbrev sail_barrier (a : α) : SailM Unit/abbrev sail_barrier (a : Arch.barrier) : SailM Unit/' \
   -e 's/ \[Arch\]//g' \
   "$OUT/LeanX86/SpecializationV1.lean"
-# As in tools/regen_model.sh: on the free monad, `unwrapValue` is pure exactly at a leaf.
+# On the free monad, `unwrapValue` is pure exactly at a leaf.
 python3 - "$OUT/LeanX86/SpecializationV1.lean" <<'PY'
 import sys
 p = sys.argv[1]; s = open(p).read()
@@ -95,6 +95,24 @@ new = """  match x with
   | _ => default"""
 assert old in s, "unwrapValue shape changed; update tools/regen_model_x86.sh"
 open(p, 'w').write(s.replace(old, new))
+PY
+
+# Sail (since 0.20.3) also emits `set_option backward.do.legacy true`; the
+# legacy do elaborator expands `while` with core's `ForIn Lean.Loop` instance,
+# ignoring the fuel-bounded one below.  The model elaborates fine without it.
+sed -i '/^set_option backward.do.legacy true$/d' "$OUT"/LeanX86/*.lean
+# Sail (since 0.20.3) imports an --lean-import-file only into the modules that
+# use one of its definitions, but X86Extras.lean also provides the fuel-bounded
+# `ForIn SailM Lean.Loop` instance, which must be in scope wherever the model
+# has a `while` loop (else core's opaque `whileM` is used).  Import it
+# everywhere (it depends on LeanX86.Defs only).
+python3 - "$OUT"/LeanX86/*.lean <<'PY'
+import os, sys
+for p in sys.argv[1:]:
+    if os.path.basename(p) in ("Defs.lean", "X86Extras.lean"): continue
+    s = open(p).read()
+    if "import LeanX86.X86Extras\n" in s or not s.startswith("import "): continue
+    open(p, 'w').write("import LeanX86.X86Extras\n" + s)
 PY
 
 # Sail Lean-backend bugs, fixed in the output.

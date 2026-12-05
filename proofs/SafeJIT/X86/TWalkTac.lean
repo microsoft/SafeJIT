@@ -648,7 +648,13 @@ def resolveStop (wc : WCache) (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (
       | none => return [← rewriteGoal g (← mkEqRefl r.expr)]  -- unreachable in practice
     else
       let tt ← mkEq d (mkConst ``Bool.true)
-      if let some h ← discharge disch tt then return [← rewriteGoal g h]
+      -- e.g. the operands of `<&&>`/`<||>` (`toBool b`): decide them like `if` conditions
+      let d' := if d.isAppOfArity ``ToBool.toBool 3 then d.appArg! else d
+      match ← decideCond disch (← mkEq d' (mkConst ``Bool.true)) (diagnose := false) with
+      | some (true, h) => return [← rewriteGoal g (← mkExpectedTypeHint h tt)]
+      | some (false, h) =>
+        return [← rewriteGoal g (← mkAppM ``eq_false_of_ne_true #[← mkExpectedTypeHint h (mkNot tt)])]
+      | none => pure ()
       let ff ← mkEq d (mkConst ``Bool.false)
       if let some h ← discharge disch ff then return [← rewriteGoal g h]
       let r ← simpRw disch g d

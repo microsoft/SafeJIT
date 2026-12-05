@@ -125,7 +125,9 @@ The trusted base consists of the following.
   pages anywhere below $2^{56}$. A failed flush leaves the instruction cache
   stale.
 \item \textbf{The exec state}: the registers that Linux sets up and the
-  System~V initial stack, which can lie anywhere in $[2^{37}, 2^{56})$.
+  System~V initial stack, which can lie anywhere in $[2^{37}, 2^{56})$. The
+  model recomputes pending interrupts from its CLINT at every step, so we also
+  fix the CLINT so that no software or timer interrupt fires.
 \item \textbf{The ELF loader} (\code{RV/Proc/Elf.lean}) and its well-formedness
   conditions (a RISC-V executable without an interpreter, segments inside the
   file and disjoint, no wrap-around, page-congruent offsets), and the raw file

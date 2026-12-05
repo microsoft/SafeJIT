@@ -7,7 +7,7 @@
         "type": "git",
         "git": {
           "repositoryUrl": "https://github.com/rems-project/lean-sail",
-          "commitHash": "17f8a54a72276e2c8281300c49d2df94bc18b873"
+          "commitHash": "e4745c82fe329f162700020dcd31da6b342473b9"
         }
       },
       "developmentDependency": false,
@@ -36,13 +36,14 @@
       "component": {
         "type": "git",
         "git": {
-          "repositoryUrl": "https://github.com/zeldovich/sail-riscv",
-          "commitHash": "070832a1e4b086f0c6f7635de54cc2b4cfd66993"
+          "repositoryUrl": "https://github.com/riscv/sail-riscv",
+          "commitHash": "7624599899a1e36a37e901cbed558bbba4b65382"
         }
       },
       "developmentDependency": false,
       "detectedComponentLocations": [
         "proofs/model/sail-config-rv64d.json",
+        "proofs/tools/gen_rv_config.py",
         "proofs/tools/regen_model.sh"
       ]
     },
@@ -121,7 +122,7 @@
         "type": "git",
         "git": {
           "repositoryUrl": "https://github.com/rems-project/sail",
-          "commitHash": "5745ea9e5369ab4fc51de6f8b773dd8ebc323357"
+          "commitHash": "e9e7eb3180b84176272905fc5afa00f7efdd901d"
         }
       },
       "developmentDependency": true,

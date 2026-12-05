@@ -35,8 +35,9 @@ The official RISC-V model~\cite{sail-riscv} is maintained by RISC-V Internationa
 and is the golden reference for the ISA; for x86-64 we use an
 independent Sail model, written from Intel's manual and hardware
 behavior~\cite{sail-x86}. Sail compiles models to theorem provers, including
-Lean~4. In the Lean backend we use (a free-monad fork of lean-sail inherited
-from xv6iris~\cite{xv6iris}), the model is a Lean program in a free monad
+Lean~4. With the Lean backend's library lean-sail (for x86, its older
+concurrency interface in a free-monad version inherited from
+xv6iris~\cite{xv6iris}), the model is a Lean program in a free monad
 whose effects (memory reads and writes, \code{undefined} values, barriers) are
 answered by the caller. A machine step (\code{cycle}) fetches, decodes and
 executes one instruction and may raise exceptions, which in our setting are
@@ -63,8 +64,8 @@ recursion and loops without explicit termination measures.
 Kaashoek and Zeldovich verified the xv6 kernel at the RISC-V binary
 level~\cite{xv6iris} with MachCSL, a concurrent separation logic over the Sail
 RISC-V model, again with AI agents doing most of the proof work. \safejit
-builds on their setup: we reuse their Sail configuration, their free-monad
-lean-sail fork and a few pieces of MachCSL, such as the boot-register
-interpreter. The two projects differ in their object: xv6iris verifies a kernel
+builds on their setup: we adapt their Sail configuration, reuse their
+free-monad lean-sail interface for x86 and a few pieces of MachCSL, such as the
+boot-register interpreter. The two projects differ in their object: xv6iris verifies a kernel
 whose code is fixed when the proof is done, whereas a large part of
 \safejit's executed code does not exist until run time.

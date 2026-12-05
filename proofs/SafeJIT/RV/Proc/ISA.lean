@@ -476,7 +476,7 @@ theorem step_instr (i : Instr) (σ : PState) (hc : Cfg σ.regs) (htx : TextPC (�
     (hf : σ.mem.load (σ.regs .PC) 4 = some i.encode) (hx : σ.mem.fetchable (σ.regs .PC) 4)
     (hpre : i.Pre σ.regs σ.mem) :
     wpS σ cycle fun _ σ' => Cfg σ'.regs ∧ σ'.os = σ.os ∧ i.Sem σ.regs σ.mem σ'.regs σ'.mem := by
-  have hix := (accessOk_ifetch σ.mem () _ 4).2 hx
+  have hix := (accessOk_ifetch σ.mem .Read_plain () _ 4).2 hx
   cases i with
   | addi rd rs1 imm =>
     refine wpS_cycle_of_tfin (fun orc => cycle_addi orc σ.regs _ hc rfl htx rd rs1 imm) ?_

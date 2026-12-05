@@ -3,7 +3,7 @@ import SafeJIT.RV.MachCSL.BootInitModel
 
 namespace SafeJIT.Proc
 
-open Sail Sail.ConcurrencyInterfaceV1
+open Sail Sail.ArchSem
 open LeanRV64D LeanRV64D.Functions
 open MachCSL
 
@@ -37,6 +37,10 @@ structure ExecPost (entry sp : BitVec 64) (f : BootRegs) : Prop where
   mip : f .mip = 0#64
   sig_meip : f .sig_meip = 0#1
   sig_seip : f .sig_seip = 0#1
+  msip : f .msip = 0#32
+  mtime : f .mtime = 0#64
+  mtimecmp : f .mtimecmp = BitVec.allOnes 64
+  written_trigger_index : f .written_trigger_index = none
   mcountinhibit : f .mcountinhibit = 0#32
   minstretcfg : f .minstretcfg = 0#64
   mideleg : f .mideleg = 0#64
@@ -54,7 +58,7 @@ theorem bootFin_execWrites (entry sp : BitVec 64) (f : BootRegs) (h : bootPost 0
     hmdl, hpmp, hsenv, hms0, hss0⟩ := h
   boot_peel []
   refine bootFin_pure _ _ _ ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   all_goals boot_lk
   all_goals first | rfl | assumption
 

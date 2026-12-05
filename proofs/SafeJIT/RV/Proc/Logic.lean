@@ -17,7 +17,7 @@ import SafeJIT.RV.Proc.Adequacy
 
 namespace SafeJIT.Proc
 
-open Sail Sail.ConcurrencyInterfaceV1
+open Sail Sail.ArchSem
 open LeanRV64D
 
 /-- `wpS` distributes over `∀` (it quantifies demonically over executions). -/
@@ -28,10 +28,7 @@ theorem wpS_forall {X ι : Type} [Inhabited ι] (m : SailM X) :
   | pure x => intro σ Q h; exact h
   | impure call k ih =>
     intro σ Q h
-    cases call with
-    | error e => exact h default
-    | ok o =>
-      exact ⟨(h default).1, fun v σ' hs => ih v σ' Q fun i => (h i).2 v σ' hs⟩
+    exact ⟨(h default).1, fun v σ' hs => ih v σ' Q fun i => (h i).2 v σ' hs⟩
 
 theorem StepOK.mono {I J : PState → Prop} (hIJ : ∀ σ, I σ → J σ) {σ : PState}
     (h : StepOK I σ) : StepOK J σ := by

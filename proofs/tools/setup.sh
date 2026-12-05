@@ -11,10 +11,9 @@
 #      safejit-riscv64; build-essential builds safejit-x86_64), opam and the
 #      C libraries sail needs, and z3 (sail's type checker shells out to it).
 #   2. elan, which installs the Lean toolchain pinned in lean-toolchain.
-#   3. The opam switch `lean-xv6` (OCaml 5.2.1) and, in it, sail 0.20.2 from
-#      rems-project/sail 5745ea9e with the Lean short-circuit fix cherry-picked
-#      (see the header of tools/regen_model.sh for why the unpatched sail
-#      must not be used). Built under $SAIL_HOME.
+#   3. The opam switch `lean-xv6` (OCaml 5.2.1) and, in it, sail from
+#      rems-project/sail master at e9e7eb31 (0.20.3 plus later fixes; see the
+#      header of tools/regen_model.sh for why). Built under $SAIL_HOME.
 #   4. Generate both Sail models: tools/regen_model.sh (RISC-V, into
 #      proofs/model/Lean_RV64D) and tools/regen_model_x86.sh (x86-64, into
 #      proofs/model-x86/Lean_X86). The model checkouts live under $SAIL_HOME.
@@ -27,9 +26,7 @@ ROOT="$(cd "$PROOFS/.." && pwd)"
 SAIL_HOME="${SAIL_HOME:-${XDG_CACHE_HOME:-$HOME/.cache}/safejit-sail}"
 SWITCH=lean-xv6
 OCAML=ocaml-base-compiler.5.2.1
-SAIL_BASE=5745ea9e5369ab4fc51de6f8b773dd8ebc323357
-SAIL_FIX_REPO=https://github.com/zeldovich/sail
-SAIL_FIX=3c03fced20edb79f9c0d9fd4cfa16862f58f0464
+SAIL_REV=e9e7eb3180b84176272905fc5afa00f7efdd901d
 JOBS="${JOBS:-$(nproc)}"
 
 step() { printf '\n==> %s\n' "$*"; }
@@ -58,30 +55,28 @@ if ! command -v elan >/dev/null; then
 fi
 (cd "$ROOT" && lean --version)
 
-# --- 3. opam switch and the patched sail -----------------------------------
+# --- 3. opam switch and sail ------------------------------------------------
 step "opam switch $SWITCH"
 [ -d "${OPAMROOT:-$HOME/.opam}" ] || opam init -y -q --bare --disable-sandboxing
 opam switch list --short | grep -qx "$SWITCH" ||
   opam switch create -y "$SWITCH" "$OCAML" -j "$JOBS"
 eval "$(opam env --switch="$SWITCH" --set-switch)"
 
-step "patched sail in $SAIL_HOME/sail-sc"
+step "sail in $SAIL_HOME/sail-master"
 mkdir -p "$SAIL_HOME"
-SAIL_SRC="$SAIL_HOME/sail-sc"
+SAIL_SRC="$SAIL_HOME/sail-master"
 if [ ! -x "$SAIL_SRC/_inst/bin/sail" ]; then
   if [ ! -d "$SAIL_SRC" ]; then
     git clone -q https://github.com/rems-project/sail "$SAIL_SRC"
-    git -C "$SAIL_SRC" fetch -q "$SAIL_FIX_REPO" "$SAIL_FIX"
-    git -C "$SAIL_SRC" checkout -q -b lean-sc-pin "$SAIL_BASE"
-    git -C "$SAIL_SRC" -c user.name=setup -c user.email=setup@localhost cherry-pick "$SAIL_FIX"
   fi
+  git -C "$SAIL_SRC" checkout -q "$SAIL_REV"
   (cd "$SAIL_SRC" &&
     opam install -y --deps-only . -j "$JOBS" &&
     dune build --release -j "$JOBS" &&
     dune install --prefix "$PWD/_inst")
 fi
 export PATH="$SAIL_SRC/_inst/bin:$PATH"
-sail --version | grep -q lean-sc-pin || { echo "error: wrong sail on PATH: $(sail --version)" >&2; exit 1; }
+sail --version | grep -q "${SAIL_REV:0:7}" || { echo "error: wrong sail on PATH: $(sail --version)" >&2; exit 1; }
 sail --version
 
 # --- 4. the Sail models -------------------------------------------------------

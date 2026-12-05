@@ -3,7 +3,7 @@ Reasoning about one Sail computation of the process, without Iris.
 
 * `wpS σ m Q`: every execution of `m` from `σ` under `procStep`'s event
   semantics (`evStep`) can always take its next event and ends in a state
-  satisfying `Q`.  The only nondeterminism is `choose` (Sail's undefined
+  satisfying `Q`.  The only nondeterminism is finite choice (Sail's undefined
   values), which `wpS` quantifies over.
 * `pexec orc σ m`: a functional executor of the same semantics, answering
   `choose` from an oracle; `wpS_of_pexec` reduces `wpS` to one run of the
@@ -16,8 +16,7 @@ import SafeJIT.RV.MachCSL.ArchReset
 
 namespace SafeJIT.Proc
 
-open Sail Sail.ConcurrencyInterfaceV1
-open Sail.ArchSem (FreeM)
+open Sail Sail.ArchSem
 open LeanRV64D
 open MachCSL (akIfetch akExcl AK)
 
@@ -72,8 +71,7 @@ instance (μ : Mem) (ak : AK) (a : Addr) (n : Nat) : Decidable (accessOk μ ak a
 /-- Every execution of `m` from `σ` keeps stepping and ends in `Q`. -/
 def wpS {X : Type} : PState → SailM X → (X → PState → Prop) → Prop
   | σ, .pure x, Q => Q x σ
-  | _, .impure (.error _) _, _ => False
-  | σ, .impure (.ok o) k, Q =>
+  | σ, .impure o k, Q =>
       (∃ v σ', evStep o σ v σ') ∧ ∀ v σ', evStep o σ v σ' → wpS σ' (k v) Q
 
 @[simp] theorem wpS_pure {X : Type} (σ : PState) (x : X) (Q : X → PState → Prop) :
@@ -86,9 +84,7 @@ theorem wpS_mono {X : Type} (m : SailM X) :
   | pure x => intro σ Q Q' hQ h; exact hQ _ _ h
   | impure call k ih =>
     intro σ Q Q' hQ h
-    cases call with
-    | error e => exact h
-    | ok o => exact ⟨h.1, fun v σ' hs => ih v σ' Q Q' hQ (h.2 v σ' hs)⟩
+    exact ⟨h.1, fun v σ' hs => ih v σ' Q Q' hQ (h.2 v σ' hs)⟩
 
 theorem wpS_bind {X Y : Type} (m : SailM X) (f : X → SailM Y) :
     ∀ (σ : PState) (Q : Y → PState → Prop),
@@ -97,12 +93,9 @@ theorem wpS_bind {X Y : Type} (m : SailM X) (f : X → SailM Y) :
   | pure x => intro σ Q; exact Iff.rfl
   | impure call k ih =>
     intro σ Q
-    cases call with
-    | error e => exact Iff.rfl
-    | ok o =>
-      show (_ ∧ ∀ v σ', evStep o σ v σ' → wpS σ' (k v >>= f) Q) ↔ _
-      exact and_congr Iff.rfl (forall_congr' fun v => forall_congr' fun σ' =>
-        imp_congr Iff.rfl (ih v σ' Q))
+    show (_ ∧ ∀ v σ', evStep call σ v σ' → wpS σ' (k v >>= f) Q) ↔ _
+    exact and_congr Iff.rfl (forall_congr' fun v => forall_congr' fun σ' =>
+      imp_congr Iff.rfl (ih v σ' Q))
 
 /-! ## The executor -/
 
@@ -114,56 +107,55 @@ def regWriteOk (r : Register) (v : RegisterType r) : Bool :=
     | _ => false
   else true
 
-theorem evStep_regWrite (r : Register) (v : RegisterType r) (u : PUnit) (σ σ' : PState) :
-    evStep (.regWrite r v) σ u σ' ↔ regWriteOk r v = true ∧ σ' = σ.setReg r v := by
+theorem isaStep_regWrite (r : Register) (a : Option Unit) (v : RegisterType r) (u : Unit)
+    (σ σ' : PState) :
+    isaStep (.regWrite r a v) σ u σ' ↔ regWriteOk r v = true ∧ σ' = σ.setReg r v := by
   by_cases hr : r = .cur_privilege
-  · subst hr; cases v <;> simp [evStep, regWriteOk]
+  · subst hr; cases v <;> simp [isaStep, regWriteOk]
   · have : regWriteOk r v = true := by unfold regWriteOk; split <;> simp_all
-    simp [evStep, hr, this]
+    simp [isaStep, hr, this]
 
-/-- Answers to `choose` events, in order. -/
-abbrev Orc := Nat → (p : Sail.Primitive) → p.reflect
+/-- Answers to choice events, in order: `orc i m` answers the `i`-th choice,
+among `m + 1` alternatives. -/
+abbrev Orc := Nat → (m : Nat) → Fin (m + 1)
 
 def Orc.tail (orc : Orc) : Orc := fun i => orc (i + 1)
 
-instance : Inhabited Orc := ⟨fun _ p => match p with
-  | .bool => false | .bit => 0 | .int => 0 | .nat => 0 | .string => ""
-  | .fin _ => 0 | .bitvector _ => 0⟩
+instance : Inhabited Orc := ⟨fun _ _ => 0⟩
 
 /-- Run `m` from `σ`, answering `choose` from `orc`.  `none` iff the run
 gets stuck (exactly when `procStep` has no step). -/
 def pexec {X : Type} : Orc → PState → SailM X → Option (X × PState × Orc)
   | orc, σ, .pure x => some (x, σ, orc)
-  | _, _, .impure (.error _) _ => none
-  | orc, σ, .impure (.ok o) k =>
+  | _, _, .impure (.inl (.error _)) _ => none
+  | orc, σ, .impure (.inr n) k =>
+    if h : (show Nat from n) = 0 then none
+    else pexec orc.tail σ (k ⟨(orc 0 ((show Nat from n) - 1)).val, by
+      have := (orc 0 ((show Nat from n) - 1)).isLt; simp only at h this ⊢; omega⟩)
+  | orc, σ, .impure (.inl (.ok o)) k =>
     match o, k with
-    | .regRead r, k => pexec orc σ (k (σ.regs r))
-    | .regWrite r v, k => if regWriteOk r v then pexec orc (σ.setReg r v) (k ()) else none
-    | .memRead n _ req, k =>
-        match σ.mem.load req.pa n with
-        | some w => if accessOk σ.mem req.access_kind req.pa n then pexec orc σ (k (.Ok (w, none)))
+    | .regRead r _, k => pexec orc σ (k (σ.regs r))
+    | .regWrite r _ v, k => if regWriteOk r v then pexec orc (σ.setReg r v) (k ()) else none
+    | .memRead req, k =>
+        match σ.mem.load req.pa req.size with
+        | some w => if accessOk σ.mem req.accessKind req.pa req.size then pexec orc σ (k (.ok (w, 0)))
                     else none
         | none => none
-    | .memWrite n _ req, k =>
-        match req.value with
-        | some w =>
-            if σ.mem.readable req.pa n ∧ σ.mem.writable req.pa n then
-              pexec orc { σ with mem := σ.mem.store req.pa n w } (k (.Ok (some true)))
-            else none
-        | none => none
-    | .readRam .., _ => none
-    | .writeRam .., _ => none
+    | .memWrite req w _, k =>
+        if σ.mem.readable req.pa req.size ∧ σ.mem.writable req.pa req.size then
+          pexec orc { σ with mem := σ.mem.store req.pa req.size w } (k (.ok ()))
+        else none
+    | .memWriteAnnounce _, k => pexec orc σ (k ())
     | .barrier _, k => pexec orc σ (k ())
     | .cacheOp _, k => pexec orc σ (k ())
-    | .tlbi _, k => pexec orc σ (k ())
+    | .tlbOp _, k => pexec orc σ (k ())
     | .translationStart _, k => pexec orc σ (k ())
     | .translationEnd _, k => pexec orc σ (k ())
-    | .takeException _, k => pexec orc σ (k ())
-    | .returnException _, k => pexec orc σ (k ())
-    | .cycleCount, k => pexec orc σ (k ())
+    | .archException _, k => pexec orc σ (k ())
+    | .returnException, k => pexec orc σ (k ())
+    | .clockCycle, k => pexec orc σ (k ())
     | .getCycleCount, k => pexec orc σ (k (0 : Nat))
-    | .message _, k => pexec orc σ (k ())
-    | .choose p, k => pexec orc.tail σ (k (orc 0 p))
+    | .printMessage _, k => pexec orc σ (k ())
 
 theorem pexec_bind {X Y : Type} (m : SailM X) (f : X → SailM Y) :
     ∀ (orc : Orc) (σ : PState), pexec orc σ (m >>= f) =
@@ -172,23 +164,25 @@ theorem pexec_bind {X Y : Type} (m : SailM X) (f : X → SailM Y) :
   | pure x => intro orc σ; rfl
   | impure call k ih =>
     intro orc σ
-    cases call with
-    | error e => rfl
-    | ok o =>
-      show pexec orc σ (FreeM.impure (.ok o) (fun v => k v >>= f)) = _
+    rcases call with (e | o) | n
+    · rfl
+    · show pexec orc σ (FreeM.impure (.inl (.ok o)) (fun v => k v >>= f)) = _
       cases o <;> simp only [pexec] <;> (repeat' split) <;> simp_all [Option.bind]
+    · show pexec orc σ (FreeM.impure (.inr n) (fun v => k v >>= f)) = _
+      by_cases hn : (show Nat from n) = 0
+      · simp [pexec, hn]
+      · simp only [pexec, hn, dite_false]; exact ih _ _ _
 
 /-- An oracle answering `v` first, then `orc`. -/
-noncomputable def Orc.cons {p : Sail.Primitive} (v : p.reflect) (orc : Orc) : Orc :=
-  open Classical in
-  fun i p' => match i with
-    | 0 => if h : p = p' then h ▸ v else (default : Orc) 0 p'
-    | i + 1 => orc i p'
+def Orc.cons {m : Nat} (v : Fin (m + 1)) (orc : Orc) : Orc :=
+  fun i m' => match i with
+    | 0 => if h : m = m' then h ▸ v else 0
+    | i + 1 => orc i m'
 
-@[simp] theorem Orc.cons_zero {p : Sail.Primitive} (v : p.reflect) (orc : Orc) :
-    Orc.cons v orc 0 p = v := by simp [Orc.cons]
+@[simp] theorem Orc.cons_zero {m : Nat} (v : Fin (m + 1)) (orc : Orc) :
+    Orc.cons v orc 0 m = v := by simp [Orc.cons]
 
-@[simp] theorem Orc.cons_tail {p : Sail.Primitive} (v : p.reflect) (orc : Orc) :
+@[simp] theorem Orc.cons_tail {m : Nat} (v : Fin (m + 1)) (orc : Orc) :
     (Orc.cons v orc).tail = orc := rfl
 
 /-- **Executor soundness**: if every oracle's run succeeds into `Q`, every
@@ -204,23 +198,22 @@ theorem wpS_of_pexec {X : Type} (m : SailM X) :
     obtain ⟨rfl, rfl, -⟩ := he; exact hq
   | impure call k ih =>
     intro σ Q h
-    cases call with
-    | error e => obtain ⟨_, _, _, he, _⟩ := h default; simp [pexec] at he
-    | ok o =>
-      have h0 := h default
-      cases o
-      case regRead r =>
+    have h0 := h default
+    rcases call with (e | o) | n
+    · simp [pexec] at h0
+    · cases o
+      case regRead r a =>
         refine ⟨⟨_, _, rfl, rfl⟩, ?_⟩
         rintro v σ' ⟨rfl, rfl⟩
         exact ih _ _ _ fun orc => by simpa [pexec] using h orc
-      case regWrite r v =>
+      case regWrite r a v =>
         by_cases hr : regWriteOk r v = true
-        · refine ⟨⟨(), σ.setReg r v, (evStep_regWrite ..).2 ⟨hr, rfl⟩⟩, ?_⟩
+        · refine ⟨⟨(), σ.setReg r v, (isaStep_regWrite ..).2 ⟨hr, rfl⟩⟩, ?_⟩
           rintro ⟨⟩ σ' hs
-          obtain ⟨-, rfl⟩ := (evStep_regWrite ..).1 hs
+          obtain ⟨-, rfl⟩ := (isaStep_regWrite ..).1 hs
           exact ih _ _ _ fun orc => by simpa [pexec, hr] using h orc
         · simp [pexec, hr] at h0
-      case memRead n vasize req =>
+      case memRead req =>
         simp only [pexec] at h h0
         split at h0
         · rename_i w hw
@@ -233,32 +226,30 @@ theorem wpS_of_pexec {X : Type} (m : SailM X) :
             exact ih _ _ _ fun orc => by simpa [hw, hok] using h orc
           · simp at h0
         · simp at h0
-      case memWrite n vasize req =>
+      case memWrite req w tags =>
         simp only [pexec] at h h0
         split at h0
-        · rename_i w hw
-          split at h0
-          · rename_i hok
-            refine ⟨⟨_, _, w, hw, hok.1, hok.2, rfl, rfl⟩, ?_⟩
-            rintro v σ' ⟨w', hw', -, -, rfl, rfl⟩
-            rw [hw] at hw'; cases hw'
-            exact ih _ _ _ fun orc => by simpa [hw, hok] using h orc
-          · simp at h0
+        · rename_i hok
+          refine ⟨⟨_, _, hok.1, hok.2, rfl, rfl⟩, ?_⟩
+          rintro v σ' ⟨-, -, rfl, rfl⟩
+          exact ih _ _ _ fun orc => by simpa [hok] using h orc
         · simp at h0
-      case readRam => simp [pexec] at h0
-      case writeRam => simp [pexec] at h0
       case getCycleCount =>
         refine ⟨⟨_, _, rfl, rfl⟩, ?_⟩
         rintro v σ' ⟨rfl, rfl⟩
         exact ih _ _ _ fun orc => by simpa [pexec] using h orc
-      case choose p =>
-        refine ⟨⟨(default : Orc) 0 p, σ, rfl⟩, ?_⟩
-        rintro v σ' rfl
-        refine ih _ _ _ fun orc => ?_
-        simpa [pexec] using h (Orc.cons v orc)
       all_goals
         refine ⟨⟨(), σ, rfl⟩, ?_⟩
         rintro ⟨⟩ σ' rfl
         exact ih _ _ _ fun orc => by simpa [pexec] using h orc
+    · rcases (show ∃ m : Nat, (show Nat from n) = m from ⟨_, rfl⟩) with ⟨m, hm⟩
+      cases m with
+      | zero => simp [pexec, hm] at h0
+      | succ m =>
+        change Nat at n; subst hm
+        refine ⟨⟨(0 : Fin (m + 1)), σ, rfl⟩, ?_⟩
+        rintro v σ' rfl
+        refine ih _ _ _ fun orc => ?_
+        simpa [pexec] using h (Orc.cons v orc)
 
 end SafeJIT.Proc

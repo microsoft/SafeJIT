@@ -10,7 +10,7 @@ import LeanRV64D.Model
 
 namespace MachCSL
 
-open Sail Sail.ConcurrencyInterfaceV1
+open Sail Sail.ArchSem
 open LeanRV64D LeanRV64D.Functions
 open Register
 

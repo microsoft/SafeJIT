@@ -4,15 +4,15 @@
 -- HAND-WRITTEN.  This is the Lean twin of Rocq's
 -- `model-xv6iris/xv6iris_extras.v` (the Rocq tree, `rocq` branch), and mirrors it
 -- definition for definition.  The master copy is `model/Xv6Extras.lean`;
--- `tools/regen_sail_model.sh` hands it to sail as a SECOND
--- `--lean-import-file` (after the fork's `handwritten_support/RiscvExtras.lean`),
+-- `tools/regen_model.sh` hands it to sail as a SECOND
+-- `--lean-import-file` (after sail-riscv's `handwritten_support/RiscvExtras.lean`),
 -- so sail copies it verbatim to `model/Lean_RV64D/LeanRV64D/Xv6Extras.lean`
 -- and every generated module imports it.  Edit the master copy only; the
 -- regen script checks the two are identical.
 --
 -- WHAT IT IS FOR.  The platform hooks below are Sail `val`s with no Sail
--- body.  Their `lean`-backend spelling is their Sail name (the pinned fork
--- gives them no `lean:` extern binding), and the fork's
+-- body.  Their `lean`-backend spelling is their Sail name (sail-riscv
+-- gives them no `lean:` extern binding), and sail-riscv's
 -- `RiscvExtras.lean` declares each one as a bare root-level `axiom` so the
 -- model compiles for a consumer that supplies nothing else.  An opaque
 -- `SailM` term cannot be stepped by the free-monad language, so under those
@@ -25,9 +25,9 @@
 -- body lives in `namespace LeanRV64D.Functions`, and Lean resolves an
 -- identifier to a declaration in an enclosing namespace BEFORE it looks at
 -- the root (and at `open`s).  So the definitions below, in
--- `LeanRV64D.Functions`, are what the generated model calls; the fork's
+-- `LeanRV64D.Functions`, are what the generated model calls; sail-riscv's
 -- root-level axioms stay declared but unused, and drop out of every
--- `#print axioms`.  Nothing generated and nothing from the fork is patched.
+-- `#print axioms`.  Nothing generated and nothing from sail-riscv is patched.
 --
 -- WHAT IS DEFINED OUTRIGHT (as in Rocq).  The three `SailM`-valued hooks
 -- have NO observable effect on the state this model carries: the LR/SC
@@ -55,7 +55,7 @@ import Sail.Sail
 import LeanRV64D.Defs
 
 open Sail
-open ConcurrencyInterfaceV1
+open Sail.ArchSem
 
 namespace LeanRV64D.Functions
 

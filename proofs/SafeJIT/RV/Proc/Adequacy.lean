@@ -10,8 +10,7 @@ import SafeJIT.RV.Proc.Theorem
 
 namespace SafeJIT.Proc
 
-open Sail Sail.ConcurrencyInterfaceV1
-open Sail.ArchSem (FreeM)
+open Sail Sail.ArchSem
 open Iris.ProgramLogic
 
 /-- At a cycle boundary in `σ`, the process can step and every step lands in
@@ -47,8 +46,7 @@ theorem good_notStuck (hstep : ∀ σ, Inv σ → StepOK Inv σ) :
     rcases hstep σ h with ⟨he, ⟨e', σ', hs⟩, -⟩ | ⟨hne, -⟩
     · exact ⟨[], e', σ', [], rfl, rfl, .inl ⟨he, hs⟩⟩
     · exact ⟨[], _, σ, [], rfl, rfl, .inr ⟨hne, rfl, rfl⟩⟩
-  | (.run (.impure (.error _) _), _), h => h.elim
-  | (.run (.impure (.ok o) k), σ), h => by
+  | (.run (.impure o k), σ), h => by
     obtain ⟨⟨v, σ', hs⟩, -⟩ := h
     exact .inr ⟨[], _, σ', [], rfl, rfl, v, rfl, hs⟩
 
@@ -66,8 +64,7 @@ theorem good_step (hstep : ∀ σ, Inv σ → StepOK Inv σ) :
       rcases hstep _ hg with ⟨he, -⟩ | ⟨-, hw⟩
       · exact absurd he hne
       · exact hw
-  | (.run (.impure (.error _) _), _), _, hg, _ => hg.elim
-  | (.run (.impure (.ok o) k), σ), (e', σ'), hg, ⟨_, _, v, he, hs⟩ => by
+  | (.run (.impure o k), σ), (e', σ'), hg, ⟨_, _, v, he, hs⟩ => by
     cases he; exact hg.2 v σ' hs
 
 /-- **Adequacy**: an invariant that holds initially and is preserved by

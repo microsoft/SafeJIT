@@ -12,6 +12,22 @@ def stosRegs (g : Regs) (n k : Nat) : Regs :=
 def stosEvs (rdi : BitVec 64) (n : Nat) (w : BitVec (8 * n)) (k : Nat) : List MemEv :=
   (List.range k).map fun i => .write (rdi + BitVec.ofNat 64 (n * i)) n w
 
+theorem rep_sub_one (x : BitVec 64) :
+    BitVec.setWidth 64 (BitVec.subInt (BitVec.setWidth 64 x) 1) = x - 1#64 := by
+  simp [BitVec.subInt]
+
+theorem rep_add_int (y : BitVec 64) (i : Int) :
+    BitVec.setWidth 64 (BitVec.setWidth ((64:Nat) - 1 - 0 + 1 : Int).toNat
+      (Sail.BitVec.extractLsb (BitVec.addInt y i) ((64:Nat) - 1 : Int).toNat 0)) =
+      y + BitVec.ofInt 64 i := by
+  simp [BitVec.addInt, Sail.BitVec.extractLsb]
+  generalize y + BitVec.ofInt 64 i = z; bv_decide
+
+theorem rep_ofInt (m n : Nat) (h : m = 8 * n) :
+    BitVec.ofInt 64 ((1 - 2 * BitVec.toNatInt 0#1) * (m : Int).tdiv 8) = BitVec.ofNat 64 n := by
+  subst h
+  simp [BitVec.toNatInt]
+
 theorem ofNat_step_add (x : BitVec 64) (n k : Nat) :
     x + BitVec.ofNat 64 (n * k) + BitVec.ofNat 64 n = x + BitVec.ofNat 64 (n * (k + 1)) := by
   rw [BitVec.add_assoc, ← BitVec.ofNat_add, Nat.mul_succ]
@@ -71,6 +87,7 @@ theorem tfin_rep_stos_q (g : Regs) (orc : Orc) (pfx : Prefixes) (h : Cfg g)
         congr 1
         simp only [vu_get_same, vu_get_other, ne_eq, Nat.reduceEqDiff, not_false_eq_true,
           Nat.reduceLT]
+        simp only [rep_sub_one, rep_add_int, rep_ofInt 64 8 rfl]
         rw [vu_comm _ 1 7 (by decide), vu_vu_same, vu_vu_same, ofNat_step_sub,
           ofNat_step_add _ 8]
       · subst hF
@@ -135,6 +152,7 @@ theorem tfin_rep_stos_l (g : Regs) (orc : Orc) (pfx : Prefixes) (h : Cfg g)
         congr 1
         simp only [vu_get_same, vu_get_other, ne_eq, Nat.reduceEqDiff, not_false_eq_true,
           Nat.reduceLT]
+        simp only [rep_sub_one, rep_add_int, rep_ofInt 32 4 rfl]
         rw [vu_comm _ 1 7 (by decide), vu_vu_same, vu_vu_same, ofNat_step_sub,
           ofNat_step_add _ 4]
       · subst hF
@@ -281,6 +299,7 @@ theorem tfin_rep_movs_l (g : Regs) (orc : Orc) (pfx : Prefixes) (h : Cfg g)
         congr 1
         simp only [vu_get_same, vu_get_other, ne_eq, Nat.reduceEqDiff, not_false_eq_true,
           Nat.reduceLT]
+        simp only [rep_sub_one, rep_add_int, rep_ofInt 32 4 rfl]
         rw [vu_comm _ 1 6 (by decide), vu_comm _ 1 7 (by decide), vu_vu_same,
           vu_comm _ 7 6 (by decide), vu_vu_same, vu_vu_same, ofNat_step_sub,
           ofNat_step_add _ 4, ofNat_step_add _ 4]

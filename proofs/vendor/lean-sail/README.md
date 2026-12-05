@@ -1,16 +1,17 @@
-# vendored lean-sail (free-monad V1 interface)
+# vendored lean-sail
 
-Taken verbatim from xv6iris's `vendor/lean-sail`
-(https://github.com/mit-pdos/xv6iris at d4f20820), which is a copy of https://github.com/rems-project/lean-sail at commit
-`17f8a54a72276e2c8281300c49d2df94bc18b873` (2026-09-02), with:
+A copy of https://github.com/rems-project/lean-sail at commit
+`e4745c82fe329f162700020dcd31da6b342473b9` (2026-11-09), with:
 
-- `lean-toolchain` bumped to v4.32.2 (the toolchain iris-lean needs);
-- `Sail/ConcurrencyInterfaceV1.lean` rewritten so that `PreSailM` is a *free
+- `lean-toolchain` set to v4.32.2 (the toolchain iris-lean needs);
+- `Sail/ConcurrencyInterfaceV1.lean` taken from xv6iris's `vendor/lean-sail`
+  (https://github.com/mit-pdos/xv6iris at d4f20820, MIT): `PreSailM` is a *free
   monad* over an explicit `Outcome` event type (register/memory/trace events)
-  instead of an `EStateM` state monad -- see the header of that file.  The
-  primitive surface used by Sail's Lean backend is unchanged;
-- `Sail/Sail.lean`: `main_of_sail_main` runs the model through the new
-  reference interpreter (`PreSailM.interp`) and takes a `PaToNat` instance.
+  instead of an `EStateM` state monad -- see the header of that file.  The x86
+  model is generated against this V1 interface; the RISC-V model uses
+  upstream's `ArchSem` free monad (`Sail/ArchSem.lean`) unchanged;
+- `Sail/Sail.lean`: `main_of_sail_main` runs a V1 model through the reference
+  interpreter (`PreSailM.interp`) and takes a `PaToNat` instance.
 
 Everything else is verbatim upstream.
 
