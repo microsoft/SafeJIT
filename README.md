@@ -21,6 +21,9 @@ end-to-end, binary-level verification of complete JIT engines for real languages
   feedback, speculation, deopt/OSR, building and benchmarks.
 * [`proofs/README.md`](proofs/README.md) describes the proof: theorem, trusted base and
   proof architecture.
+* The [spec browser](https://microsoft.github.io/SafeJIT/) is a hyperlinked view of the
+  verified binaries: C source linked to the RISC-V/x86-64 assembly and the functional JIT model,
+  with the separation-logic specs shown inline at their addresses and linked to their proofs.
 
 ## Why verify JIT compilers?
 

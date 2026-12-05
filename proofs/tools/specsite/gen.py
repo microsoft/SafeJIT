@@ -971,13 +971,12 @@ class Site:
         links.append(f'<span class="note">{esc(d.file)}:{d.line}</span>')
         doc = f'<div class="docs">{md_block(d.doc)}</div>' if d.doc else ''
         stmt = self.lean_html(d.stmt.strip(), d.arch, path)
-        open_ = ' open' if d.off == 0 and d.kind == 'spec_theorem' else ''
         return (f'<tr class="specrow"><td colspan="4"><div class="specbox">'
                 f'<div class="sh"><span class="kind">{kind}</span> '
                 f'<a class="spec" href="{rel(path, self.decl_url(d))}">{esc(d.name)}</a> · '
-                f'{" · ".join(links)}</div>{doc}<details{open_}><summary>statement</summary>'
+                f'{" · ".join(links)}</div>{doc}'
                 f'<pre class="lean"><i class=k>{d.kind}</i> {esc(d.name)} {stmt}</pre>'
-                f'</details></div></td></tr>')
+                f'</div></td></tr>')
 
     # ---- index pages
     def render_indexes(self):
