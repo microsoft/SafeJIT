@@ -13,7 +13,7 @@ On x86 `emit_byte` and `emit_op_effect` are the IPA clones `emit_byte.isra.0(fs,
 
 namespace SafeJIT.X86.Sep
 open SafeJIT.Sep
-open Sail Sail.ConcurrencyInterfaceV1 LeanX86
+open Sail Sail.ArchSem LeanX86
 open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std

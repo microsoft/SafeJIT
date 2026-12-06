@@ -12,7 +12,7 @@ set_option linter.unusedSimpArgs false
 
 namespace SafeJIT.X86.Sep
 open SafeJIT.Sep
-open Sail Sail.ConcurrencyInterfaceV1 LeanX86
+open Sail Sail.ArchSem LeanX86
 open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
@@ -288,31 +288,17 @@ theorem t32_tail {f : Regs} (hpr' : pm'.r = true) (hcfg : Cfg f) (hrip : f .RIP 
   clear hgpr hk h4
   generalize hF1 : f .GPR = F1 at *
   obtain ⟨X, hX⟩ : ∃ X : BitVec 64, X = x87Out f := ⟨_, rfl⟩
-  by_cases hw : x87Tag f (x87Phys f 0) ≠ 3#2 ∨ (f .x87_cw).extractLsb' 0 1 = 1#1
-  · xstep Hc with M writes (bytesOf 8 X) (hw := hw)
-    all_goals try (rw [← hX])
-    all_goals bo_noniris (try (rw [show F1[4]! + 8#64 = S - 16 by rw [s4]; bv_omega]))
-    all_goals bo_noniris (try mside)
-    have t4 : (f .GPR)[4]! = S - 24 := by bm_reg s4
-    have tk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = Gr[i]! := by
-      intro i hi; rw [← sk i hi]; first | rfl | (rw [hgpr])
-    rw [bytesOf_qword X]
-    ihave M := t32_slot $$ M
-    iapply (t32_fin hpr' hcfg hrip t4 tk) $$ HC Hc [T B R1 M R2] HW HJ Hra K
-    unfold t32Fr; iframe
-  · have hnw : x87Tag f (x87Phys f 0) = 3#2 ∧ (f .x87_cw).extractLsb' 0 1 = 0#1 :=
-      ⟨Classical.not_not.1 (not_or.1 hw).1,
-        (by decide : ∀ z : BitVec 1, ¬z = 1#1 → z = 0#1) _ (not_or.1 hw).2⟩
-    xstep Hc with M (hnw := hnw)
-    all_goals bo_noniris (try (rw [show F1[4]! + 8#64 = S - 16 by rw [s4]; bv_omega]))
-    all_goals bo_noniris (try mside)
-    have t4 : (f .GPR)[4]! = S - 24 := by bm_reg s4
-    have tk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = Gr[i]! := by
-      intro i hi; rw [← sk i hi]; first | rfl | (rw [hgpr])
-    rw [bytesOf_qword w]
-    ihave M := t32_slot $$ M
-    iapply (t32_fin hpr' hcfg hrip t4 tk) $$ HC Hc [T B R1 M R2] HW HJ Hra K
-    unfold t32Fr; iframe
+  xstep Hc with M writes (bytesOf 8 X)
+  all_goals try (rw [← hX])
+  all_goals bo_noniris (try (rw [show F1[4]! + 8#64 = S - 16 by rw [s4]; bv_omega]))
+  all_goals bo_noniris (try mside)
+  have t4 : (f .GPR)[4]! = S - 24 := by bm_reg s4
+  have tk : ∀ i ∈ calleeSaved, (f .GPR)[i]! = Gr[i]! := by
+    intro i hi; rw [← sk i hi]; first | rfl | (rw [hgpr])
+  rw [bytesOf_qword X]
+  ihave M := t32_slot $$ M
+  iapply (t32_fin hpr' hcfg hrip t4 tk) $$ HC Hc [T B R1 M R2] HW HJ Hra K
+  unfold t32Fr; iframe
 
 set_option maxHeartbeats 32000000 in
 /-- The `fprem` loop at `0x406fa6`. -/

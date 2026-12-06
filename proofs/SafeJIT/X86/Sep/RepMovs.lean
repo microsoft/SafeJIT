@@ -12,7 +12,7 @@ set_option linter.unusedSimpArgs false
 
 namespace SafeJIT.X86.Sep
 open SafeJIT.Sep
-open Sail Sail.ConcurrencyInterfaceV1 LeanX86
+open Sail Sail.ArchSem LeanX86
 open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
@@ -215,7 +215,7 @@ theorem rm_pre {μ : Mem} {a pc : Addr} {bs : List Byte} {b0 b1 : Byte} (h : (co
     (hv0 : leBytes 1 (fun j => bs.getD ((pc - a).toNat + j) 0) = b0)
     (hk1 : (pc + 1 - a).toNat + 1 ≤ bs.length)
     (hv1 : leBytes 1 (fun j => bs.getD ((pc + 1 - a).toNat + j) 0) = b1) :
-    Serves μ [.read (.AK_ifetch ()) pc 1 b0, .read (.AK_ifetch ()) (pc + 1) 1 b1] μ :=
+    Serves μ [.read akFetch pc 1 b0, .read akFetch (pc + 1) 1 b1] μ :=
   serves_cons_ifetch (code_fetch h hw hk0 hv0).1 (code_fetch h hw hk0 hv0).2 <|
     serves_cons_ifetch (code_fetch h hw hk1 hv1).1 (code_fetch h hw hk1 hv1).2 rfl
 

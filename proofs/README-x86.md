@@ -65,7 +65,7 @@ Lake project at the repository root, next to the RISC-V library `RV`; both use t
   tactic, which proves `TFin` goals by stepping `cycle` one event at a time.
   The RISC-V register-index macro steps (`rX_bits`, …) are dropped: x86 GPRs
   are a single `Vector` register. `twalk` steps `_start`'s first instruction
-  (`xor %ebp,%ebp`, 528 events) from arbitrary GPRs in about 9 s.
+  (`xor %ebp,%ebp`, 289 steps) from arbitrary GPRs in about 6 s.
   `twalk` also steps through `sailTryCatch`: `fetch` runs inside the
   `#GP`/`#PF` handler of `x86_step`.
 * `Step.lean`: `wpS_cycle_of_tfin` (a walk for every oracle plus a memory
@@ -257,27 +257,30 @@ Lake project at the repository root, next to the RISC-V library `RV`; both use t
   (`movaps`/`movups`/`movapd`/`movdqa`/`movdqu`/`movsd`/`movq`/`movd`) and
   logic ops (`pxor`, `andpd`, `andnpd`, `orpd`, `xorpd`), and scalar double
   arithmetic (`addsd`/`subsd`/`mulsd`/`divsd`/`sqrtsd`), whose results are
-  the model's opaque host-FP externs (`__f64_add`, …). Legacy SSE fetches
+  the model's opaque host-FP externs applied to the pre-instruction MXCSR
+  (`(__fpe_f64_add (f .MXCSR) a b).r`, …). Legacy SSE fetches
   the ModRM byte twice. Closers avoid `rfl`/`decide`/`congr` on 512-bit ZMM
   vectors (`xmm_close` ends with `bv_decide`). `pxor` stops at
   `packed_binop` (a well-founded loop) and rewrites with `packed_binop_xor`.
   Aligned forms take a hypothesis that the low 4 address bits are zero.
-  For the scalar FP ops twalk stops at the final `PreSailME.run` match (it
-  hangs reducing it there), and `fp_close` normalises the FP operands to
+  For the scalar FP ops `fp_close` normalises the FP operands to
   `x.extractLsb' 0 64` so `bv_decide` sees one atom per operation.
 * `BridgeSseCmp.lean`, `BridgeSseCvt.lean`, `BridgeSseMisc.lean` (also
   generated, helpers in `BridgeSseFpBase.lean`): `ucomisd`/`comisd` (flags
-  via `cmpZF`/`cmpPF`/`cmpCF` of `__f64_compare`; `set_eflags_fp_compare_eq`
+  via `cmpZF`/`cmpPF`/`cmpCF` of `(__fpe_f64_compare (f .MXCSR) a b).r`; `set_eflags_fp_compare_eq`
   flattens the flag update), `cvtsi2sd`/`cvttsd2si`, `punpckldq`/
   `punpcklqdq` (the `packed_unpack` loop is rewritten by
   `packed_unpack_dq`/`_qdq`), `movmskpd` and `cmpnlesd`. `BridgeSseHps.lean`:
   `movhps xmm, [rip + disp32]` (`0F 16`).
 * `BridgeX87.lean` (hand-written, helpers in `BridgeX87Base.lean`): the x87
   encodings behind `fmod`: `fldl` (`DD /0`, `[rsp + disp8]` and RIP-relative),
-  `fstpl` (`DD /3`), `fstp %st(1)`, `fprem` (result the opaque
-  `__f80_prem`) and `fnstsw %ax`. `x87Phys f i` is the physical slot of
+  `fstpl` (`DD /3`), `fstp %st(1)`, `fprem` (results the opaque x87 externs
+  applied to the control word, e.g. `(__fpx_f80_prem (f .x87_cw) a b).r`)
+  and `fnstsw %ax`. `x87Phys f i` is the physical slot of
   `ST(i)` and `x87Tag` its tag; tag hypotheses (slot empty / not empty) rule
-  out stack faults. The walks use `twalk (disch := x87_disch)`, which
+  out stack faults. `Cfg.x87_masks` (all x87 exceptions masked) and
+  `Cfg.x87_ES` (FSW.ES clear) rule out `#MF`; `BridgeX87Any.lean` drops the
+  tag hypotheses. The walks use `twalk (disch := x87_disch)`, which
   normalises the slot indices (`x87_norm`) so the tag hypotheses decide them.
 * `BridgePushImm.lean`: `push imm8`/`push imm32` (`6A`/`68`).
   `BridgeNop1.lean`: one-byte `90` and `66 90`.
@@ -469,7 +472,9 @@ instructions per second.
 Every `tests/cases` run that finishes under it, 38 of the 40 runs
 (the 10 cases in all four tiering modes: interpreter, baseline JIT and
 deoptimisation; `doubles.js` without the JIT and at threshold 1 exceed the
-2-hour per-run timeout at this speed), produces output identical to native. So the model
+2-hour per-run timeout at this speed), produces output identical to native. The later
+`objects.js` (over 130M instructions natively) also exceeds it; its first 765k
+instructions follow the same RIPs as under qemu. So the model
 executes safejit's C code and its JIT-generated code without faults, assertion
 failures or unexpected syscalls. The runs found one bug, in `HostFP` (NaN conversion,
 now fixed), and none in the model.

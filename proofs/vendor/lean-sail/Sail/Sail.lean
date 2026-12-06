@@ -36,14 +36,9 @@ open Sail.ConcurrencyInterfaceV1.PreSail
 
 variable {Register : Type} {RegisterType : Register → Type} [DecidableEq Register] [Hashable Register]
 
-/-- How to turn the architecture's physical-address type into a byte address,
-needed only by the reference interpreter. -/
-class PaToNat [Arch] where
-  toNat : Arch.pa → Nat
-
-def main_of_sail_main [Arch] [PaToNat] (initialState : SequentialState RegisterType trivialChoiceSource)
+def main_of_sail_main (initialState : SequentialState RegisterType trivialChoiceSource)
     (main : Unit → PreSailM RegisterType trivialChoiceSource ue Unit) : IO UInt32 := do
-  let res := (main ()).interp PaToNat.toNat |>.run initialState
+  let res := main () |>.run initialState
   match res with
   | .ok _ s => do
     for m in s.sailOutput do

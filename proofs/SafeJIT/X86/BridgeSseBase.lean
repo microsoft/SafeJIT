@@ -2,7 +2,7 @@ import SafeJIT.X86.BridgeMemBase
 
 /-! Shared helpers for the bridge lemmas of legacy SSE instructions. -/
 namespace SafeJIT.X86
-open LeanX86 Sail Sail.ConcurrencyInterfaceV1 Register TWalk
+open LeanX86 Sail Sail.ArchSem Register TWalk
 
 /-- Write `v` to the XMM part (the low 128 bits) of a ZMM register, keeping the
 upper bits, as legacy (non-VEX) SSE instructions do. -/
@@ -39,6 +39,15 @@ attribute [twalk_simp] Nat.reduceEqDiff Int.reduceEq Int.reduceSub Int.reduceAdd
 @[twalk_simp] theorem ite_prop_tf (c : Prop) [Decidable c] : (if c then True else False) = c := by
   split <;> simp_all
 
+theorem sailM_pure_bind {X Y : Type} (x : X) (g : X → SailM Y) : (pure x >>= g) = g x := rfl
+theorem sailM_bind_assoc {X Y Z : Type} (m : SailM X) (g : X → SailM Y) (h : Y → SailM Z) :
+    (m >>= g) >>= h = m >>= fun x => g x >>= h := bind_assoc_freeM m g h
+theorem sailM_bind_pure {X : Type} (m : SailM X) : (m >>= pure) = m := by
+  show FreeM.bind m pure = m
+  induction m with
+  | pure x => rfl
+  | impure c k ih => exact congrArg (FreeM.impure c) (funext ih)
+
 /-- `pxor`'s lane loop computes the plain 128-bit XOR (after marking each
 lane for SIMD FP exception masking, which the walk then steps through). -/
 @[twalk_simp] theorem packed_binop_xor (a b : BitVec 128) :
@@ -48,15 +57,13 @@ lane for SIMD FP exception masking, which the walk then steps through). -/
       pure (a ^^^ b)) := by
   simp only [Functions.packed_binop, Functions.packed_elem_op]
   simp only [forIn, ForIn'.forIn', IntRange.forIn']
-  repeat (rw [IntRange.forIn'.loop]; simp [Membership.mem, Functions.packed_elem_op_base])
+  repeat (rw [IntRange.forIn'.loop]; simp [Membership.mem, Functions.packed_elem_op_base,
+    sailM_pure_bind, sailM_bind_assoc, sailM_bind_pure])
   congr 1; funext _; congr 1; funext _; congr 1; funext _; congr 1; funext _
   congr 1
   simp only [BitVec.updateSubrange, Functions.velem_nat, Sail.BitVec.extractLsb, Functions.zeros, updateSubrange'_eq,
     Sail.shiftr, BitVec.length, BitVec.zero]
   bv_decide
-
-theorem sail_mask_self (n : Nat) (i : BitVec n) : Functions.sail_mask n i = i := by
-  simp [Functions.sail_mask, Sail.BitVec.truncate, Sail.BitVec.length]
 
 /-- The 16-byte alignment test of `check_memref_alignment`, as a bit-vector test. -/
 @[twalk_simp] theorem tmod16_eq_zero (a : BitVec 64) :
@@ -83,7 +90,7 @@ the expected one: turn the `HEq`s of equal-width values into equations. -/
 macro "sse_mem_close" : tactic => `(tactic| (
   (try simp only [Functions.zero_extend, Functions.sign_extend, Sail.BitVec.zeroExtend,
     Sail.BitVec.signExtend, Sail.BitVec.extractLsb, Functions.sail_mask, Sail.BitVec.truncate,
-    Functions.juicy_access_kind, List.cons.injEq, MemEv.read.injEq, MemEv.write.injEq,
+    Functions.acc_ifetch, List.cons.injEq, MemEv.read.injEq, MemEv.write.injEq,
     Sail.BitVec.length])
   (try twalk_fold)
   (try twalk_norm)

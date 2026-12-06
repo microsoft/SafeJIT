@@ -35,15 +35,15 @@ does not:
 \item \textbf{CPU profile.} The processor is pinned to x86-64-v1 (SSE2, no
   later extensions), by turning the CPUID feature flags into constants. This
   is what gcc and our JIT emit, and the engine never executes \code{cpuid}.
-\item \textbf{Floating point.} The model's 162 floating-point externs are
-  opaque constants. This is sound as long as MXCSR keeps its default value
-  (round to nearest, exceptions masked), and the binary contains no
-  instruction that changes it. The exceptions they raise are unknown as well:
-  after each instruction, the model ORs an arbitrary set of flags, chosen by the
-  process model, into MXCSR's sticky status bits. With every exception masked,
-  these never fault. The model does not set the x87 exception flags for
-  arithmetic; the engine reads the x87 status word only to test the C2 bit
-  after \code{fprem}.
+\item \textbf{Floating point.} The model's 164 floating-point externs are
+  opaque constants: each is an unknown but fixed function of its operands and
+  of MXCSR (for x87, of the control word) that returns the result and the
+  exception flags raised. The model ORs these flags into MXCSR's sticky status
+  bits (for x87, the status word's), so the proofs know neither results nor
+  flags. They assume every SSE and x87 exception is masked, so the flags never
+  fault, and that no x87 exception is pending, so waiting x87 instructions
+  raise no \code{\#MF}; this holds because the binary contains no
+  instruction that changes MXCSR or the x87 control word.
 \item \textbf{Loops.} Sail \code{while} loops are compiled to Lean's
   \code{Loop} type, which is unspecified in the free monad. We give a
   fueled instance that runs at most $2^{64}$ iterations and then fails an

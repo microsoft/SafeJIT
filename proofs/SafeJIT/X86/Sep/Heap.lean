@@ -11,7 +11,7 @@ set_option linter.unusedSectionVars false
 
 namespace SafeJIT.X86.Sep
 open SafeJIT.Sep
-open Sail Sail.ConcurrencyInterfaceV1 LeanX86
+open Sail Sail.ArchSem LeanX86
 open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
@@ -112,7 +112,7 @@ end SafeJIT.X86.Sep
 
 namespace SafeJIT.X86.Sep
 open SafeJIT.Sep
-open Sail Sail.ConcurrencyInterfaceV1 LeanX86
+open Sail Sail.ArchSem LeanX86
 open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
@@ -125,7 +125,7 @@ def gcAddFnCode : List Byte :=
 end SafeJIT.X86.Sep
 
 namespace SafeJIT.X86
-open LeanX86 Sail Sail.ConcurrencyInterfaceV1 Register TWalk
+open LeanX86 Sail Sail.ArchSem Register TWalk
 
 set_option maxHeartbeats 0 in
 /-- `REX.W 89 /r`: `mov [rip + disp32], r64` (rip), keeping the vector registers (sorted
@@ -137,7 +137,7 @@ theorem cycle_a_store_r64_rip_z (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg
     TFin (fun _ f' _ evs => Cfg f' ∧ f' .RIP = pc + 7 ∧
       f' .GPR = f .GPR ∧ f' .ZMM = f .ZMM ∧
       f' .ZF = f .ZF ∧ f' .SF = f .SF ∧ f' .PF = f .PF ∧ f' .CF = f .CF ∧ f' .OF = f .OF ∧
-      evs = [.read (.AK_ifetch ()) pc 1 x, .read (.AK_ifetch ()) (pc + 1) 1 0x89#8, .read (.AK_ifetch ()) (pc + 2) 1 b, .read (.AK_ifetch ()) (pc + 3) 4 d, .write ea 8 ((f .GPR)[r]!)]) orc
+      evs = [.read akFetch pc 1 x, .read akFetch (pc + 1) 1 0x89#8, .read akFetch (pc + 2) 1 b, .read akFetch (pc + 3) 4 d, .write ea 8 ((f .GPR)[r]!)]) orc
       [⟨1, x⟩, ⟨1, 0x89#8⟩, ⟨1, b⟩, ⟨4, d⟩] f cycle := by
   intro r ea
   unfold TextPC at htx
@@ -157,7 +157,7 @@ end SafeJIT.X86
 
 namespace SafeJIT.X86.Sep
 open SafeJIT.Sep
-open Sail Sail.ConcurrencyInterfaceV1 LeanX86
+open Sail Sail.ArchSem LeanX86
 open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std

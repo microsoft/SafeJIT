@@ -8,8 +8,7 @@ import SafeJIT.X86.Walk
 
 namespace SafeJIT.X86
 
-open Sail Sail.ConcurrencyInterfaceV1
-open Sail.ArchSem (FreeM)
+open Sail Sail.ArchSem
 open LeanX86
 
 /-- Running `m` over `f` (oracle `orc`, memory answers `ans`) succeeds with a
@@ -26,50 +25,45 @@ variable {X Y : Type} {Q : X → Regs → Orc → List MemEv → Prop} {orc : Or
 theorem tfin_pure (x : X) (h : Q x f orc []) : TFin Q orc ans f (FreeM.pure x) :=
   ⟨x, f, orc, [], rfl, h⟩
 
-theorem tfin_regRead (r : Register) (k : RegisterType r → SailM X) (v : RegisterType r)
-    (hv : f r = v) (h : TFin Q orc ans f (k v)) :
-    TFin Q orc ans f (FreeM.impure (.ok (.regRead r)) k) := by
+theorem tfin_regRead (r : Register) (a : Option Unit) (k : RegisterType r → SailM X)
+    (v : RegisterType r) (hv : f r = v) (h : TFin Q orc ans f (k v)) :
+    TFin Q orc ans f (FreeM.impure (.inl (.ok (.regRead r a))) k) := by
   obtain ⟨x, f', orc', evs, h1, h2⟩ := h
   exact ⟨x, f', orc', evs, by show texec orc ans f (k (f r)) = _; rw [hv]; exact h1, h2⟩
 
-theorem tfin_regWrite (r : Register) (v : RegisterType r) (k : PUnit → SailM X)
-    (hok : regWriteOk r v = true) (h : TFin Q orc ans (f.set r v) (k PUnit.unit)) :
-    TFin Q orc ans f (FreeM.impure (.ok (.regWrite r v)) k) := by
+theorem tfin_regWrite (r : Register) (a : Option Unit) (v : RegisterType r) (k : Unit → SailM X)
+    (hok : regWriteOk r v = true) (h : TFin Q orc ans (f.set r v) (k ())) :
+    TFin Q orc ans f (FreeM.impure (.inl (.ok (.regWrite r a v))) k) := by
   obtain ⟨x, f', orc', evs, h1, h2⟩ := h
   exact ⟨x, f', orc', evs, by simp only [texec, hok, if_true]; exact h1, h2⟩
 
-theorem tfin_memRead {n vasize : Nat}
-    (req : Mem_read_request n vasize Arch.pa Arch.translation Arch.arch_ak)
-    (k : (Sail.ArchSem.Effect.ret (.ok (.memRead n vasize req) : Eff RegisterType exception)) →
-      SailM X) (w : BitVec (8 * n))
-    (h : TFin (fun x f' o evs => Q x f' o (.read req.access_kind req.pa n w :: evs)) orc ans f
-      (k (.Ok (w, none)))) :
-    TFin Q orc (⟨n, w⟩ :: ans) f (FreeM.impure (.ok (.memRead n vasize req)) k) := by
+theorem tfin_memRead (req : MemRequest)
+    (k : Effect.ret (.inl (.ok (.memRead req)) : Eff) → SailM X) (w : BitVec (8 * req.size))
+    (h : TFin (fun x f' o evs => Q x f' o (.read req.accessKind req.pa req.size w :: evs)) orc ans f
+      (k (.ok (w, 0)))) :
+    TFin Q orc (⟨req.size, w⟩ :: ans) f (FreeM.impure (.inl (.ok (.memRead req))) k) := by
   obtain ⟨x, f', orc', evs, h1, h2⟩ := h
   exact ⟨x, f', orc', _, by rw [texec_memRead]; simp only [dite_true, h1, Option.map_some], h2⟩
 
-theorem tfin_memWrite {n vasize : Nat}
-    (req : Mem_write_request n vasize Arch.pa Arch.translation Arch.arch_ak)
-    (k : (Sail.ArchSem.Effect.ret (.ok (.memWrite n vasize req) : Eff RegisterType exception)) →
-      SailM X) (w : BitVec (8 * n)) (hw : req.value = some w)
-    (h : TFin (fun x f' o evs => Q x f' o (.write req.pa n w :: evs)) orc ans f
-      (k (.Ok (some true)))) :
-    TFin Q orc ans f (FreeM.impure (.ok (.memWrite n vasize req)) k) := by
+theorem tfin_memWrite (req : MemRequest) (w : BitVec (8 * req.size)) (t : BitVec req.numTag)
+    (k : Effect.ret (.inl (.ok (.memWrite req w t)) : Eff) → SailM X)
+    (h : TFin (fun x f' o evs => Q x f' o (.write req.pa req.size w :: evs)) orc ans f
+      (k (.ok ()))) :
+    TFin Q orc ans f (FreeM.impure (.inl (.ok (.memWrite req w t))) k) := by
   obtain ⟨x, f', orc', evs, h1, h2⟩ := h
   refine ⟨x, f', orc', _, ?_, h2⟩
-  rw [texec_memWrite]
-  rw [hw, h1]; rfl
+  rw [texec_memWrite, h1]; rfl
 
-theorem tfin_choose (p : Sail.Primitive) (k : p.reflect → SailM X)
-    (h : TFin Q orc.tail ans f (k (orc 0 p))) :
-    TFin Q orc ans f (FreeM.impure (.ok (.choose p)) k) := by
+theorem tfin_choose (m : Nat) (k : Fin (m + 1) → SailM X)
+    (h : TFin Q orc.tail ans f (k (orc 0 m))) :
+    TFin Q orc ans f (FreeM.impure (.inr (m + 1)) k) := by
   obtain ⟨x, f', orc', evs, h1, h2⟩ := h
   exact ⟨x, f', orc', evs, by rw [texec_choose]; exact h1, h2⟩
 
-/-- The silent events (`barrier`, `cacheOp`, …, `message`). -/
-theorem tfin_silent (o : Outcome Register RegisterType) (k : _ → SailM X) (u : _)
-    (hstep : ∀ m, texec orc ans f (FreeM.impure (.ok o) k) = m ↔ texec orc ans f (k u) = m)
-    (h : TFin Q orc ans f (k u)) : TFin Q orc ans f (FreeM.impure (.ok o) k) := by
+/-- The silent events (`barrier`, `cacheOp`, …, `printMessage`). -/
+theorem tfin_silent (o : InstructionEffect) (k : _ → SailM X) (u : _)
+    (hstep : ∀ m, texec orc ans f (FreeM.impure (.inl (.ok o)) k) = m ↔ texec orc ans f (k u) = m)
+    (h : TFin Q orc ans f (k u)) : TFin Q orc ans f (FreeM.impure (.inl (.ok o)) k) := by
   obtain ⟨x, f', orc', evs, h1, h2⟩ := h
   exact ⟨x, f', orc', evs, (hstep _).2 h1, h2⟩
 

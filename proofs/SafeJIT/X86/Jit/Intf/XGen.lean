@@ -21,7 +21,7 @@ The `slots` bounds are the depths of `proofs/tools/x86_stack.py` plus four slots
 
 namespace SafeJIT.X86.Sep
 open SafeJIT.Sep
-open Sail Sail.ConcurrencyInterfaceV1 LeanX86
+open Sail Sail.ArchSem LeanX86
 open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std

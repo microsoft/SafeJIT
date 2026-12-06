@@ -17,11 +17,11 @@ def lemma(op, form, pre):
     L = k + 2 + (1 if form == 'imm' else 0)
     def off(j): return "pc" if j == 0 else f"(pc + {j})"
     evs = []; orc = []
-    if pre != 'none': evs.append(".read (.AK_ifetch ()) pc 1 x"); orc.append("⟨1, x⟩")
-    evs.append(f".read (.AK_ifetch ()) {off(k)} 1 0x{opc:02x}#8"); orc.append(f"⟨1, 0x{opc:02x}#8⟩")
-    evs.append(f".read (.AK_ifetch ()) {off(k+1)} 1 b"); orc.append("⟨1, b⟩")
+    if pre != 'none': evs.append(".read akFetch pc 1 x"); orc.append("⟨1, x⟩")
+    evs.append(f".read akFetch {off(k)} 1 0x{opc:02x}#8"); orc.append(f"⟨1, 0x{opc:02x}#8⟩")
+    evs.append(f".read akFetch {off(k+1)} 1 b"); orc.append("⟨1, b⟩")
     if form == 'imm':
-        evs.append(f".read (.AK_ifetch ()) {off(k+2)} 1 i"); orc.append("⟨1, i⟩")
+        evs.append(f".read akFetch {off(k+2)} 1 i"); orc.append("⟨1, i⟩")
     pfx = {'rexw': 'REX.W ', 'rex': 'REX ', 'none': ''}[pre]
     desc = f"`{pfx}{opc:02X} /{OPS[op]}{' ib' if form == 'imm' else ''}` with `mod = 11`: `{op} r/m{w}, {'imm8' if form == 'imm' else '1' if form == 'one' else 'cl'}`"
     if pre == 'rex': desc += " (`REX.W = 0`, any `REX.B`)"
@@ -59,7 +59,7 @@ theorem {name} (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc : f .RIP
 
 HDR = """import SafeJIT.X86.BridgeShiftBase
 namespace SafeJIT.X86
-open LeanX86 Sail Sail.ConcurrencyInterfaceV1 Register TWalk
+open LeanX86 Sail Sail.ArchSem Register TWalk
 
 set_option linter.unusedSimpArgs false
 

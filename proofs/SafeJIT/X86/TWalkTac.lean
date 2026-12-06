@@ -101,6 +101,11 @@ inductive Stop where
   fuel): the goal is left as a leaf -/
   | opaque (e : Lean.Expr)
 
+/-- Defined by structural recursion (`PreSailME.run`, the `MonadLift` and
+`tryCatch` instances, …), other than `FreeM.bind`. -/
+def isStructRec (env : Environment) (n : Name) : Bool :=
+  n != ``FreeM.bind && (Elab.Structural.eqnInfoExt.find? env n).isSome
+
 /-- The constants of `twalk.stop`. -/
 def stopConsts : CoreM (List Name) := do
   let s := twalk.stop.get (← getOptions)
@@ -118,11 +123,14 @@ partial def hnfHead (e : Lean.Expr) (fuel : Nat := 100000) :
   if fn.isConstOf ``FreeM.pure || fn.isConstOf ``FreeM.impure || fn.isConstOf ``FreeM.bind then
     return (e, none)
   -- `try … catch` is walked by `progHead`: unfolding it would unfold `bind` inside
-  if fn.isConstOf ``Sail.ConcurrencyInterfaceV1.PreSail.sailTryCatch && e.getAppNumArgs ≥ 2 then
+  if fn.isConstOf ``Sail.ArchSem.PreSail.sailTryCatch && e.getAppNumArgs ≥ 2 then
     return (e, none)
   if isFuelLoop e then return (e, none)
   if let .const n _ := fn then
     if (← stopConsts).contains n then return (e, some (.opaque e))
+    -- walked by `progHead`, which first brings the program argument to a
+    -- constructor (unfolding exposes the recursor otherwise)
+    if isStructRec (← getEnv) n then return (e, none)
     if n == ``ite && e.getAppNumArgs == 5 then
       let a := e.getAppArgs
       match ← decideClosed a[1]! a[2]! with
@@ -232,7 +240,21 @@ partial def progHead (e : Lean.Expr) : MetaM (Lean.Expr × Option Lean.Expr × O
   let fn := e1.getAppFn
   let args := e1.getAppArgs
   let n := args.size
-  let isTC := fn.isConstOf ``Sail.ConcurrencyInterfaceV1.PreSail.sailTryCatch
+  if let .const c _ := fn then
+    if isStructRec (← getEnv) c then
+      let mut e2 := e1
+      let mut p2 : Option Lean.Expr := none
+      for i in [0:n] do
+        unless (← whnfR (← inferType args[i]!)).isAppOf ``FreeM do continue
+        let (x', px, st) ← progHead args[i]!
+        let (e3, p3) ← congrAt e2 i x' px
+        e2 := e3; p2 ← transOpt p2 p3
+        if st.isSome then return (e2, p2, st)
+      let e3 ← withTransparency .all <| whnf e2
+      if e3 == e2 then throwError "twalk: stuck at recursive{indentExpr e2}"
+      let (e4, p4, st4) ← progHead e3
+      return (e4, ← transOpt p2 p4, st4)
+  let isTC := fn.isConstOf ``Sail.ArchSem.PreSail.sailTryCatch
   if isTC || fn.isConstOf ``FreeM.bind then
     let (x', px, st) ← progHead args[n - 2]!
     let (e2, p2) ← congrAt e1 (n - 2) x' px
@@ -246,7 +268,7 @@ partial def progHead (e : Lean.Expr) : MetaM (Lean.Expr × Option Lean.Expr × O
       let xa := x'.getAppArgs
       let call ← whnf xa[xa.size - 2]!
       let k1 := xa[xa.size - 1]!
-      if isTC && !call.isAppOfArity ``Except.ok 3 then
+      if isTC && call.isAppOfArity ``Sum.inl 3 && !(← whnf call.appArg!).isAppOfArity ``Except.ok 3 then
         -- a thrown error: `sailTryCatch` reduces to the handler or a failure
         let (e3, p3, st3) ← progHead (← whnf e2)
         return (e3, ← transOpt p2 p3, st3)
@@ -378,6 +400,78 @@ def foldClosed (e : Lean.Expr) : MetaM Lean.Expr := do
       let some n := natVal (mkApp2 (mkConst ``BitVec.toNat) (mkNatLit w) t) | return .continue
       return .done (mkApp2 (mkConst ``BitVec.ofNat) (mkNatLit w) (mkNatLit n))
     return .continue)
+
+/-- The access kind, address and size of a memory request `req`
+(`Mem_request.toArchSem {…}`), as they appear in a `MemEv`: the access kind
+as `akFetch` or `akData` when it is one of them, the size as a literal. -/
+def memReqFields (req : Lean.Expr) : MetaM (Lean.Expr × Lean.Expr × Lean.Expr) := do
+  let r ← whnf req
+  unless r.isAppOf ``Sail.ArchSem.MemRequest.mk && r.getAppNumArgs ≥ 5 do
+    throwError "twalk: memory request{indentExpr req}"
+  let a := r.getAppArgs
+  let a := a.extract (a.size - 5) a.size
+  -- `Mem_request.access_kind {…}` and the like: reduce the projection only
+  let proj (e : Lean.Expr) : MetaM Lean.Expr := do
+    match ← unfoldDefinition? e with
+    | some e' => whnfCore e'
+    | none => pure e
+  let ak ← proj a[0]!
+  let ak ← if ← isDefEq ak (mkConst ``SafeJIT.X86.akFetch) then pure (mkConst ``SafeJIT.X86.akFetch)
+    else if ← isDefEq ak (mkConst ``SafeJIT.X86.akData) then pure (mkConst ``SafeJIT.X86.akData)
+    else foldClosed ak
+  return (ak, ← proj a[1]!, ← foldClosed a[3]!)
+
+/-- Replace `req.accessKind`, `req.pa` and `req.size` in `g`'s target by
+`memReqFields req`. -/
+def normMemEv (g : MVarId) (req : Lean.Expr) : MetaM MVarId := g.withContext do
+  let (ak, pa, sz) ← memReqFields req
+  let t ← instantiateMVars (← g.getType)
+  let t' := t.replace fun e =>
+    if e.isAppOf ``Sail.ArchSem.MemRequest.accessKind && e.appArg! == req then some ak
+    else if e.isAppOf ``Sail.ArchSem.MemRequest.pa && e.appArg! == req then some pa
+    else if e.isAppOf ``Sail.ArchSem.MemRequest.size && e.appArg! == req then some sz
+    else none
+  if t' == t then return g
+  g.replaceTargetDefEq t'
+
+/-- At a leaf, fold closed subterms and write loaded and stored values as
+`sail_mask`, the form the bridge lemmas use (`from_bytes_le_mask_*`). -/
+def normLeaf (g : MVarId) : MetaM MVarId := g.withContext do
+  let t ← instantiateMVars (← g.getType)
+  let isBytes (e : Lean.Expr) := e.isAppOf ``LeanX86.Functions.from_bytes_le ||
+    e.isAppOf ``Sail.vecbytes_to_bitvec
+  unless (t.find? isBytes).isSome do return g
+  let t' ← Meta.transform t (pre := fun e => do
+    if isBytes e || (e.isAppOfArity ``BitVec.setWidth 3 && isBytes e.appArg!) then
+      return .done (← foldClosed e)
+    return .continue)
+  let g ← if t' != t then g.replaceTargetDefEq t' else pure g
+  let lemmas := [``SafeJIT.X86.from_bytes_le_mask_1, ``SafeJIT.X86.from_bytes_le_mask_2,
+      ``SafeJIT.X86.from_bytes_le_mask_4, ``SafeJIT.X86.from_bytes_le_mask_8,
+      ``SafeJIT.X86.from_bytes_le_mask_16, ``SafeJIT.X86.to_bytes_le_mask_1,
+      ``SafeJIT.X86.to_bytes_le_mask_2, ``SafeJIT.X86.to_bytes_le_mask_4,
+      ``SafeJIT.X86.to_bytes_le_mask_8, ``SafeJIT.X86.to_bytes_le_mask_16,
+      ``SafeJIT.X86.setWidth_sail_mask]
+  let mut thms : SimpTheorems := {}
+  for n in lemmas do
+    thms ← thms.addConst n
+  let ctx ← Simp.mkContext
+    { beta := false, eta := false, etaStruct := .none, proj := false, zeta := false,
+      iota := false, decide := false, arith := false, dsimp := false, autoUnfold := false }
+    (simpTheorems := #[thms]) (congrTheorems := ← getSimpCongrTheorems)
+  let (r, _) ← simpTarget g ctx (simprocs := #[]) (mayCloseGoal := false)
+  let mut g := r.getD g
+  -- simp cannot rewrite a value that also occurs in a type (a width computed
+  -- from a loaded prefix byte); `rw` abstracts all its occurrences at once
+  for n in lemmas do
+    for _ in [0:64] do
+      let some g' ← g.withContext <| observing? do
+          let res ← g.rewrite (← g.getType) (← mkConstWithFreshMVarLevels n)
+          unless res.mvarIds.isEmpty do throwError "normLeaf: side goals"
+          g.replaceTargetEq res.eNew res.eqProof
+        | break
+      g := g'
+  return g
 
 /-- Per-walk state: the `twalk_norm` simp context, elaborated once, and a memo
 of `simpNorm` results.  Field subterms recur at every step of a walk, so
@@ -700,7 +794,11 @@ def step (wc : WCache) (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (g : MVa
     match st with
     | some s => return ← resolveOrLeaf wc disch g' s
     | none => return [.inl g']
-  if m.getAppFn.isConstOf ``Sail.ConcurrencyInterfaceV1.PreSail.sailTryCatch || isFuelLoop m then
+  let env ← getEnv
+  let viaProgHead (m : Lean.Expr) : Bool :=
+    m.getAppFn.isConstOf ``Sail.ArchSem.PreSail.sailTryCatch || isFuelLoop m ||
+      m.getAppFn.constName?.any (isStructRec env)
+  if viaProgHead m then
     return ← walkTC m 0
   let fn := m.getAppFn
   if fn.isConstOf ``FreeM.pure then
@@ -712,6 +810,15 @@ def step (wc : WCache) (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (g : MVa
     let ma := m.getAppArgs
     let call ← whnf ma[ma.size - 2]!
     let k := ma[ma.size - 1]!
+    if call.isAppOfArity ``Sum.inr 3 then
+      -- a finite choice among `n` alternatives (an undefined value)
+      let n ← whnf call.appArg!
+      let some n := n.rawNatLit? <|> (← (evalNat n).run) | throwError "twalk: choice of unknown size{indentExpr n}"
+      if n == 0 then throwError "twalk: empty choice"
+      let pf ← mkAppOptM ``tfin_choose #[X, Q, orc, ans, f, mkNatLit (n - 1), k]
+      let [g'] ← g.apply pf | throwError "twalk: choose apply"
+      return [.inl g']
+    let call ← whnf call.appArg!
     unless call.isAppOfArity ``Except.ok 3 do
       -- only an infeasible branch may fail: refute its hypotheses
       if let some h ← discharge disch (mkConst ``False) then
@@ -722,62 +829,50 @@ def step (wc : WCache) (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (g : MVa
     let oa := o.getAppArgs
     let some (.const cn _) := some o.getAppFn | throwError "twalk: event{indentExpr o}"
     match cn with
-    | ``Sail.ConcurrencyInterfaceV1.Outcome.regRead =>
-      let r := oa[oa.size - 1]!
+    | ``Sail.ArchSem.InstructionEffect.regRead =>
+      let r := oa[oa.size - 2]!; let acc := oa[oa.size - 1]!
       let (v, hv) ← resolve f r
       let g' ← mkFreshExprSyntheticOpaqueMVar (mkTFin a (k.beta #[v]))
-      g.assign (← mkAppOptM ``tfin_regRead #[X, Q, orc, ans, f, r, k, v, hv, g'])
+      g.assign (← mkAppOptM ``tfin_regRead #[X, Q, orc, ans, f, r, acc, k, v, hv, g'])
       return [.inl g'.mvarId!]
-    | ``Sail.ConcurrencyInterfaceV1.Outcome.regWrite =>
-      let r := oa[oa.size - 2]!; let v := oa[oa.size - 1]!
+    | ``Sail.ArchSem.InstructionEffect.regWrite =>
+      let r := oa[oa.size - 3]!; let acc := oa[oa.size - 2]!; let v := oa[oa.size - 1]!
       let f' := mkAppN (mkConst ``Regs.set) #[f, r, v]
       let hok ← mkExpectedTypeHint (← mkEqRefl (mkConst ``Bool.true))
         (← mkEq (← mkAppM ``regWriteOk #[r, v]) (mkConst ``Bool.true))
       let g' ← mkFreshExprSyntheticOpaqueMVar
-        (mkAppN (mkConst ``TFin) #[X, Q, orc, ans, f', k.beta #[mkConst ``PUnit.unit [Level.one]]])
-      g.assign (← mkAppOptM ``tfin_regWrite #[X, Q, orc, ans, f, r, v, k, hok, g'])
+        (mkAppN (mkConst ``TFin) #[X, Q, orc, ans, f', k.beta #[mkConst ``Unit.unit]])
+      g.assign (← mkAppOptM ``tfin_regWrite #[X, Q, orc, ans, f, r, acc, v, k, hok, g'])
       return [.inl g'.mvarId!]
-    | ``Sail.ConcurrencyInterfaceV1.Outcome.memRead =>
+    | ``Sail.ArchSem.InstructionEffect.memRead =>
       let ans' ← whnf ans
       unless ans'.isAppOfArity ``List.cons 3 do
         throwError "twalk: memory read with no answer left{indentExpr o}"
       let hd ← whnf (ans'.getArg! 1)
       let w := hd.getArg! 3
       let req := oa[oa.size - 1]!
-      let n := oa[oa.size - 3]!; let vas := oa[oa.size - 2]!
       let rest := ans'.getArg! 2
-      let pf ← mkAppOptM ``tfin_memRead #[X, Q, orc, rest, f, n, vas, req, k, w]
+      let pf ← mkAppOptM ``tfin_memRead #[X, Q, orc, rest, f, req, k, w]
       let gs ← g.apply pf
       let [g'] := gs | throwError "twalk: memRead apply"
-      return [.inl g']
-    | ``Sail.ConcurrencyInterfaceV1.Outcome.memWrite =>
-      let req := oa[oa.size - 1]!
-      let n := oa[oa.size - 3]!; let vas := oa[oa.size - 2]!
-      let val ← whnf (← mkAppM ``Sail.ConcurrencyInterfaceV1.Mem_write_request.value #[req])
-      unless val.isAppOfArity ``Option.some 2 do
-        throwError "twalk: memory write without a value{indentExpr val}"
-      let w := val.appArg!
-      let hw ← mkExpectedTypeHint (← mkEqRefl val)
-        (← mkEq (← mkAppM ``Sail.ConcurrencyInterfaceV1.Mem_write_request.value #[req]) val)
-      let pf ← mkAppOptM ``tfin_memWrite #[X, Q, orc, ans, f, n, vas, req, k, w, hw]
+      return [.inl (← normMemEv g' req)]
+    | ``Sail.ArchSem.InstructionEffect.memWrite =>
+      let req := oa[oa.size - 3]!; let w := oa[oa.size - 2]!; let t := oa[oa.size - 1]!
+      let pf ← mkAppOptM ``tfin_memWrite #[X, Q, orc, ans, f, req, w, t, k]
       let [g'] ← g.apply pf | throwError "twalk: memWrite apply"
-      return [.inl g']
-    | ``Sail.ConcurrencyInterfaceV1.Outcome.choose =>
-      let p := oa[oa.size - 1]!
-      let pf ← mkAppOptM ``tfin_choose #[X, Q, orc, ans, f, p, k]
-      let [g'] ← g.apply pf | throwError "twalk: choose apply"
-      return [.inl g']
-    | ``Sail.ConcurrencyInterfaceV1.Outcome.barrier | ``Sail.ConcurrencyInterfaceV1.Outcome.cacheOp
-    | ``Sail.ConcurrencyInterfaceV1.Outcome.tlbi
-    | ``Sail.ConcurrencyInterfaceV1.Outcome.translationStart
-    | ``Sail.ConcurrencyInterfaceV1.Outcome.translationEnd
-    | ``Sail.ConcurrencyInterfaceV1.Outcome.takeException
-    | ``Sail.ConcurrencyInterfaceV1.Outcome.returnException
-    | ``Sail.ConcurrencyInterfaceV1.Outcome.cycleCount
-    | ``Sail.ConcurrencyInterfaceV1.Outcome.getCycleCount
-    | ``Sail.ConcurrencyInterfaceV1.Outcome.message =>
+      return [.inl (← normMemEv g' req)]
+    | ``Sail.ArchSem.InstructionEffect.memWriteAnnounce
+    | ``Sail.ArchSem.InstructionEffect.barrier | ``Sail.ArchSem.InstructionEffect.cacheOp
+    | ``Sail.ArchSem.InstructionEffect.tlbOp
+    | ``Sail.ArchSem.InstructionEffect.translationStart
+    | ``Sail.ArchSem.InstructionEffect.translationEnd
+    | ``Sail.ArchSem.InstructionEffect.archException
+    | ``Sail.ArchSem.InstructionEffect.returnException
+    | ``Sail.ArchSem.InstructionEffect.clockCycle
+    | ``Sail.ArchSem.InstructionEffect.getCycleCount
+    | ``Sail.ArchSem.InstructionEffect.printMessage =>
       let dom := (← whnf (← inferType k)).bindingDomain!
-      let u := if cn == ``Sail.ConcurrencyInterfaceV1.Outcome.getCycleCount then
+      let u := if cn == ``Sail.ArchSem.InstructionEffect.getCycleCount then
           toExpr (0 : Nat) else mkConst ``Unit.unit
       let u ← mkExpectedTypeHint u dom
       let pf0 ← mkAppOptM ``tfin_silent #[X, Q, orc, ans, f, o, k, u]
@@ -795,7 +890,7 @@ def step (wc : WCache) (disch : TSyntax ``Lean.Parser.Tactic.tacticSeq) (g : MVa
     let x := ma[ma.size - 2]!; let k := ma[ma.size - 1]!
     let (x, stop) ← hnfHead x
     let m1 ← mkAppM ``FreeM.bind #[x, k]
-    if stop.isNone && (x.getAppFn.isConstOf ``Sail.ConcurrencyInterfaceV1.PreSail.sailTryCatch || isFuelLoop x) then
+    if stop.isNone && viaProgHead x then
       return ← walkTC m1 1
     if let some s := stop then
       let g' ← replace m1
@@ -898,7 +993,7 @@ open Lean Elab Tactic in
     let mut next := []
     for x in r do
       match x with
-      | .inr g' => leaves := leaves.push g'
+      | .inr g' => leaves := leaves.push (← SafeJIT.X86.TWalk.normLeaf g')
       | .inl g' => next := next ++ [g']
     work := next ++ rest
     n := n + 1

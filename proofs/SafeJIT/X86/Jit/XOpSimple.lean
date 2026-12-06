@@ -13,7 +13,7 @@ base on pending (in pool registers, as copies of locals or as constants), as on 
 namespace SafeJIT.X86.Jit
 open SafeJIT.Sep SafeJIT.X86.Sep
 open SafeJIT.X86
-open Sail Sail.ConcurrencyInterfaceV1 LeanX86
+open Sail Sail.ArchSem LeanX86
 open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 

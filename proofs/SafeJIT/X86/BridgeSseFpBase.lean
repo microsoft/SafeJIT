@@ -3,7 +3,7 @@ import SafeJIT.X86.BridgeSseBase
 /-! Helpers for SSE floating-point compares and conversions, unpacks and
 `movmskpd`/`cmpnlesd`. -/
 namespace SafeJIT.X86
-open LeanX86 Sail Sail.ConcurrencyInterfaceV1 Register TWalk
+open LeanX86 Sail Sail.ArchSem Register TWalk
 
 /-- The flags `comisd`/`ucomisd` set from a compare result. -/
 def cmpZF : FPCompareResult → BitVec 1
@@ -30,8 +30,8 @@ theorem set_eflags_fp_compare_eq {k : Nat} (a b : BitVec k) (s : Bool) :
       writeReg ZF (cmpZF c); writeReg PF (cmpPF c); writeReg CF (cmpCF c)
       writeReg OF 0#1; writeReg SF 0#1; writeReg AF 0#1) := by
   unfold Functions.set_eflags_fp_compare
-  simp only [bind_assoc]
-  congr 1; funext c; cases c <;> simp only [bind_assoc] <;> rfl
+  simp only [sailM_bind_assoc]
+  congr 1; funext c; cases c <;> simp only [sailM_bind_assoc] <;> rfl
 
 theorem ext64_ext128 (y : BitVec 512) :
     (y.extractLsb' 0 128).extractLsb' 0 64 = y.extractLsb' 0 64 := by

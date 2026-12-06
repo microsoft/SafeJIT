@@ -1,6 +1,6 @@
 import SafeJIT.X86.BridgeMulBase
 namespace SafeJIT.X86
-open LeanX86 Sail Sail.ConcurrencyInterfaceV1 Register TWalk
+open LeanX86 Sail Sail.ArchSem Register TWalk
 
 set_option linter.unusedSimpArgs false
 
@@ -14,7 +14,7 @@ theorem cycle_imul_r32 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc 
     let r := (b.extractLsb' 3 3).toNat
     TFin (fun _ f' _ evs => Cfg f' ∧ f' .RIP = pc + 3 ∧
       f' .GPR = (f .GPR).set! r ((gpr32 f r * gpr32 f m).setWidth 64) ∧
-      f' .ZMM = f .ZMM ∧ evs = [.read (.AK_ifetch ()) pc 1 0x0f#8, .read (.AK_ifetch ()) (pc + 1) 1 0xaf#8, .read (.AK_ifetch ()) (pc + 2) 1 b]) orc
+      f' .ZMM = f .ZMM ∧ evs = [.read akFetch pc 1 0x0f#8, .read akFetch (pc + 1) 1 0xaf#8, .read akFetch (pc + 2) 1 b]) orc
       [⟨1, 0x0f#8⟩, ⟨1, 0xaf#8⟩, ⟨1, b⟩] f cycle := by
   intro m r
   unfold TextPC at htx
@@ -34,7 +34,7 @@ theorem cycle_imul_r32 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc 
         to_bits_truncate_mul, Functions.RAX, access_extract, Nat.reduceLT])
       (try twalk_fold)
       all_goals bv_decide
-    · simp only [Functions.juicy_access_kind, BitVec.addInt, List.cons.injEq, MemEv.read.injEq]
+    · simp only [Functions.acc_ifetch, BitVec.addInt, List.cons.injEq, MemEv.read.injEq]
       (try twalk_fold)
       and_intros <;> first | trivial | exact HEq.rfl | bv_decide
 
@@ -46,7 +46,7 @@ theorem cycle_imul_r32_rex (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (
     let r := (x.extractLsb' 2 1 ++ b.extractLsb' 3 3).toNat
     TFin (fun _ f' _ evs => Cfg f' ∧ f' .RIP = pc + 4 ∧
       f' .GPR = (f .GPR).set! r ((gpr32 f r * gpr32 f m).setWidth 64) ∧
-      f' .ZMM = f .ZMM ∧ evs = [.read (.AK_ifetch ()) pc 1 x, .read (.AK_ifetch ()) (pc + 1) 1 0x0f#8, .read (.AK_ifetch ()) (pc + 2) 1 0xaf#8, .read (.AK_ifetch ()) (pc + 3) 1 b]) orc
+      f' .ZMM = f .ZMM ∧ evs = [.read akFetch pc 1 x, .read akFetch (pc + 1) 1 0x0f#8, .read akFetch (pc + 2) 1 0xaf#8, .read akFetch (pc + 3) 1 b]) orc
       [⟨1, x⟩, ⟨1, 0x0f#8⟩, ⟨1, 0xaf#8⟩, ⟨1, b⟩] f cycle := by
   intro m r
   unfold TextPC at htx
@@ -66,7 +66,7 @@ theorem cycle_imul_r32_rex (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (
         to_bits_truncate_mul, Functions.RAX, access_extract, Nat.reduceLT])
       (try twalk_fold)
       all_goals bv_decide
-    · simp only [Functions.juicy_access_kind, BitVec.addInt, List.cons.injEq, MemEv.read.injEq]
+    · simp only [Functions.acc_ifetch, BitVec.addInt, List.cons.injEq, MemEv.read.injEq]
       (try twalk_fold)
       and_intros <;> first | trivial | exact HEq.rfl | bv_decide
 
@@ -78,7 +78,7 @@ theorem cycle_imul_r64 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc 
     let r := (x.extractLsb' 2 1 ++ b.extractLsb' 3 3).toNat
     TFin (fun _ f' _ evs => Cfg f' ∧ f' .RIP = pc + 4 ∧
       f' .GPR = (f .GPR).set! r ((f .GPR)[r]! * (f .GPR)[m]!) ∧
-      f' .ZMM = f .ZMM ∧ evs = [.read (.AK_ifetch ()) pc 1 x, .read (.AK_ifetch ()) (pc + 1) 1 0x0f#8, .read (.AK_ifetch ()) (pc + 2) 1 0xaf#8, .read (.AK_ifetch ()) (pc + 3) 1 b]) orc
+      f' .ZMM = f .ZMM ∧ evs = [.read akFetch pc 1 x, .read akFetch (pc + 1) 1 0x0f#8, .read akFetch (pc + 2) 1 0xaf#8, .read akFetch (pc + 3) 1 b]) orc
       [⟨1, x⟩, ⟨1, 0x0f#8⟩, ⟨1, 0xaf#8⟩, ⟨1, b⟩] f cycle := by
   intro m r
   unfold TextPC at htx
@@ -98,7 +98,7 @@ theorem cycle_imul_r64 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc 
         to_bits_truncate_mul, Functions.RAX, access_extract, Nat.reduceLT])
       (try twalk_fold)
       all_goals bv_decide
-    · simp only [Functions.juicy_access_kind, BitVec.addInt, List.cons.injEq, MemEv.read.injEq]
+    · simp only [Functions.acc_ifetch, BitVec.addInt, List.cons.injEq, MemEv.read.injEq]
       (try twalk_fold)
       and_intros <;> first | trivial | exact HEq.rfl | bv_decide
 
@@ -110,7 +110,7 @@ theorem cycle_imul_r64_imm8 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) 
     let r := (x.extractLsb' 2 1 ++ b.extractLsb' 3 3).toNat
     TFin (fun _ f' _ evs => Cfg f' ∧ f' .RIP = pc + 4 ∧
       f' .GPR = (f .GPR).set! r ((f .GPR)[m]! * i.signExtend 64) ∧
-      f' .ZMM = f .ZMM ∧ evs = [.read (.AK_ifetch ()) pc 1 x, .read (.AK_ifetch ()) (pc + 1) 1 0x6b#8, .read (.AK_ifetch ()) (pc + 2) 1 b, .read (.AK_ifetch ()) (pc + 3) 1 i]) orc
+      f' .ZMM = f .ZMM ∧ evs = [.read akFetch pc 1 x, .read akFetch (pc + 1) 1 0x6b#8, .read akFetch (pc + 2) 1 b, .read akFetch (pc + 3) 1 i]) orc
       [⟨1, x⟩, ⟨1, 0x6b#8⟩, ⟨1, b⟩, ⟨1, i⟩] f cycle := by
   intro m r
   unfold TextPC at htx
@@ -130,7 +130,7 @@ theorem cycle_imul_r64_imm8 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) 
         to_bits_truncate_mul, Functions.RAX, access_extract, Nat.reduceLT])
       (try twalk_fold)
       all_goals bv_decide
-    · simp only [Functions.juicy_access_kind, BitVec.addInt, List.cons.injEq, MemEv.read.injEq]
+    · simp only [Functions.acc_ifetch, BitVec.addInt, List.cons.injEq, MemEv.read.injEq]
       (try twalk_fold)
       and_intros <;> first | trivial | exact HEq.rfl | bv_decide
 
@@ -142,7 +142,7 @@ theorem cycle_imul_r64_imm32 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f)
     let r := (x.extractLsb' 2 1 ++ b.extractLsb' 3 3).toNat
     TFin (fun _ f' _ evs => Cfg f' ∧ f' .RIP = pc + 7 ∧
       f' .GPR = (f .GPR).set! r ((f .GPR)[m]! * i.signExtend 64) ∧
-      f' .ZMM = f .ZMM ∧ evs = [.read (.AK_ifetch ()) pc 1 x, .read (.AK_ifetch ()) (pc + 1) 1 0x69#8, .read (.AK_ifetch ()) (pc + 2) 1 b, .read (.AK_ifetch ()) (pc + 3) 4 i]) orc
+      f' .ZMM = f .ZMM ∧ evs = [.read akFetch pc 1 x, .read akFetch (pc + 1) 1 0x69#8, .read akFetch (pc + 2) 1 b, .read akFetch (pc + 3) 4 i]) orc
       [⟨1, x⟩, ⟨1, 0x69#8⟩, ⟨1, b⟩, ⟨4, i⟩] f cycle := by
   intro m r
   unfold TextPC at htx
@@ -162,7 +162,7 @@ theorem cycle_imul_r64_imm32 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f)
         to_bits_truncate_mul, Functions.RAX, access_extract, Nat.reduceLT])
       (try twalk_fold)
       all_goals bv_decide
-    · simp only [Functions.juicy_access_kind, BitVec.addInt, List.cons.injEq, MemEv.read.injEq]
+    · simp only [Functions.acc_ifetch, BitVec.addInt, List.cons.injEq, MemEv.read.injEq]
       (try twalk_fold)
       and_intros <;> first | trivial | exact HEq.rfl | bv_decide
 
@@ -172,7 +172,7 @@ theorem cycle_cltq (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc : f 
     (htx : TextPC pc) (x : BitVec 8) (hx : x.extractLsb' 3 5 = 0b01001#5)  :
     TFin (fun _ f' _ evs => Cfg f' ∧ f' .RIP = pc + 2 ∧
       f' .GPR = (f .GPR).set! 0 ((gpr32 f 0).signExtend 64) ∧
-      f' .ZMM = f .ZMM ∧ evs = [.read (.AK_ifetch ()) pc 1 x, .read (.AK_ifetch ()) (pc + 1) 1 0x98#8]) orc
+      f' .ZMM = f .ZMM ∧ evs = [.read akFetch pc 1 x, .read akFetch (pc + 1) 1 0x98#8]) orc
       [⟨1, x⟩, ⟨1, 0x98#8⟩] f cycle := by
   unfold TextPC at htx
   cases h
@@ -191,7 +191,7 @@ theorem cycle_cltq (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc : f 
         to_bits_truncate_mul, Functions.RAX, access_extract, Nat.reduceLT])
       (try twalk_fold)
       all_goals bv_decide
-    · simp only [Functions.juicy_access_kind, BitVec.addInt, List.cons.injEq, MemEv.read.injEq]
+    · simp only [Functions.acc_ifetch, BitVec.addInt, List.cons.injEq, MemEv.read.injEq]
       (try twalk_fold)
       and_intros <;> first | trivial | exact HEq.rfl | bv_decide
 
@@ -201,7 +201,7 @@ theorem cycle_cqto (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc : f 
     (htx : TextPC pc) (x : BitVec 8) (hx : x.extractLsb' 3 5 = 0b01001#5)  :
     TFin (fun _ f' _ evs => Cfg f' ∧ f' .RIP = pc + 2 ∧
       f' .GPR = (f .GPR).set! 2 (((f .GPR)[0]!.extractLsb' 63 1).signExtend 64) ∧
-      f' .ZMM = f .ZMM ∧ evs = [.read (.AK_ifetch ()) pc 1 x, .read (.AK_ifetch ()) (pc + 1) 1 0x99#8]) orc
+      f' .ZMM = f .ZMM ∧ evs = [.read akFetch pc 1 x, .read akFetch (pc + 1) 1 0x99#8]) orc
       [⟨1, x⟩, ⟨1, 0x99#8⟩] f cycle := by
   unfold TextPC at htx
   cases h
@@ -220,7 +220,7 @@ theorem cycle_cqto (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc : f 
         to_bits_truncate_mul, Functions.RAX, access_extract, Nat.reduceLT])
       (try twalk_fold)
       all_goals bv_decide
-    · simp only [Functions.juicy_access_kind, BitVec.addInt, List.cons.injEq, MemEv.read.injEq]
+    · simp only [Functions.acc_ifetch, BitVec.addInt, List.cons.injEq, MemEv.read.injEq]
       (try twalk_fold)
       and_intros <;> first | trivial | exact HEq.rfl | bv_decide
 
@@ -231,7 +231,7 @@ theorem cycle_mov_r64_simm32 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f)
     let m := (x.extractLsb' 0 1 ++ b.extractLsb' 0 3).toNat
     TFin (fun _ f' _ evs => Cfg f' ∧ f' .RIP = pc + 7 ∧
       f' .GPR = (f .GPR).set! m (i.signExtend 64) ∧
-      f' .ZMM = f .ZMM ∧ evs = [.read (.AK_ifetch ()) pc 1 x, .read (.AK_ifetch ()) (pc + 1) 1 0xc7#8, .read (.AK_ifetch ()) (pc + 2) 1 b, .read (.AK_ifetch ()) (pc + 3) 4 i]) orc
+      f' .ZMM = f .ZMM ∧ evs = [.read akFetch pc 1 x, .read akFetch (pc + 1) 1 0xc7#8, .read akFetch (pc + 2) 1 b, .read akFetch (pc + 3) 4 i]) orc
       [⟨1, x⟩, ⟨1, 0xc7#8⟩, ⟨1, b⟩, ⟨4, i⟩] f cycle := by
   intro m
   unfold TextPC at htx
@@ -251,7 +251,7 @@ theorem cycle_mov_r64_simm32 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f)
         to_bits_truncate_mul, Functions.RAX, access_extract, Nat.reduceLT])
       (try twalk_fold)
       all_goals bv_decide
-    · simp only [Functions.juicy_access_kind, BitVec.addInt, List.cons.injEq, MemEv.read.injEq]
+    · simp only [Functions.acc_ifetch, BitVec.addInt, List.cons.injEq, MemEv.read.injEq]
       (try twalk_fold)
       and_intros <;> first | trivial | exact HEq.rfl | bv_decide
 

@@ -1,18 +1,11 @@
 #!/usr/bin/env python3
 """Fix Sail Lean-backend output for the x86 model (tools/regen_model_x86.sh).
 
-  - `field := ← if c then a else b` in a record update does not parse; it is
-    made `field := (← (if c then a else b))` (a plain `(← if ...)` makes the
-    `do` elaborator of Lean 4.32 fail on a join point);
   - an implicit size used by no argument type (`{vl : _}`, from
     `implicit('vl)`) has no inferable type; sizes are `Nat`;
   - the fields of a structure instance must not start left of its first
     field, which the pretty printer's line breaks violate: the instance's
-    continuation lines are shifted right;
-  - the root module imports only what the register initialisation needs;
-    fetch_execute (step, and through it the instruction set) is imported too;
-  - the root's executable `main` (for the model's dummy Sail `main`) needs
-    a `PaToNat` instance the Arch instance lacks; it is dropped.
+    continuation lines are shifted right.
 
 Usage: fix_lean_x86.py OUT   (OUT: the Lean_X86 directory)
 """
@@ -130,12 +123,6 @@ def fix_layout(t):
 
 def fix_file(t):
     t = re.sub(r"\{([A-Za-z_][A-Za-z0-9_']*) : _\}", r"{\1 : Nat}", t)
-    while (i := t.find(":= ← if ")) >= 0:
-        j, depth = i + 3, 0
-        while depth > 0 or t[j] not in ",}":
-            depth += (t[j] in "([{") - (t[j] in ")]}")
-            j += 1
-        t = t[:i] + ":= (← (" + t[i + 5 : j].rstrip() + "))" + t[j:]
     return fix_layout(t)
 
 
@@ -145,16 +132,6 @@ def main(out):
         t = fix_file(s)
         if t != s:
             open(p, "w").write(t)
-    p = f"{out}/LeanX86.lean"
-    s = open(p).read()
-    imp = "import LeanX86.FetchExecute\n"
-    if imp not in s:
-        s = s.replace("import LeanX86.JuicySplice\n", "import LeanX86.JuicySplice\n" + imp, 1)
-        assert imp in s, "root module imports changed; update tools/fix_lean_x86.py"
-    main = "\ndef main (_ : List String) : IO UInt32 := do\n"
-    if main in s:
-        s = s[: s.index(main)] + "\n"
-    open(p, "w").write(s)
 
 
 if __name__ == "__main__":

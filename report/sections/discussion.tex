@@ -78,7 +78,7 @@ The theorem trusts the Sail models, our process model of Linux, Lean's kernel,
 and the LRAT checker of \lean{bv_decide} (\cref{sec:theorem}). The process
 model is ours, and \cref{sec:findings} shows that it can be wrong in
 ways that matter. On x86-64, the floating-point instructions are opaque, and the proof
-assumes that the MXCSR register keeps its default value (\cref{sec:x86}).
+assumes that MXCSR and the x87 control word keep their default values (\cref{sec:x86}).
 
 \subsection{Future work}
 

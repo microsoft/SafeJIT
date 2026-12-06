@@ -25,7 +25,7 @@ import SafeJIT.X86.BridgeMemBase
 
 namespace SafeJIT.X86.Sep
 open SafeJIT.Sep
-open Sail Sail.ConcurrencyInterfaceV1 LeanX86
+open Sail Sail.ArchSem LeanX86
 open SafeJIT.Proc (Addr Byte Mem OS)
 open SafeJIT.X86
 

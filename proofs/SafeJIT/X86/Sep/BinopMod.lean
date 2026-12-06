@@ -10,7 +10,7 @@ set_option linter.unusedSimpArgs false
 
 namespace SafeJIT.X86.Sep
 open SafeJIT.Sep
-open Sail Sail.ConcurrencyInterfaceV1 LeanX86
+open Sail Sail.ArchSem LeanX86
 open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
@@ -158,33 +158,17 @@ theorem bo_modtail {E : CoPset} {Φ : Byte → IP} {sp ra : Addr} {dq' : DFrac} 
   clear hgpr
   generalize hF1 : f .GPR = F1 at *
   obtain ⟨X, hX⟩ : ∃ X : BitVec 64, X = x87Out f := ⟨_, rfl⟩
-  by_cases hw : x87Tag f (x87Phys f 0) ≠ 3#2 ∨ (f .x87_cw).extractLsb' 0 1 = 1#1
-  · xstep Hc with W1 writes (bytesOf 8 X) (hw := hw)
-    all_goals try (rw [← hX])
-    all_goals bo_noniris (try (rw [show F1[4]! + 8#64 = sp - 80 by rw [s4]; bv_omega]))
-    all_goals bo_noniris (try mside)
-    have t4 : (f .GPR)[4]! = sp - 88 := by bm_reg s4
-    rw [bytesOf_qword X]
-    ihave W1 := bo_slot $$ W1
-    ihave L := bo_L_close $$ [W0 W1 W2 W3 W4]
-    · iframe
-    iapply (bo_modfin hpr' hop hcfg hrip t4) $$ HC Hc [A B L Sv] HW HJ Hra K
-    unfold boFr; iframe
-  · have hnw : x87Tag f (x87Phys f 0) = 3#2 ∧ (f .x87_cw).extractLsb' 0 1 = 0#1 := by
-      refine ⟨Classical.not_not.1 (not_or.1 hw).1, ?_⟩
-      have h1 := (not_or.1 hw).2
-      generalize (f .x87_cw).extractLsb' 0 1 = z at h1 ⊢
-      bv_decide
-    xstep Hc with W1 (hnw := hnw)
-    all_goals bo_noniris (try (rw [show F1[4]! + 8#64 = sp - 80 by rw [s4]; bv_omega]))
-    all_goals bo_noniris (try mside)
-    have t4 : (f .GPR)[4]! = sp - 88 := by bm_reg s4
-    rw [bytesOf_qword w1]
-    ihave W1 := bo_slot $$ W1
-    ihave L := bo_L_close $$ [W0 W1 W2 W3 W4]
-    · iframe
-    iapply (bo_modfin hpr' hop hcfg hrip t4) $$ HC Hc [A B L Sv] HW HJ Hra K
-    unfold boFr; iframe
+  xstep Hc with W1 writes (bytesOf 8 X)
+  all_goals try (rw [← hX])
+  all_goals bo_noniris (try (rw [show F1[4]! + 8#64 = sp - 80 by rw [s4]; bv_omega]))
+  all_goals bo_noniris (try mside)
+  have t4 : (f .GPR)[4]! = sp - 88 := by bm_reg s4
+  rw [bytesOf_qword X]
+  ihave W1 := bo_slot $$ W1
+  ihave L := bo_L_close $$ [W0 W1 W2 W3 W4]
+  · iframe
+  iapply (bo_modfin hpr' hop hcfg hrip t4) $$ HC Hc [A B L Sv] HW HJ Hra K
+  unfold boFr; iframe
 
 set_option maxHeartbeats 32000000 in
 /-- The `fprem` loop at `0x40745c`. -/

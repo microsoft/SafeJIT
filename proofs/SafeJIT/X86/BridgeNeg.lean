@@ -1,6 +1,6 @@
 import SafeJIT.X86.BridgeGrp3Base
 namespace SafeJIT.X86
-open LeanX86 Sail Sail.ConcurrencyInterfaceV1 Register TWalk
+open LeanX86 Sail Sail.ArchSem Register TWalk
 
 set_option linter.unusedSimpArgs false
 
@@ -21,7 +21,7 @@ theorem cycle_neg_r32 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc :
       f' .PF = Functions.compute_PF (v.setWidth 8) ∧
       f' .CF = BitVec.ofBool ((0 : BitVec 32).usubOverflow a) ∧
       f' .OF = BitVec.ofBool ((0 : BitVec 32).ssubOverflow a) ∧
-      f' .ZMM = f .ZMM ∧ evs = [.read (.AK_ifetch ()) pc 1 0xf7#8, .read (.AK_ifetch ()) (pc + 1) 1 b]) orc
+      f' .ZMM = f .ZMM ∧ evs = [.read akFetch pc 1 0xf7#8, .read akFetch (pc + 1) 1 b]) orc
       [⟨1, 0xf7#8⟩, ⟨1, b⟩] f cycle := by
   intro m a v
   unfold TextPC at htx
@@ -50,7 +50,7 @@ theorem cycle_neg_r32_rex (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (h
       f' .PF = Functions.compute_PF (v.setWidth 8) ∧
       f' .CF = BitVec.ofBool ((0 : BitVec 32).usubOverflow a) ∧
       f' .OF = BitVec.ofBool ((0 : BitVec 32).ssubOverflow a) ∧
-      f' .ZMM = f .ZMM ∧ evs = [.read (.AK_ifetch ()) pc 1 x, .read (.AK_ifetch ()) (pc + 1) 1 0xf7#8, .read (.AK_ifetch ()) (pc + 2) 1 b]) orc
+      f' .ZMM = f .ZMM ∧ evs = [.read akFetch pc 1 x, .read akFetch (pc + 1) 1 0xf7#8, .read akFetch (pc + 2) 1 b]) orc
       [⟨1, x⟩, ⟨1, 0xf7#8⟩, ⟨1, b⟩] f cycle := by
   intro m a v
   unfold TextPC at htx
@@ -79,7 +79,7 @@ theorem cycle_neg_r64 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc :
       f' .PF = Functions.compute_PF (v.setWidth 8) ∧
       f' .CF = BitVec.ofBool ((0 : BitVec 64).usubOverflow a) ∧
       f' .OF = BitVec.ofBool ((0 : BitVec 64).ssubOverflow a) ∧
-      f' .ZMM = f .ZMM ∧ evs = [.read (.AK_ifetch ()) pc 1 x, .read (.AK_ifetch ()) (pc + 1) 1 0xf7#8, .read (.AK_ifetch ()) (pc + 2) 1 b]) orc
+      f' .ZMM = f .ZMM ∧ evs = [.read akFetch pc 1 x, .read akFetch (pc + 1) 1 0xf7#8, .read akFetch (pc + 2) 1 b]) orc
       [⟨1, x⟩, ⟨1, 0xf7#8⟩, ⟨1, b⟩] f cycle := by
   intro m a v
   unfold TextPC at htx

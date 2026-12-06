@@ -1,6 +1,6 @@
 import SafeJIT.X86.BridgeCcBase
 namespace SafeJIT.X86
-open LeanX86 Sail Sail.ConcurrencyInterfaceV1 Register TWalk
+open LeanX86 Sail Sail.ArchSem Register TWalk
 
 /-! Helpers for `BridgeMul`: the model multiplies as `Int` and truncates. -/
 

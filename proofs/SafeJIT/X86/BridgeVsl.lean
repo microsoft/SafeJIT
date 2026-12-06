@@ -3,7 +3,7 @@ import SafeJIT.X86.BridgeMulBase
 
 /-! Bridge lemmas needed by the VSLOC generator proofs (same shape as `proofs/tools/x86/genmem.py`'s). -/
 namespace SafeJIT.X86
-open LeanX86 Sail Sail.ConcurrencyInterfaceV1 Register TWalk
+open LeanX86 Sail Sail.ArchSem Register TWalk
 
 set_option linter.unusedSimpArgs false
 
@@ -23,7 +23,7 @@ theorem cycle_vsl_cmp_rm_r64_sx0 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cf
       f' .ZF = BitVec.ofBool (res == 0) ∧ f' .SF = BitVec.ofBool res.msb ∧
       f' .PF = Functions.compute_PF (res.setWidth 8) ∧
       f' .CF = BitVec.ofBool (a.usubOverflow c) ∧ f' .OF = BitVec.ofBool (a.ssubOverflow c) ∧
-      f' .ZMM = f .ZMM ∧ evs = [.read (.AK_ifetch ()) pc 1 x, .read (.AK_ifetch ()) (pc + 1) 1 0x39#8, .read (.AK_ifetch ()) (pc + 2) 1 b, .read (.AK_ifetch ()) (pc + 3) 1 s, .read akData ea 8 v]) orc
+      f' .ZMM = f .ZMM ∧ evs = [.read akFetch pc 1 x, .read akFetch (pc + 1) 1 0x39#8, .read akFetch (pc + 2) 1 b, .read akFetch (pc + 3) 1 s, .read akData ea 8 v]) orc
       [⟨1, x⟩, ⟨1, 0x39#8⟩, ⟨1, b⟩, ⟨1, s⟩, ⟨8, v⟩] f cycle := by
   intro m r ix ea a c res
   unfold TextPC at htx
@@ -46,7 +46,7 @@ theorem cycle_vsl_cltd (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc 
     (htx : TextPC pc) :
     TFin (fun _ f' _ evs => Cfg f' ∧ f' .RIP = pc + 1 ∧
       f' .GPR = (f .GPR).set! 2 ((((gpr32 f 0).extractLsb' 31 1).signExtend 32).setWidth 64) ∧
-      f' .ZMM = f .ZMM ∧ evs = [.read (.AK_ifetch ()) pc 1 0x99#8]) orc
+      f' .ZMM = f .ZMM ∧ evs = [.read akFetch pc 1 0x99#8]) orc
       [⟨1, 0x99#8⟩] f cycle := by
   unfold TextPC at htx
   cases h
@@ -65,7 +65,7 @@ theorem cycle_vsl_cltd (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc 
         to_bits_truncate_mul, Functions.RAX, access_extract, Nat.reduceLT])
       (try twalk_fold)
       all_goals first | rfl | bv_decide
-    · simp only [Functions.juicy_access_kind, BitVec.addInt, List.cons.injEq, MemEv.read.injEq]
+    · simp only [Functions.acc_ifetch, BitVec.addInt, List.cons.injEq, MemEv.read.injEq]
       (try twalk_fold)
       and_intros <;> first | trivial | exact HEq.rfl | bv_decide
 

@@ -9,7 +9,7 @@ Safety on a class of argument vectors, and start-up for it.
 import SafeJIT.X86.Start
 
 namespace SafeJIT.X86
-open Sail Sail.ConcurrencyInterfaceV1 LeanX86
+open Sail Sail.ArchSem LeanX86
 open Iris.ProgramLogic
 open SafeJIT.Proc (Addr Mem Byte Perm OS)
 

@@ -1,6 +1,6 @@
 import SafeJIT.X86.Bridge
 namespace SafeJIT.X86
-open LeanX86 Sail Sail.ConcurrencyInterfaceV1 Register TWalk
+open LeanX86 Sail Sail.ArchSem Register TWalk
 
 set_option maxHeartbeats 0 in
 /-- `B8+r id`: `mov r32, imm32` (`EAX`…`EDI`), zero-extending. -/
@@ -10,7 +10,7 @@ theorem cycle_mov_r32_imm (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (h
     TFin (fun _ f' _ evs => Cfg f' ∧ f' .RIP = pc + 5 ∧
       f' .GPR = (f .GPR).set! r (d.setWidth 64) ∧
       f' .ZF = f .ZF ∧ f' .SF = f .SF ∧ f' .PF = f .PF ∧ f' .CF = f .CF ∧ f' .OF = f .OF ∧
-      f' .ZMM = f .ZMM ∧ evs = [.read (.AK_ifetch ()) pc 1 o, .read (.AK_ifetch ()) (pc + 1) 4 d]) orc
+      f' .ZMM = f .ZMM ∧ evs = [.read akFetch pc 1 o, .read akFetch (pc + 1) 4 d]) orc
       [⟨1, o⟩, ⟨4, d⟩] f cycle := by
   intro r
   have hi := idx_op 0#1 o 184 (by decide) (by decide) (by rw [ho])
@@ -27,7 +27,7 @@ theorem cycle_mov_r32_imm (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (h
     · simp [vectorUpdate, r, Functions.zero_extend, Sail.BitVec.zeroExtend, Functions.sail_mask,
         Sail.BitVec.truncate, Sail.BitVec.length]
       all_goals idx_close
-    · simp only [Functions.juicy_access_kind, BitVec.addInt, List.cons.injEq, MemEv.read.injEq]
+    · simp only [Functions.acc_ifetch, BitVec.addInt, List.cons.injEq, MemEv.read.injEq]
       (try twalk_fold)
       and_intros <;> first | trivial | exact HEq.rfl | bv_decide
 
@@ -40,8 +40,8 @@ theorem cycle_mov_r32_imm_rex (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f
     TFin (fun _ f' _ evs => Cfg f' ∧ f' .RIP = pc + 6 ∧
       f' .GPR = (f .GPR).set! r (d.setWidth 64) ∧
       f' .ZF = f .ZF ∧ f' .SF = f .SF ∧ f' .PF = f .PF ∧ f' .CF = f .CF ∧ f' .OF = f .OF ∧
-      f' .ZMM = f .ZMM ∧ evs = [.read (.AK_ifetch ()) pc 1 x, .read (.AK_ifetch ()) (pc + 1) 1 o,
-        .read (.AK_ifetch ()) (pc + 2) 4 d]) orc
+      f' .ZMM = f .ZMM ∧ evs = [.read akFetch pc 1 x, .read akFetch (pc + 1) 1 o,
+        .read akFetch (pc + 2) 4 d]) orc
       [⟨1, x⟩, ⟨1, o⟩, ⟨4, d⟩] f cycle := by
   intro r
   have hi := idx_op (x.extractLsb' 0 1) o 184 (by decide) (by decide) (by rw [ho])
@@ -58,7 +58,7 @@ theorem cycle_mov_r32_imm_rex (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f
     · simp [vectorUpdate, r, Functions.zero_extend, Sail.BitVec.zeroExtend, Functions.sail_mask,
         Sail.BitVec.truncate, Sail.BitVec.length]
       all_goals idx_close
-    · simp only [Functions.juicy_access_kind, BitVec.addInt, List.cons.injEq, MemEv.read.injEq]
+    · simp only [Functions.acc_ifetch, BitVec.addInt, List.cons.injEq, MemEv.read.injEq]
       (try twalk_fold)
       and_intros <;> first | trivial | exact HEq.rfl | bv_decide
 set_option maxHeartbeats 0 in
@@ -70,8 +70,8 @@ theorem cycle_mov_r64_imm (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (h
     TFin (fun _ f' _ evs => Cfg f' ∧ f' .RIP = pc + 10 ∧
       f' .GPR = (f .GPR).set! r d ∧
       f' .ZF = f .ZF ∧ f' .SF = f .SF ∧ f' .PF = f .PF ∧ f' .CF = f .CF ∧ f' .OF = f .OF ∧
-      f' .ZMM = f .ZMM ∧ evs = [.read (.AK_ifetch ()) pc 1 x, .read (.AK_ifetch ()) (pc + 1) 1 o,
-        .read (.AK_ifetch ()) (pc + 2) 8 d]) orc
+      f' .ZMM = f .ZMM ∧ evs = [.read akFetch pc 1 x, .read akFetch (pc + 1) 1 o,
+        .read akFetch (pc + 2) 8 d]) orc
       [⟨1, x⟩, ⟨1, o⟩, ⟨8, d⟩] f cycle := by
   intro r
   have hi := idx_op (x.extractLsb' 0 1) o 184 (by decide) (by decide) (by rw [ho])
@@ -88,7 +88,7 @@ theorem cycle_mov_r64_imm (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (h
     · simp [vectorUpdate, r, Functions.zero_extend, Sail.BitVec.zeroExtend, Functions.sail_mask,
         Sail.BitVec.truncate, Sail.BitVec.length]
       all_goals idx_close
-    · simp only [Functions.juicy_access_kind, BitVec.addInt, List.cons.injEq, MemEv.read.injEq]
+    · simp only [Functions.acc_ifetch, BitVec.addInt, List.cons.injEq, MemEv.read.injEq]
       (try twalk_fold)
       and_intros <;> first | trivial | exact HEq.rfl | bv_decide
 end SafeJIT.X86

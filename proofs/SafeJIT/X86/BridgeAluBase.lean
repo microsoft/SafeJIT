@@ -2,7 +2,7 @@ import SafeJIT.X86.Bridge
 
 /-! Shared helpers for the ALU bridge lemmas. -/
 namespace SafeJIT.X86
-open LeanX86 Sail Sail.ConcurrencyInterfaceV1 Register TWalk
+open LeanX86 Sail Sail.ArchSem Register TWalk
 
 /-! `group1_op` on a ModRM `reg` field fixed by a hypothesis (for twalk). -/
 
@@ -40,7 +40,7 @@ theorem aluOp_bv_decide_init (o : ALUOp) (h : o = .ALU_CMP) : o ≠ .ALU_ADD := 
 macro "alu_close" : tactic => `(tactic| (
   (try simp only [Functions.zero_extend, Functions.sign_extend, Sail.BitVec.zeroExtend,
     Sail.BitVec.signExtend, Sail.BitVec.extractLsb, Functions.sail_mask, Sail.BitVec.truncate,
-    Functions.compute_PF, Functions.juicy_access_kind,
+    Functions.compute_PF, Functions.acc_ifetch,
     List.cons.injEq, MemEv.read.injEq, Sail.BitVec.length])
   (try twalk_fold)
   (try twalk_norm)

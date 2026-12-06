@@ -6,8 +6,7 @@ input**, including while running the machine code its JIT generates. As in
 itself, executed instruction by instruction against the
 [Sail RISC-V model](https://github.com/riscv/sail-riscv), using separation logic from
 [iris-lean](https://github.com/leanprover-community/iris-lean). From xv6iris (MIT) we take
-parts of the Sail model configuration (`model/`), the free-monad concurrency interface
-used for x86 (`vendor/lean-sail`), and a few small pieces of its MachCSL framework
+parts of the Sail model configuration (`model/`) and a few small pieces of its MachCSL framework
 (`SafeJIT/RV/MachCSL/`: access kinds, the boot-register interpreter and its `boot_peel`
 tactic, the board writes and the reset facts).
 

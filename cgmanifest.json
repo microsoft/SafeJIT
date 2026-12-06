@@ -52,7 +52,7 @@
         "type": "git",
         "git": {
           "repositoryUrl": "https://github.com/gebner/sail-x86",
-          "commitHash": "f876b8222d88dc3446c569d9db43504f96daceab"
+          "commitHash": "380d599e0bced23a09c8dcf1571eb88fb2df54db"
         }
       },
       "developmentDependency": false,

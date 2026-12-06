@@ -3,7 +3,7 @@ import SafeJIT.X86.BridgeMemBase
 /-! The bridge of the JIT code's helper calls: `call [base + disp8]` with a REX prefix (`REX FF /2`,
 as `CALL_M R_HELPERS (8h)` emits it: `41 ff 55 8h`). -/
 namespace SafeJIT.X86
-open LeanX86 Sail Sail.ConcurrencyInterfaceV1 Register TWalk
+open LeanX86 Sail Sail.ArchSem Register TWalk
 
 set_option linter.unusedSimpArgs false
 
@@ -20,8 +20,8 @@ theorem cycle_xjcall_m_d8_rex (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f
     TFin (fun _ f' _ evs => Cfg f' ∧ f' .RIP = v ∧
       f' .GPR = (f .GPR).set! 4 (sp - 8) ∧
       f' .ZF = f .ZF ∧ f' .SF = f .SF ∧ f' .PF = f .PF ∧ f' .CF = f .CF ∧ f' .OF = f .OF ∧
-      f' .ZMM = f .ZMM ∧ evs = [.read (.AK_ifetch ()) pc 1 x, .read (.AK_ifetch ()) (pc + 1) 1 0xff#8,
-        .read (.AK_ifetch ()) (pc + 2) 1 b, .read (.AK_ifetch ()) (pc + 3) 1 d, .read akData ea 8 v,
+      f' .ZMM = f .ZMM ∧ evs = [.read akFetch pc 1 x, .read akFetch (pc + 1) 1 0xff#8,
+        .read akFetch (pc + 2) 1 b, .read akFetch (pc + 3) 1 d, .read akData ea 8 v,
         .write (sp - 8) 8 (pc + 4)]) orc
       [⟨1, x⟩, ⟨1, 0xff#8⟩, ⟨1, b⟩, ⟨1, d⟩, ⟨8, v⟩] f cycle := by
   intro m ea sp
@@ -37,7 +37,7 @@ theorem cycle_xjcall_m_d8_rex (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f
     all_goals (try simp only [toNat_zero_append3, toNat_zero_append, toNat_zero_append'])
     all_goals first | rfl | (simp only [vectorUpdate]; congr 1; mem_close) | mem_close | skip
     all_goals
-      simp only [Functions.juicy_access_kind, BitVec.subInt, BitVec.addInt, List.cons.injEq,
+      simp only [Functions.acc_ifetch, BitVec.subInt, BitVec.addInt, List.cons.injEq,
         MemEv.read.injEq, MemEv.write.injEq, Functions.zero_extend, Sail.BitVec.zeroExtend, sp, ea, m]
       simp [Sail.BitVec.length, Sail.BitVec.truncate, Functions.sail_mask]
       all_goals (try twalk_fold)
@@ -60,8 +60,8 @@ theorem cycle_xjcall_abs (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hp
     TFin (fun _ f' _ evs => Cfg f' ∧ f' .RIP = v ∧
       f' .GPR = (f .GPR).set! 4 (sp - 8) ∧
       f' .ZF = f .ZF ∧ f' .SF = f .SF ∧ f' .PF = f .PF ∧ f' .CF = f .CF ∧ f' .OF = f .OF ∧
-      f' .ZMM = f .ZMM ∧ evs = [.read (.AK_ifetch ()) pc 1 0xff#8, .read (.AK_ifetch ()) (pc + 1) 1 b,
-        .read (.AK_ifetch ()) (pc + 2) 1 s, .read (.AK_ifetch ()) (pc + 3) 4 d, .read akData ea 8 v,
+      f' .ZMM = f .ZMM ∧ evs = [.read akFetch pc 1 0xff#8, .read akFetch (pc + 1) 1 b,
+        .read akFetch (pc + 2) 1 s, .read akFetch (pc + 3) 4 d, .read akData ea 8 v,
         .write (sp - 8) 8 (pc + 7)]) orc
       [⟨1, 0xff#8⟩, ⟨1, b⟩, ⟨1, s⟩, ⟨4, d⟩, ⟨8, v⟩] f cycle := by
   intro ea sp
@@ -77,7 +77,7 @@ theorem cycle_xjcall_abs (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hp
     all_goals (try simp only [toNat_zero_append3, toNat_zero_append, toNat_zero_append'])
     all_goals first | rfl | (simp only [vectorUpdate]; congr 1; mem_close) | mem_close | skip
     all_goals
-      simp only [Functions.juicy_access_kind, BitVec.subInt, BitVec.addInt, List.cons.injEq,
+      simp only [Functions.acc_ifetch, BitVec.subInt, BitVec.addInt, List.cons.injEq,
         MemEv.read.injEq, MemEv.write.injEq, Functions.zero_extend, Sail.BitVec.zeroExtend, sp, ea]
       simp [Sail.BitVec.length, Sail.BitVec.truncate, Functions.sail_mask]
       all_goals (try twalk_fold)

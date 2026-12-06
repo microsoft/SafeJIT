@@ -5,8 +5,11 @@
 // The process runs in 64-bit mode at CPL 3 with paging off (CR0.PG = 0, CS.L = 1),
 // as sail-x86's user-mode emulator does, so `translate_addr` is the identity and a
 // linear address is the process's virtual address.  The address space and its
-// protection live in the process language: memory goes out as concurrency-
-// interface events (juicy_mem.sail).
+// protection live in the process language: every access is one memory event of
+// Sail's concurrency interface (mem_interface.sail), tagged with its access kind
+// (instruction fetch, data), so the process language can check the page's
+// protection: X for a fetch, R for a read, W for a write.  A single processor
+// needs no single-copy-atomic pieces, so an access is never split.
 //
 // Hooks the engine never reaches fail an assertion, which the process language
 // treats as a crash (no step): proofs must show they are unreachable rather than
@@ -15,30 +18,13 @@
 
 function read_mem_linear(n, addr, access) = {
   if access == PT_Read then note_data_access(addr, n / 8, false);
-  juicy_read(translate_addr(addr, access), access)
+  mem_read_event(n, linear_acc(access), translate_addr(addr, access))
 }
 
 function write_mem_linear(n, addr, data) = {
   note_data_access(addr, n / 8, true);
-  juicy_write(translate_addr(addr, PT_Write), data)
+  mem_write_event(n, acc_data(), translate_addr(addr, PT_Write), data)
 }
-
-// Physical accesses other than read_mem_linear/write_mem_linear's (descriptor
-// tables, the TSS, ...), which the engine never makes.  A single-threaded
-// process has no other processor to order against, so fences are no-ops.
-function __read_mem(_, addr, n) = juicy_read(addr, PT_Read)
-function __write_mem(_, addr, n, data) = juicy_write(addr, data)
-function __mem_barrier(_) = ()
-
-function __tlb_lookup(_, _) = None()
-function __tlb_insert(_, _, _) = ()
-function __tlb_flush() = ()
-
-function __ldmxcsr(v) = juicy_MXCSR = v
-function __stmxcsr() = juicy_MXCSR
-// The floating-point externs are opaque (X86Extras.lean), so the exceptions
-// they raise are unknown: any flags, chosen by the process language.
-function __simd_fp_take_flags() = undefined
 
 function __check_pending_irq() = -1
 function __check_pending_smi() = false
@@ -63,7 +49,7 @@ function __port_out16(_, _) = assert(false, "juicy: OUT")
 function __port_out32(_, _) = assert(false, "juicy: OUT")
 
 // Unused, so sail places it here rather than next to a caller: the Lean
-// backend (0.20.2) miscounts its output modules when this file's slice is
+// backend miscounts its output modules when this file's slice is
 // empty ("List.combine").
 val juicy_splice_end : unit -> unit
 function juicy_splice_end() = ()

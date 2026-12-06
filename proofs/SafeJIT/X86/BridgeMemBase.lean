@@ -2,7 +2,7 @@ import SafeJIT.X86.BridgeAluBase
 
 /-! Shared helpers for the bridge lemmas with memory operands. -/
 namespace SafeJIT.X86
-open LeanX86 Sail Sail.ConcurrencyInterfaceV1 Register TWalk
+open LeanX86 Sail Sail.ArchSem Register TWalk
 
 /-- A canonical 48-bit linear address (bits 63…47 all equal). Data accesses at
 other addresses raise `#GP`. -/
@@ -31,7 +31,7 @@ lemmas proved before them are unaffected. -/
 macro "mem_close" : tactic => `(tactic| (
   (try simp only [Functions.zero_extend, Functions.sign_extend, Sail.BitVec.zeroExtend,
     Sail.BitVec.signExtend, Sail.BitVec.extractLsb, Functions.sail_mask, Sail.BitVec.truncate,
-    Functions.juicy_access_kind, List.cons.injEq, MemEv.read.injEq, MemEv.write.injEq,
+    Functions.acc_ifetch, List.cons.injEq, MemEv.read.injEq, MemEv.write.injEq,
     Sail.BitVec.length])
   (try twalk_fold)
   (try twalk_norm)

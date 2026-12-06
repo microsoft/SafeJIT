@@ -45,9 +45,9 @@ OPS = {
     "xorpd_rr": (0x66, 0x57, "lg", 16, False), "xorpd_m": (0x66, 0x57, "lm", 16, True),
 }
 # scalar double arithmetic: F2 0F op; `_rr` register source, `_m` memory source
-FPOP = {"addsd": (0x58, "Functions.__f64_add {a} {b}"), "mulsd": (0x59, "Functions.__f64_mul {a} {b}"),
-        "subsd": (0x5C, "Functions.__f64_sub {a} {b}"), "divsd": (0x5E, "Functions.__f64_div {a} {b}"),
-        "sqrtsd": (0x51, "Functions.__f64_sqrt {b}")}
+FPOP = {"addsd": (0x58, "(Functions.__fpe_f64_add (f .MXCSR) {a} {b}).r"), "mulsd": (0x59, "(Functions.__fpe_f64_mul (f .MXCSR) {a} {b}).r"),
+        "subsd": (0x5C, "(Functions.__fpe_f64_sub (f .MXCSR) {a} {b}).r"), "divsd": (0x5E, "(Functions.__fpe_f64_div (f .MXCSR) {a} {b}).r"),
+        "sqrtsd": (0x51, "(Functions.__fpe_f64_sqrt (f .MXCSR) {b}).r")}
 OPS["cvtsi2sd_rr"] = (0xF2, 0x2A, "ig", 8, False)
 OPS["cvtsi2sd_m"] = (0xF2, 0x2A, "im", 8, False)
 OPS["cvttsd2si_rr"] = (0xF2, 0x2C, "tg", 8, False)
@@ -190,20 +190,20 @@ def lemma(op, rexk, mode):
             args.append(f"(v : BitVec {w})")
             data = [f".read akData ea {dsz} v"]
         src = "v" if kind == "im" else "(f .GPR)[m]!" if w == 64 else "((f .GPR)[m]!.extractLsb' 0 32)"
-        zmm = f"(f .ZMM).set! r (setXmm {xr} ({xr}.extractLsb' 64 64 ++ Functions.__int{w}_to_f64 {src}))"
+        zmm = f"(f .ZMM).set! r (setXmm {xr} ({xr}.extractLsb' 64 64 ++ (Functions.__fpe_int{w}_to_f64 (f .MXCSR) {src}).r))"
     elif kind == "un":
         res = UNPACK[op].format(a=f"({xr}.extractLsb' 0 128)", b="((f .ZMM)[m]!.extractLsb' 0 128)")
         zmm = f"(f .ZMM).set! r (setXmm {xr} ({res}))"
     elif kind == "mk":
         gpr = "(f .GPR).set! r (((f .ZMM)[m]!.extractLsb' 127 1 ++ (f .ZMM)[m]!.extractLsb' 63 1).setWidth 64)"
     elif kind == "cn":
-        c = f"Functions.__f64_compare ({xr}.extractLsb' 0 64) ((f .ZMM)[m]!.extractLsb' 0 64)"
+        c = f"(Functions.__fpe_f64_compare (f .MXCSR) ({xr}.extractLsb' 0 64) ((f .ZMM)[m]!.extractLsb' 0 64)).r"
         zmm = (f"(f .ZMM).set! r (setXmm {xr} ({xr}.extractLsb' 64 64 ++ "
                f"(Functions.eval_fp_predicate ({c}) 6#4).signExtend 64))")
     elif kind == "tg":
         src = "((f .ZMM)[m]!.extractLsb' 0 64)"
-        gpr = (f"(f .GPR).set! r (Functions.__f64_to_int64_trunc {src})" if dsz == 8 else
-               f"(f .GPR).set! r ((Functions.__f64_to_int32_trunc {src}).setWidth 64)")
+        gpr = (f"(f .GPR).set! r ((Functions.__fpe_f64_to_int64_trunc (f .MXCSR) {src}).r)" if dsz == 8 else
+               f"(f .GPR).set! r (((Functions.__fpe_f64_to_int32_trunc (f .MXCSR) {src}).r).setWidth 64)")
     elif kind in ("cr", "cm"):
         if kind == "cm":
             args.append("(v : BitVec 64)")
@@ -224,7 +224,7 @@ def lemma(op, rexk, mode):
         if by == "b" and seen_b:
             off -= 1
         seen_b = seen_b or by == "b"
-        evs.append(f".read (.AK_ifetch ()) {'pc' if off == 0 else f'(pc + {off})'} {n} {by}")
+        evs.append(f".read akFetch {'pc' if off == 0 else f'(pc + {off})'} {n} {by}")
         orcs.append(f"⟨{n}, {by}⟩")
         off += n
     evs += data
@@ -253,16 +253,12 @@ def lemma(op, rexk, mode):
         # rewrite it with `packed_binop_xor` and resume
         split = ('set_option twalk.stop "LeanX86.Functions.packed_binop" in twalk\n'
                  "  all_goals simp only [packed_binop_xor]\n  all_goals twalk")
-    if kind in ("fa", "fm", "ig", "im", "tg", "un", "mk", "cn"):
-        # twalk hangs reducing the final `PreSailME.run` match of these; the
-        # walk is complete there, so it stops at it
-        split = 'set_option twalk.stop "Sail.ConcurrencyInterfaceV1.PreSail.PreSailME.run.match_1" in twalk'
     if kind in ("cr", "cm"):
         # the flags depend on the opaque compare result through a match:
         # rewrite `set_eflags_fp_compare` to straight-line code
         split = ('set_option twalk.stop "LeanX86.Functions.set_eflags_fp_compare" in twalk\n'
                  "  all_goals simp only [set_eflags_fp_compare_eq]\n"
-                 '  all_goals set_option twalk.stop "Sail.ConcurrencyInterfaceV1.PreSail.PreSailME.run.match_1" in twalk')
+                 '  all_goals twalk')
     # `66 0F 6E/7E` take the operand size from REX.W as a value
     wfix = ("""
     have hw : (Sail.BitVec.access (Functions.sail_mask 8 x) 3 == 1#1) = true := by
@@ -271,7 +267,7 @@ def lemma(op, rexk, mode):
     all_goals (try simp only [ite_true, Int.reduceSub, Int.reduceAdd, Int.reduceToNat])"""
             if kind in ("gx", "xg", "ig", "im", "tg") and w64 else "")
     if kind in ("cr", "cm"):
-        c = ("Functions.__f64_compare ((f .ZMM)[r]!.extractLsb' 0 64) "
+        c = ("(Functions.__fpe_f64_compare (f .MXCSR) ((f .ZMM)[r]!.extractLsb' 0 64) ).r"
              + ("v" if kind == "cm" else "((f .ZMM)[m]!.extractLsb' 0 64)"))
         flags = (f"f' .ZF = cmpZF ({c}) ∧ f' .SF = 0#1 ∧ f' .PF = cmpPF ({c}) ∧\n      "
                  f"f' .CF = cmpCF ({c}) ∧ f' .OF = 0#1")
@@ -324,7 +320,7 @@ def main():
 
 Generated by `proofs/tools/x86/gensse.py`; do not edit by hand. -/
 namespace SafeJIT.X86
-open LeanX86 Sail Sail.ConcurrencyInterfaceV1 Register TWalk
+open LeanX86 Sail Sail.ArchSem Register TWalk
 
 set_option linter.unusedSimpArgs false
 """)

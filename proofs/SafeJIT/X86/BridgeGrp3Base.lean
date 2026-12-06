@@ -1,6 +1,6 @@
 import SafeJIT.X86.BridgeAluBase
 namespace SafeJIT.X86
-open LeanX86 Sail Sail.ConcurrencyInterfaceV1 Register TWalk
+open LeanX86 Sail Sail.ArchSem Register TWalk
 
 /-! Helpers for 8-bit register operands (`read_gpr_ref`). Kept out of
 `BridgeAluBase` so that other walks keep their current `twalk_simp` set. -/

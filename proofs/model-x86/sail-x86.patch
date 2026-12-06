@@ -1,64 +1,20 @@
 diff --git a/model/mem_interface.sail b/model/mem_interface.sail
-index 728809d..9291f33 100644
+index 728809d..3c3153f 100644
 --- a/model/mem_interface.sail
 +++ b/model/mem_interface.sail
-@@ -23,9 +23,17 @@
- //     its atomic pieces, SDM Vol.3A §10.1.1);
- //   - where MFENCE, LFENCE and SFENCE are.
- 
-+// juicy: every target takes the emulators' path (X86_EMULATOR_MEMORY); for
-+// Lean, __read_mem, __write_mem and __mem_barrier are spliced into the
-+// process's concurrency-interface (V1) events (SafeJIT's juicy_mem.sail), so
-+// the V2 interface is left out.
-+$define X86_EMULATOR_MEMORY
-+
-+$ifndef X86_EMULATOR_MEMORY
- $define CONCURRENCY_INTERFACE_V2
- $include <concurrency_interface/read_write.sail>
- $include <concurrency_interface/barrier.sail>
-+$endif
- 
- // Who performs an access.
- enum x86_access_type = {
-@@ -61,6 +69,7 @@ function acc_is_standalone(acc : x86_mem_acc) -> bool = ~(acc.locked)
- function acc_is_exclusive(acc : x86_mem_acc) -> bool = acc.locked
- function acc_is_atomic_rmw(acc : x86_mem_acc) -> bool = acc.locked
- 
-+$ifndef X86_EMULATOR_MEMORY
- instantiation sail_mem_read with
-   'addr_size = 64,
-   'addr_space = unit,
-@@ -94,6 +103,7 @@ instantiation sail_mem_write with
-   mem_acc_is_standalone = acc_is_standalone,
-   mem_acc_is_exclusive = acc_is_exclusive,
-   mem_acc_is_atomic_rmw = acc_is_atomic_rmw
-+$endif
- 
- // MFENCE orders every earlier load and store before every later one (SDM
- // Vol.2B MFENCE).  Under TSO only a store followed by a load needs it, as
-@@ -109,7 +119,9 @@ enum x86_barrier = { Barrier_MFENCE, Barrier_LFENCE, Barrier_SFENCE }
- // tuple elements, not a bare enum).
- struct x86_barrier_event = { kind : x86_barrier }
- 
-+$ifndef X86_EMULATOR_MEMORY
- instantiation sail_barrier with 'barrier = x86_barrier_event
-+$endif
- 
- // Whether the instruction being executed is a locked read-modify-write.
- // step() clears it; decode_execute() sets it from the LOCK prefix and
-@@ -133,10 +145,6 @@ function acc_data() = struct { access_type = AT_data, locked = locked_insn }
- // the fence kind, so that it can order host memory.  Going through the
- // generic interface would convert every access to and from a vector of
- // bytes and decide its kind at run time.
--$iftarget c cpp
--$define X86_EMULATOR_MEMORY
--$endif
--
- $ifdef X86_EMULATOR_MEMORY
- val __read_mem : forall 'n, 'n > 0. (bool, qword, int('n)) -> bits('n)
- val __write_mem : forall 'n, 'n > 0. (bool, qword, int('n), bits('n)) -> unit
+@@ -185,8 +185,9 @@ function mem_write_event(n, acc, addr, data) = {
+     size = nbytes,
+     num_tag = 0,
+   };
++  // juicy: `Ok(_)`, as lean-sail types the result `Result (Option Bool)`
+   match sail_mem_write(req, to_bytes_le(nbytes, data), []) {
+-    Ok() => (),
++    Ok(_) => (),
+     Err() => assert(false, "memory write aborted"),
+   }
+ }
 diff --git a/model/regs.sail b/model/regs.sail
-index d3a3685..d6b01bc 100644
+index f3014c9..caec2ab 100644
 --- a/model/regs.sail
 +++ b/model/regs.sail
 @@ -319,9 +319,9 @@ function x87_set_sw(sw) = {
@@ -74,7 +30,7 @@ index d3a3685..d6b01bc 100644
  
  // The FCS or FDS that FNSTENV, FNSAVE, FXSAVE and XSAVE write: "If
  // CPUID.07H.00H:EBX[13] = 1, the processor deprecates FCS and FDS; it
-@@ -723,34 +723,34 @@ let XCR0_TILECFG   : int = 17
+@@ -754,34 +754,34 @@ let XCR0_TILECFG   : int = 17
  let XCR0_TILEDATA  : int = 18
  
  // CPUID feature flag registers (concrete booleans, set at init)
@@ -118,7 +74,7 @@ index d3a3685..d6b01bc 100644
 +let has_fma       : bool = false
 +let has_aesni     : bool = false
 +let has_pclmulqdq : bool = false
-+let has_vpclmulqdq : bool = false // CPUID.07H:ECX[10] — VEX.256 and EVEX VPCLMULQDQ
++let has_vpclmulqdq : bool = false  // CPUID.07H:ECX[10] — VEX.256 and EVEX VPCLMULQDQ
 +let has_vaes      : bool = false  // CPUID.07H:ECX[9] — VEX.256 and EVEX VAESENC/VAESENCLAST/VAESDEC/VAESDECLAST
 +let has_gfni      : bool = false  // CPUID.07H:ECX[8] — GF2P8AFFINEQB/GF2P8AFFINEINVQB/GF2P8MULB in every encoding
 +let has_avx_vnni  : bool = false  // CPUID.(07H,1):EAX[4] — VEX VPDPBUSD/VPDPBUSDS/VPDPWSSD/VPDPWSSDS
@@ -137,7 +93,7 @@ index d3a3685..d6b01bc 100644
  // The AVX-512 extensions, each its own CPUID bit (SDM Vol.1 Tables 21-19
  // to 21-22, pp. 21-27 to 21-30), which the model reports in leaf 7 and
  // whose instructions are #UD without it ("If any corresponding CPUID
-@@ -759,20 +759,20 @@ register has_xsave     : bool  // XSAVE/XRSTOR, XSETBV/XGETBV, XCR0 (CPUID.01H:E
+@@ -790,20 +790,20 @@ register has_xsave     : bool  // XSAVE/XRSTOR, XSETBV/XGETBV, XCR0 (CPUID.01H:E
  // of the opmask instructions).  evex_extension in insn_evex_forms.sail
  // gives each EVEX form its extension; AVX512VL adds the 128- and 256-bit
  // forms of the instructions that have a 512-bit form.
@@ -166,13 +122,13 @@ index d3a3685..d6b01bc 100644
 +let has_avx512_vbmi  : bool = false  // CPUID.07H:ECX[1]
 +let has_avx512_vbmi2 : bool = false  // CPUID.07H:ECX[6]
 +let has_avx512_vnni  : bool = false  // CPUID.07H:ECX[11] — EVEX VPDPBUSD/VPDPBUSDS/VPDPWSSD/VPDPWSSDS
-+let has_avx512_bitalg : bool = false // CPUID.07H:ECX[12]
-+let has_avx512_vpopcntdq : bool = false // CPUID.07H:ECX[14]
-+let has_avx512_vp2intersect : bool = false // CPUID.07H:EDX[8]
++let has_avx512_bitalg : bool = false  // CPUID.07H:ECX[12]
++let has_avx512_vpopcntdq : bool = false  // CPUID.07H:ECX[14]
++let has_avx512_vp2intersect : bool = false  // CPUID.07H:EDX[8]
  // The XSAVE extensions of CPUID.(0DH,1):EAX (SDM Vol.1 §13.2 p.13-3,
  // Table 21-35): "If EAX[0] = 0, execution of XSAVEOPT causes an
  // invalid-opcode exception (#UD)"; EAX[1], "the compacted format", XSAVEC
-@@ -781,38 +781,38 @@ register has_avx512_vp2intersect : bool // CPUID.07H:EDX[8]
+@@ -812,22 +812,22 @@ register has_avx512_vp2intersect : bool // CPUID.07H:EDX[8]
  // using RDMSR or WRMSR causes a general-protection exception (#GP)"
  // without it); EAX[4], extended feature disable (§13.14: IA32_XFD and
  // IA32_XFD_ERR).
@@ -184,13 +140,14 @@ index d3a3685..d6b01bc 100644
 -register has_avx512_fp16 : bool  // CPUID.07H:EDX[23] — AVX512-FP16 (EVEX maps 5 and 6, and 0F3A forms)
 -register has_avx512_bf16  : bool  // CPUID.(07H,1):EAX[5]
 -register has_la57      : bool  // CPUID.07H:ECX[16] — 5-Level Paging
+-register has_page1gb   : bool  // CPUID.80000001H:EDX[26] — 1-GByte pages
+-register has_pcid      : bool  // CPUID.01H:ECX[17] — process-context identifiers
 -register has_vmx       : bool  // CPUID.01H:ECX[5] — VMX support
 -register has_amx_tile  : bool  // CPUID.07H:EDX[24] — AMX tile architecture (LDTILECFG, TILELOADD, ...)
 -register has_amx_int8  : bool  // CPUID.07H:EDX[25] — TDPBSSD/TDPBSUD/TDPBUSD/TDPBUUD
 -register has_amx_bf16  : bool  // CPUID.07H:EDX[22] — TDPBF16PS
 -register has_prefetchw : bool  // CPUID.80000001H:ECX[8] — PREFETCHW (0F 0D /1; a NOP either way)
 -register has_cldemote  : bool  // CPUID.07H:ECX[25] — CLDEMOTE (0F 1C /0; a NOP either way)
--register has_waitpkg   : bool  // CPUID.07H:ECX[5] — TPAUSE, UMONITOR, UMWAIT and IA32_UMWAIT_CONTROL
 +let has_xsaveopt  : bool = false
 +let has_xsavec    : bool = false
 +let has_xgetbv1   : bool = false
@@ -199,12 +156,22 @@ index d3a3685..d6b01bc 100644
 +let has_avx512_fp16 : bool = false  // CPUID.07H:EDX[23] — AVX512-FP16 (EVEX maps 5 and 6, and 0F3A forms)
 +let has_avx512_bf16  : bool = false  // CPUID.(07H,1):EAX[5]
 +let has_la57      : bool = false  // CPUID.07H:ECX[16] — 5-Level Paging
++let has_page1gb   : bool = false  // CPUID.80000001H:EDX[26] — 1-GByte pages
++let has_pcid      : bool = false  // CPUID.01H:ECX[17] — process-context identifiers
 +let has_vmx       : bool = false  // CPUID.01H:ECX[5] — VMX support
 +let has_amx_tile  : bool = false  // CPUID.07H:EDX[24] — AMX tile architecture (LDTILECFG, TILELOADD, ...)
 +let has_amx_int8  : bool = false  // CPUID.07H:EDX[25] — TDPBSSD/TDPBSUD/TDPBUSD/TDPBUUD
 +let has_amx_bf16  : bool = false  // CPUID.07H:EDX[22] — TDPBF16PS
 +let has_prefetchw : bool = false  // CPUID.80000001H:ECX[8] — PREFETCHW (0F 0D /1; a NOP either way)
 +let has_cldemote  : bool = false  // CPUID.07H:ECX[25] — CLDEMOTE (0F 1C /0; a NOP either way)
+ 
+ // MAXPHYADDR, the physical-address width (CPUID.80000008H:EAX[7:0]).  It
+ // varies between processors; the reserved-bit checks of paging-structure
+@@ -840,24 +840,24 @@ function phys_addr_ok(pa) = {
+   let m : range(36, 52) = maxphyaddr;
+   sail_shiftright(pa, m) == zeros()
+ }
+-register has_waitpkg   : bool  // CPUID.07H:ECX[5] — TPAUSE, UMONITOR, UMWAIT and IA32_UMWAIT_CONTROL
 +let has_waitpkg   : bool = false  // CPUID.07H:ECX[5] — TPAUSE, UMONITOR, UMWAIT and IA32_UMWAIT_CONTROL
  // SMAP (CPUID.07H:EBX[20]): CLAC and STAC are #UD without it (SDM Vol.2A
  // CLAC, Vol.2B STAC; APM Vol.3 CLAC, STAC).  The model has the
@@ -229,7 +196,7 @@ index d3a3685..d6b01bc 100644
  // AMD Misaligned SSE mode, CPUID Fn8000_0001_ECX[MisAlignSse] (bit 7;
  // APM Vol.3 Appendix E p.649): MXCSR.MM (bit 17) then exists and masks the
  // #GP of a misaligned legacy SSE memory operand (check_sse_src_alignment
-@@ -820,7 +820,7 @@ register has_sse4a     : bool
+@@ -865,7 +865,7 @@ register has_sse4a     : bool
  // corresponding MXCSR_MASK bit (17) is 1", so a machine with it reports
  // that bit in MXCSR_MASK as well.  No enable_features_* profile sets it;
  // the KVM harness sets it, and MXCSR_MASK, from the host.
@@ -238,7 +205,7 @@ index d3a3685..d6b01bc 100644
  
  // MXCSR_MASK, the value FXSAVE and XSAVE store at bytes 31:28 of the
  // legacy region: "All bits set to 0 in the MXCSR_MASK value indicate
-@@ -942,6 +942,12 @@ function avx512_enabled() =
+@@ -987,6 +987,12 @@ function avx512_enabled() =
  // =========================================================================
  
  // x86-64-v1: Baseline 64-bit (SSE2 only, no extensions)
@@ -251,7 +218,7 @@ index d3a3685..d6b01bc 100644
  val enable_features_v1 : unit -> unit
  function enable_features_v1() = {
    // CR0: clear EM, set MP
-@@ -950,67 +956,7 @@ function enable_features_v1() = {
+@@ -995,69 +1001,7 @@ function enable_features_v1() = {
    CR4 = CR4 | 0x0000000000000600;
    XCR0_SUPPORTED = 0x0000000000000003;  // x87 + SSE
    XCR0 = 0x0000000000000003;
@@ -307,6 +274,8 @@ index d3a3685..d6b01bc 100644
 -  has_avx512_bf16 = false;
 -  has_vmx = false;
 -  has_la57 = false;
+-  has_page1gb = false;
+-  has_pcid = false;
 -  has_amx_tile = false;
 -  has_amx_int8 = false;
 -  has_amx_bf16 = false;
@@ -320,7 +289,7 @@ index d3a3685..d6b01bc 100644
    MXCSR_MASK = 0x0000FFFF;
    // No extended state component: x87 and SSE are in the legacy region.
    foreach (i from 0 to 18) {
-@@ -1018,107 +964,6 @@ function enable_features_v1() = {
+@@ -1065,109 +1009,6 @@ function enable_features_v1() = {
    }
  }
  
@@ -420,6 +389,8 @@ index d3a3685..d6b01bc 100644
 -  has_amx_tile = true;
 -  has_amx_int8 = true;
 -  has_amx_bf16 = true;
+-  has_page1gb = true;
+-  has_pcid = true;
 -  has_cldemote = true;
 -  has_waitpkg = true;
 -  has_enqcmd = true
@@ -429,23 +400,23 @@ index d3a3685..d6b01bc 100644
  // System mode flag
  //
 diff --git a/model/simd_fp_exceptions.sail b/model/simd_fp_exceptions.sail
-index 0175f97..4f3db7f 100644
+index 46f0bbe..efd17ee 100644
 --- a/model/simd_fp_exceptions.sail
 +++ b/model/simd_fp_exceptions.sail
-@@ -107,9 +107,13 @@ function simd_fp_end() = {
+@@ -109,9 +109,13 @@ function simd_fp_end() = {
    let f = simd_fp_flags;
    let snapshot = simd_fp_snapshot;
    simd_fp_reset();
 -  if f != zeros() then {
--    let mxcsr = __stmxcsr();
+-    let mxcsr = MXCSR;
 -    let unmasked = f & ~(mxcsr[12..7]);
-+  let mxcsr = __stmxcsr();
++  let mxcsr = MXCSR;
 +  let unmasked = f & ~(mxcsr[12..7]);
 +  // juicy: when no raised exception is unmasked, the code below would set
 +  // MXCSR to mxcsr | f (mxcsr itself if f is zero) and not fault; doing so
 +  // directly avoids a branch on f, which is unknown to SafeJIT's proofs.
-+  if unmasked == zeros() then __ldmxcsr(mxcsr | zero_extend(f))
++  if unmasked == zeros() then MXCSR = mxcsr | zero_extend(f)
 +  else if f != zeros() then {
      let report = if (f & SIMD_FP_PRE & unmasked) != zeros() then f & SIMD_FP_PRE else f;
-     __ldmxcsr(mxcsr | zero_extend(report));
+     MXCSR = mxcsr | zero_extend(report);
      if (report & unmasked) != zeros() then {

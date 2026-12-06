@@ -1,6 +1,6 @@
 import SafeJIT.X86.BridgeAluBase
 namespace SafeJIT.X86
-open LeanX86 Sail Sail.ConcurrencyInterfaceV1 Register TWalk
+open LeanX86 Sail Sail.ArchSem Register TWalk
 
 set_option linter.unusedSimpArgs false
 
@@ -31,7 +31,7 @@ theorem cycle_bt_rr64 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc :
     TFin (fun _ f' _ evs => Cfg f' ∧ f' .RIP = pc + 4 ∧
       f' .GPR = f .GPR ∧
       f' .ZF = f .ZF ∧ f' .CF = (a >>> (c &&& 63#64)).setWidth 1 ∧
-      f' .ZMM = f .ZMM ∧ evs = [.read (.AK_ifetch ()) pc 1 x, .read (.AK_ifetch ()) (pc + 1) 1 0x0f#8, .read (.AK_ifetch ()) (pc + 2) 1 0xa3#8, .read (.AK_ifetch ()) (pc + 3) 1 b]) orc
+      f' .ZMM = f .ZMM ∧ evs = [.read akFetch pc 1 x, .read akFetch (pc + 1) 1 0x0f#8, .read akFetch (pc + 2) 1 0xa3#8, .read akFetch (pc + 3) 1 b]) orc
       [⟨1, x⟩, ⟨1, 0x0f#8⟩, ⟨1, 0xa3#8⟩, ⟨1, b⟩] f cycle := by
   intro m r a c
   unfold TextPC at htx

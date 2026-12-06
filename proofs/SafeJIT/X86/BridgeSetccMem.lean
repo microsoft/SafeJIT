@@ -3,7 +3,7 @@ import SafeJIT.X86.BridgeMemImmBase
 
 /-! `SETcc` to memory (`0F 90+cc /0`), `[base + disp32]`. -/
 namespace SafeJIT.X86
-open LeanX86 Sail Sail.ConcurrencyInterfaceV1 Register TWalk
+open LeanX86 Sail Sail.ArchSem Register TWalk
 
 set_option linter.unusedSimpArgs false
 
@@ -19,8 +19,8 @@ theorem cycle_setcc_m8_d32 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (
     TFin (fun _ f' _ evs => Cfg f' ∧ f' .RIP = pc + 7 ∧
       f' .GPR = f .GPR ∧
       f' .ZF = f .ZF ∧ f' .SF = f .SF ∧ f' .PF = f .PF ∧ f' .CF = f .CF ∧ f' .OF = f .OF ∧
-      f' .ZMM = f .ZMM ∧ evs = [.read (.AK_ifetch ()) pc 1 0x0f#8, .read (.AK_ifetch ()) (pc + 1) 1 o,
-        .read (.AK_ifetch ()) (pc + 2) 1 b, .read (.AK_ifetch ()) (pc + 3) 4 d, .write ea 1 v]) orc
+      f' .ZMM = f .ZMM ∧ evs = [.read akFetch pc 1 0x0f#8, .read akFetch (pc + 1) 1 o,
+        .read akFetch (pc + 2) 1 b, .read akFetch (pc + 3) 4 d, .write ea 1 v]) orc
       [⟨1, 0x0f#8⟩, ⟨1, o⟩, ⟨1, b⟩, ⟨4, d⟩] f cycle := by
   intro m ea v
   unfold TextPC at htx
@@ -39,7 +39,7 @@ theorem cycle_setcc_m8_d32 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (
   all_goals
     simp only [Functions.zero_extend, Functions.sign_extend, Sail.BitVec.zeroExtend,
       Sail.BitVec.signExtend, Sail.BitVec.extractLsb, Functions.sail_mask, Sail.BitVec.truncate,
-      Functions.juicy_access_kind, List.cons.injEq, MemEv.read.injEq, MemEv.write.injEq,
+      Functions.acc_ifetch, List.cons.injEq, MemEv.read.injEq, MemEv.write.injEq,
       Sail.BitVec.length]
     (try twalk_fold)
     (try twalk_norm)

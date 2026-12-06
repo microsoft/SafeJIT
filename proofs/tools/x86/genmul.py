@@ -41,12 +41,12 @@ def lemma(op, pre):
         desc = "`REX.W C7 /0 id` with `mod = 11`: `mov r64, imm32`, sign-extending"; name = "cycle_mov_r64_simm32"
     def off(j): return "pc" if j == 0 else f"(pc + {j})"
     evs = []; orc = []; j = 0
-    if rex: evs.append(".read (.AK_ifetch ()) pc 1 x"); orc.append("⟨1, x⟩"); j = 1
+    if rex: evs.append(".read akFetch pc 1 x"); orc.append("⟨1, x⟩"); j = 1
     for c in opc:
-        evs.append(f".read (.AK_ifetch ()) {off(j)} 1 0x{c:02x}#8"); orc.append(f"⟨1, 0x{c:02x}#8⟩"); j += 1
-    if modrm: evs.append(f".read (.AK_ifetch ()) {off(j)} 1 b"); orc.append("⟨1, b⟩"); j += 1
+        evs.append(f".read akFetch {off(j)} 1 0x{c:02x}#8"); orc.append(f"⟨1, 0x{c:02x}#8⟩"); j += 1
+    if modrm: evs.append(f".read akFetch {off(j)} 1 b"); orc.append("⟨1, b⟩"); j += 1
     if imm:
-        evs.append(f".read (.AK_ifetch ()) {off(j)} {imm // 8} i"); orc.append(f"⟨{imm // 8}, i⟩"); j += imm // 8
+        evs.append(f".read akFetch {off(j)} {imm // 8} i"); orc.append(f"⟨{imm // 8}, i⟩"); j += imm // 8
     args = xs + ("(b : BitVec 8) " + hb if modrm else "") + (f" (i : BitVec {imm})" if imm else "")
     letstr = "".join(f"{l}\n    " for l in lets)
     intro_line = f"  intro {intro}\n" if intro else ""
@@ -76,7 +76,7 @@ theorem {name} (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc : f .RIP
         to_bits_truncate_mul, Functions.RAX, access_extract, Nat.reduceLT])
       (try twalk_fold)
       all_goals bv_decide
-    · simp only [Functions.juicy_access_kind, BitVec.addInt, List.cons.injEq, MemEv.read.injEq]
+    · simp only [Functions.acc_ifetch, BitVec.addInt, List.cons.injEq, MemEv.read.injEq]
       (try twalk_fold)
       and_intros <;> first | trivial | exact HEq.rfl | bv_decide
 
@@ -84,6 +84,6 @@ theorem {name} (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc : f .RIP
 
 if __name__ == '__main__':
     specs = [s.split(':') for s in sys.argv[1:]]
-    print("import SafeJIT.X86.BridgeMulBase\nnamespace SafeJIT.X86\nopen LeanX86 Sail Sail.ConcurrencyInterfaceV1 Register TWalk\n\n"
+    print("import SafeJIT.X86.BridgeMulBase\nnamespace SafeJIT.X86\nopen LeanX86 Sail Sail.ArchSem Register TWalk\n\n"
           "set_option linter.unusedSimpArgs false\n\n/-! `imul`, `cltq`, `cqto` and sign-extending `mov r64, imm32`, register forms. -/\n\n"
           + "".join(lemma(op, pre) for op, pre in specs) + "end SafeJIT.X86")

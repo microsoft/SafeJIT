@@ -29,7 +29,7 @@ import SafeJIT.X86.Sep.Lemmas
 import SafeJIT.X86.Bridges
 namespace SafeJIT.X86.Sep
 open SafeJIT.Sep
-open Sail Sail.ConcurrencyInterfaceV1 LeanX86
+open Sail Sail.ArchSem LeanX86
 open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
@@ -87,6 +87,7 @@ abbrev strncmpLoop (E : CoPset) (Φ : Byte → IP) (sp ra : Addr) (n : Nat) (sa 
       strncmpK E Φ sp ra n sa sb dqa dqb dq' pa pb pm' Gr -∗
       WP (AExpr.run f) @ Stuckness.NotStuck; E {{ Φ }}
 
+set_option maxHeartbeats 400000 in
 theorem strncmp_iter (h0a : (0 : Byte) ∉ sa) (h0b : (0 : Byte) ∉ sb) (hn : Gr[2]!.toNat = n)
     (hsp : Gr[4]! = sp) (hra : pa.r = true) (hrb : pb.r = true) (hpr' : pm'.r = true)
     (i : Nat) (hi : i < n)

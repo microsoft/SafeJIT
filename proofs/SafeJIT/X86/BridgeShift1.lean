@@ -1,6 +1,6 @@
 import SafeJIT.X86.BridgeShiftBase
 namespace SafeJIT.X86
-open LeanX86 Sail Sail.ConcurrencyInterfaceV1 Register TWalk
+open LeanX86 Sail Sail.ArchSem Register TWalk
 
 set_option linter.unusedSimpArgs false
 
@@ -16,7 +16,7 @@ theorem cycle_shr_r32_1 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc
       f' .GPR = (f .GPR).set! m (v.setWidth 64) ∧
       (n ≠ 0 → f' .ZF = BitVec.ofBool (v == 0) ∧ f' .SF = BitVec.ofBool v.msb ∧
         f' .PF = Functions.compute_PF (v.setWidth 8)) ∧
-      f' .ZMM = f .ZMM ∧ evs = [.read (.AK_ifetch ()) pc 1 0xd1#8, .read (.AK_ifetch ()) (pc + 1) 1 b]) orc
+      f' .ZMM = f .ZMM ∧ evs = [.read akFetch pc 1 0xd1#8, .read akFetch (pc + 1) 1 b]) orc
       [⟨1, 0xd1#8⟩, ⟨1, b⟩] f cycle := by
   intro m a n v
   unfold TextPC at htx
@@ -42,7 +42,7 @@ theorem cycle_shr_r64_1 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc
       f' .GPR = (f .GPR).set! m v ∧
       (n ≠ 0 → f' .ZF = BitVec.ofBool (v == 0) ∧ f' .SF = BitVec.ofBool v.msb ∧
         f' .PF = Functions.compute_PF (v.setWidth 8)) ∧
-      f' .ZMM = f .ZMM ∧ evs = [.read (.AK_ifetch ()) pc 1 x, .read (.AK_ifetch ()) (pc + 1) 1 0xd1#8, .read (.AK_ifetch ()) (pc + 2) 1 b]) orc
+      f' .ZMM = f .ZMM ∧ evs = [.read akFetch pc 1 x, .read akFetch (pc + 1) 1 0xd1#8, .read akFetch (pc + 2) 1 b]) orc
       [⟨1, x⟩, ⟨1, 0xd1#8⟩, ⟨1, b⟩] f cycle := by
   intro m a n v
   unfold TextPC at htx

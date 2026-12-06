@@ -64,6 +64,143 @@ theorem bv_umod_eq_zero {w : Nat} (a b : BitVec w) :
 theorem bv_umod_eq_zero' {w : Nat} (a b : BitVec w) :
     a % b = 0 ↔ a.toNat % b.toNat = 0 := bv_umod_eq_zero a b
 
+theorem id_pure_eq {α} (a : α) : (pure a : Id α) = a := rfl
+
+theorem vector_getElem_int {α n} (v : Vector α n) (i : Int) (h) : v[i]'h = v[i.toNat]'h := rfl
+
+/-- Unroll `from_bytes_le ∘ bitvec_to_vecbytes` at a concrete width. -/
+local macro "bytes_roundtrip" : tactic => `(tactic| (
+  simp only [from_bytes_le, Sail.bitvec_to_vecbytes, forIn, ForIn'.forIn', IntRange.forIn', Id.run]
+  repeat (rw [IntRange.forIn'.loop]
+          simp (config := {decide := true}) only [Membership.mem, dite_true, dite_false, pure_bind])
+  simp (config := {decide := true}) [Sail.BitVec.updateSubrange, Sail.BitVec.updateSubrange',
+    Sail.BitVec.slice, id_pure_eq, vector_getElem_int]
+  bv_decide))
+
+/-! Memory accesses go through bytes: `from_bytes_le (Sail.bitvec_to_vecbytes x) = x`. -/
+@[twalk_simp] theorem from_bytes_le_to_vecbytes_1 (x : BitVec 8) :
+    from_bytes_le (n := 1) (Sail.bitvec_to_vecbytes x) = x := by bytes_roundtrip
+@[twalk_simp] theorem from_bytes_le_to_vecbytes_2 (x : BitVec 16) :
+    from_bytes_le (n := 2) (Sail.bitvec_to_vecbytes x) = x := by bytes_roundtrip
+@[twalk_simp] theorem from_bytes_le_to_vecbytes_4 (x : BitVec 32) :
+    from_bytes_le (n := 4) (Sail.bitvec_to_vecbytes x) = x := by bytes_roundtrip
+@[twalk_simp] theorem from_bytes_le_to_vecbytes_8 (x : BitVec 64) :
+    from_bytes_le (n := 8) (Sail.bitvec_to_vecbytes x) = x := by bytes_roundtrip
+
+theorem array_foldl_full {α β} (f : β → α → β) (i : β) (as : Array α) (n : Nat) (h : as.size = n) :
+    as.foldl f i 0 n = as.toList.foldl f i := by subst h; simp
+
+/-- Unroll `vecbytes_to_bitvec ∘ to_bytes_le` at a concrete width. -/
+local macro "bytes_roundtrip'" : tactic => `(tactic| (
+  simp only [to_bytes_le, Sail.vecbytes_to_bitvec, forIn, ForIn'.forIn', IntRange.forIn', Id.run]
+  repeat (rw [IntRange.forIn'.loop]
+          simp (config := {decide := true}) only [Membership.mem, dite_true, dite_false, pure_bind])
+  simp (config := {decide := true}) [Vector.foldl, Sail.BitVec.extractLsb, Sail.vectorUpdate, Sail.vectorInit,
+    id_pure_eq, vector_getElem_int, array_foldl_full, Array.size_setIfInBounds, Array.size_replicate,
+    Array.toList_setIfInBounds, Array.toList_replicate, List.replicate, List.set, List.foldl]
+  bv_decide))
+
+/-! Stores go through bytes: `vecbytes_to_bitvec (to_bytes_le x) = x`. -/
+@[twalk_simp] theorem vecbytes_to_bitvec_to_bytes_le_1 (x : BitVec 8) :
+    Sail.vecbytes_to_bitvec (to_bytes_le (n := 1) x) = x := by bytes_roundtrip'
+@[twalk_simp] theorem vecbytes_to_bitvec_to_bytes_le_2 (x : BitVec 16) :
+    Sail.vecbytes_to_bitvec (to_bytes_le (n := 2) x) = x := by bytes_roundtrip'
+@[twalk_simp] theorem vecbytes_to_bitvec_to_bytes_le_4 (x : BitVec 32) :
+    Sail.vecbytes_to_bitvec (to_bytes_le (n := 4) x) = x := by bytes_roundtrip'
+set_option maxHeartbeats 1000000 in
+@[twalk_simp] theorem vecbytes_to_bitvec_to_bytes_le_8 (x : BitVec 64) :
+    Sail.vecbytes_to_bitvec (to_bytes_le (n := 8) x) = x := by bytes_roundtrip'
+
+/-- `to_bytes_le` as a vector of byte slices, by a loop invariant: unrolling
+the loop does not scale to 16 bytes. -/
+theorem to_bytes_le_eq_ofFn (n : Nat) (x : BitVec (8 * n)) :
+    to_bytes_le x = Vector.ofFn (fun i : Fin n => x.extractLsb' (8 * (i : Nat)) 8) := by
+  simp only [to_bytes_le, forIn, ForIn'.forIn', IntRange.forIn', Id.run, bind_pure]
+  suffices h : ∀ (m k : Nat) (v : Vector (BitVec 8) n) hs, n - k = m →
+      (∀ j (hj : j < n), v[j] = if j < k then x.extractLsb' (8 * j) 8 else 0) →
+      IntRange.forIn'.loop { stop := ↑n - 1, step_pos := by decide }
+          (fun a _ __s => pure (f := Id) (ForInStep.yield (Sail.vectorUpdate __s a.toNat
+            (BitVec.setWidth 8 (Sail.BitVec.extractLsb x (8 * a + 7).toNat (8 * a).toNat)))))
+          v (k : Int) hs = Vector.ofFn (fun i : Fin n => x.extractLsb' (8 * (i : Nat)) 8) by
+    exact h _ 0 _ _ rfl (by intro j hj; simp [Sail.vectorInit])
+  intro m
+  induction m with
+  | zero =>
+    intro k v hs hm hv
+    rw [IntRange.forIn'.loop, dif_neg (by simp [Membership.mem]; omega)]
+    show v = _
+    apply Vector.ext; intro j hj
+    rw [hv j hj, if_pos (by omega)]; simp
+  | succ m ih =>
+    intro k v hs hm hv
+    rw [IntRange.forIn'.loop, dif_pos (by simp [Membership.mem]; omega)]
+    simp only [pure_bind]
+    have e : ((k : Int) + 1) = ((k + 1 : Nat) : Int) := by omega
+    simp only [e]
+    apply ih (k + 1) _ _ (by omega)
+    intro j hj
+    simp only [Sail.vectorUpdate, Int.toNat_natCast]
+    by_cases h : j = k
+    · subst h
+      simp only [Vector.getElem_set!_self hj, Sail.BitVec.extractLsb, Nat.lt_add_one, if_true]
+      rw [show (8 * (j : Int) + 7).toNat = 8 * j + 7 by omega,
+        show (8 * (j : Int)).toNat = 8 * j by omega]
+      apply BitVec.eq_of_getLsbD_eq; intro i hi
+      simp [hi]
+    · rw [Vector.getElem_set!_ne hj (Ne.symm h), hv j hj]
+      split <;> split <;> first | rfl | omega
+
+@[twalk_simp] theorem vecbytes_to_bitvec_to_bytes_le_16 (x : BitVec 128) :
+    Sail.vecbytes_to_bitvec (to_bytes_le (n := 16) x) = x := by
+  rw [to_bytes_le_eq_ofFn]
+  simp only [Sail.vecbytes_to_bitvec, Vector.foldl, Vector.toArray_ofFn, ← Array.foldl_toList,
+    Array.toList_ofFn, List.ofFn_succ, List.ofFn_zero, List.foldl, Fin.val_zero, Fin.val_succ,
+    BitVec.zero, Nat.reduceMul, Nat.zero_mul, Nat.zero_add, Nat.reduceAdd]
+  bv_decide
+
+@[twalk_simp] theorem from_bytes_le_to_vecbytes_16 (x : BitVec 128) :
+    from_bytes_le (n := 16) (Sail.bitvec_to_vecbytes x) = x := by bytes_roundtrip
+
+theorem sail_mask_self {w : Nat} (x : BitVec w) : Functions.sail_mask w x = x := by
+  simp [Functions.sail_mask, Sail.BitVec.truncate, Sail.BitVec.length]
+
+/-! The same round trips, stated as `sail_mask`: the form in which the
+pre-ArchSem model returned loaded and stored values, and in which the bridge
+lemmas are stated.  `twalk` rewrites its leaves with these. -/
+theorem from_bytes_le_mask_1 (x : BitVec 8) :
+    from_bytes_le (n := 1) (Sail.bitvec_to_vecbytes x) = Functions.sail_mask 8 x := by
+  rw [from_bytes_le_to_vecbytes_1, sail_mask_self]
+theorem from_bytes_le_mask_2 (x : BitVec 16) :
+    from_bytes_le (n := 2) (Sail.bitvec_to_vecbytes x) = Functions.sail_mask 16 x := by
+  rw [from_bytes_le_to_vecbytes_2, sail_mask_self]
+theorem from_bytes_le_mask_4 (x : BitVec 32) :
+    from_bytes_le (n := 4) (Sail.bitvec_to_vecbytes x) = Functions.sail_mask 32 x := by
+  rw [from_bytes_le_to_vecbytes_4, sail_mask_self]
+theorem from_bytes_le_mask_8 (x : BitVec 64) :
+    from_bytes_le (n := 8) (Sail.bitvec_to_vecbytes x) = Functions.sail_mask 64 x := by
+  rw [from_bytes_le_to_vecbytes_8, sail_mask_self]
+theorem from_bytes_le_mask_16 (x : BitVec 128) :
+    from_bytes_le (n := 16) (Sail.bitvec_to_vecbytes x) = Functions.sail_mask 128 x := by
+  rw [from_bytes_le_to_vecbytes_16, sail_mask_self]
+/-- The model casts a loaded value to its width with `setWidth`. -/
+theorem setWidth_sail_mask {m w : Nat} (x : BitVec m) :
+    (Functions.sail_mask w x).setWidth w = Functions.sail_mask w x := BitVec.setWidth_eq _
+theorem to_bytes_le_mask_1 (x : BitVec 8) :
+    Sail.vecbytes_to_bitvec (to_bytes_le (n := 1) x) = Functions.sail_mask 8 x := by
+  rw [vecbytes_to_bitvec_to_bytes_le_1, sail_mask_self]
+theorem to_bytes_le_mask_2 (x : BitVec 16) :
+    Sail.vecbytes_to_bitvec (to_bytes_le (n := 2) x) = Functions.sail_mask 16 x := by
+  rw [vecbytes_to_bitvec_to_bytes_le_2, sail_mask_self]
+theorem to_bytes_le_mask_4 (x : BitVec 32) :
+    Sail.vecbytes_to_bitvec (to_bytes_le (n := 4) x) = Functions.sail_mask 32 x := by
+  rw [vecbytes_to_bitvec_to_bytes_le_4, sail_mask_self]
+theorem to_bytes_le_mask_8 (x : BitVec 64) :
+    Sail.vecbytes_to_bitvec (to_bytes_le (n := 8) x) = Functions.sail_mask 64 x := by
+  rw [vecbytes_to_bitvec_to_bytes_le_8, sail_mask_self]
+theorem to_bytes_le_mask_16 (x : BitVec 128) :
+    Sail.vecbytes_to_bitvec (to_bytes_le (n := 16) x) = Functions.sail_mask 128 x := by
+  rw [vecbytes_to_bitvec_to_bytes_le_16, sail_mask_self]
+
 /-- Decoder range checks compare `x.toNat` with literals; as bit-vector
 comparisons `bv_decide` can use hypotheses about `x`'s bits. -/
 @[twalk_simp] theorem lit_le_toNat {w : Nat} (n : Nat) (x : BitVec w) :

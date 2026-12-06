@@ -1,6 +1,6 @@
 import SafeJIT.X86.BridgeGrp3Base
 namespace SafeJIT.X86
-open LeanX86 Sail Sail.ConcurrencyInterfaceV1 Register TWalk
+open LeanX86 Sail Sail.ArchSem Register TWalk
 
 set_option linter.unusedSimpArgs false
 
@@ -16,7 +16,7 @@ theorem cycle_not_r32 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc :
     TFin (fun _ f' _ evs => Cfg f' ∧
       f' .RIP = pc + 2 ∧
       f' .GPR = (f .GPR).set! m (v.setWidth 64) ∧
-      f' .ZMM = f .ZMM ∧ evs = [.read (.AK_ifetch ()) pc 1 0xf7#8, .read (.AK_ifetch ()) (pc + 1) 1 b]) orc
+      f' .ZMM = f .ZMM ∧ evs = [.read akFetch pc 1 0xf7#8, .read akFetch (pc + 1) 1 b]) orc
       [⟨1, 0xf7#8⟩, ⟨1, b⟩] f cycle := by
   intro m a v
   unfold TextPC at htx
@@ -40,7 +40,7 @@ theorem cycle_not_r32_rex (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (h
     TFin (fun _ f' _ evs => Cfg f' ∧
       f' .RIP = pc + 3 ∧
       f' .GPR = (f .GPR).set! m (v.setWidth 64) ∧
-      f' .ZMM = f .ZMM ∧ evs = [.read (.AK_ifetch ()) pc 1 x, .read (.AK_ifetch ()) (pc + 1) 1 0xf7#8, .read (.AK_ifetch ()) (pc + 2) 1 b]) orc
+      f' .ZMM = f .ZMM ∧ evs = [.read akFetch pc 1 x, .read akFetch (pc + 1) 1 0xf7#8, .read akFetch (pc + 2) 1 b]) orc
       [⟨1, x⟩, ⟨1, 0xf7#8⟩, ⟨1, b⟩] f cycle := by
   intro m a v
   unfold TextPC at htx
@@ -64,7 +64,7 @@ theorem cycle_not_r64 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc :
     TFin (fun _ f' _ evs => Cfg f' ∧
       f' .RIP = pc + 3 ∧
       f' .GPR = (f .GPR).set! m v ∧
-      f' .ZMM = f .ZMM ∧ evs = [.read (.AK_ifetch ()) pc 1 x, .read (.AK_ifetch ()) (pc + 1) 1 0xf7#8, .read (.AK_ifetch ()) (pc + 2) 1 b]) orc
+      f' .ZMM = f .ZMM ∧ evs = [.read akFetch pc 1 x, .read akFetch (pc + 1) 1 0xf7#8, .read akFetch (pc + 2) 1 b]) orc
       [⟨1, x⟩, ⟨1, 0xf7#8⟩, ⟨1, b⟩] f cycle := by
   intro m a v
   unfold TextPC at htx

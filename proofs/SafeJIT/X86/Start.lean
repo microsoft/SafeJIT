@@ -17,7 +17,7 @@ initial stack frame and argument strings below `Sys.userTop`, so there is no
 import SafeJIT.X86.Bridges
 
 namespace SafeJIT.X86
-open Sail Sail.ConcurrencyInterfaceV1 LeanX86
+open Sail Sail.ArchSem LeanX86
 open SafeJIT.Proc (Addr Mem Byte Perm OS)
 
 /-- `_start` up to its call of `__libc_start_main`. -/

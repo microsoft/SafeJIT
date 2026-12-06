@@ -11,7 +11,7 @@ set_option linter.unusedSectionVars false
 
 namespace SafeJIT.X86.Sep
 open SafeJIT.Sep
-open Sail Sail.ConcurrencyInterfaceV1 LeanX86
+open Sail Sail.ArchSem LeanX86
 open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
@@ -321,6 +321,7 @@ theorem xop_m75 {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {fa : Addr} 
     iapply xop_m61 hcfg hrip hpr' (by xs_tac) hal hsl (by g32_tac; rw [hpu]; rfl) hle
       (xop_p61b op (by omega) hc h39 h40 hpu) hop hpo $$ Hc H
 
+set_option maxHeartbeats 400000 in
 theorem xop_main {Gr : Vector (BitVec 64) 16} {f : Regs} {pm : Perm} {fa : Addr} {fn : List Byte}
     {s : Addr} {e : Em} {op : Nat}
     (hcfg : Cfg f) (hrip : f .RIP = 0x401b00#64) (hpr' : pm'.r = true) (hx : XS (f .GPR) Gr op)

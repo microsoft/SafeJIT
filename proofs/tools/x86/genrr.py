@@ -23,9 +23,9 @@ def lemma(op, pre):
     k = 1 if pre!='none' else 0
     def off(j): return "pc" if j==0 else f"(pc + {j})"
     evs = []; orc = []
-    if pre!='none': evs.append(".read (.AK_ifetch ()) pc 1 x"); orc.append("⟨1, x⟩")
-    evs.append(f".read (.AK_ifetch ()) {off(k)} 1 0x{opc:02x}#8"); orc.append(f"⟨1, 0x{opc:02x}#8⟩")
-    evs.append(f".read (.AK_ifetch ()) {off(k+1)} 1 b"); orc.append("⟨1, b⟩")
+    if pre!='none': evs.append(".read akFetch pc 1 x"); orc.append("⟨1, x⟩")
+    evs.append(f".read akFetch {off(k)} 1 0x{opc:02x}#8"); orc.append(f"⟨1, 0x{opc:02x}#8⟩")
+    evs.append(f".read akFetch {off(k+1)} 1 b"); orc.append("⟨1, b⟩")
     pfx = {'rexw':'REX.W ','rex':'REX ','none':''}[pre]
     desc = f"`{pfx}{opc:02X} /r` with `mod = 11`: `{op} r/m{w}, r{w}`"
     if pre=='rex': desc += " (`REX.W = 0`, any `REX.R`/`REX.B`)"
@@ -64,5 +64,5 @@ if __name__ == '__main__':
     doc = sys.argv[1]
     specs = [s.split(':') for s in sys.argv[2:]]
     body = "".join(lemma(op, pre) for op,pre in specs)
-    print("import SafeJIT.X86.BridgeAluBase\nnamespace SafeJIT.X86\nopen LeanX86 Sail Sail.ConcurrencyInterfaceV1 Register TWalk\n\n"
+    print("import SafeJIT.X86.BridgeAluBase\nnamespace SafeJIT.X86\nopen LeanX86 Sail Sail.ArchSem Register TWalk\n\n"
       + "set_option linter.unusedSimpArgs false\n\n/-! " + doc + " -/\n\n" + body + "end SafeJIT.X86")

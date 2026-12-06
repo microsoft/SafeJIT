@@ -6,7 +6,7 @@ stack is described relative to the top-of-stack field `TOP = sw[13:11]`:
 `ST(i)` lives in physical slot `x87Phys f i = TOP + i (mod 8)`, whose tag is
 `tw[2p+1:2p]` (`3` = empty). -/
 namespace SafeJIT.X86
-open LeanX86 Sail Sail.ConcurrencyInterfaceV1 Register TWalk
+open LeanX86 Sail Sail.ArchSem Register TWalk
 
 def x87Top (f : Regs) : BitVec 3 := (f .x87_sw).extractLsb' 11 3
 def x87Phys (f : Regs) (i : BitVec 3) : Nat := (x87Top f + i).toNat
@@ -45,12 +45,24 @@ theorem x87_access {n : Nat} (x : BitVec n) (i : Nat) (hi : i < n) :
 
 theorem and7 (x : BitVec 3) : 7#3 &&& x = x := by bv_decide
 
+/-- Evaluate `x87_undefined_cc` (the condition-code bits an unmasked x87
+fault leaves undefined) once the decoded opcode and ModRM are literals. -/
+simproc reduceX87UndefinedCC (Functions.x87_undefined_cc _ _) := fun e => do
+  let_expr Functions.x87_undefined_cc a b := e | return .continue
+  let some ⟨8, _⟩ ← Lean.Meta.getBitVecValue? a | return .continue
+  let some ⟨8, _⟩ ← Lean.Meta.getBitVecValue? b | return .continue
+  let v ← Lean.Meta.whnfD (← Lean.Meta.mkAppM ``BitVec.toNat #[e])
+  let some v := v.rawNatLit? | return .continue
+  let r := Lean.toExpr (BitVec.ofNat 16 v)
+  return .done { expr := r, proof? := some (← Lean.Meta.mkDecideProof (← Lean.Meta.mkEq e r)) }
+
 /-- Normalise the x87 stack indices of a walk leaf: physical slots become
 `(TOP + i).toNat`, and `TOP` of an updated status word is reduced to `TOP`. -/
 macro "x87_norm" : tactic => `(tactic| (
   (try dsimp only [RegisterType] at *)
   (try twalk_fold)
   (try simp only [sail_mask_self, x87St_zero, x87Phys_zero] at *)
+  (try simp (config := {decide := true}) only [Sail.BitVec.extractLsb, BitVec.extractLsb, reduceX87UndefinedCC] at *)
   (try simp only [Sail.BitVec.extractLsb, BitVec.extractLsb, Nat.reduceSub, Nat.reduceAdd, toNatInt_eq,
     Int.toNat_natCast, Int.ofNat_toNat, to_bits_truncate_phys, Sail.shiftr, Sail.shiftl,
     two_mul_natCast_toNat, BitVec.reduceOfInt, BitVec.reduceToNat, update_eq, updateSubrange'_eq,

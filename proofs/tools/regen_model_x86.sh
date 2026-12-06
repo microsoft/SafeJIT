@@ -4,8 +4,6 @@
 # https://github.com/shina-lab/sail-x86).
 #
 #   model-x86/sail-x86.patch    local fixes to the model (see below)
-#   model-x86/juicy_mem.sail    the process's memory as concurrency-interface events;
-#                               added to the model's `core` module after extern.sail
 #   model-x86/juicy_splice.sail realisations of the harness hooks (--splice)
 #   model-x86/X86Extras.lean    the remaining (pure) externs as opaque constants
 #                               (written by tools/gen_x86_extras.py)
@@ -24,7 +22,7 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 SRC="$REPO_ROOT/model-x86"
 
 SAIL_X86_URL="${SAIL_X86_URL:-https://github.com/gebner/sail-x86}"
-SAIL_X86_REV="${SAIL_X86_REV:-f876b8222d88dc3446c569d9db43504f96daceab}"
+SAIL_X86_REV="${SAIL_X86_REV:-380d599e0bced23a09c8dcf1571eb88fb2df54db}"
 SAIL_X86_DIR="${1:-${SAIL_X86_DIR:-$REPO_ROOT/.sail-x86}}"
 LEAN_SAIL_DIR="$REPO_ROOT/vendor/lean-sail"
 
@@ -40,9 +38,6 @@ git -C "$SAIL_X86_DIR" clean -q -fdx model
 git -C "$SAIL_X86_DIR" apply "$SRC/sail-x86.patch"
 
 MODEL="$SAIL_X86_DIR/model"
-cp "$SRC/juicy_mem.sail" "$MODEL/"
-sed -i 's/^    extern\.sail,$/    extern.sail,\n    juicy_mem.sail,/' "$MODEL/x86.sail_project"
-grep -q juicy_mem.sail "$MODEL/x86.sail_project"
 
 mkdir -p "$SAIL_X86_DIR/build"
 SAIL_ARGS=(--require-version 0.20
@@ -76,27 +71,6 @@ cp -r "$TMP_OUT/Lean_X86" "$OUT"
 cp "$REPO_ROOT/../lean-toolchain" "$OUT/lean-toolchain"
 sed -i "s|path = \"$LEAN_SAIL_DIR\"|path = \"../../vendor/lean-sail\"|" "$OUT/lakefile.toml"
 rm -f "$OUT/lake-manifest.json"
-# Pin the memory primitives to the Arch instance's types.
-sed -i \
-  -e 's/(req : Mem_write_request n vasize (BitVec pa_size) ts arch)/(req : Mem_write_request n vasize Arch.pa Arch.translation Arch.arch_ak)/' \
-  -e 's/(req : Mem_read_request n vasize (BitVec pa_size) ts arch)/(req : Mem_read_request n vasize Arch.pa Arch.translation Arch.arch_ak)/' \
-  -e 's/abbrev sail_barrier (a : α) : SailM Unit/abbrev sail_barrier (a : Arch.barrier) : SailM Unit/' \
-  -e 's/ \[Arch\]//g' \
-  "$OUT/LeanX86/SpecializationV1.lean"
-# On the free monad, `unwrapValue` is pure exactly at a leaf.
-python3 - "$OUT/LeanX86/SpecializationV1.lean" <<'PY'
-import sys
-p = sys.argv[1]; s = open(p).read()
-old = """  match x.run default with
-  | .ok x _ => x
-  | _ => default"""
-new = """  match x with
-  | .pure x => x
-  | _ => default"""
-assert old in s, "unwrapValue shape changed; update tools/regen_model_x86.sh"
-open(p, 'w').write(s.replace(old, new))
-PY
-
 # Sail (since 0.20.3) also emits `set_option backward.do.legacy true`; the
 # legacy do elaborator expands `while` with core's `ForIn Lean.Loop` instance,
 # ignoring the fuel-bounded one below.  The model elaborates fine without it.
@@ -113,6 +87,16 @@ for p in sys.argv[1:]:
     s = open(p).read()
     if "import LeanX86.X86Extras\n" in s or not s.startswith("import "): continue
     open(p, 'w').write("import LeanX86.X86Extras\n" + s)
+PY
+
+# The model's Sail `main` becomes a Lean `main` in the root module, which
+# clashes with the simulator's (`x86sim` imports the model).
+python3 - "$OUT/LeanX86.lean" <<'PY'
+import re, sys
+p = sys.argv[1]
+s = open(p).read()
+s = re.sub(r"\n\ndef main \(_ : List String\) : IO UInt32 := do\n(  .*\n)*", "\n", s)
+open(p, 'w').write(s)
 PY
 
 # Sail Lean-backend bugs, fixed in the output.

@@ -13,7 +13,7 @@ import SafeJIT.X86.ImageFacts
 
 namespace SafeJIT.X86.FirstStep
 
-open LeanX86 Sail Sail.ConcurrencyInterfaceV1 Register
+open LeanX86 Sail Sail.ArchSem Register
 open SafeJIT.Proc (Mem Perm)
 open SafeJIT.X86.Image
 
@@ -46,7 +46,7 @@ theorem first_step (σ : PState) (argv : List (List SafeJIT.Proc.Byte))
   have h1 : seg1.loaded σ.mem := hseg _ (by simp [segments])
   apply wpS_cycle_of_tfin (ans := [⟨1, 0x31#8⟩, ⟨1, 0xed#8⟩])
     (P := fun f' evs => (f' .RIP = entry + 2 ∧ (f' .GPR)[5] = 0#64) ∧
-      evs = [.read (.AK_ifetch ()) entry 1 0x31#8, .read (.AK_ifetch ()) (entry + 1) 1 0xed#8])
+      evs = [.read akFetch entry 1 0x31#8, .read akFetch (entry + 1) 1 0xed#8])
   · intro orc
     cases hp
     unfold entry at *

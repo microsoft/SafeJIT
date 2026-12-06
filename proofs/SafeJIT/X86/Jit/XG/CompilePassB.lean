@@ -12,7 +12,7 @@ set_option linter.unusedSimpArgs false
 
 namespace SafeJIT.X86.Sep.XCp
 open SafeJIT.Sep
-open Sail Sail.ConcurrencyInterfaceV1 LeanX86
+open Sail Sail.ArchSem LeanX86
 open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open SafeJIT.X86.Jit (xjTraj xjLoopEnd xjStart cp_traj_succ cp_traj_walk cp_traj_bnd cp_traj_end cp_step_res)
@@ -177,7 +177,7 @@ end SafeJIT.X86.Sep.XCp
 
 namespace SafeJIT.X86.Sep.XCp
 open SafeJIT.Sep
-open Sail Sail.ConcurrencyInterfaceV1 LeanX86
+open Sail Sail.ArchSem LeanX86
 open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 open SafeJIT.X86.Jit (xjTraj xjLoopEnd xjStart xjFaState)

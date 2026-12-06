@@ -31,8 +31,7 @@ import SafeJIT.X86.Lang
 
 namespace SafeJIT.X86
 
-open Sail Sail.ConcurrencyInterfaceV1
-open Sail.ArchSem (FreeM)
+open Sail Sail.ArchSem
 open LeanX86 LeanX86.Functions
 open SafeJIT.Proc (Addr Byte Mem Perm OS Fd)
 open Register
@@ -40,21 +39,23 @@ open Register
 /-! ## Running a register-only Sail program -/
 
 /-- `RegRun m f x f'`: running `m` from register file `f` may return `x` in
-`f'`.  Register reads answer from the file, writes update it, `choose` (an
+`f'`.  Register reads answer from the file, writes update it, a choice (an
 `undefined` value) returns anything, messages are skipped; any other event
 (memory, failure) has no run. -/
 inductive RegRun {X : Type} : SailM X → Regs → X → Regs → Prop
   | pure (x : X) (f : Regs) : RegRun (FreeM.pure x) f x f
-  | regRead (r : Register) (k : RegisterType r → SailM X) (f : Regs) (x : X) (f' : Regs) :
-      RegRun (k (f r)) f x f' → RegRun (FreeM.impure (.ok (.regRead r)) k) f x f'
-  | regWrite (r : Register) (v : RegisterType r) (k : PUnit → SailM X) (f : Regs) (x : X)
+  | regRead (r : Register) (a : Option Unit) (k : RegisterType r → SailM X) (f : Regs) (x : X)
       (f' : Regs) :
-      RegRun (k PUnit.unit) (f.set r v) x f' → RegRun (FreeM.impure (.ok (.regWrite r v)) k) f x f'
-  | choose (p : Primitive) (k : p.reflect → SailM X) (v : p.reflect) (f : Regs) (x : X)
+      RegRun (k (f r)) f x f' → RegRun (FreeM.impure (.inl (.ok (.regRead r a))) k) f x f'
+  | regWrite (r : Register) (a : Option Unit) (v : RegisterType r) (k : Unit → SailM X)
+      (f : Regs) (x : X) (f' : Regs) :
+      RegRun (k ()) (f.set r v) x f' →
+        RegRun (FreeM.impure (.inl (.ok (.regWrite r a v))) k) f x f'
+  | choose (m : Nat) (k : Fin (m + 1) → SailM X) (v : Fin (m + 1)) (f : Regs) (x : X)
       (f' : Regs) :
-      RegRun (k v) f x f' → RegRun (FreeM.impure (.ok (.choose p)) k) f x f'
+      RegRun (k v) f x f' → RegRun (FreeM.impure (.inr (m + 1)) k) f x f'
   | message (s : String) (k : Unit → SailM X) (f : Regs) (x : X) (f' : Regs) :
-      RegRun (k ()) f x f' → RegRun (FreeM.impure (.ok (.message s)) k) f x f'
+      RegRun (k ()) f x f' → RegRun (FreeM.impure (.inl (.ok (.printMessage s))) k) f x f'
 
 /-! ## The exec program -/
 
@@ -62,7 +63,12 @@ inductive RegRun {X : Type} : SailM X → Regs → X → Regs → Prop
 in the Sail source), which the Lean backend does not emit. -/
 def resetWrites : SailM Unit := do
   writeReg sw_return_rip none
-  writeReg juicy_MXCSR 0x00001F80#32
+  writeReg MXCSR 0x00001F80#32
+  writeReg locked_insn false
+  writeReg ptc []
+  writeReg ptc_speculating false
+  writeReg ptc_always false
+  writeReg pae_pdpte (Vector.replicate 4 0#64)
   writeReg next_rip none
   writeReg vendor .Vendor_Intel
   writeReg x87_mmx_last false
@@ -77,11 +83,22 @@ def resetWrites : SailM Unit := do
   writeReg DR6 0x00000000FFFF0FF0#64
   writeReg DR7 0x0000000000000400#64
   writeReg event_delivered false
+  writeReg next_event_type none
+  writeReg next_event_injected false
+  writeReg vectoring_info 0#32
+  writeReg vmx_mtf_pending false
+  writeReg vectoring_err 0#32
+  writeReg vectoring_len 0#32
+  writeReg pf_prev_cr2 0#64
+  writeReg db_prev_dr6 0#64
+  writeReg db_prev_dr7 0#64
+  writeReg db_exit_qual 0#64
   writeReg ss_shadow 0
   writeReg sti_shadow 0
   writeReg pending_dbp 0#4
   writeReg open_dbp 0#4
   writeReg rep_trap_rf false
+  writeReg maxphyaddr 39
   writeReg MXCSR_MASK 0x0000FFFF#32
   writeReg umonitor_armed false
   writeReg IA32_PASID 0#64
@@ -96,9 +113,23 @@ def resetWrites : SailM Unit := do
   writeReg vmcs_ptr none
   writeReg vmxon_region_pa 0#64
   writeReg vmcs (default_vmcs ())
+  writeReg vmcs_slot_pa (Vector.replicate 4 none)
+  writeReg vmcs_slot_data (Vector.replicate 4 (default_vmcs ()))
   writeReg ia32_feature_control 0x0000000000000005#64
   writeReg ept_active false
+  writeReg vmx_tpr_below_pending false
   writeReg a20_enabled false
+  writeReg IA32_STAR 0#64
+  writeReg IA32_LSTAR 0#64
+  writeReg IA32_CSTAR 0#64
+  writeReg IA32_FMASK 0#64
+  writeReg IA32_SYSENTER_CS 0#64
+  writeReg IA32_SYSENTER_ESP 0#64
+  writeReg IA32_SYSENTER_EIP 0#64
+  writeReg IA32_TSC_AUX 0#64
+  writeReg IA32_UMWAIT_CONTROL 0#64
+  writeReg IA32_PAT 0x0007040600070406#64
+  writeReg IA32_DEBUGCTL 0#64
   writeReg VIF 0#1
   writeReg VIP 0#1
 
@@ -184,7 +215,7 @@ def execWrites (entry sp : BitVec 64) : SailM Unit := do
   writeReg ID 0#1
   -- FPU in its init state: x87 as FNINIT leaves it (`x87_init`), MXCSR
   -- 0x1F80 (all exceptions masked, round to nearest), XMM registers zero
-  writeReg juicy_MXCSR 0x00001F80#32
+  writeReg MXCSR 0x00001F80#32
   writeReg ZMM (Vector.replicate 32 0#512)
   -- enter at the ELF entry point with the initial stack; other GPRs zero
   writeReg GPR ((Vector.replicate 16 0#64).set 4 sp)

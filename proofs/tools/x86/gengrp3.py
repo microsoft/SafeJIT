@@ -56,10 +56,10 @@ def lemma(op, pre):
     ln = k + 2 + (isz if imm else 0)
     def off(j): return "pc" if j==0 else f"(pc + {j})"
     evs = []; orc = []
-    if rex: evs.append(".read (.AK_ifetch ()) pc 1 x"); orc.append("⟨1, x⟩")
-    evs.append(f".read (.AK_ifetch ()) {off(k)} 1 0x{opc:02x}#8"); orc.append(f"⟨1, 0x{opc:02x}#8⟩")
-    evs.append(f".read (.AK_ifetch ()) {off(k+1)} 1 b"); orc.append("⟨1, b⟩")
-    if imm: evs.append(f".read (.AK_ifetch ()) {off(k+2)} {isz} i"); orc.append(f"⟨{isz}, i⟩")
+    if rex: evs.append(".read akFetch pc 1 x"); orc.append("⟨1, x⟩")
+    evs.append(f".read akFetch {off(k)} 1 0x{opc:02x}#8"); orc.append(f"⟨1, 0x{opc:02x}#8⟩")
+    evs.append(f".read akFetch {off(k+1)} 1 b"); orc.append("⟨1, b⟩")
+    if imm: evs.append(f".read akFetch {off(k+2)} {isz} i"); orc.append(f"⟨{isz}, i⟩")
     conj = ["Cfg f'", f"f' .RIP = pc + {ln}", f"f' .GPR = {gpr}"]
     if op != 'not':
         conj += ["f' .ZF = BitVec.ofBool (v == 0)", "f' .SF = BitVec.ofBool v.msb",
@@ -103,5 +103,5 @@ if __name__ == '__main__':
     doc = sys.argv[1]
     specs = [s.split(':') for s in sys.argv[2:]]
     body = "".join(lemma(op, pre) for op,pre in specs)
-    print("import SafeJIT.X86.BridgeGrp3Base\nnamespace SafeJIT.X86\nopen LeanX86 Sail Sail.ConcurrencyInterfaceV1 Register TWalk\n\n"
+    print("import SafeJIT.X86.BridgeGrp3Base\nnamespace SafeJIT.X86\nopen LeanX86 Sail Sail.ArchSem Register TWalk\n\n"
       + "set_option linter.unusedSimpArgs false\n\n/-! " + doc + " -/\n\n" + body + "end SafeJIT.X86")

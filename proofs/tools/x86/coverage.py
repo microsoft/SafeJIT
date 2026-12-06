@@ -2,7 +2,7 @@
 """Report the instructions of an x86-64 binary that no bridge lemma covers.
 
 Every `cycle` lemma in SafeJIT/X86/*.lean lists its instruction fetches as
-`.read (.AK_ifetch ()) (pc + k) n v` events, where `v` is a literal byte or a
+`.read akFetch (pc + k) n v` events, where `v` is a literal byte or a
 variable, and constrains the variables with hypotheses such as
 `(hb : b.extractLsb' 6 2 = 3#2)`, `b.extractLsb' 0 3 ≠ 4#3` or
 `¬(s.extractLsb' 3 3 = 4#3 ∧ x.extractLsb' 1 1 = 0#1)`. An instruction is
@@ -31,7 +31,7 @@ def parse_lemmas(paths):
             name, stmt = m.group(1), m.group(2)
             fetch = {}
             for off, n, v in re.findall(
-                    r"\.read \(\.AK_ifetch \(\)\) (?:\(pc \+ (\d+)\)|pc) (\d) ([^,\]\s]+)", stmt):
+                    r"\.read akFetch (?:\(pc \+ (\d+)\)|pc) (\d) ([^,\]\s]+)", stmt):
                 off = int(off or 0)
                 lm = re.fullmatch(LIT, v)
                 fetch[off] = (int(n), ('lit', lit(lm.group(1))) if lm else ('var', v))

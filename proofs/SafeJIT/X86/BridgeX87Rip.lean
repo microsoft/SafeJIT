@@ -4,7 +4,7 @@ import SafeJIT.X86.BridgeX87Any
 `SafeJIT.X86.BridgeX87Any`): it keeps the integer and vector registers and reads only its
 operand. -/
 namespace SafeJIT.X86
-open LeanX86 Sail Sail.ConcurrencyInterfaceV1 Register TWalk
+open LeanX86 Sail Sail.ArchSem Register TWalk
 
 /-- `x87_close` with `bv_omega` for the address arithmetic. -/
 macro "x87r_close" : tactic => `(tactic| (
@@ -16,7 +16,7 @@ macro "x87r_close" : tactic => `(tactic| (
      all_goals first | rfl | (and_intros <;> first | rfl | bv_omega))
   | ((try simp only [Functions.zero_extend, Functions.sign_extend, Sail.BitVec.zeroExtend,
       Sail.BitVec.signExtend, Sail.BitVec.extractLsb, Functions.sail_mask, Sail.BitVec.truncate,
-      Functions.juicy_access_kind, List.cons.injEq, MemEv.read.injEq, MemEv.write.injEq,
+      Functions.acc_ifetch, List.cons.injEq, MemEv.read.injEq, MemEv.write.injEq,
       Sail.BitVec.length])
      (try twalk_fold)
      (try twalk_norm)
@@ -33,8 +33,8 @@ theorem cycle_fldl_rip_any (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (
     TFin (fun _ f' _ evs => Cfg f' ∧ f' .RIP = pc + 6 ∧
       f' .GPR = f .GPR ∧ f' .ZMM = f .ZMM ∧
       f' .ZF = f .ZF ∧ f' .SF = f .SF ∧ f' .PF = f .PF ∧ f' .CF = f .CF ∧ f' .OF = f .OF ∧
-      evs = [.read (.AK_ifetch ()) pc 1 0xdd#8, .read (.AK_ifetch ()) (pc + 1) 1 0x05#8,
-        .read (.AK_ifetch ()) (pc + 2) 4 d,
+      evs = [.read akFetch pc 1 0xdd#8, .read akFetch (pc + 1) 1 0x05#8,
+        .read akFetch (pc + 2) 4 d,
         .read akData ea 8 v]) orc
       [⟨1, 0xdd#8⟩, ⟨1, 0x05#8⟩, ⟨4, d⟩, ⟨8, v⟩] f cycle := by
   intro ea
@@ -47,7 +47,7 @@ theorem cycle_fldl_rip_any (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (
     first
     | contradiction
     | refine ⟨?_, ?_, trivial, trivial, trivial, trivial, trivial, trivial, trivial, ?_⟩
-      · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, mxcsr_masks_or, *]
+      · constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, mxcsr_masks_or, *] <;> (try dsimp only [RegisterType] at *) <;> bv_decide
       · simp only [BitVec.addInt]; bv_omega
       all_goals (try simp only [ea])
       all_goals x87r_close

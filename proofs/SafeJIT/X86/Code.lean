@@ -9,7 +9,7 @@ import SafeJIT.X86.Bridge
 
 namespace SafeJIT.X86
 
-open Sail Sail.ConcurrencyInterfaceV1
+open Sail Sail.ArchSem
 open LeanX86
 open SafeJIT.Proc (Addr Mem Byte Perm)
 

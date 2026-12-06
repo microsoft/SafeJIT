@@ -35,9 +35,8 @@ The official RISC-V model~\cite{sail-riscv} is maintained by RISC-V Internationa
 and is the golden reference for the ISA; for x86-64 we use an
 independent Sail model, written from Intel's manual and hardware
 behavior~\cite{sail-x86}. Sail compiles models to theorem provers, including
-Lean~4. With the Lean backend's library lean-sail (for x86, its older
-concurrency interface in a free-monad version inherited from
-xv6iris~\cite{xv6iris}), the model is a Lean program in a free monad
+Lean~4. With the Lean backend's library lean-sail and its ArchSem
+interface, the model is a Lean program in a free monad
 whose effects (memory reads and writes, \code{undefined} values, barriers) are
 answered by the caller. A machine step (\code{cycle}) fetches, decodes and
 executes one instruction and may raise exceptions, which in our setting are

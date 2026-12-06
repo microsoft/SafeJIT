@@ -2,7 +2,7 @@ import SafeJIT.X86.BridgeMemBase
 
 /-! Helpers for the bridge lemmas of shift instructions. -/
 namespace SafeJIT.X86
-open LeanX86 Sail Sail.ConcurrencyInterfaceV1 Register TWalk
+open LeanX86 Sail Sail.ArchSem Register TWalk
 
 /-! The model computes shift counts as `Nat`s (`(count.toNatInt.tmod 64).toNat`)
 and tests them through `to_bits`/`is_zero`; these rewrite them to masked
@@ -90,7 +90,7 @@ macro "shift_leaf" : tactic => `(tactic|
 macro "shift_close" : tactic => `(tactic| (
   (try simp only [Functions.zero_extend, Functions.sign_extend, Sail.BitVec.zeroExtend,
     Sail.BitVec.signExtend, Sail.BitVec.extractLsb, Functions.sail_mask, Sail.BitVec.truncate,
-    Functions.juicy_access_kind, blend_ofBool, Functions.zopz0zKzKzK, List.cons.injEq, MemEv.read.injEq, Sail.BitVec.length] at *)
+    Functions.acc_ifetch, blend_ofBool, Functions.zopz0zKzKzK, List.cons.injEq, MemEv.read.injEq, Sail.BitVec.length] at *)
   (try twalk_fold)
   (try twalk_norm)
   (try twalk_fold)

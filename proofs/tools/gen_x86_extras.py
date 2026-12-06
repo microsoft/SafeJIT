@@ -19,16 +19,41 @@ MX = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'model-x86',
 TYPES = {'byte': 'BitVec 8', 'word': 'BitVec 16', 'dword': 'BitVec 32', 'qword': 'BitVec 64',
          'fp80': 'BitVec 80', 'unit': 'Unit', 'FPCompareResult': 'FPCompareResult',
          'FPClass': 'FPClass'}
+TYPES.update({t: t for t in ('fpr16', 'fpr32', 'fpr64', 'fprcmp',
+                             'fxr16', 'fxr32', 'fxr64', 'fxr80', 'fxr84', 'fxrcmp')})
 
 def ty(t):
     t = t.strip()
     m = re.fullmatch(r'bits\((\d+)\)', t)
     return f'BitVec {m.group(1)}' if m else TYPES[t]
 
+def preprocess(src, defined):
+    """Sail's $ifdef/$ifndef/$iftarget/$else/$endif/$define, for the Lean target."""
+    out, stack = [], []
+    for line in src.splitlines():
+        w = line.split()
+        d = w[0] if w else ''
+        active = all(stack)
+        if d in ('$ifdef', '$ifndef'):
+            stack.append((w[1] in defined) == (d == '$ifdef'))
+        elif d == '$iftarget':
+            stack.append('lean' in w[1:])
+        elif d == '$else':
+            stack[-1] = not stack[-1]
+        elif d == '$endif':
+            stack.pop()
+        elif d == '$define':
+            if active:
+                defined.add(w[1])
+        elif active:
+            out.append(line)
+    return '\n'.join(out) + '\n'
+
 def main(model):
     project = open(f'{model}/x86.sail_project').read()
     files = re.findall(r'(\w+\.sail)', project)
     src = ''.join(open(f'{model}/{f}').read() for f in files)
+    src = preprocess(src, set())
     src += open(MX + 'juicy_splice.sail').read()
     defined = set(re.findall(r'^function\s+(\w+)', src, re.M))
     hostfp = open(MX + 'HostFP.lean').read()

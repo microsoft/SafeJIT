@@ -10,29 +10,31 @@ import SafeJIT.X86.Exec
 
 namespace SafeJIT.X86
 
-open Sail Sail.ConcurrencyInterfaceV1
-open Sail.ArchSem (FreeM)
+open Sail Sail.ArchSem
 open LeanX86
 
-/-- `RegRun` with `choose` answered from an oracle. -/
+/-- `RegRun` with choices answered from an oracle. -/
 def regRunO {X : Type} : Orc → SailM X → Regs → Option (X × Regs)
   | _, .pure x, f => some (x, f)
-  | _, .impure (.error _) _, _ => none
-  | orc, .impure (.ok o) k, f =>
+  | _, .impure (.inl (.error _)) _, _ => none
+  | orc, .impure (.inr n) k, f =>
+    if h : (show Nat from n) = 0 then none
+    else regRunO orc.tail (k ⟨(orc 0 ((show Nat from n) - 1)).val, by
+      have := (orc 0 ((show Nat from n) - 1)).isLt; simp only at h this ⊢; omega⟩) f
+  | orc, .impure (.inl (.ok o)) k, f =>
     match o, k with
-    | .regRead r, k => regRunO orc (k (f r)) f
-    | .regWrite r v, k => regRunO orc (k PUnit.unit) (f.set r v)
-    | .choose p, k => regRunO orc.tail (k (orc 0 p)) f
-    | .message _, k => regRunO orc (k ()) f
+    | .regRead r _, k => regRunO orc (k (f r)) f
+    | .regWrite r _ v, k => regRunO orc (k ()) (f.set r v)
+    | .printMessage _, k => regRunO orc (k ()) f
     | _, _ => none
 
 theorem regRunO_of_regRun {X : Type} {m : SailM X} {f : Regs} {x : X} {f' : Regs}
     (h : RegRun m f x f') : ∃ orc, regRunO orc m f = some (x, f') := by
   induction h with
   | pure x f => exact ⟨default, rfl⟩
-  | regRead r k f x f' _ ih => obtain ⟨orc, h⟩ := ih; exact ⟨orc, by simpa [regRunO] using h⟩
-  | regWrite r v k f x f' _ ih => obtain ⟨orc, h⟩ := ih; exact ⟨orc, by simpa [regRunO] using h⟩
-  | choose p k v f x f' _ ih =>
+  | regRead r a k f x f' _ ih => obtain ⟨orc, h⟩ := ih; exact ⟨orc, by simpa [regRunO] using h⟩
+  | regWrite r a v k f x f' _ ih => obtain ⟨orc, h⟩ := ih; exact ⟨orc, by simpa [regRunO] using h⟩
+  | choose m k v f x f' _ ih =>
     obtain ⟨orc, h⟩ := ih
     exact ⟨Orc.cons v orc, by simpa [regRunO, Orc.cons_zero, Orc.cons_tail] using h⟩
   | message s k f x f' _ ih => obtain ⟨orc, h⟩ := ih; exact ⟨orc, by simpa [regRunO] using h⟩
@@ -68,7 +70,9 @@ structure ExecPost (entry sp : BitVec 64) (f : Regs) : Prop where
   ID : f .ID = 0#1
   VIF : f .VIF = 0#1
   VIP : f .VIP = 0#1
-  juicy_MXCSR : f .juicy_MXCSR = 0x00001F80#32
+  MXCSR : f .MXCSR = 0x00001F80#32
+  x87_cw : f .x87_cw = 0x037F#16
+  x87_sw : f .x87_sw = 0x0000#16
   ZMM : f .ZMM = Vector.replicate 32 0#512
   ss_shadow : f .ss_shadow = 0
   sti_shadow : f .sti_shadow = 0
@@ -77,16 +81,21 @@ structure ExecPost (entry sp : BitVec 64) (f : Regs) : Prop where
   DR2 : f .DR2 = 0#64
   DR3 : f .DR3 = 0#64
   DR7 : f .DR7 = 0x0000000000000400#64
+  in_vmx_non_root : f .in_vmx_non_root = false
+  vmx_mtf_pending : f .vmx_mtf_pending = false
+  ept_active : f .ept_active = false
+  in_smm : f .in_smm = false
   GPR : f .GPR = (Vector.replicate 16 0#64).set 4 sp
   RIP : f .RIP = entry
 
 /-- All of `ExecPost` as one tuple, so the kernel evaluates exec only once. -/
 def execPostTuple (f : Regs) :=
-  (f .system_mode, f .system_state, f .fault_pending, f .exception_depth, f .CR0, f .CR4, f .EFER, f .cur_mode, f .cur_cpl, f .SegReg, f .SegCache, f .CF, f .PF, f .AF, f .ZF, f .SF, f .OF, f .DF, f .IF_flag, f .TF, f .IOPL, f .NT, f .RF, f .AC_flag, f .ID, f .VIF, f .VIP, f .juicy_MXCSR, f .ZMM, f .ss_shadow, f .sti_shadow, f .DR0, f .DR1, f .DR2, f .DR3, f .DR7, f .GPR, f .RIP)
+  (f .system_mode, f .system_state, f .fault_pending, f .exception_depth, f .CR0, f .CR4, f .EFER, f .cur_mode, f .cur_cpl, f .SegReg, f .SegCache, f .CF, f .PF, f .AF, f .ZF, f .SF, f .OF, f .DF, f .IF_flag, f .TF, f .IOPL, f .NT, f .RF, f .AC_flag, f .ID, f .VIF, f .VIP, f .MXCSR, f .x87_cw, f .x87_sw, f .ZMM, f .ss_shadow, f .sti_shadow, f .DR0, f .DR1, f .DR2, f .DR3, f .DR7, f .in_vmx_non_root, f .vmx_mtf_pending, f .ept_active, f .in_smm, f .GPR, f .RIP)
 
+set_option maxRecDepth 200000 in
 theorem execPost_eval (entry sp : BitVec 64) (orc : Orc) (g : Regs) :
     (regRunO orc (execProg entry sp) g).map (fun p => execPostTuple p.2) =
-      some (false, .SysRunning, false, 0, cr0User, cr4User, eferUser, .LongMode, 3, #v[0#16, 0x33#16, 0x2b#16, 0#16, 0#16, 0#16], #v[nullSeg, userCS, userDS, nullSeg, nullSeg, nullSeg], 0#1, 0#1, 0#1, 0#1, 0#1, 0#1, 0#1, 1#1, 0#1, 0#2, 0#1, 0#1, 0#1, 0#1, 0#1, 0#1, 0x00001F80#32, Vector.replicate 32 0#512, 0, 0, 0#64, 0#64, 0#64, 0#64, 0x0000000000000400#64, (Vector.replicate 16 0#64).set 4 sp, entry) := by
+      some (false, .SysRunning, false, 0, cr0User, cr4User, eferUser, .LongMode, 3, #v[0#16, 0x33#16, 0x2b#16, 0#16, 0#16, 0#16], #v[nullSeg, userCS, userDS, nullSeg, nullSeg, nullSeg], 0#1, 0#1, 0#1, 0#1, 0#1, 0#1, 0#1, 1#1, 0#1, 0#2, 0#1, 0#1, 0#1, 0#1, 0#1, 0#1, 0x00001F80#32, 0x037F#16, 0x0000#16, Vector.replicate 32 0#512, 0, 0, 0#64, 0#64, 0#64, 0#64, 0x0000000000000400#64, false, false, false, false, (Vector.replicate 16 0#64).set 4 sp, entry) := by
   with_unfolding_all rfl
 
 theorem execPost_of_initRegs {entry sp : BitVec 64} {f : Regs} (h : InitRegs entry sp f) :
@@ -95,7 +104,7 @@ theorem execPost_of_initRegs {entry sp : BitVec 64} {f : Regs} (h : InitRegs ent
   obtain ⟨orc, ho⟩ := regRunO_of_regRun hr
   have := execPost_eval entry sp orc g
   simp only [ho, Option.map_some, Option.some.injEq, execPostTuple, Prod.mk.injEq] at this
-  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32, h33, h34, h35, h36, h37⟩ := this
-  exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32, h33, h34, h35, h36, h37⟩
+  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32, h33, h34, h35, h36, h37, h38, h39, h40, h41, h42, h43⟩ := this
+  exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32, h33, h34, h35, h36, h37, h38, h39, h40, h41, h42, h43⟩
 
 end SafeJIT.X86

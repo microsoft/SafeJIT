@@ -3,7 +3,7 @@ Walking a subprogram on its own.
 
 A *context* `C` (a nest of `bind`s and `sailTryCatch`es around a hole) passes every
 event of the program in the hole through unchanged:
-`C (impure (.ok o) k) = impure (.ok o) (fun r => C (k r))`.  So if `p` runs to `x`,
+`C (impure o k) = impure o (fun r => C (k r))` for an ISA event or a choice `o`.  So if `p` runs to `x`,
 `C p` runs as `p` followed by `C (pure x)` (`texec_ctx`), and a walk of `C p` can be
 split into a walk of `p` and a walk of `C (pure x)` (`tfin_ctx`).  This lets a lemma
 proved once for a subprogram (e.g. a `rep` string loop, by induction) be used in
@@ -13,8 +13,7 @@ import SafeJIT.X86.TWalkTac
 
 namespace SafeJIT.X86
 
-open Sail Sail.ConcurrencyInterfaceV1
-open Sail.ArchSem (FreeM)
+open Sail Sail.ArchSem
 open LeanX86
 
 /-- The number of reads in a trace: the memory answers it consumed. -/
@@ -34,16 +33,17 @@ theorem nreads_append (a b : List MemEv) : nreads (a ++ b) = nreads a + nreads b
 
 /-- `C` is a context: it passes the events of its argument through. -/
 def IsCtx {X Y : Type} (C : SailM X → SailM Y) : Prop :=
-  ∀ (o : Outcome Register RegisterType)
-    (k : Sail.ArchSem.Effect.ret (.ok o : Eff RegisterType exception) → SailM X),
-    C (FreeM.impure (.ok o) k) = FreeM.impure (.ok o) (fun r => C (k r))
+  (∀ (o : InstructionEffect) (k : Effect.ret (.inl (.ok o) : Eff) → SailM X),
+    C (FreeM.impure (.inl (.ok o)) k) = FreeM.impure (.inl (.ok o)) (fun r => C (k r))) ∧
+  ∀ (n : FinChoice) (k : Effect.ret (.inr n : Eff) → SailM X),
+    C (FreeM.impure (.inr n) k) = FreeM.impure (.inr n) (fun r => C (k r))
 
 theorem IsCtx.bind {X Y : Type} (g : X → SailM Y) : IsCtx (fun p : SailM X => FreeM.bind p g) :=
-  fun _ _ => rfl
+  ⟨fun _ _ => rfl, fun _ _ => rfl⟩
 
 theorem IsCtx.tryCatch {X : Type} (h : exception → SailM X) :
     IsCtx (fun p : SailM X => PreSail.sailTryCatch p h) :=
-  fun _ _ => rfl
+  ⟨fun _ _ => rfl, fun _ _ => rfl⟩
 
 private theorem map_pre {X : Type} (evs : List MemEv) (r : Option (X × Regs × Orc × List MemEv))
     (ev : MemEv) :
@@ -67,20 +67,19 @@ theorem texec_ctx {X Y : Type} (C : SailM X → SailM Y) (hC : IsCtx C) (p : Sai
     cases texec orc ans f (C (FreeM.pure x)) <;> rfl
   | impure call k ih =>
     intro orc ans f x' f' orc' evs h
-    cases call with
-    | error e => simp [texec] at h
-    | ok o =>
-      rw [hC]
+    rcases call with (e | o) | n
+    · simp [texec] at h
+    · rw [hC.1]
       cases o
-      case regRead r => exact ih _ _ _ _ _ _ _ _ h
-      case regWrite r v =>
+      case regRead r a => exact ih _ _ _ _ _ _ _ _ h
+      case regWrite r a v =>
         simp only [texec] at h ⊢
         split at h
         · rename_i hr
           simp only [hr, if_true]
           exact ih _ _ _ _ _ _ _ _ h
         · simp at h
-      case memRead n vasize req =>
+      case memRead req =>
         rw [texec_memRead] at h
         rw [texec_memRead]
         split at h
@@ -97,25 +96,25 @@ theorem texec_ctx {X Y : Type} (C : SailM X → SailM Y) (hC : IsCtx C) (p : Sai
             rfl
           · simp at h
         · simp at h
-      case memWrite n vasize req =>
+      case memWrite req w t =>
         rw [texec_memWrite] at h
         rw [texec_memWrite]
-        split at h
-        · rename_i w hw
-          simp only [Option.map_eq_some_iff] at h
-          obtain ⟨⟨x₁, f₁, orc₁, evs₁⟩, h1, he⟩ := h
-          simp only [Prod.mk.injEq] at he
-          obtain ⟨rfl, rfl, rfl, rfl⟩ := he
-          rw [ih _ _ _ _ _ _ _ _ h1, map_pre]
-          rfl
-        · simp at h
-      case choose p =>
+        simp only [Option.map_eq_some_iff] at h
+        obtain ⟨⟨x₁, f₁, orc₁, evs₁⟩, h1, he⟩ := h
+        simp only [Prod.mk.injEq] at he
+        obtain ⟨rfl, rfl, rfl, rfl⟩ := he
+        rw [ih _ _ _ _ _ _ _ _ h1, map_pre]
+        rfl
+      all_goals exact ih _ _ _ _ _ _ _ _ h
+    · rw [hC.2]
+      rcases (show ∃ m : Nat, (show Nat from n) = m from ⟨_, rfl⟩) with ⟨m, hm⟩
+      cases m with
+      | zero => simp [texec, hm] at h
+      | succ m =>
+        change Nat at n; subst hm
         rw [texec_choose] at h
         rw [texec_choose]
         exact ih _ _ _ _ _ _ _ _ h
-      case readRam => simp [texec] at h
-      case writeRam => simp [texec] at h
-      all_goals exact ih _ _ _ _ _ _ _ _ h
 
 /-- Walk the subprogram `p` of `C p` on its own: every outcome of `p` must let
 `C (pure x)` finish into `Q`, after `p`'s trace and with `p`'s answers used up. -/
@@ -150,9 +149,10 @@ elab "tfin_ctx_stop" : tactic => withMainContext do
   let hC ← mkFreshExprMVar (← mkAppM ``IsCtx #[C])
   let hCg := hC.mvarId!
   let g1 ← hCg.replaceTargetDefEq (← whnfD (← hCg.getType))
-  let (_, g2) ← g1.intros
-  try g2.refl catch ex =>
-    throwError "tfin_ctx_stop: the context is not an `IsCtx` by `rfl`: {ex.toMessageData}"
+  for g2 in ← g1.constructor do
+    let (_, g3) ← g2.intros
+    try g3.refl catch ex =>
+      throwError "tfin_ctx_stop: the context is not an `IsCtx` by `rfl`: {ex.toMessageData}"
   let a := tgt.getAppArgs
   let pf ← mkAppOptM ``tfin_ctx #[X, a[0]!, a[1]!, a[2]!, a[3]!, a[4]!, C, hC, p]
   let gs ← g.apply pf

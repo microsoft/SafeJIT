@@ -1,6 +1,6 @@
 import SafeJIT.X86.BridgeRepBase
 namespace SafeJIT.X86
-open LeanX86 Sail Sail.ConcurrencyInterfaceV1 Register TWalk
+open LeanX86 Sail Sail.ArchSem Register TWalk
 
 /-- Registers after `k` iterations of `rep stos` with element size `n` (bytes). -/
 def stosRegs (g : Regs) (n k : Nat) : Regs :=
@@ -22,6 +22,10 @@ theorem rep_add_int (y : BitVec 64) (i : Int) :
       y + BitVec.ofInt 64 i := by
   simp [BitVec.addInt, Sail.BitVec.extractLsb]
   generalize y + BitVec.ofInt 64 i = z; bv_decide
+
+theorem rep_zext (x : BitVec 64) :
+    Functions.zero_extend (m := 64) (BitVec.setWidth 64 x) = x := by
+  simp [Functions.zero_extend, Sail.BitVec.zeroExtend]
 
 theorem rep_ofInt (m n : Nat) (h : m = 8 * n) :
     BitVec.ofInt 64 ((1 - 2 * BitVec.toNatInt 0#1) * (m : Int).tdiv 8) = BitVec.ofNat 64 n := by
@@ -58,7 +62,8 @@ theorem tfin_rep_stos_q (g : Regs) (orc : Orc) (pfx : Prefixes) (h : Cfg g)
       orc [] g (Functions.exec_rep .REP_rep .STR_stos 64 64 pfx) := by
   unfold Functions.exec_rep SailME.run
   simp only [forIn]
-  set_option twalk.stop "LeanX86.Loop.fuelLoop" in tfin_ctx_stop
+  rw [run_bind]
+  refine tfin_ctx _ (IsCtx.bind _) _ ?_
   refine tfin_fuelLoop0 _ _ ((g .GPR)[Functions.RCX]!).toNat
     (fun k _ f' _ ans evs => f' = stosRegs g 8 k ∧ ans = [] ∧
       evs = stosEvs (g .GPR)[Functions.RDI]! 8 (g .GPR)[Functions.RAX]! k) _ ?_ ?_ _ _ _ _ _
@@ -87,7 +92,7 @@ theorem tfin_rep_stos_q (g : Regs) (orc : Orc) (pfx : Prefixes) (h : Cfg g)
         congr 1
         simp only [vu_get_same, vu_get_other, ne_eq, Nat.reduceEqDiff, not_false_eq_true,
           Nat.reduceLT]
-        simp only [rep_sub_one, rep_add_int, rep_ofInt 64 8 rfl]
+        simp only [rep_sub_one, rep_add_int, rep_zext, rep_ofInt 64 8 rfl]
         rw [vu_comm _ 1 7 (by decide), vu_vu_same, vu_vu_same, ofNat_step_sub,
           ofNat_step_add _ 8]
       · subst hF
@@ -123,7 +128,8 @@ theorem tfin_rep_stos_l (g : Regs) (orc : Orc) (pfx : Prefixes) (h : Cfg g)
       orc [] g (Functions.exec_rep .REP_rep .STR_stos 32 64 pfx) := by
   unfold Functions.exec_rep SailME.run
   simp only [forIn]
-  set_option twalk.stop "LeanX86.Loop.fuelLoop" in tfin_ctx_stop
+  rw [run_bind]
+  refine tfin_ctx _ (IsCtx.bind _) _ ?_
   refine tfin_fuelLoop0 _ _ ((g .GPR)[Functions.RCX]!).toNat
     (fun k _ f' _ ans evs => f' = stosRegs g 4 k ∧ ans = [] ∧
       evs = stosEvs (g .GPR)[Functions.RDI]! 4 (((g .GPR)[Functions.RAX]!).setWidth 32) k) _ ?_ ?_ _ _ _ _ _
@@ -152,7 +158,7 @@ theorem tfin_rep_stos_l (g : Regs) (orc : Orc) (pfx : Prefixes) (h : Cfg g)
         congr 1
         simp only [vu_get_same, vu_get_other, ne_eq, Nat.reduceEqDiff, not_false_eq_true,
           Nat.reduceLT]
-        simp only [rep_sub_one, rep_add_int, rep_ofInt 32 4 rfl]
+        simp only [rep_sub_one, rep_add_int, rep_zext, rep_ofInt 32 4 rfl]
         rw [vu_comm _ 1 7 (by decide), vu_vu_same, vu_vu_same, ofNat_step_sub,
           ofNat_step_add _ 4]
       · subst hF
@@ -189,8 +195,8 @@ theorem cycle_rep_stos_q (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hp
         ((f .GPR)[Functions.RDI]! + BitVec.ofNat 64 (8 * ((f .GPR)[Functions.RCX]!).toNat)))
         Functions.RCX 0#64 ∧
       f' .ZF = f .ZF ∧ f' .SF = f .SF ∧ f' .PF = f .PF ∧ f' .CF = f .CF ∧ f' .OF = f .OF ∧
-      f' .ZMM = f .ZMM ∧ evs = [.read (.AK_ifetch ()) pc 1 0xf3#8, .read (.AK_ifetch ()) (pc + 1) 1 0x48#8,
-        .read (.AK_ifetch ()) (pc + 2) 1 0xab#8] ++
+      f' .ZMM = f .ZMM ∧ evs = [.read akFetch pc 1 0xf3#8, .read akFetch (pc + 1) 1 0x48#8,
+        .read akFetch (pc + 2) 1 0xab#8] ++
         stosEvs (f .GPR)[Functions.RDI]! 8 (f .GPR)[Functions.RAX]! ((f .GPR)[Functions.RCX]!).toNat)
       orc [⟨1, 0xf3#8⟩, ⟨1, 0x48#8⟩, ⟨1, 0xab#8⟩] f cycle := by
   unfold TextPC at htx
@@ -253,6 +259,7 @@ theorem movsAns_drop {n : Nat} {v : Nat → BitVec (8 * n)} {N k : Nat} (hk : k 
 set_option maxHeartbeats 0 in
 theorem tfin_rep_movs_l (g : Regs) (orc : Orc) (pfx : Prefixes) (h : Cfg g)
     (hdbp : g .pending_dbp = 0#4) (hrr : g .rip_rel_pending = false)
+    (hlk : g .locked_insn = false)
     (hpfx : pfx.seg_override = none) (v : Nat → BitVec 32)
     (hc : ∀ k < ((g .GPR)[Functions.RCX]!).toNat,
       Canonical ((g .GPR)[Functions.RSI]! + BitVec.ofNat 64 (4 * k)) ∧
@@ -265,7 +272,8 @@ theorem tfin_rep_movs_l (g : Regs) (orc : Orc) (pfx : Prefixes) (h : Cfg g)
   cases pfx; simp only at hpfx; subst hpfx
   unfold Functions.exec_rep SailME.run
   simp only [forIn]
-  set_option twalk.stop "LeanX86.Loop.fuelLoop" in tfin_ctx_stop
+  rw [run_bind]
+  refine tfin_ctx _ (IsCtx.bind _) _ ?_
   refine tfin_fuelLoop0 _ _ ((g .GPR)[Functions.RCX]!).toNat
     (fun k _ f' _ ans evs => f' = movsRegs g 4 k ∧
       ans = (movsAns 4 v ((g .GPR)[Functions.RCX]!).toNat).drop k ∧
@@ -286,9 +294,11 @@ theorem tfin_rep_movs_l (g : Regs) (orc : Orc) (pfx : Prefixes) (h : Cfg g)
       simp only [movsRegs, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, hdbp]
     have hrr' : (movsRegs g 4 k) .rip_rel_pending = false := by
       simp only [movsRegs, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, hrr]
+    have hlk' : (movsRegs g 4 k) .locked_insn = false := by
+      simp only [movsRegs, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, hlk]
     rw [← movsRegs] at hcf
     rw [movsAns_drop hk]
-    generalize hF : movsRegs g 4 k = F at hcx hsi hdi hcf hdbp' hrr' ⊢
+    generalize hF : movsRegs g 4 k = F at hcx hsi hdi hcf hdbp' hrr' hlk' ⊢
     unfold Canonical at hsi hdi
     cases hcf
     twalk
@@ -299,15 +309,15 @@ theorem tfin_rep_movs_l (g : Regs) (orc : Orc) (pfx : Prefixes) (h : Cfg g)
         congr 1
         simp only [vu_get_same, vu_get_other, ne_eq, Nat.reduceEqDiff, not_false_eq_true,
           Nat.reduceLT]
-        simp only [rep_sub_one, rep_add_int, rep_ofInt 32 4 rfl]
+        simp only [rep_sub_one, rep_add_int, rep_zext, rep_ofInt 32 4 rfl]
         rw [vu_comm _ 1 6 (by decide), vu_comm _ 1 7 (by decide), vu_vu_same,
           vu_comm _ 7 6 (by decide), vu_vu_same, vu_vu_same, ofNat_step_sub,
           ofNat_step_add _ 4, ofNat_step_add _ 4]
       · subst hF
         simp only [movsEvs, List.range_succ, List.flatMap_append, List.flatMap_cons, List.flatMap_nil]
         congr 2
-        · rw [movsRegs_rsi, BitVec.add_zero]; mem_close
-        · rw [movsRegs_rdi, BitVec.add_zero]; mem_close
+        · rw [movsRegs_rsi, BitVec.add_zero]; (try simp only [rep_zext]); mem_close
+        · rw [movsRegs_rdi, BitVec.add_zero]; (try simp only [rep_zext]); mem_close
   · rintro b f orc ans evs0 ⟨rfl, rfl, rfl⟩
     have hcx : ((movsRegs g 4 ((g .GPR)[Functions.RCX]!).toNat) .GPR)[Functions.RCX]! = 0#64 := by
       rw [movsRegs_rcx]; simp
@@ -337,7 +347,7 @@ theorem cycle_rep_stos_l (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hp
         ((f .GPR)[Functions.RDI]! + BitVec.ofNat 64 (4 * ((f .GPR)[Functions.RCX]!).toNat)))
         Functions.RCX 0#64 ∧
       f' .ZF = f .ZF ∧ f' .SF = f .SF ∧ f' .PF = f .PF ∧ f' .CF = f .CF ∧ f' .OF = f .OF ∧
-      f' .ZMM = f .ZMM ∧ evs = [.read (.AK_ifetch ()) pc 1 0xf3#8, .read (.AK_ifetch ()) (pc + 1) 1 0xab#8] ++
+      f' .ZMM = f .ZMM ∧ evs = [.read akFetch pc 1 0xf3#8, .read akFetch (pc + 1) 1 0xab#8] ++
         stosEvs (f .GPR)[Functions.RDI]! 4 (((f .GPR)[Functions.RAX]!).setWidth 32)
           ((f .GPR)[Functions.RCX]!).toNat)
       orc [⟨1, 0xf3#8⟩, ⟨1, 0xab#8⟩] f cycle := by
@@ -365,6 +375,7 @@ theorem cycle_rep_stos_l (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hp
 
 theorem tfin_rep_movs_l' (g : Regs) (orc : Orc) (pfx : Prefixes) (h : Cfg g)
     (hdbp : g .pending_dbp = 0#4) (hrr : g .rip_rel_pending = false)
+    (hlk : g .locked_insn = false)
     (hpfx : pfx.seg_override = none) (v : Nat → BitVec 32)
     (hc : ∀ k < ((g .GPR)[Functions.RCX]!).toNat,
       Canonical ((g .GPR)[Functions.RSI]! + BitVec.ofNat 64 (4 * k)) ∧
@@ -374,7 +385,7 @@ theorem tfin_rep_movs_l' (g : Regs) (orc : Orc) (pfx : Prefixes) (h : Cfg g)
         evs = movsEvs (g .GPR)[Functions.RSI]! (g .GPR)[Functions.RDI]! 4 v
           ((g .GPR)[Functions.RCX]!).toNat)
       orc ans g (Functions.exec_rep .REP_rep .STR_movs 32 64 pfx) := by
-  subst hans; exact tfin_rep_movs_l g orc pfx h hdbp hrr hpfx v hc
+  subst hans; exact tfin_rep_movs_l g orc pfx h hdbp hrr hlk hpfx v hc
 
 set_option maxHeartbeats 0 in
 theorem cycle_rep_movs_l (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc : f .RIP = pc)
@@ -388,7 +399,7 @@ theorem cycle_rep_movs_l (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hp
         Functions.RDI ((f .GPR)[Functions.RDI]! + BitVec.ofNat 64 (4 * ((f .GPR)[Functions.RCX]!).toNat)))
         Functions.RCX 0#64 ∧
       f' .ZF = f .ZF ∧ f' .SF = f .SF ∧ f' .PF = f .PF ∧ f' .CF = f .CF ∧ f' .OF = f .OF ∧
-      f' .ZMM = f .ZMM ∧ evs = [.read (.AK_ifetch ()) pc 1 0xf3#8, .read (.AK_ifetch ()) (pc + 1) 1 0xa5#8] ++
+      f' .ZMM = f .ZMM ∧ evs = [.read akFetch pc 1 0xf3#8, .read akFetch (pc + 1) 1 0xa5#8] ++
         movsEvs (f .GPR)[Functions.RSI]! (f .GPR)[Functions.RDI]! 4 v
           ((f .GPR)[Functions.RCX]!).toNat)
       orc ([⟨1, 0xf3#8⟩, ⟨1, 0xa5#8⟩] ++ movsAns 4 v ((f .GPR)[Functions.RCX]!).toNat) f cycle := by
@@ -397,12 +408,13 @@ theorem cycle_rep_movs_l (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hp
   cases h
   set_option twalk.stop "LeanX86.Functions.exec_rep" in twalk
   set_option twalk.stop "LeanX86.Functions.exec_rep" in tfin_ctx_stop
-  refine (tfin_rep_movs_l' _ _ _ ?cfg ?dbp ?rr ?pfx v ?hc _ ?ans).mono ?post
+  refine (tfin_rep_movs_l' _ _ _ ?cfg ?dbp ?rr ?lk ?pfx v ?hc _ ?ans).mono ?post
   case pfx => rfl
   case ans => simp only [Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, List.append_eq, List.nil_append]
   case cfg => constructor <;> simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true, mxcsr_masks_or, *]
   case dbp => simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true]
   case rr => simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true]
+  case lk => simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true]; (try rfl)
   case hc => simp only [Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true]; exact hc
   case post =>
     rintro _ f' o evs ⟨rfl, rfl⟩

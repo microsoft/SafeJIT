@@ -1,6 +1,6 @@
 import sys
 # `SETcc` / `CMOVcc` register forms; writes SafeJIT/X86/BridgeCc.lean to stdout.
-HDR = "import SafeJIT.X86.BridgeCcBase\nnamespace SafeJIT.X86\nopen LeanX86 Sail Sail.ConcurrencyInterfaceV1 Register TWalk\n\nset_option linter.unusedSimpArgs false\n\n/-! `SETcc` (`0F 90+cc /0`) and `CMOVcc` (`0F 40+cc /r`), register forms (mod = 11).\n\nThe model computes condition codes as `BitVec.access` into a 16-bit table built\nfrom flag reads typed at `RegisterType ZF` etc., which `bv_decide` can't see\nthrough; so the proofs never unfold the table but match it against `ccHolds`\nby defeq (`exact`). -/\n\n"
+HDR = "import SafeJIT.X86.BridgeCcBase\nnamespace SafeJIT.X86\nopen LeanX86 Sail Sail.ArchSem Register TWalk\n\nset_option linter.unusedSimpArgs false\n\n/-! `SETcc` (`0F 90+cc /0`) and `CMOVcc` (`0F 40+cc /r`), register forms (mod = 11).\n\nThe model computes condition codes as `BitVec.access` into a 16-bit table built\nfrom flag reads typed at `RegisterType ZF` etc., which `bv_decide` can't see\nthrough; so the proofs never unfold the table but match it against `ccHolds`\nby defeq (`exact`). -/\n\n"
 
 def lemma(op, pre):
     rex = pre != 'none'
@@ -13,8 +13,8 @@ def lemma(op, pre):
         m = "(b.extractLsb' 0 3).toNat"; r = "(b.extractLsb' 3 3).toNat"
     def off(j): return "pc" if j == 0 else f"(pc + {j})"
     base = 0x90 if op == 'setcc' else 0x40
-    evs = ([".read (.AK_ifetch ()) pc 1 x"] if rex else []) + [f".read (.AK_ifetch ()) {off(k)} 1 0x0f#8",
-        f".read (.AK_ifetch ()) {off(k+1)} 1 o", f".read (.AK_ifetch ()) {off(k+2)} 1 b"]
+    evs = ([".read akFetch pc 1 x"] if rex else []) + [f".read akFetch {off(k)} 1 0x0f#8",
+        f".read akFetch {off(k+1)} 1 o", f".read akFetch {off(k+2)} 1 b"]
     orc = (["⟨1, x⟩"] if rex else []) + ["⟨1, 0x0f#8⟩", "⟨1, o⟩", "⟨1, b⟩"]
     pfx = {'none': '', 'rex': 'REX ', 'rexw': 'REX.W '}[pre]
     if op == 'setcc':
@@ -76,7 +76,7 @@ theorem {name} (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc : f .RIP
       by_cases hc : ccHolds f (o.extractLsb' 0 4) <;> have hc' := hc <;> simp only [ccHolds, extract1_shift] at hc'
       · rw [if_pos hc, if_pos (by exact hc')]; all_goals bv_decide
       · rw [if_neg hc, if_neg (by exact hc')]; all_goals bv_decide
-    · simp only [Functions.juicy_access_kind, BitVec.addInt, List.cons.injEq, MemEv.read.injEq]
+    · simp only [Functions.acc_ifetch, BitVec.addInt, List.cons.injEq, MemEv.read.injEq]
       (try twalk_fold)
       and_intros <;> first | trivial | exact HEq.rfl | bv_decide
 

@@ -1,6 +1,6 @@
 import SafeJIT.X86.BridgeDiv
 namespace SafeJIT.X86
-open LeanX86 Sail Sail.ConcurrencyInterfaceV1 Register TWalk
+open LeanX86 Sail Sail.ArchSem Register TWalk
 set_option linter.unusedSimpArgs false
 
 theorem to_bits_truncate_umul {l : Nat} (a c : BitVec 64) :
@@ -36,7 +36,7 @@ theorem cycle_mul_r64 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc :
     TFin (fun _ f' _ evs => Cfg f' ∧ f' .RIP = pc + 3 ∧
       f' .GPR = ((f .GPR).set! 0 (p.setWidth 64)).set! 2 (p.extractLsb' 64 64) ∧
       f' .CF = (if p.extractLsb' 64 64 = 0 then 0#1 else 1#1) ∧ f' .OF = f' .CF ∧
-      f' .ZMM = f .ZMM ∧ evs = [.read (.AK_ifetch ()) pc 1 x, .read (.AK_ifetch ()) (pc + 1) 1 0xf7#8, .read (.AK_ifetch ()) (pc + 2) 1 b]) orc
+      f' .ZMM = f .ZMM ∧ evs = [.read akFetch pc 1 x, .read akFetch (pc + 1) 1 0xf7#8, .read akFetch (pc + 2) 1 b]) orc
       [⟨1, x⟩, ⟨1, 0xf7#8⟩, ⟨1, b⟩] f cycle := by
   intro m p
   unfold TextPC at htx
@@ -53,7 +53,7 @@ theorem cycle_mul_r64 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc :
       Nat.reduceAdd]
     · simp only [vectorUpdate]; congr 2 <;> bv_decide
     · erw [is_nonzero64]; split <;> split <;> first | rfl | bv_decide
-    · simp only [Functions.juicy_access_kind, BitVec.addInt, List.cons.injEq, MemEv.read.injEq]
+    · simp only [Functions.acc_ifetch, BitVec.addInt, List.cons.injEq, MemEv.read.injEq]
       (try twalk_fold)
       and_intros <;> first | trivial | exact HEq.rfl | bv_decide
 end SafeJIT.X86

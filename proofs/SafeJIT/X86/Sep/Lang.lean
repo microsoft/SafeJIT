@@ -18,7 +18,7 @@ conclusion of Iris adequacy) into `SafeN`.
 import SafeJIT.X86.Logic
 
 namespace SafeJIT.X86.Sep
-open Sail Sail.ConcurrencyInterfaceV1 LeanX86
+open Sail Sail.ArchSem LeanX86
 open SafeJIT.Proc (Addr Byte Mem OS SysOutcome)
 open SafeJIT.X86
 open Iris.ProgramLogic Iris.ProgramLogic.Language.Notation
@@ -39,8 +39,7 @@ abbrev st (f : Regs) (m : AMem) : PState := ⟨f, m.mem, m.os⟩
 /-- Some execution of `m` from `σ` ends in `Q`. -/
 def Runs {X : Type} : PState → SailM X → (X → PState → Prop) → Prop
   | σ, .pure x, Q => Q x σ
-  | _, .impure (.error _) _, _ => False
-  | σ, .impure (.ok o) k, Q => ∃ v σ', evStep o σ v σ' ∧ Runs σ' (k v) Q
+  | σ, .impure o k, Q => ∃ v σ', evStep o σ v σ' ∧ Runs σ' (k v) Q
 
 theorem Runs.mono {X : Type} (m : SailM X) :
     ∀ (σ : PState) (Q Q' : X → PState → Prop), (∀ x σ', Q x σ' → Q' x σ') →
@@ -49,11 +48,8 @@ theorem Runs.mono {X : Type} (m : SailM X) :
   | pure x => intro σ Q Q' hQ h; exact hQ _ _ h
   | impure call k ih =>
     intro σ Q Q' hQ h
-    cases call with
-    | error e => exact h
-    | ok o =>
-      obtain ⟨v, σ', hs, hr⟩ := h
-      exact ⟨v, σ', hs, ih v σ' Q Q' hQ hr⟩
+    obtain ⟨v, σ', hs, hr⟩ := h
+    exact ⟨v, σ', hs, ih v σ' Q Q' hQ hr⟩
 
 /-- A successful run exists. -/
 theorem wpS_runs {X : Type} (m : SailM X) :
@@ -62,11 +58,8 @@ theorem wpS_runs {X : Type} (m : SailM X) :
   | pure x => intro σ Q h; exact h
   | impure call k ih =>
     intro σ Q h
-    cases call with
-    | error e => exact h
-    | ok o =>
-      obtain ⟨⟨v, σ', hs⟩, hk⟩ := h
-      exact ⟨v, σ', hs, ih v σ' Q (hk v σ' hs)⟩
+    obtain ⟨⟨v, σ', hs⟩, hk⟩ := h
+    exact ⟨v, σ', hs, ih v σ' Q (hk v σ' hs)⟩
 
 /-- Every run satisfies the postcondition of a `wpS`. -/
 theorem wpS_runs_and {X : Type} (m : SailM X) :
@@ -76,11 +69,8 @@ theorem wpS_runs_and {X : Type} (m : SailM X) :
   | pure x => intro σ Q R h hr; exact ⟨h, hr⟩
   | impure call k ih =>
     intro σ Q R h hr
-    cases call with
-    | error e => exact hr
-    | ok o =>
-      obtain ⟨v, σ', hs, hr⟩ := hr
-      exact ⟨v, σ', hs, ih v σ' Q R (h.2 v σ' hs) hr⟩
+    obtain ⟨v, σ', hs, hr⟩ := hr
+    exact ⟨v, σ', hs, ih v σ' Q R (h.2 v σ' hs) hr⟩
 
 /-- If every execution succeeds, and every run's outcome satisfies `Q`, so
 does every execution's. -/
@@ -91,10 +81,7 @@ theorem wpS_of_runs {X : Type} (m : SailM X) :
   | pure x => intro σ Q _ h; exact h x σ ⟨rfl, rfl⟩
   | impure call k ih =>
     intro σ Q hw h
-    cases call with
-    | error e => exact hw
-    | ok o =>
-      exact ⟨hw.1, fun v σ' hs => ih v σ' Q (hw.2 v σ' hs) fun x σ'' hr => h x σ'' ⟨v, σ', hs, hr⟩⟩
+    exact ⟨hw.1, fun v σ' hs => ih v σ' Q (hw.2 v σ' hs) fun x σ'' hr => h x σ'' ⟨v, σ', hs, hr⟩⟩
 
 /-- One cycle (instruction) or syscall. -/
 inductive AStep : AExpr → AMem → AExpr → AMem → Prop where

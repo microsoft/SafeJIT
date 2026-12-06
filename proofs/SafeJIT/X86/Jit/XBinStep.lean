@@ -15,7 +15,7 @@ set_option linter.unusedSectionVars false
 
 namespace SafeJIT.X86.Jit
 open SafeJIT.Sep SafeJIT.X86.Sep
-open Sail Sail.ConcurrencyInterfaceV1 LeanX86
+open Sail Sail.ArchSem LeanX86
 open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 
@@ -153,8 +153,7 @@ def jbytesMatch (c : Name) (bs : Array (Option Nat × Lean.Expr × Lean.Expr)) :
     let mut any := false
     while l.isAppOfArity ``List.cons 3 do
       let ev ← whnfR (l.getArg! 1)
-      if ev.isAppOfArity ``MemEv.read 4 &&
-          (ev.getArg! 0).getAppFn.constName?.map (·.getString!) == some "AK_ifetch" then
+      if ev.isAppOfArity ``MemEv.read 4 && (← isFetchAk (ev.getArg! 0)) then
         any := true
         let some n ← evalNat (← instantiateMVars (ev.getArg! 2)) | return false
         let a ← instantiateMVars (ev.getArg! 1)
@@ -254,8 +253,7 @@ def jstepWith (c : Name) (args : Array Syntax) (hsE : Lean.Expr) : TacticM (Nat 
     let mut fetches : Array (Nat × Nat) := #[]
     while l.isAppOfArity ``List.cons 3 do
       let ev ← whnfR (l.getArg! 1)
-      if ev.isAppOfArity ``MemEv.read 4 &&
-          (ev.getArg! 0).getAppFn.constName?.map (·.getString!) == some "AK_ifetch" then
+      if ev.isAppOfArity ``MemEv.read 4 && (← isFetchAk (ev.getArg! 0)) then
         let n ← natLit (ev.getArg! 2)
         let w ← instantiateMVars (ev.getArg! 3)
         let a ← instantiateMVars (ev.getArg! 1)

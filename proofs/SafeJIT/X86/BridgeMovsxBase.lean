@@ -1,7 +1,7 @@
 import SafeJIT.X86.BridgeMemBase
 import SafeJIT.X86.BridgeGrp3Base
 namespace SafeJIT.X86
-open LeanX86 Sail Sail.ConcurrencyInterfaceV1 Register TWalk
+open LeanX86 Sail Sail.ArchSem Register TWalk
 
 /-! Closer for `movsx` (`0F BE`/`0F BF`) register writes: the model's
 `sign_extend`/`zero_extend` chain needs `bv_decide` after the no-REX

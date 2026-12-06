@@ -10,9 +10,10 @@ a crash) and implements each syscall by one of the outcomes `sysStep`
 permits, using the host's files and stdin/stdout/stderr.  Registers and
 memory use fast concrete representations instead of `Regs`/`Proc.Mem`.
 -/
-import SafeJIT.X86
+import SafeJIT.X86.Init
+import SafeJIT.X86.InitRegs
 
-open Sail Sail.ConcurrencyInterfaceV1 LeanX86
+open Sail Sail.ArchSem LeanX86
 open SafeJIT.Proc (Perm)
 open SafeJIT.X86
 
@@ -32,9 +33,11 @@ def RegFile.get (f : RegFile) (r : Register) : RegisterType r :=
   | none => someRegs r
 
 def RegFile.set (f : RegFile) (r : Register) (v : RegisterType r) : RegFile :=
-  f.set! r.ctorIdx (some ⟨r, v⟩)
+  if r.ctorIdx < f.size then f.set! r.ctorIdx (some ⟨r, v⟩)
+  else panic! s!"RegFile too small for register {r.ctorIdx}"
 
-def RegFile.empty : RegFile := .replicate 128 none
+/-- Must exceed the number of `Register` constructors (163 at present). -/
+def RegFile.empty : RegFile := .replicate 256 none
 
 def RegFile.gpr (f : RegFile) (i : Nat) : BitVec 64 := (f.get .GPR)[i]!
 
@@ -122,63 +125,58 @@ structure St where
   regs : RegFile
   mem : SMem
 
-def primDflt' (p : Primitive) : p.reflect := primDflt p
-
 /-- Run a Sail computation to completion, answering each event as `evStep`
-allows (or reporting why no answer exists).  With `exec`, register writes
-are unrestricted (`RegRun`). -/
+allows (or reporting why no answer exists), and each choice with its first
+alternative.  With `exec`, register writes are unrestricted (`RegRun`). -/
 partial def run {X : Type} (exec : Bool) (m : SailM X) (s : St) : Except String (X × St) :=
   match m with
   | .pure x => .ok (x, s)
-  | .impure (.error e) _ => .error s!"Sail error: {match e with
+  | .impure (.inr n) k =>
+    if h : (show Nat from n) = 0 then .error "empty choice"
+    else run exec (k ⟨0, by simp only at h ⊢; omega⟩) s
+  | .impure (.inl (.error e)) _ => .error s!"Sail error: {match e with
       | .Exit => "exit" | .Unreachable => "unreachable" | .Assertion msg => s!"assertion: {msg}"
       | .OutOfMemoryRange a => s!"out of memory range {a}" | .User _ => "user exception"
       | _ => "other"}"
-  | .impure (.ok o) k =>
+  | .impure (.inl (.ok o)) k =>
     match o, k with
-    | .regRead r, k => run exec (k (s.regs.get r)) s
-    | .regWrite r v, k =>
+    | .regRead r _, k => run exec (k (s.regs.get r)) s
+    | .regWrite r _ v, k =>
       if exec then run exec (k ()) { s with regs := s.regs.set r v } else
       match r, v with
       | .fault_pending, b =>
         if b then .error "fault (exception)" else run exec (k ()) { s with regs := s.regs.set .fault_pending b }
       | .cur_cpl, c =>
-        if c = 3 then run exec (k ()) { s with regs := s.regs.set .cur_cpl c } else .error s!"CPL change to {c}"
+        let c : RegisterType .cur_cpl := c
+        if c = 3 then run exec (k ()) { s with regs := s.regs.set .cur_cpl c }
+        else .error s!"CPL change to {c}"
       | .cur_mode, m =>
+        let m : RegisterType .cur_mode := m
         if m == .LongMode then run exec (k ()) { s with regs := s.regs.set .cur_mode m } else .error "mode change"
       | .system_state, v =>
+        let v : RegisterType .system_state := v
         if v == .SysRunning then run exec (k ()) { s with regs := s.regs.set .system_state v }
         else .error "system state change (HLT?)"
       | r, v => run exec (k ()) { s with regs := s.regs.set r v }
-    | .memRead n _ req, k =>
+    | .memRead req, k =>
       let a := req.pa.toNat
-      let ok := if akIfetch req.access_kind then Perm.x else Perm.r
+      let n := req.size
+      let ok := if akIfetch req.accessKind then Perm.x else Perm.r
       if s.mem.can ok a n then
         match s.mem.load a n with
-        | some w => run exec (k (.Ok (BitVec.ofNat (8 * n) w, none))) s
+        | some w => run exec (k (.ok (BitVec.ofNat (8 * n) w, 0))) s
         | none => .error s!"unmapped read at {a}"
       else .error s!"segfault: read of {n} bytes at {Nat.toDigits 16 a |> String.ofList}"
-    | .memWrite n _ req, k =>
+    | .memWrite req w _, k =>
       let a := req.pa.toNat
-      match req.value with
-      | some w =>
-        if s.mem.can (fun p => p.r && p.w) a n then
-          run exec (k (.Ok (some true))) { s with mem := s.mem.store a n w.toNat }
-        else .error s!"segfault: write of {n} bytes at {Nat.toDigits 16 a |> String.ofList}"
-      | none => .error "write without value"
-    | .readRam .., _ => .error "readRam"
-    | .writeRam .., _ => .error "writeRam"
-    | .barrier _, k => run exec (k ()) s
-    | .cacheOp _, k => run exec (k ()) s
-    | .tlbi _, k => run exec (k ()) s
-    | .translationStart _, k => run exec (k ()) s
-    | .translationEnd _, k => run exec (k ()) s
-    | .takeException _, k => run exec (k ()) s
-    | .returnException _, k => run exec (k ()) s
-    | .cycleCount, k => run exec (k ()) s
+      let n := req.size
+      if s.mem.can (fun p => p.r && p.w) a n then
+        run exec (k (.ok ())) { s with mem := s.mem.store a n w.toNat }
+      else .error s!"segfault: write of {n} bytes at {Nat.toDigits 16 a |> String.ofList}"
     | .getCycleCount, k => run exec (k (0 : Nat)) s
-    | .message _, k => run exec (k ()) s
-    | .choose p, k => run exec (k (primDflt' p)) s
+    | .memWriteAnnounce _, k | .barrier _, k | .cacheOp _, k | .tlbOp _, k | .clockCycle, k
+    | .translationStart _, k | .translationEnd _, k | .archException _, k | .returnException, k
+    | .printMessage _, k => run exec (k ()) s
 
 /-! ## The kernel -/
 

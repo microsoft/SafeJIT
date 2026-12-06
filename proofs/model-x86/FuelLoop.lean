@@ -13,8 +13,7 @@
 
 namespace LeanX86.Loop
 
-open Sail.ArchSem (FreeM)
-open Sail.ConcurrencyInterfaceV1
+open Sail Sail.ArchSem
 
 /-- The compiled `fuelLoop` (the code generator does not support `Nat.rec`). -/
 def fuelLoopImpl {m : Type → Type} [Monad m] {β : Type} (exhausted : m β)
@@ -40,15 +39,18 @@ def fuelLoop {m : Type → Type} [Monad m] {β : Type} (exhausted : m β)
 
 def fuel : Nat := 2 ^ 64
 
-def exhausted {RT : Register → Type} {c ue β} : PreSailM RT c ue β :=
-  FreeM.impure (.error (.Assertion "loop fuel exhausted")) Empty.elim
+variable [Arch]
 
-instance (priority := high) {RT : Register → Type} {c ue} :
-    ForIn (PreSailM RT c ue) Lean.Loop Unit where
+def exhausted {ue β} : PreSailM ue β :=
+  FreeM.impure (.inl (.error (.Assertion "loop fuel exhausted"))) Empty.elim
+
+def exhaustedE {ue ε β} : PreSailME ue ε β :=
+  FreeM.impure (.ok (.inl (.error (.Assertion "loop fuel exhausted")))) Empty.elim
+
+instance (priority := high) {ue} : ForIn (PreSailM ue) Lean.Loop Unit where
   forIn _ init f := fuelLoop exhausted f fuel init
 
-instance (priority := high) {RT : Register → Type} {c ue ε} :
-    ForIn (ExceptT ε (PreSailM RT c ue)) Lean.Loop Unit where
-  forIn _ init f := fuelLoop (ExceptT.lift exhausted) f fuel init
+instance (priority := high) {ue ε} : ForIn (PreSailME ue ε) Lean.Loop Unit where
+  forIn _ init f := fuelLoop exhaustedE f fuel init
 
 end LeanX86.Loop

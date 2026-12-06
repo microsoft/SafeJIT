@@ -7,7 +7,7 @@ import SafeJIT.X86.BridgeSseFp
 files lack: `mulsd xmm, xmm`, `cvtsi2sd xmm, r32` with a `REX.B` prefix, `btc r64, imm8` and
 `xor r64, imm8`. -/
 namespace SafeJIT.X86
-open LeanX86 Sail Sail.ConcurrencyInterfaceV1 Register TWalk
+open LeanX86 Sail Sail.ArchSem Register TWalk
 
 set_option linter.unusedSimpArgs false
 
@@ -35,14 +35,14 @@ theorem cycle_mulsd_rr_rr_xj (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f)
     let m := (b.extractLsb' 0 3).toNat
     let r := (b.extractLsb' 3 3).toNat
     TFin (fun _ f' _ evs => Cfg f' ∧ f' .RIP = pc + 4 ∧
-      f' .GPR = f .GPR ∧ f' .ZMM = (f .ZMM).set! r (setXmm (f .ZMM)[r]! ((f .ZMM)[r]!.extractLsb' 64 64 ++ Functions.__f64_mul ((f .ZMM)[r]!.extractLsb' 0 64) ((f .ZMM)[m]!.extractLsb' 0 64))) ∧
+      f' .GPR = f .GPR ∧ f' .ZMM = (f .ZMM).set! r (setXmm (f .ZMM)[r]! ((f .ZMM)[r]!.extractLsb' 64 64 ++ (Functions.__fpe_f64_mul (f .MXCSR) ((f .ZMM)[r]!.extractLsb' 0 64) ((f .ZMM)[m]!.extractLsb' 0 64)).r)) ∧
       f' .ZF = f .ZF ∧ f' .SF = f .SF ∧ f' .PF = f .PF ∧ f' .CF = f .CF ∧ f' .OF = f .OF ∧
-      evs = [.read (.AK_ifetch ()) pc 1 0xf2#8, .read (.AK_ifetch ()) (pc + 1) 1 0x0f#8, .read (.AK_ifetch ()) (pc + 2) 1 0x59#8, .read (.AK_ifetch ()) (pc + 3) 1 b, .read (.AK_ifetch ()) (pc + 3) 1 b]) orc
+      evs = [.read akFetch pc 1 0xf2#8, .read akFetch (pc + 1) 1 0x0f#8, .read akFetch (pc + 2) 1 0x59#8, .read akFetch (pc + 3) 1 b, .read akFetch (pc + 3) 1 b]) orc
       [⟨1, 0xf2#8⟩, ⟨1, 0x0f#8⟩, ⟨1, 0x59#8⟩, ⟨1, b⟩, ⟨1, b⟩] f cycle := by
   intro m r
   unfold TextPC at htx
   cases h
-  set_option twalk.stop "Sail.ConcurrencyInterfaceV1.PreSail.PreSailME.run.match_1" in twalk
+  twalk
   all_goals
     simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true]
     refine ⟨?_, ?_, ?_, ?_, trivial, trivial, trivial, trivial, trivial, ?_⟩
@@ -60,14 +60,14 @@ theorem cycle_cvtsi2sd_rr_rr_rex_xj (f : Regs) (pc : BitVec 64) (orc : Orc) (h :
     let m := (x.extractLsb' 0 1 ++ b.extractLsb' 0 3).toNat
     let r := (x.extractLsb' 2 1 ++ b.extractLsb' 3 3).toNat
     TFin (fun _ f' _ evs => Cfg f' ∧ f' .RIP = pc + 5 ∧
-      f' .GPR = f .GPR ∧ f' .ZMM = (f .ZMM).set! r (setXmm (f .ZMM)[r]! ((f .ZMM)[r]!.extractLsb' 64 64 ++ Functions.__int32_to_f64 ((f .GPR)[m]!.extractLsb' 0 32))) ∧
+      f' .GPR = f .GPR ∧ f' .ZMM = (f .ZMM).set! r (setXmm (f .ZMM)[r]! ((f .ZMM)[r]!.extractLsb' 64 64 ++ (Functions.__fpe_int32_to_f64 (f .MXCSR) ((f .GPR)[m]!.extractLsb' 0 32)).r)) ∧
       f' .ZF = f .ZF ∧ f' .SF = f .SF ∧ f' .PF = f .PF ∧ f' .CF = f .CF ∧ f' .OF = f .OF ∧
-      evs = [.read (.AK_ifetch ()) pc 1 0xf2#8, .read (.AK_ifetch ()) (pc + 1) 1 x, .read (.AK_ifetch ()) (pc + 2) 1 0x0f#8, .read (.AK_ifetch ()) (pc + 3) 1 0x2a#8, .read (.AK_ifetch ()) (pc + 4) 1 b, .read (.AK_ifetch ()) (pc + 4) 1 b]) orc
+      evs = [.read akFetch pc 1 0xf2#8, .read akFetch (pc + 1) 1 x, .read akFetch (pc + 2) 1 0x0f#8, .read akFetch (pc + 3) 1 0x2a#8, .read akFetch (pc + 4) 1 b, .read akFetch (pc + 4) 1 b]) orc
       [⟨1, 0xf2#8⟩, ⟨1, x⟩, ⟨1, 0x0f#8⟩, ⟨1, 0x2a#8⟩, ⟨1, b⟩, ⟨1, b⟩] f cycle := by
   intro m r
   unfold TextPC at htx
   cases h
-  set_option twalk.stop "Sail.ConcurrencyInterfaceV1.PreSail.PreSailME.run.match_1" in twalk
+  twalk
   all_goals
     simp only [Regs.set_same, Regs.set_other, ne_eq, reduceCtorEq, not_false_eq_true]
     refine ⟨?_, ?_, ?_, ?_, trivial, trivial, trivial, trivial, trivial, ?_⟩
@@ -94,9 +94,9 @@ theorem cycle_btc_ri64_xj (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (h
     TFin (fun _ f' _ evs => Cfg f' ∧ f' .RIP = pc + 5 ∧
       f' .GPR = (f .GPR).set! m (a ^^^ 1#64 <<< k) ∧
       f' .ZF = f .ZF ∧ f' .CF = a.extractLsb' k 1 ∧
-      f' .ZMM = f .ZMM ∧ evs = [.read (.AK_ifetch ()) pc 1 x, .read (.AK_ifetch ()) (pc + 1) 1 0x0f#8,
-        .read (.AK_ifetch ()) (pc + 2) 1 0xba#8, .read (.AK_ifetch ()) (pc + 3) 1 b,
-        .read (.AK_ifetch ()) (pc + 4) 1 i]) orc
+      f' .ZMM = f .ZMM ∧ evs = [.read akFetch pc 1 x, .read akFetch (pc + 1) 1 0x0f#8,
+        .read akFetch (pc + 2) 1 0xba#8, .read akFetch (pc + 3) 1 b,
+        .read akFetch (pc + 4) 1 i]) orc
       [⟨1, x⟩, ⟨1, 0x0f#8⟩, ⟨1, 0xba#8⟩, ⟨1, b⟩, ⟨1, i⟩] f cycle := by
   intro m a k
   unfold TextPC at htx
@@ -110,7 +110,7 @@ theorem cycle_btc_ri64_xj (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (h
     all_goals (try twalk_fold) <;> (try simp only [idx_rm, idx_reg, idx_rm_rex, idx_reg_rex, access_mask, Nat.reduceLT, gpr32, m, a, k]) <;> (try simp only [toNat_zero_append3, toNat_zero_append, toNat_zero_append'])
     · simp only [BitVec.setWidth_eq, sail_mask8, toNatInt_eq, toNat_tmod64, xjb_update_not64, vectorUpdate]
     · simp only [BitVec.setWidth_eq, sail_mask8, toNatInt_eq, toNat_tmod64, access_eq_extractLsb']
-    · simp only [Functions.juicy_access_kind, BitVec.addInt, List.cons.injEq, MemEv.read.injEq]
+    · simp only [Functions.acc_ifetch, BitVec.addInt, List.cons.injEq, MemEv.read.injEq]
       (try twalk_fold)
       and_intros <;> first | trivial | exact HEq.rfl | bv_decide
 set_option maxHeartbeats 0 in
@@ -126,7 +126,7 @@ theorem cycle_xor_r64_imm8_xj (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f
       f' .ZF = BitVec.ofBool (v == 0) ∧ f' .SF = BitVec.ofBool v.msb ∧
       f' .PF = Functions.compute_PF (v.setWidth 8) ∧
       f' .CF = 0 ∧ f' .OF = 0 ∧
-      f' .ZMM = f .ZMM ∧ evs = [.read (.AK_ifetch ()) pc 1 x, .read (.AK_ifetch ()) (pc + 1) 1 0x83#8, .read (.AK_ifetch ()) (pc + 2) 1 b, .read (.AK_ifetch ()) (pc + 3) 1 i]) orc
+      f' .ZMM = f .ZMM ∧ evs = [.read akFetch pc 1 x, .read akFetch (pc + 1) 1 0x83#8, .read akFetch (pc + 2) 1 b, .read akFetch (pc + 3) 1 i]) orc
       [⟨1, x⟩, ⟨1, 0x83#8⟩, ⟨1, b⟩, ⟨1, i⟩] f cycle := by
   intro m a c v
   unfold TextPC at htx

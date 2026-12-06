@@ -15,7 +15,7 @@ import Iris.ProgramLogic.Lifting
 
 namespace SafeJIT.X86.Sep
 open SafeJIT.Sep
-open Sail Sail.ConcurrencyInterfaceV1 LeanX86
+open Sail Sail.ArchSem LeanX86
 open SafeJIT.Proc (Addr Byte Mem OS Cell Perm SysOutcome)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
@@ -52,12 +52,9 @@ theorem Runs.exists {X : Type} (m : SailM X) :
   | pure x => intro σ Q h; exact ⟨x, σ, h, rfl, rfl⟩
   | impure call k ih =>
     intro σ Q h
-    cases call with
-    | error e => exact h.elim
-    | ok o =>
-      obtain ⟨v, σ', hs, hr⟩ := h
-      obtain ⟨x, σ'', hq, hr'⟩ := ih v σ' Q hr
-      exact ⟨x, σ'', hq, v, σ', hs, hr'⟩
+    obtain ⟨v, σ', hs, hr⟩ := h
+    obtain ⟨x, σ'', hq, hr'⟩ := ih v σ' Q hr
+    exact ⟨x, σ'', hq, v, σ', hs, hr'⟩
 
 /-- A cycle obligation gives a step, and every step satisfies it. -/
 theorem StepS.astep {f : Regs} {m : AMem} {Q : Regs → Mem → Prop} (h : StepS f m.mem m.os Q) :

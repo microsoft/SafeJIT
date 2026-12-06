@@ -1,32 +1,10 @@
-/-
-The Sail concurrency interface (version 1) as a FREE / INTERACTION MONAD.
-
-This file replaces upstream lean-sail's `EStateM`-based `PreSailM` with a
-free monad over an explicit `Outcome` effect type, in the style of the Sail
-Rocq backend's `Interface.outcome` / `iMon`.  A Sail computation is then a
-tree whose nodes are the register / memory / trace events the model emits,
-and an external semantics (an Iris language, an emulator, ...) interprets
-those events one at a time.  This is what MachCSL's per-event operational
-semantics needs: the hart's expression *is* the remaining monad tree.
-
-The surface (names, signatures, `simp_sail` tags) is kept identical to
-upstream so that Sail's Lean backend output type-checks unchanged.  The
-`ChoiceSource` argument of `PreSailM` is vestigial (nondeterminism is now a
-`choose` event) but kept for signature compatibility.
-
-A reference interpreter into the upstream `SequentialState` is provided at the
-end (`PreSailM.interp`), so the generated model still runs as an executable.
--/
 import Sail.Attr
 import Sail.Common
-import Sail.ArchSem
 
 import Std.Data.ExtDHashMap
 import Std.Data.ExtHashMap
 
 namespace Sail.ConcurrencyInterfaceV1
-
-open Sail.ArchSem (FreeM Effect)
 
 structure ChoiceSource where
   (α : Type)
@@ -117,83 +95,9 @@ end Sail.ConcurrencyInterfaceV1
 namespace Sail.ConcurrencyInterfaceV1
 
 open Sail (Result)
-open Sail.ArchSem (FreeM Effect)
 
 variable {Register : Type} {RegisterType : Register → Type} [DecidableEq Register] [Hashable Register]
 
-/-! ## The event type
-
-One constructor per kind of event the Sail model can emit through the
-concurrency interface (compare `Interface.outcome` in the Rocq backend).
-The `ret` function gives the type of the value the environment answers with.
--/
-
-/-- The observable events of a Sail computation. -/
-inductive Outcome (Register : Type) (RegisterType : Register → Type) [Arch] : Type where
-  | regRead (r : Register)
-  | regWrite (r : Register) (v : RegisterType r)
-  | memRead (n vasize : Nat)
-      (req : Mem_read_request n vasize Arch.pa Arch.translation Arch.arch_ak)
-  | memWrite (n vasize : Nat)
-      (req : Mem_write_request n vasize Arch.pa Arch.translation Arch.arch_ak)
-  /-- legacy direct RAM access (`read_ram` builtin); never emitted by models
-  that go through `sail_mem_read` -/
-  | readRam (addr_size data_size : Nat) (addr : BitVec addr_size)
-  | writeRam (addr_size data_size : Nat) (addr : BitVec addr_size) (value : BitVec (8 * data_size))
-  | barrier (b : Arch.barrier)
-  | cacheOp (op : Arch.cache_op)
-  | tlbi (op : Arch.tlb_op)
-  | translationStart (ts : Arch.trans_start)
-  | translationEnd (te : Arch.trans_end)
-  | takeException (f : Arch.fault)
-  | returnException (pa : Arch.pa)
-  | cycleCount
-  | getCycleCount
-  | message (msg : String)
-  | choose (p : Sail.Primitive)
-
-section
-variable [Arch]
-
-/-- The type of the environment's answer to each event. -/
-abbrev Outcome.ret : Outcome Register RegisterType → Type
-  | .regRead r => RegisterType r
-  | .regWrite _ _ => PUnit
-  | .memRead n _ _ => Result ((BitVec (8 * n)) × (Option Bool)) Arch.abort
-  | .memWrite _ _ _ => Result (Option Bool) Arch.abort
-  | .readRam _ data_size _ => BitVec (8 * data_size)
-  | .writeRam _ _ _ _ => Unit
-  | .barrier _ => Unit
-  | .cacheOp _ => Unit
-  | .tlbi _ => Unit
-  | .translationStart _ => Unit
-  | .translationEnd _ => Unit
-  | .takeException _ => Unit
-  | .returnException _ => Unit
-  | .cycleCount => Unit
-  | .getCycleCount => Nat
-  | .message _ => Unit
-  | .choose p => p.reflect
-
-instance : Effect (Outcome Register RegisterType) where
-  ret := Outcome.ret
-
-/-- The effect type of `PreSailM`: an event, or an uncatchable-by-the-model
-failure (`Sail.Error`) with no continuation. -/
-abbrev Eff (RegisterType : Register → Type) (ue : Type) :=
-  Except (Sail.Error ue) (Outcome Register RegisterType)
-
-/-- The Sail monad: a free monad over `Eff`.  The `ChoiceSource` argument is
-unused (nondeterminism is the `choose` event) and kept for compatibility. -/
-abbrev PreSailM (RegisterType : Register → Type) (_c : ChoiceSource) (ue : Type) : Type → Type :=
-  FreeM.{0, 0, 0} (Eff RegisterType ue)
-
-variable (RegisterType) in
-abbrev PreSailME c ue α := ExceptT (Sail.Error ue ⊕ α) (PreSailM RegisterType c ue)
-
-end
-
-/-- The executable state of the reference interpreter (as upstream). -/
 structure SequentialState (RegisterType : Register → Type) (c : ChoiceSource) where
   regs : Std.ExtDHashMap Register RegisterType
   choiceState : c.α
@@ -202,86 +106,32 @@ structure SequentialState (RegisterType : Register → Type) (c : ChoiceSource) 
   cycleCount : Nat -- Part of the concurrency interface. See `{get_}cycle_count`
   sailOutput : Array String -- TODO: be able to use the IO monad to run
 
+abbrev PreSailM (RegisterType : Register → Type) (c : ChoiceSource) (ue: Type) :=
+  EStateM (Sail.Error ue) (SequentialState RegisterType c)
+
+variable (RegisterType) in
+abbrev PreSailME c ue α := ExceptT (Sail.Error ue ⊕ α) (PreSailM RegisterType c ue)
+
 inductive RegisterRef (RegisterType : Register → Type) : Type → Type where
   | Reg (r : Register) : RegisterRef _ (RegisterType r)
 export RegisterRef (Reg)
 
-/-! ## Generic free-monad facts -/
-
-namespace FreeMLemmas
-open Sail.ArchSem
-
-variable {E : Type} [Effect E]
-
-@[simp] theorem bind_pure (a : α) (f : α → FreeM E β) :
-    (FreeM.pure a : FreeM E α).bind f = f a := rfl
-
-@[simp] theorem bind_impure (op : E) (k : Effect.ret op → FreeM E α) (f : α → FreeM E β) :
-    (FreeM.impure op k).bind f = FreeM.impure op (fun r => (k r).bind f) := rfl
-
-theorem bind_pure_right (x : FreeM E α) : x.bind FreeM.pure = x := by
-  induction x with
-  | pure a => rfl
-  | impure op k ih => simp only [bind_impure]; congr; funext r; exact ih r
-
-theorem bind_assoc (x : FreeM E α) (f : α → FreeM E β) (g : β → FreeM E γ) :
-    (x.bind f).bind g = x.bind (fun a => (f a).bind g) := by
-  induction x with
-  | pure a => rfl
-  | impure op k ih => simp only [bind_impure]; congr; funext r; exact ih r
-
-instance : LawfulMonad (FreeM E) := LawfulMonad.mk'
-  (id_map := fun x => by
-    show x.bind (fun a => FreeM.pure a) = x
-    exact bind_pure_right x)
-  (pure_bind := fun _ _ => rfl)
-  (bind_assoc := bind_assoc)
-
-end FreeMLemmas
-
 namespace PreSail
 
-open Sail.ArchSem (FreeM Effect)
-
-variable [Arch]
-
-/-- Emit one event and return the environment's answer. -/
-@[simp_sail]
-def emit (o : Outcome Register RegisterType) : PreSailM RegisterType c ue o.ret :=
-  FreeM.impure (Eff := Eff RegisterType ue) (.ok o) (fun r => FreeM.pure r)
-
-/-- Fail: a node with no continuation (the model is stuck). -/
-@[simp_sail]
-def fail (e : Sail.Error ue) : PreSailM RegisterType c ue α :=
-  FreeM.impure (Eff := Eff RegisterType ue) (.error e) (fun r => nomatch r)
-
-/-- Catch every failure (used for `MonadExcept`). -/
-def tryCatchAll (e : PreSailM RegisterType c ue α) (h : Sail.Error ue → PreSailM RegisterType c ue α) :
-    PreSailM RegisterType c ue α :=
-  match e with
-  | .pure a => .pure a
-  | .impure (.error err) _ => h err
-  | .impure (.ok o) k => .impure (.ok o) (fun r => tryCatchAll (k r) h)
-
-instance : MonadExceptOf (Sail.Error ue) (PreSailM RegisterType c ue) where
-  throw := fail
-  tryCatch := tryCatchAll
-
-/-- Catch only user exceptions, as Sail's `try ... catch` does. -/
 @[simp_sail]
 def sailTryCatch (e : PreSailM RegisterType c ue α) (h : ue → PreSailM RegisterType c ue α) :
     PreSailM RegisterType c ue α :=
-  match e with
-  | .pure a => .pure a
-  | .impure (.error (.User u)) _ => h u
-  | .impure (.error err) _ => fail err
-  | .impure (.ok o) k => .impure (.ok o) (fun r => sailTryCatch (k r) h)
+  EStateM.tryCatch e fun e =>
+    match e with
+    | .User u => h u
+    | _ => EStateM.throw e
 
 @[simp_sail]
-def sailThrow (e : ue) : PreSailM RegisterType c ue α := fail (.User e)
+def sailThrow (e : ue) : PreSailM RegisterType c ue α := EStateM.throw (.User e)
 
 def choose (p : Sail.Primitive) : PreSailM RegisterType c ue p.reflect :=
-  emit (.choose p)
+  modifyGet
+    (fun σ => (c.choose _ σ.choiceState, { σ with choiceState := c.nextState p σ.choiceState }))
 
 def undefined_unit (_ : Unit) : PreSailM RegisterType c ue Unit := pure ()
 
@@ -310,18 +160,20 @@ def undefined_vector (n : Nat) (a : α) : PreSailM RegisterType c ue (Vector α 
   pure <| .replicate n a
 
 def internal_pick {α : Type} : List α → PreSailM RegisterType c ue α
-  | [] => fail .Unreachable
+  | [] => .error .Unreachable
   | (a :: as) => do
     let idx ← choose <| .fin (as.length)
     pure <| (a :: as).get idx
 
 @[simp_sail]
 def writeReg (r : Register) (v : RegisterType r) : PreSailM RegisterType c ue PUnit :=
-  emit (.regWrite r v)
+  modify fun s => { s with regs := s.regs.insert r v }
 
 @[simp_sail]
-def readReg (r : Register) : PreSailM RegisterType c ue (RegisterType r) :=
-  emit (.regRead r)
+def readReg (r : Register) : PreSailM RegisterType c ue (RegisterType r) := do
+  let .some s := (← get).regs.get? r
+    | throw .Unreachable
+  pure s
 
 @[simp_sail]
 def readRegRef (reg_ref : @RegisterRef Register RegisterType α) : PreSailM RegisterType c ue α :=
@@ -338,58 +190,111 @@ def reg_deref (reg_ref : @RegisterRef Register RegisterType α) : PreSailM Regis
 
 @[simp_sail]
 def sail_assert (p : Bool) (s : String) : PreSailM RegisterType c ue Unit :=
-  if p then pure () else fail (.Assertion s)
+  if p then pure () else throw (.Assertion s)
 
 --- Older versions of Sail used assert, which clashes with newer versions of Lean
 @[simp_sail]
 def assert (p : Bool) (s : String) : PreSailM RegisterType c ue Unit := sail_assert p s
 
 @[simp_sail]
+def writeByte (addr : Nat) (value : BitVec 8) : PreSailM RegisterType c ue PUnit := do
+  modify fun s => { s with mem := s.mem.insert addr value }
+
+@[simp_sail]
+def writeBytes (addr : Nat) (value : BitVec (8 * n)) : PreSailM RegisterType c ue Bool := do
+  let list := List.ofFn (λ i : Fin n => (addr + i.val, value.extractLsb' (8 * i.val) 8))
+  List.forM list (λ (a, v) => writeByte a v)
+  pure true
+
+@[simp_sail]
+def writeByteVec (addr : Nat) (value : Vector (BitVec 8) n) : PreSailM RegisterType c ue Bool := do
+  let list := List.ofFn (λ i : Fin n => (addr + i.val, value[i]))
+  List.forM list (λ (a, v) => writeByte a v)
+  pure true
+
+@[simp_sail]
 def write_ram (addr_size data_size : Nat) (_hex_ram addr : BitVec addr_size) (value : BitVec (8 * data_size)) :
-    PreSailM RegisterType c ue Unit :=
-  emit (.writeRam addr_size data_size addr value)
+    PreSailM RegisterType c ue Unit := do
+  let _ ← writeBytes addr.toNat value
+  pure ()
 
 @[simp_sail]
-def read_ram (addr_size data_size : Nat) (_hex_ram addr : BitVec addr_size) :
-    PreSailM RegisterType c ue (BitVec (8 * data_size)) :=
-  emit (.readRam addr_size data_size addr)
+def readByte (addr : Nat) : PreSailM RegisterType c ue (BitVec 8) := do
+  let .some s := (← get).mem.get? addr
+    | throw (.OutOfMemoryRange addr)
+  pure s
 
 @[simp_sail]
-def sail_mem_write (req : Mem_write_request n vasize Arch.pa Arch.translation Arch.arch_ak) :
-    PreSailM RegisterType c ue (Result (Option Bool) Arch.abort) :=
-  emit (.memWrite n vasize req)
+def readBytes (size : Nat) (addr : Nat) : PreSailM RegisterType c ue ((BitVec (8 * size)) × Option Bool) :=
+  match size with
+  | 0 => pure (default, none)
+  | 1 => do
+    let b ← readByte addr
+    have h : 8 * 1 = 8 := rfl
+    return (h ▸ b, none)
+  | n + 1 => do
+    let b ← readByte addr
+    let (bytes, bool) ← readBytes n (addr+1)
+    have h : 8 * n + 8 = 8 * (n + 1) := by omega
+    return (h ▸ bytes.append b, bool)
 
 @[simp_sail]
-def sail_mem_read (req : Mem_read_request n vasize Arch.pa Arch.translation Arch.arch_ak) :
-    PreSailM RegisterType c ue (Result ((BitVec (8 * n)) × (Option Bool)) Arch.abort) :=
-  emit (.memRead n vasize req)
+def readBytesVec (size : Nat) (addr : Nat) :
+    PreSailM RegisterType c ue ((Vector (BitVec 8) size) × Vector Bool nt) :=
+  match size with
+  | 0 => pure (default, default)
+  | 1 => do
+    let b ← readByte addr
+    return (#v[b], default)
+  | n + 1 => do
+    let b ← readByte (addr + n)
+    let (bytes, bool) ← readBytesVec n addr
+    return (bytes.push b, bool)
 
 @[simp_sail]
-def sail_barrier (b : Arch.barrier) : PreSailM RegisterType c ue Unit := emit (.barrier b)
-@[simp_sail]
-def sail_cache_op (op : Arch.cache_op) : PreSailM RegisterType c ue Unit := emit (.cacheOp op)
-@[simp_sail]
-def sail_tlbi (op : Arch.tlb_op) : PreSailM RegisterType c ue Unit := emit (.tlbi op)
-@[simp_sail]
-def sail_translation_start (ts : Arch.trans_start) : PreSailM RegisterType c ue Unit :=
-  emit (.translationStart ts)
-@[simp_sail]
-def sail_translation_end (te : Arch.trans_end) : PreSailM RegisterType c ue Unit :=
-  emit (.translationEnd te)
-@[simp_sail]
-def sail_take_exception (f : Arch.fault) : PreSailM RegisterType c ue Unit :=
-  emit (.takeException f)
-@[simp_sail]
-def sail_return_exception (pa : Arch.pa) : PreSailM RegisterType c ue Unit :=
-  emit (.returnException pa)
+def sail_mem_write [Arch] (req : Mem_write_request n vasize (BitVec pa_size) ts arch) : PreSailM RegisterType c ue (Result (Option Bool) Arch.abort) := do
+  let addr := req.pa.toNat
+  let b ← match req.value with
+    | some v => writeBytes addr v
+    | none => pure true
+  pure (.Ok (some b))
 
 @[simp_sail]
-def cycle_count (_ : Unit) : PreSailM RegisterType c ue Unit := emit .cycleCount
+def sail_mem_read [Arch] (req : Mem_read_request n vasize (BitVec pa_size) ts arch) : PreSailM RegisterType c ue (Result ((BitVec (8 * n)) × (Option Bool)) Arch.abort) := do
+  let addr := req.pa.toNat
+  let value ← readBytes n addr
+  pure (.Ok value)
 
 @[simp_sail]
-def get_cycle_count (_ : Unit) : PreSailM RegisterType c ue Nat := emit .getCycleCount
+def sail_barrier (_ : α) : PreSailM RegisterType c ue Unit := pure ()
+@[simp_sail]
+def sail_cache_op [Arch] (_ : Arch.cache_op) : PreSailM RegisterType c ue Unit := pure ()
+@[simp_sail]
+def sail_tlbi [Arch] (_ : Arch.tlb_op) : PreSailM RegisterType c ue Unit := pure ()
+@[simp_sail]
+def sail_translation_start [Arch] (_ : Arch.trans_start) : PreSailM RegisterType c ue Unit := pure ()
+@[simp_sail]
+def sail_translation_end [Arch] (_ : Arch.trans_end) : PreSailM RegisterType c ue Unit := pure ()
+@[simp_sail]
+def sail_take_exception [Arch] (_ : Arch.fault) : PreSailM RegisterType c ue Unit := pure ()
+@[simp_sail]
+def sail_return_exception [Arch] (_ : Arch.pa) : PreSailM RegisterType c ue Unit := pure ()
 
-def print_effect (str : String) : PreSailM RegisterType c ue Unit := emit (.message str)
+@[simp_sail]
+def read_ram (addr_size data_size : Nat) (_hex_ram addr : BitVec addr_size) : PreSailM RegisterType c ue (BitVec (8 * data_size)) := do
+  let ⟨bytes, _⟩ ← readBytes data_size addr.toNat
+  pure bytes
+
+@[simp_sail]
+def cycle_count (_ : Unit) : PreSailM RegisterType c ue Unit :=
+  modify fun s => { s with cycleCount := s.cycleCount + 1 }
+
+@[simp_sail]
+def get_cycle_count (_ : Unit) : PreSailM RegisterType c ue Nat := do
+  pure (← get).cycleCount
+
+def print_effect (str : String) : PreSailM RegisterType c ue Unit :=
+  modify fun s ↦ { s with sailOutput := s.sailOutput.push str }
 
 def print_int_effect (str : String) (n : Int) : PreSailM RegisterType c ue Unit :=
   print_effect s!"{str}{n}\n"
@@ -406,15 +311,17 @@ def prerr_bits_effect {w : Nat} (str : String) (x : BitVec w) : PreSailM Registe
 def prerr_endline_effect (str : String) : PreSailM RegisterType c ue Unit := print_endline_effect str
 
 @[simp_sail]
-def sailTryCatchE (e : ExceptT β (PreSailM RegisterType c ue) α)
-    (h : ue → ExceptT β (PreSailM RegisterType c ue) α) : ExceptT β (PreSailM RegisterType c ue) α :=
-  ExceptT.mk (sailTryCatch (ExceptT.run e) (fun u => ExceptT.run (h u)))
+def sailTryCatchE (e : ExceptT β (PreSailM RegisterType c ue) α) (h : ue → ExceptT β (PreSailM RegisterType c ue) α) : ExceptT β (PreSailM RegisterType c ue) α :=
+  EStateM.tryCatch e fun e =>
+    match e with
+    | .User u => h u
+    | _ => EStateM.throw e
 
 section SailME
 
 variable {Register : Type} {RT : Register → Type} [DecidableEq Register] [Hashable Register]
 
-instance : MonadExceptOf (Sail.Error ue) (PreSailME RT c ue α) where
+instance: MonadExceptOf (Sail.Error ue) (PreSailME RT c ue α) where
   throw e := MonadExcept.throw (.inl e)
   tryCatch x h := MonadExcept.tryCatch x (fun e => match e with | .inl e => h e | .inr _ => MonadExcept.throw e)
 
@@ -441,79 +348,5 @@ instance : Inhabited (SequentialState RT trivialChoiceSource) where
   default := ⟨default, (), default, default, default, default⟩
 
 end SailME
-
-/-! ## The reference interpreter
-
-Answers every event against a `SequentialState`, exactly as upstream's
-`EStateM` primitives did.  Used to run the generated model as a program. -/
-
-section Interp
-
-variable {c : ChoiceSource}
-
-abbrev SeqM (RegisterType : Register → Type) (c : ChoiceSource) (ue : Type) :=
-  EStateM (Sail.Error ue) (SequentialState RegisterType c)
-
-def SeqM.writeByte (addr : Nat) (value : BitVec 8) : SeqM RegisterType c ue PUnit :=
-  modify fun s => { s with mem := s.mem.insert addr value }
-
-def SeqM.writeBytes (addr : Nat) (value : BitVec (8 * n)) : SeqM RegisterType c ue Unit := do
-  let list := List.ofFn (fun i : Fin n => (addr + i.val, value.extractLsb' (8 * i.val) 8))
-  List.forM list (fun (a, v) => SeqM.writeByte a v)
-
-def SeqM.readByte (addr : Nat) : SeqM RegisterType c ue (BitVec 8) := do
-  let .some s := (← get).mem.get? addr
-    | throw (.OutOfMemoryRange addr)
-  pure s
-
-def SeqM.readBytes (size : Nat) (addr : Nat) : SeqM RegisterType c ue (BitVec (8 * size)) :=
-  match size with
-  | 0 => pure default
-  | 1 => do
-    let b ← SeqM.readByte addr
-    have h : 8 * 1 = 8 := rfl
-    return h ▸ b
-  | n + 1 => do
-    let b ← SeqM.readByte addr
-    let bytes ← SeqM.readBytes n (addr+1)
-    have h : 8 * n + 8 = 8 * (n + 1) := by omega
-    return h ▸ bytes.append b
-
-/-- Interpret one event against the sequential state.  Memory requests are
-served only when `Arch.pa` is a bitvector of physical addresses, which the
-caller supplies via `paToNat`. -/
-def interpOutcome (paToNat : Arch.pa → Nat) (o : Outcome Register RegisterType) :
-    SeqM RegisterType c ue o.ret :=
-  match o with
-  | .regRead r => do
-    let .some v := (← get).regs.get? r
-      | throw .Unreachable
-    pure v
-  | .regWrite r v => modify fun s => { s with regs := s.regs.insert r v }
-  | .memRead n _ req => do
-    let v ← SeqM.readBytes n (paToNat req.pa)
-    pure (.Ok (v, none))
-  | .memWrite _ _ req => do
-    match req.value with
-    | some v => SeqM.writeBytes (paToNat req.pa) v
-    | none => pure ()
-    pure (.Ok (some true))
-  | .readRam _ data_size addr => SeqM.readBytes data_size addr.toNat
-  | .writeRam _ _ addr value => SeqM.writeBytes addr.toNat value
-  | .barrier _ | .cacheOp _ | .tlbi _ | .translationStart _ | .translationEnd _
-  | .takeException _ | .returnException _ => pure ()
-  | .cycleCount => modify fun s => { s with cycleCount := s.cycleCount + 1 }
-  | .getCycleCount => do pure (← get).cycleCount
-  | .message msg => modify fun s => { s with sailOutput := s.sailOutput.push msg }
-  | .choose p => modifyGet
-      (fun σ => (c.choose _ σ.choiceState, { σ with choiceState := c.nextState p σ.choiceState }))
-
-def _root_.Sail.ConcurrencyInterfaceV1.PreSailM.interp (paToNat : Arch.pa → Nat) :
-    PreSailM RegisterType c ue α → SeqM RegisterType c ue α :=
-  FreeM.liftM (fun
-    | .error err => throw err
-    | .ok o => interpOutcome paToNat o)
-
-end Interp
 
 end Sail.ConcurrencyInterfaceV1.PreSail

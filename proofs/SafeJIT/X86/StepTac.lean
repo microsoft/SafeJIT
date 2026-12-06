@@ -29,12 +29,12 @@ import SafeJIT.X86.Code
 import SafeJIT.X86.BridgeGrp3Base
 
 namespace SafeJIT.X86
-open Sail Sail.ConcurrencyInterfaceV1 LeanX86
+open Sail Sail.ArchSem LeanX86
 open SafeJIT.Proc (Addr Mem Byte OS)
 
-theorem serves_cons_ifetch {μ μ' : Mem} {u : Unit} {pa : Addr} {n : Nat} {w : BitVec (8 * n)}
+theorem serves_cons_ifetch {μ μ' : Mem} {pa : Addr} {n : Nat} {w : BitVec (8 * n)}
     {evs : List MemEv} (h1 : μ.load pa n = some w) (h2 : μ.executable pa n)
-    (h3 : Serves μ evs μ') : Serves μ (.read (.AK_ifetch u) pa n w :: evs) μ' :=
+    (h3 : Serves μ evs μ') : Serves μ (.read akFetch pa n w :: evs) μ' :=
   ⟨h1, (accessOk_ifetch _ _ _ _).2 h2, h3⟩
 
 theorem serves_cons_data {μ μ' : Mem} {pa : Addr} {n : Nat} {w : BitVec (8 * n)}
@@ -132,6 +132,13 @@ macro "x86_fetch " h:term : tactic => `(tactic| first
 namespace StepTac
 open Lean Meta Elab Tactic
 
+/-- Whether the access kind `e` is an instruction fetch. -/
+def isFetchAk (e : Lean.Expr) : MetaM Bool := do
+  if e.isConstOf ``akFetch then return true
+  let e ← whnfR e
+  unless e.isAppOfArity ``x86_mem_acc.mk 2 do return false
+  return (← whnfR (e.getArg! 0)).isConstOf ``x86_access_type.AT_ifetch
+
 /-- The value of a numeric literal (`0x31#8`, `(0x31 : Byte)`, …). -/
 def litVal? (e : Lean.Expr) : MetaM (Option Nat) := do
   let e ← instantiateMVars e
@@ -205,7 +212,7 @@ partial def serve (hcode : Term) (g : MVarId) : TacticM (List MVarId) := do
   let lem ← if hd.isAppOfArity ``MemEv.write 3 then pure ``serves_cons_write
     else
       let ak := hd.getArg! 0
-      if ak.getAppFn.constName?.map (·.getString!) == some "AK_ifetch" then
+      if ← isFetchAk ak then
         pure ``serves_cons_ifetch
       else pure ``serves_cons_data
   let gs ← g.apply (← mkConstWithFreshMVarLevels lem)
@@ -324,8 +331,7 @@ def stepWith (lem : Term) : TacticM (Nat × Array Name) := do
     let mut prev? : Option (Lean.Expr × Nat) := none
     while l.isAppOfArity ``List.cons 3 do
       let ev ← whnfR (l.getArg! 1)
-      if ev.isAppOfArity ``MemEv.read 4 &&
-          (ev.getArg! 0).getAppFn.constName?.map (·.getString!) == some "AK_ifetch" then
+      if ev.isAppOfArity ``MemEv.read 4 && (← isFetchAk (ev.getArg! 0)) then
         let n ← natLit (ev.getArg! 2)
         let w ← instantiateMVars (ev.getArg! 3)
         -- A re-fetch of the previous address (SSE bridges read the ModRM byte twice).
@@ -512,8 +518,7 @@ def bytesMatch (c : Name) (bs : Array Nat) (off : Nat) : MetaM Bool :=
     let mut any := false
     while l.isAppOfArity ``List.cons 3 do
       let ev ← whnfR (l.getArg! 1)
-      if ev.isAppOfArity ``MemEv.read 4 &&
-          (ev.getArg! 0).getAppFn.constName?.map (·.getString!) == some "AK_ifetch" then
+      if ev.isAppOfArity ``MemEv.read 4 && (← isFetchAk (ev.getArg! 0)) then
         any := true
         let some n ← evalNat (← instantiateMVars (ev.getArg! 2)) | return false
         let a ← instantiateMVars (ev.getArg! 1)

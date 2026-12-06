@@ -1,6 +1,6 @@
 import SafeJIT.X86.BridgeDiv
 namespace SafeJIT.X86
-open LeanX86 Sail Sail.ConcurrencyInterfaceV1 Register TWalk
+open LeanX86 Sail Sail.ArchSem Register TWalk
 
 @[twalk_simp] theorem toNat_lt_lit {w : Nat} (n : Nat) (x : BitVec w) :
     (x.toNat < n) = if n < 2 ^ w then x < BitVec.ofNat w n else True := by
@@ -47,9 +47,9 @@ theorem cycle_bts_ri64 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc 
     TFin (fun _ f' _ evs => Cfg f' ∧ f' .RIP = pc + 5 ∧
       f' .GPR = (f .GPR).set! m (a ||| 1#64 <<< k) ∧
       f' .ZF = f .ZF ∧ f' .CF = a.extractLsb' k 1 ∧
-      f' .ZMM = f .ZMM ∧ evs = [.read (.AK_ifetch ()) pc 1 x, .read (.AK_ifetch ()) (pc + 1) 1 0x0f#8,
-        .read (.AK_ifetch ()) (pc + 2) 1 0xba#8, .read (.AK_ifetch ()) (pc + 3) 1 b,
-        .read (.AK_ifetch ()) (pc + 4) 1 i]) orc
+      f' .ZMM = f .ZMM ∧ evs = [.read akFetch pc 1 x, .read akFetch (pc + 1) 1 0x0f#8,
+        .read akFetch (pc + 2) 1 0xba#8, .read akFetch (pc + 3) 1 b,
+        .read akFetch (pc + 4) 1 i]) orc
       [⟨1, x⟩, ⟨1, 0x0f#8⟩, ⟨1, 0xba#8⟩, ⟨1, b⟩, ⟨1, i⟩] f cycle := by
   intro m a k
   unfold TextPC at htx
@@ -63,7 +63,7 @@ theorem cycle_bts_ri64 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc 
     all_goals (try twalk_fold) <;> (try simp only [idx_rm, idx_reg, idx_rm_rex, idx_reg_rex, access_mask, Nat.reduceLT, gpr32, m, a, k]) <;> (try simp only [toNat_zero_append3, toNat_zero_append, toNat_zero_append'])
     · simp only [BitVec.setWidth_eq, sail_mask8, toNatInt_eq, toNat_tmod64, update_one, vectorUpdate]
     · simp only [BitVec.setWidth_eq, sail_mask8, toNatInt_eq, toNat_tmod64, access_eq_extractLsb']
-    · simp only [Functions.juicy_access_kind, BitVec.addInt, List.cons.injEq, MemEv.read.injEq]
+    · simp only [Functions.acc_ifetch, BitVec.addInt, List.cons.injEq, MemEv.read.injEq]
       (try twalk_fold)
       and_intros <;> first | trivial | exact HEq.rfl | bv_decide
 set_option maxHeartbeats 0 in
@@ -78,9 +78,9 @@ theorem cycle_btr_ri64 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc 
     TFin (fun _ f' _ evs => Cfg f' ∧ f' .RIP = pc + 5 ∧
       f' .GPR = (f .GPR).set! m (a &&& ~~~(1#64 <<< k)) ∧
       f' .ZF = f .ZF ∧ f' .CF = a.extractLsb' k 1 ∧
-      f' .ZMM = f .ZMM ∧ evs = [.read (.AK_ifetch ()) pc 1 x, .read (.AK_ifetch ()) (pc + 1) 1 0x0f#8,
-        .read (.AK_ifetch ()) (pc + 2) 1 0xba#8, .read (.AK_ifetch ()) (pc + 3) 1 b,
-        .read (.AK_ifetch ()) (pc + 4) 1 i]) orc
+      f' .ZMM = f .ZMM ∧ evs = [.read akFetch pc 1 x, .read akFetch (pc + 1) 1 0x0f#8,
+        .read akFetch (pc + 2) 1 0xba#8, .read akFetch (pc + 3) 1 b,
+        .read akFetch (pc + 4) 1 i]) orc
       [⟨1, x⟩, ⟨1, 0x0f#8⟩, ⟨1, 0xba#8⟩, ⟨1, b⟩, ⟨1, i⟩] f cycle := by
   intro m a k
   unfold TextPC at htx
@@ -94,7 +94,7 @@ theorem cycle_btr_ri64 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc 
     all_goals (try twalk_fold) <;> (try simp only [idx_rm, idx_reg, idx_rm_rex, idx_reg_rex, access_mask, Nat.reduceLT, gpr32, m, a, k]) <;> (try simp only [toNat_zero_append3, toNat_zero_append, toNat_zero_append'])
     · simp only [BitVec.setWidth_eq, sail_mask8, toNatInt_eq, toNat_tmod64, update_zero, vectorUpdate]
     · simp only [BitVec.setWidth_eq, sail_mask8, toNatInt_eq, toNat_tmod64, access_eq_extractLsb']
-    · simp only [Functions.juicy_access_kind, BitVec.addInt, List.cons.injEq, MemEv.read.injEq]
+    · simp only [Functions.acc_ifetch, BitVec.addInt, List.cons.injEq, MemEv.read.injEq]
       (try twalk_fold)
       and_intros <;> first | trivial | exact HEq.rfl | bv_decide
 end SafeJIT.X86

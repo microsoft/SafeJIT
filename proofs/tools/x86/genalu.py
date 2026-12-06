@@ -32,10 +32,10 @@ def lemma(op, pre, opc):
     L = k + (1 if short else 2) + iw//8
     def off(j): return "pc" if j==0 else f"(pc + {j})"
     evs = []; orc = []
-    if pre!='none': evs.append(f".read (.AK_ifetch ()) pc 1 x"); orc.append("⟨1, x⟩")
-    evs.append(f".read (.AK_ifetch ()) {off(k)} 1 0x{opc:02x}#8"); orc.append(f"⟨1, 0x{opc:02x}#8⟩")
-    if not short: evs.append(f".read (.AK_ifetch ()) {off(k+1)} 1 b"); orc.append("⟨1, b⟩")
-    evs.append(f".read (.AK_ifetch ()) {off(k+(1 if short else 2))} {iw//8} i"); orc.append(f"⟨{iw//8}, i⟩")
+    if pre!='none': evs.append(f".read akFetch pc 1 x"); orc.append("⟨1, x⟩")
+    evs.append(f".read akFetch {off(k)} 1 0x{opc:02x}#8"); orc.append(f"⟨1, 0x{opc:02x}#8⟩")
+    if not short: evs.append(f".read akFetch {off(k+1)} 1 b"); orc.append("⟨1, b⟩")
+    evs.append(f".read akFetch {off(k+(1 if short else 2))} {iw//8} i"); orc.append(f"⟨{iw//8}, i⟩")
     pfx = {'rexw':'REX.W ','rex':'REX ','none':''}[pre]
     desc = (f"`{pfx}{opc:02X} {'ib' if iw==8 else 'id'}`: `{op} {name.split('_')[2]}, imm{iw}`" if short else
             f"`{pfx}{opc:02X} /{n} {'ib' if iw==8 else 'id'}` with `mod = 11`: `{op} r/m{w}, imm{iw}`")
@@ -73,7 +73,7 @@ theorem {name} (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc : f .RIP
 """
 HDR = """import SafeJIT.X86.Bridge
 namespace SafeJIT.X86
-open LeanX86 Sail Sail.ConcurrencyInterfaceV1 Register TWalk
+open LeanX86 Sail Sail.ArchSem Register TWalk
 
 /-! `group1_op` on a ModRM `reg` field fixed by a hypothesis (for twalk). -/
 
@@ -95,7 +95,7 @@ theorem aluOp_bv_decide_init (o : ALUOp) (h : o = .ALU_CMP) : o ≠ .ALU_ADD := 
 macro "alu_close" : tactic => `(tactic| (
   (try simp only [Functions.zero_extend, Functions.sign_extend, Sail.BitVec.zeroExtend,
     Sail.BitVec.signExtend, Sail.BitVec.extractLsb, Functions.sail_mask, Sail.BitVec.truncate,
-    Functions.compute_PF, Functions.juicy_access_kind,
+    Functions.compute_PF, Functions.acc_ifetch,
     List.cons.injEq, MemEv.read.injEq, Sail.BitVec.length])
   (try twalk_fold)
   (try twalk_norm)
@@ -112,5 +112,5 @@ if __name__ == '__main__':
         specs = [s.split(':') for s in sys.argv[2:]]
         body = "".join(lemma(op, pre, int(opc,16)) for op,pre,opc in specs)
         byte = any(int(o,16) == 0x80 or (int(o,16) < 0x40 and int(o,16) & 7 == 4) for _,_,o in specs)
-        print("import SafeJIT.X86.BridgeAluBase\n" + ("import SafeJIT.X86.BridgeCcBase\n" if byte else "") + "namespace SafeJIT.X86\nopen LeanX86 Sail Sail.ConcurrencyInterfaceV1 Register TWalk\n\n"
+        print("import SafeJIT.X86.BridgeAluBase\n" + ("import SafeJIT.X86.BridgeCcBase\n" if byte else "") + "namespace SafeJIT.X86\nopen LeanX86 Sail Sail.ArchSem Register TWalk\n\n"
           + "set_option linter.unusedSimpArgs false\n\n/-! " + doc + " -/\n\n" + body + "end SafeJIT.X86")

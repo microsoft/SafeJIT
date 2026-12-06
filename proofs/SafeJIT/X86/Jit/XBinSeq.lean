@@ -14,7 +14,7 @@ set_option linter.unusedSectionVars false
 
 namespace SafeJIT.X86.Jit
 open SafeJIT.Sep SafeJIT.X86.Sep
-open Sail Sail.ConcurrencyInterfaceV1 LeanX86
+open Sail Sail.ArchSem LeanX86
 open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open SafeJIT.X86
 
@@ -350,7 +350,7 @@ theorem xb_seg_jcc {i : JIn} {q : Nat} {s : JS} {o : BitVec 8} {g : Nat}
       rcases (by omega : k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5) with rfl | rfl | rfl | rfl <;> rfl
 
 section
-open Sail Sail.ConcurrencyInterfaceV1 LeanX86
+open Sail Sail.ArchSem LeanX86
 open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : EngineGS]
@@ -445,7 +445,7 @@ theorem xb_seg_fix {i : JIn} {q : Nat} {s : JS} {o : BitVec 8} {t : Nat}
       rcases (by omega : k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5) with rfl | rfl | rfl | rfl <;> rfl
 
 section
-open Sail Sail.ConcurrencyInterfaceV1 LeanX86
+open Sail Sail.ArchSem LeanX86
 open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : EngineGS]
@@ -663,7 +663,7 @@ theorem XStB.s1 {s : JS} (c : Nat) (hs : XStB s) : XStB (xbS1 c s) :=
     fun t => by have := hs.2.2 t; simp [xbS1] at this ⊢; omega⟩
 
 section
-open Sail Sail.ConcurrencyInterfaceV1 LeanX86
+open Sail Sail.ArchSem LeanX86
 open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : EngineGS]
@@ -871,7 +871,7 @@ theorem xb_ite_split {i : JIn} {q c : Nat} {s : JS} {thn els : JM Unit} (ht : XA
       rcases (by omega : k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4) with rfl | rfl | rfl | rfl <;> rfl
 
 section
-open Sail Sail.ConcurrencyInterfaceV1 LeanX86
+open Sail Sail.ArchSem LeanX86
 open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 variable [G : EngineGS]

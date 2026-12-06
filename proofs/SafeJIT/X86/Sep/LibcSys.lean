@@ -38,7 +38,7 @@ import SafeJIT.X86.Bridges
 
 namespace SafeJIT.X86.Sep
 open SafeJIT.Sep
-open Sail Sail.ConcurrencyInterfaceV1 LeanX86
+open Sail Sail.ArchSem LeanX86
 open SafeJIT.Proc (Addr Mem Byte Perm OS pageSize)
 open SafeJIT.X86
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
@@ -77,6 +77,7 @@ theorem errno_open : errno ⊢ ∃ w : BitVec (8 * 4), bytesAt 0x448284#64 rwPer
 
 /-! ## `mmap` -/
 
+set_option maxHeartbeats 400000 in
 spec_holds mmap_spec := by
   replace hrip : f .RIP = 0x40b6e0#64 := hrip
   generalize hG : f .GPR = Gr at *

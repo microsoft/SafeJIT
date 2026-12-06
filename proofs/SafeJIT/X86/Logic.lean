@@ -19,8 +19,7 @@ import SafeJIT.X86.Step
 
 namespace SafeJIT.X86
 
-open Sail Sail.ConcurrencyInterfaceV1
-open Sail.ArchSem (FreeM)
+open Sail Sail.ArchSem
 open LeanX86
 open Iris.ProgramLogic
 open SafeJIT.Proc (Addr Mem Byte)
@@ -73,8 +72,7 @@ theorem good_notStuck (hstep : ∀ σ, Inv σ → StepOK Inv σ) :
     rcases hstep σ h with ⟨he, ⟨e', σ', hs⟩, -⟩ | ⟨hne, -⟩
     · exact ⟨[], e', σ', [], rfl, rfl, .inl ⟨he, hs⟩⟩
     · exact ⟨[], _, σ, [], rfl, rfl, .inr ⟨hne, rfl, rfl⟩⟩
-  | (.run (.impure (.error _) _), _), h => h.elim
-  | (.run (.impure (.ok o) k), σ), h => by
+  | (.run (.impure o k), σ), h => by
     obtain ⟨⟨v, σ', hs⟩, -⟩ := h
     exact .inr ⟨[], _, σ', [], rfl, rfl, v, rfl, hs⟩
 
@@ -92,8 +90,7 @@ theorem good_step (hstep : ∀ σ, Inv σ → StepOK Inv σ) :
       rcases hstep _ hg with ⟨he, -⟩ | ⟨-, hw⟩
       · exact absurd he hne
       · exact hw
-  | (.run (.impure (.error _) _), _), _, hg, _ => hg.elim
-  | (.run (.impure (.ok o) k), σ), (e', σ'), hg, ⟨_, _, v, he, hs⟩ => by
+  | (.run (.impure o k), σ), (e', σ'), hg, ⟨_, _, v, he, hs⟩ => by
     cases he; exact hg.2 v σ' hs
 
 /-- **Adequacy**: an invariant that holds initially and is preserved by
@@ -127,10 +124,7 @@ theorem wpS_forall {X ι : Type} [Inhabited ι] (m : SailM X) :
   | pure x => intro σ Q h; exact h
   | impure call k ih =>
     intro σ Q h
-    cases call with
-    | error e => exact h default
-    | ok o =>
-      exact ⟨(h default).1, fun v σ' hs => ih v σ' Q fun i => (h i).2 v σ' hs⟩
+    exact ⟨(h default).1, fun v σ' hs => ih v σ' Q fun i => (h i).2 v σ' hs⟩
 
 /-- `σ` runs safely for `n` more cycles or syscalls. -/
 def SafeN : Nat → PState → Prop

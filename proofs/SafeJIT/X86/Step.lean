@@ -7,7 +7,7 @@ import SafeJIT.X86.TFin
 
 namespace SafeJIT.X86
 
-open Sail Sail.ConcurrencyInterfaceV1
+open Sail Sail.ArchSem
 open LeanX86
 open SafeJIT.Proc (Addr Mem)
 
@@ -38,8 +38,8 @@ theorem wpS_cycle_of_tfin {σ : PState} {ans : List Ans} {P : Regs → List MemE
     Serves μ (.write pa n w :: evs) μ' ↔
       μ.readable pa n ∧ μ.writable pa n ∧ Serves (μ.store pa n w) evs μ' := Iff.rfl
 
-theorem accessOk_ifetch (μ : Mem) (u : Unit) (a : Addr) (n : Nat) :
-    accessOk μ (.AK_ifetch u) a n ↔ μ.executable a n := by
+theorem accessOk_ifetch (μ : Mem) (l : Bool) (a : Addr) (n : Nat) :
+    accessOk μ { access_type := .AT_ifetch, locked := l } a n ↔ μ.executable a n := by
   simp [accessOk, akIfetch]
 
 end SafeJIT.X86

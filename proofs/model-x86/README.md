@@ -1,7 +1,7 @@
 # The Sail x86-64 model
 
 `tools/regen_model_x86.sh` compiles our fork [gebner/sail-x86](https://github.com/gebner/sail-x86)
-of [sail-x86](https://github.com/shina-lab/sail-x86) (pinned at f876b82) to Lean in `Lean_X86/` (not committed). Regeneration takes
+of [sail-x86](https://github.com/shina-lab/sail-x86) (pinned at 380d599) to Lean in `Lean_X86/` (not committed). Regeneration takes
 about 9 minutes (15 with a cold SMT cache); `cd Lean_X86 && lake build` then takes about 1.5 minutes
 (72 jobs). `SAIL_ONLY=check` stops after Sail's type check (about a minute).
 sail-x86 is MIT-licensed; its license is reproduced in `LICENSE`.
@@ -9,14 +9,14 @@ sail-x86 is MIT-licensed; its license is reproduced in `LICENSE`.
 Inputs:
 
 * `sail-x86.patch`: changes to the model (below);
-* `juicy_mem.sail`: memory accesses as concurrency-interface events (the
-  process language answers them, as for RISC-V), and MXCSR as a register;
 * `juicy_splice.sail`: the harness hooks for a single-threaded Linux process at
-  CPL 3 with paging off (memory fences are no-ops); hooks the engine never
-  reaches fail an assertion;
-* `X86Extras.lean`: the remaining pure externs (162 floating-point
+  CPL 3 with paging off. Memory accesses become the model's own
+  `mem_read_event`/`mem_write_event` (`mem_interface.sail`), i.e. events of
+  lean-sail's ArchSem interface, which the process language answers as for
+  RISC-V. Hooks the engine never reaches fail an assertion;
+* `X86Extras.lean`: the remaining pure externs (164 floating-point
   operations) as opaque constants, written by `tools/gen_x86_extras.py`;
-* `HostFP.lean`: executable bodies for 34 of them (f64/f32 arithmetic,
+* `HostFP.lean`: executable bodies for 33 of them (f64/f32 arithmetic,
   comparison and conversions, and the x87 `FLD`/`FSTP m64fp` and `FPREM`
   conversions), ported from the emulator harness. The generator inlines this file and
   writes `opaque f : T := HostFP.f`. An opaque constant's body is visible
@@ -36,14 +36,15 @@ Inputs:
   are removed. CPUID therefore reports a v1 CPU, not the host. That is
   harmless because the engine never executes CPUID. The rest of the configuration (CR0, CR4, XCR0, MXCSR_MASK and
   the XSAVE layout) comes from `enable_features_v1()` in the initial state.
-* **Floating point.** The FP externs are opaque. This is sound only while MXCSR
-  keeps its default (round to nearest, exceptions masked), i.e. the engine never
-  executes LDMXCSR, FXRSTOR or XRSTOR. The exceptions they raise are unknown too:
-  `__simd_fp_take_flags` returns `undefined` (any flags, chosen by the process
-  language), which `simd_fp_end` ORs into MXCSR's sticky flags, so every
-  instruction may set any of them. With all exceptions masked they never fault.
-  The model does not set the x87 exception flags for arithmetic; the engine reads
-  the x87 status word only to test C2 after FPREM.
+* **Floating point.** The FP externs (`__fpe_*` for SSE, `__fpx_*` for x87) are
+  opaque: each is an unknown but fixed function of its operands and of MXCSR
+  (resp. the x87 control word), returning the result and the exception flags
+  it raises. The model ORs these flags into MXCSR's (resp. the status word's)
+  sticky bits and faults on unmasked ones, so the proofs know neither results
+  nor flags. The bridges assume all MXCSR exceptions masked (`Cfg.MXCSR_masks`),
+  which holds because the engine never executes LDMXCSR, FXRSTOR or XRSTOR.
+  `HostFP`'s bodies assume the default MXCSR and control word and report no
+  flags; they are only run by `x86sim`.
 * **Loops.** Sail `while` loops become Lean `for _ in Lean.Loop.mk`, i.e. core's
   `whileM`, which on the free monad `SailM` is unspecified (a finite tree has
   no fixed point for a diverging loop) and does not reduce. `FuelLoop.lean`
@@ -67,13 +68,13 @@ SafeJIT-specific ones:
 |---|---|---|
 | `regs.sail` | CPU feature flags become v1 constants | see above |
 | `simd_fp_exceptions.sail` | `simd_fp_end` sets MXCSR to `mxcsr \| f` directly when no raised exception is unmasked (same result, also for `f` = 0) | otherwise every instruction's proof splits on the unknown flags `f` |
-| `mem_interface.sail` | always take the emulators' memory path (`X86_EMULATOR_MEMORY`), without the V2 concurrency interface | `juicy_splice.sail` routes `__read_mem`/`__write_mem` to V1 events |
+| `mem_interface.sail` | match `sail_mem_write`'s result as `Ok(_)` instead of `Ok()` | lean-sail types it `Result (Option Bool) abort`, Sail's `read_write_v2` `result(unit, abort)` |
 
 ## Upstream bugs
 
 Found with Sail 0.20.2's Lean backend; the model is now built with Sail master
 (e9e7eb31, see `tools/setup.sh`), and the `fix_lean_x86.py` workarounds below are
-still applied:
+still applied where noted:
 
 1. An internal check fails while rewriting a `var` updated under an `if` in a
    function with early returns.
@@ -81,7 +82,7 @@ still applied:
    ("cannot lift nested action").
 3. In a function with early returns (`SailME`), try/catch is emitted as
    `sailTryCatch` instead of `sailTryCatchE` (type mismatch).
-4. `field := ← if …` in a record update does not parse (`fix_lean_x86.py`).
+4. `field := ← if …` in a record update did not parse (fixed in Sail master).
 5. `implicit('n)` used only as a value gives a binder `{n : _}` whose type
    cannot be inferred (`fix_lean_x86.py`: `Nat`).
 6. Lean keywords used as Sail identifiers (`prefix`, `open`) are not escaped.
@@ -89,10 +90,9 @@ still applied:
    cannot be inferred.
 8. Line breaking puts structure-instance fields left of the first field, which
    is a layout error (`fix_lean_x86.py`); `--lean-line-width` has no effect.
-9. The root module imports only the modules register initialisation needs, not
-   `FetchExecute` (`fix_lean_x86.py` adds it).
-10. The root's `def main` needs a `PaToNat` instance the Arch instance lacks
-    (`fix_lean_x86.py` drops it).
+9. The root module imported only the modules register initialisation needs, not
+   `FetchExecute` (fixed in Sail master).
+10. The root's `def main` needed a `PaToNat` instance (obsolete with ArchSem).
 11. The output modules are miscounted ("List.combine") when the splice file
     contributes no definition (`juicy_splice.sail` keeps an unused one).
 12. Since 0.20.3, every module sets `backward.do.legacy`, whose `while`

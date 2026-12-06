@@ -2,7 +2,7 @@ import SafeJIT.X86.BridgeMemImmBase
 
 /-! Helpers for the bridge lemmas of ALU instructions with a memory operand. -/
 namespace SafeJIT.X86
-open LeanX86 Sail Sail.ConcurrencyInterfaceV1 Register TWalk
+open LeanX86 Sail Sail.ArchSem Register TWalk
 
 /-! A read-modify-write accesses memory twice. Before each access the model
 asks whether the segment is FS/GS (whose base comes from the segment cache).
@@ -45,7 +45,7 @@ opaque to `bv_decide`). -/
 macro "alum_close" : tactic => `(tactic| (
   (try simp only [Functions.zero_extend, Functions.sign_extend, Sail.BitVec.zeroExtend,
     Sail.BitVec.signExtend, Sail.BitVec.extractLsb, Functions.sail_mask, Sail.BitVec.truncate,
-    Functions.juicy_access_kind, List.cons.injEq, MemEv.read.injEq, MemEv.write.injEq,
+    Functions.acc_ifetch, List.cons.injEq, MemEv.read.injEq, MemEv.write.injEq,
     Sail.BitVec.length])
   (try twalk_fold)
   (try twalk_norm)

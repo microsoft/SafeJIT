@@ -1,7 +1,7 @@
 import SafeJIT.X86.BridgeAluBase
 import SafeJIT.X86.BridgeCcBase
 namespace SafeJIT.X86
-open LeanX86 Sail Sail.ConcurrencyInterfaceV1 Register TWalk
+open LeanX86 Sail Sail.ArchSem Register TWalk
 
 set_option linter.unusedSimpArgs false
 
@@ -20,7 +20,7 @@ theorem cycle_cmp_r8_imm8 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (h
       f' .ZF = BitVec.ofBool (v == 0) ∧ f' .SF = BitVec.ofBool v.msb ∧
       f' .PF = Functions.compute_PF (v.setWidth 8) ∧
       f' .CF = BitVec.ofBool (a.usubOverflow c) ∧ f' .OF = BitVec.ofBool (a.ssubOverflow c) ∧
-      f' .ZMM = f .ZMM ∧ evs = [.read (.AK_ifetch ()) pc 1 0x80#8, .read (.AK_ifetch ()) (pc + 1) 1 b, .read (.AK_ifetch ()) (pc + 2) 1 i]) orc
+      f' .ZMM = f .ZMM ∧ evs = [.read akFetch pc 1 0x80#8, .read akFetch (pc + 1) 1 b, .read akFetch (pc + 2) 1 i]) orc
       [⟨1, 0x80#8⟩, ⟨1, b⟩, ⟨1, i⟩] f cycle := by
   intro m a c v
   unfold TextPC at htx
@@ -49,7 +49,7 @@ theorem cycle_cmp_r8_imm8_rex (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f
       f' .ZF = BitVec.ofBool (v == 0) ∧ f' .SF = BitVec.ofBool v.msb ∧
       f' .PF = Functions.compute_PF (v.setWidth 8) ∧
       f' .CF = BitVec.ofBool (a.usubOverflow c) ∧ f' .OF = BitVec.ofBool (a.ssubOverflow c) ∧
-      f' .ZMM = f .ZMM ∧ evs = [.read (.AK_ifetch ()) pc 1 x, .read (.AK_ifetch ()) (pc + 1) 1 0x80#8, .read (.AK_ifetch ()) (pc + 2) 1 b, .read (.AK_ifetch ()) (pc + 3) 1 i]) orc
+      f' .ZMM = f .ZMM ∧ evs = [.read akFetch pc 1 x, .read akFetch (pc + 1) 1 0x80#8, .read akFetch (pc + 2) 1 b, .read akFetch (pc + 3) 1 i]) orc
       [⟨1, x⟩, ⟨1, 0x80#8⟩, ⟨1, b⟩, ⟨1, i⟩] f cycle := by
   intro m a c v
   unfold TextPC at htx
@@ -78,7 +78,7 @@ theorem cycle_or_r8_imm8_rex (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f)
       f' .ZF = BitVec.ofBool (v == 0) ∧ f' .SF = BitVec.ofBool v.msb ∧
       f' .PF = Functions.compute_PF (v.setWidth 8) ∧
       f' .CF = 0 ∧ f' .OF = 0 ∧
-      f' .ZMM = f .ZMM ∧ evs = [.read (.AK_ifetch ()) pc 1 x, .read (.AK_ifetch ()) (pc + 1) 1 0x80#8, .read (.AK_ifetch ()) (pc + 2) 1 b, .read (.AK_ifetch ()) (pc + 3) 1 i]) orc
+      f' .ZMM = f .ZMM ∧ evs = [.read akFetch pc 1 x, .read akFetch (pc + 1) 1 0x80#8, .read akFetch (pc + 2) 1 b, .read akFetch (pc + 3) 1 i]) orc
       [⟨1, x⟩, ⟨1, 0x80#8⟩, ⟨1, b⟩, ⟨1, i⟩] f cycle := by
   intro m a c v
   unfold TextPC at htx
@@ -107,7 +107,7 @@ theorem cycle_cmp_al_imm8 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (h
       f' .ZF = BitVec.ofBool (v == 0) ∧ f' .SF = BitVec.ofBool v.msb ∧
       f' .PF = Functions.compute_PF (v.setWidth 8) ∧
       f' .CF = BitVec.ofBool (a.usubOverflow c) ∧ f' .OF = BitVec.ofBool (a.ssubOverflow c) ∧
-      f' .ZMM = f .ZMM ∧ evs = [.read (.AK_ifetch ()) pc 1 0x3c#8, .read (.AK_ifetch ()) (pc + 1) 1 i]) orc
+      f' .ZMM = f .ZMM ∧ evs = [.read akFetch pc 1 0x3c#8, .read akFetch (pc + 1) 1 i]) orc
       [⟨1, 0x3c#8⟩, ⟨1, i⟩] f cycle := by
   intro m a c v
   unfold TextPC at htx
@@ -134,7 +134,7 @@ theorem cycle_cmp_eax_imm32 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) 
       f' .ZF = BitVec.ofBool (v == 0) ∧ f' .SF = BitVec.ofBool v.msb ∧
       f' .PF = Functions.compute_PF (v.setWidth 8) ∧
       f' .CF = BitVec.ofBool (a.usubOverflow c) ∧ f' .OF = BitVec.ofBool (a.ssubOverflow c) ∧
-      f' .ZMM = f .ZMM ∧ evs = [.read (.AK_ifetch ()) pc 1 0x3d#8, .read (.AK_ifetch ()) (pc + 1) 4 i]) orc
+      f' .ZMM = f .ZMM ∧ evs = [.read akFetch pc 1 0x3d#8, .read akFetch (pc + 1) 4 i]) orc
       [⟨1, 0x3d#8⟩, ⟨4, i⟩] f cycle := by
   intro m a c v
   unfold TextPC at htx
@@ -161,7 +161,7 @@ theorem cycle_cmp_rax_imm32 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) 
       f' .ZF = BitVec.ofBool (v == 0) ∧ f' .SF = BitVec.ofBool v.msb ∧
       f' .PF = Functions.compute_PF (v.setWidth 8) ∧
       f' .CF = BitVec.ofBool (a.usubOverflow c) ∧ f' .OF = BitVec.ofBool (a.ssubOverflow c) ∧
-      f' .ZMM = f .ZMM ∧ evs = [.read (.AK_ifetch ()) pc 1 x, .read (.AK_ifetch ()) (pc + 1) 1 0x3d#8, .read (.AK_ifetch ()) (pc + 2) 4 i]) orc
+      f' .ZMM = f .ZMM ∧ evs = [.read akFetch pc 1 x, .read akFetch (pc + 1) 1 0x3d#8, .read akFetch (pc + 2) 4 i]) orc
       [⟨1, x⟩, ⟨1, 0x3d#8⟩, ⟨4, i⟩] f cycle := by
   intro m a c v
   unfold TextPC at htx
@@ -188,7 +188,7 @@ theorem cycle_add_rax_imm32 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) 
       f' .ZF = BitVec.ofBool (v == 0) ∧ f' .SF = BitVec.ofBool v.msb ∧
       f' .PF = Functions.compute_PF (v.setWidth 8) ∧
       f' .CF = BitVec.ofBool (a.uaddOverflow c) ∧ f' .OF = BitVec.ofBool (a.saddOverflow c) ∧
-      f' .ZMM = f .ZMM ∧ evs = [.read (.AK_ifetch ()) pc 1 x, .read (.AK_ifetch ()) (pc + 1) 1 0x05#8, .read (.AK_ifetch ()) (pc + 2) 4 i]) orc
+      f' .ZMM = f .ZMM ∧ evs = [.read akFetch pc 1 x, .read akFetch (pc + 1) 1 0x05#8, .read akFetch (pc + 2) 4 i]) orc
       [⟨1, x⟩, ⟨1, 0x05#8⟩, ⟨4, i⟩] f cycle := by
   intro m a c v
   unfold TextPC at htx
