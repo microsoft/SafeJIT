@@ -146,22 +146,7 @@ sed -i 's/(pure (print_/(discard <| pure (print_/g' "$OUT_DIR"/Lean_RV64D/LeanRV
 #     over ill-typed intermediate terms.  xlen is 64 in this configuration.
 sed -i -e 's/(if ( 64 = 32  : Bool) then 34 else 64)/64/g' \
        -e 's/(if ( 64 = 32  : Bool) then 9 else 16)/16/g' "$OUT_DIR"/Lean_RV64D/LeanRV64D/*.lean
-#  3. `unwrapValue` (pure extraction of a config constant): lean-sail's
-#     `PreSail.unwrapValue` has a DEPENDENT result type (`α` only when the
-#     tree is a leaf), which makes every config constant's type depend on
-#     reducing its definition; use the non-dependent `default` fallback.
-python3 - "$OUT_DIR/Lean_RV64D/LeanRV64D/SpecializationArchSem.lean" <<'PY'
-import sys
-p = sys.argv[1]; s = open(p).read()
-old = """def unwrapValue [Inhabited α] (x : SailM α) := PreSail.unwrapValue x"""
-new = """def unwrapValue [Inhabited α] (x : SailM α) : α :=
-  match x with
-  | .pure x => x
-  | _ => default"""
-assert old in s, "unwrapValue shape changed; update tools/regen_model.sh"
-open(p, 'w').write(s.replace(old, new))
-PY
-#  4. Sail's pretty printer wraps long structure literals after `field := `,
+#  3. Sail's pretty printer wraps long structure literals after `field := `,
 #     which breaks Lean's layout rule (every field at or right of the first
 #     field's column; Lean 4.32: "expected '}'").  Rejoin a wrapped one-token
 #     value, and move a struct opened at the end of a line (`}, { f := v`) to
@@ -194,7 +179,7 @@ PY
 # (sail only substitutes THE_MODULE_NAME, which the master does not use).
 cmp -s "$XV6_EXTRAS" "$OUT_DIR/Lean_RV64D/LeanRV64D/Xv6Extras.lean" || {
   echo "error: installed Xv6Extras.lean differs from $XV6_EXTRAS" >&2; exit 1; }
-#  5. Sail's Lean backend prints the type `flen = flen_bytes * 8` without
+#  4. Sail's Lean backend prints the type `flen = flen_bytes * 8` without
 #     parentheses, `(if c then 8 else 4 * 8)`, which Lean parses as
 #     `if c then 8 else (4 * 8)` = 8: FP registers would be 8 bits wide.
 #     Restore the intended grouping.
