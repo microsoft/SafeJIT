@@ -67,6 +67,8 @@ theorem vsb_vk_bv (i : Jit.JIn) (s : Jit.JS) (pc op dn : Nat)
   simp only [← hst, hlt]
   unfold Jit.virtKeep Jit.collectsFeedback Jit.isBinop Jit.isCompare Jit.stypeAt Jit.fbAt
     Sep.FnCode.byte
+  -- `delta`, unlike `simp`, also rewrites the `Decidable` instances of the conditions.
+  try delta Jit.S_BOOL Jit.S_INT Jit.S_DOUBLE Jit.S_ARRAY Jit.AT_BOOL
   simp only [Jit.jexec_bind, Jit.jexec_read, Jit.jexec_get, Jit.jexec_pure, hd1,
     apply_ite (fun m : Jit.JM Int => (Jit.jexec m i s).1), apply_ite (BitVec.ofInt 32), hD,
     Jit.jexec_pure]

@@ -34,7 +34,8 @@ theorem cycle_cvtsi2sd_rr_rr_rexw (f : Regs) (pc : BitVec 64) (orc : Orc) (h : C
     have hw : (Sail.BitVec.access (Functions.sail_mask 8 x) 3 == 1#1) = true := by
       simp only [sail_mask_self, access_eq_extractLsb']; bv_decide
     all_goals (try rw [hw])
-    all_goals (try simp only [ite_true, Int.reduceSub, Int.reduceAdd, Int.reduceToNat])
+    all_goals (try dsimp only [ite_true_eq_true_bool, ite_false_eq_true_bool, Int.reduceSub, Int.reduceAdd, Int.reduceToNat,
+      Nat.reduceSub, Nat.reduceAdd])
     all_goals (try simp only [ext32_setWidth])
     all_goals first | with_reducible rfl | fp_close | cmp_close | sse_mem_close
 
@@ -92,7 +93,8 @@ theorem cycle_cvtsi2sd_m_sn0_rexw (f : Regs) (pc : BitVec 64) (orc : Orc) (h : C
     have hw : (Sail.BitVec.access (Functions.sail_mask 8 x) 3 == 1#1) = true := by
       simp only [sail_mask_self, access_eq_extractLsb']; bv_decide
     all_goals (try rw [hw])
-    all_goals (try simp only [ite_true, Int.reduceSub, Int.reduceAdd, Int.reduceToNat])
+    all_goals (try dsimp only [ite_true_eq_true_bool, ite_false_eq_true_bool, Int.reduceSub, Int.reduceAdd, Int.reduceToNat,
+      Nat.reduceSub, Nat.reduceAdd])
     all_goals (try simp only [ext32_setWidth])
     all_goals first | with_reducible rfl | fp_close | cmp_close | sse_mem_close
 
@@ -124,7 +126,8 @@ theorem cycle_cvtsi2sd_m_sn8_rexw (f : Regs) (pc : BitVec 64) (orc : Orc) (h : C
     have hw : (Sail.BitVec.access (Functions.sail_mask 8 x) 3 == 1#1) = true := by
       simp only [sail_mask_self, access_eq_extractLsb']; bv_decide
     all_goals (try rw [hw])
-    all_goals (try simp only [ite_true, Int.reduceSub, Int.reduceAdd, Int.reduceToNat])
+    all_goals (try dsimp only [ite_true_eq_true_bool, ite_false_eq_true_bool, Int.reduceSub, Int.reduceAdd, Int.reduceToNat,
+      Nat.reduceSub, Nat.reduceAdd])
     all_goals (try simp only [ext32_setWidth])
     all_goals first | with_reducible rfl | fp_close | cmp_close | sse_mem_close
 
@@ -154,7 +157,8 @@ theorem cycle_cvttsd2si_rr_rr_rexw (f : Regs) (pc : BitVec 64) (orc : Orc) (h : 
     have hw : (Sail.BitVec.access (Functions.sail_mask 8 x) 3 == 1#1) = true := by
       simp only [sail_mask_self, access_eq_extractLsb']; bv_decide
     all_goals (try rw [hw])
-    all_goals (try simp only [ite_true, Int.reduceSub, Int.reduceAdd, Int.reduceToNat])
+    all_goals (try dsimp only [ite_true_eq_true_bool, ite_false_eq_true_bool, Int.reduceSub, Int.reduceAdd, Int.reduceToNat,
+      Nat.reduceSub, Nat.reduceAdd])
     all_goals (try simp only [ext32_setWidth])
     all_goals first | with_reducible rfl | fp_close | cmp_close | sse_mem_close
 

@@ -3,7 +3,7 @@
 A copy of https://github.com/rems-project/lean-sail at commit
 `e4745c82fe329f162700020dcd31da6b342473b9` (2026-11-09), with:
 
-- `lean-toolchain` set to v4.32.2 (the toolchain iris-lean needs).
+- `lean-toolchain` set to v4.36.0 (the toolchain iris-lean needs).
 
 Everything else is verbatim upstream. Both models are generated against its
 `ArchSem` free monad (`Sail/ArchSem.lean`).

@@ -314,7 +314,7 @@ theorem vsb_cn_tail {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : R
   rw [hLe]
   ihave HB := xg8_close_buf (by rw [vsbPB_length]; exact hc1) (by rw [vsbPB_length]; exact hc2) $$
     Hpb Hlen Hcap Bc
-  ihave HW := Cl $$ %_ %(by rw [vsbPB_length]; exact Nat.le_refl _) Hs Hos HB
+  ihave HW := Cl $$ %_ %(by rw [vsbPB_length]) Hs Hos HB
   ihave T1 := ptsN_of_bytes $$ T1
   ihave T2 := ptsN_of_bytes $$ T2
   rw [show n - 6 + 1 = n - 3 - 2 by omega]

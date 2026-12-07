@@ -164,10 +164,10 @@ theorem xgins_binB {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Re
     rw [xgins_ja, xgins_jak _ _ _ (by omega) (by omega) (by omega)] at hja
     iapply (xgins_binN' hn hcfg hrip (by xreg; exact h4) hsp hs8 (by xreg; exact h15) hpm (by xreg; exact h2)
       (by xreg; exact h3) (by xreg; exact h6) (by xreg; exact h7) hop hfb
-      (by simp [Jit.isCompare, Jit.Op.LT, Op.SNE]; omega) ht hB) $$ Hc HP HW Hf
+      (by simp only [Jit.isCompare]; try delta Jit.Op.LT Op.SNE; simp; omega) ht hB) $$ Hc HP HW Hf
   rename_i hja
   rw [xgins_ja, xgins_jak _ _ _ (by omega) (by omega) (by omega)] at hja
-  have hcmp : Jit.isCompare op = true := by simp [Jit.isCompare, Jit.Op.LT, Op.SNE]; omega
+  have hcmp : Jit.isCompare op = true := by simp only [Jit.isCompare]; try delta Jit.Op.LT Op.SNE; simp; omega
   have e12 : gpr32 f 12 = BitVec.ofNat 32 (pc + opSize op) := by
     unfold gpr32; xreg; rw [h12]; apply BitVec.eq_of_toNat_eq; simp
   xstep Hc

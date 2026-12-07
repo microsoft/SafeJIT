@@ -59,7 +59,8 @@ theorem cycle_movq_gx_rr (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hp
     have hw : (Sail.BitVec.access (Functions.sail_mask 8 x) 3 == 1#1) = true := by
       simp only [sail_mask_self, access_eq_extractLsb']; bv_decide
     all_goals (try rw [hw])
-    all_goals (try simp only [ite_true, Int.reduceSub, Int.reduceAdd, Int.reduceToNat])
+    all_goals (try dsimp only [ite_true_eq_true_bool, ite_false_eq_true_bool, Int.reduceSub, Int.reduceAdd, Int.reduceToNat,
+      Nat.reduceSub, Nat.reduceAdd])
     all_goals first | with_reducible rfl | xmm_close | sse_mem_close
 
 set_option maxHeartbeats 0 in
@@ -88,7 +89,8 @@ theorem cycle_movq_xg_rr (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hp
     have hw : (Sail.BitVec.access (Functions.sail_mask 8 x) 3 == 1#1) = true := by
       simp only [sail_mask_self, access_eq_extractLsb']; bv_decide
     all_goals (try rw [hw])
-    all_goals (try simp only [ite_true, Int.reduceSub, Int.reduceAdd, Int.reduceToNat])
+    all_goals (try dsimp only [ite_true_eq_true_bool, ite_false_eq_true_bool, Int.reduceSub, Int.reduceAdd, Int.reduceToNat,
+      Nat.reduceSub, Nat.reduceAdd])
     all_goals first | with_reducible rfl | xmm_close | sse_mem_close
 
 set_option maxHeartbeats 0 in

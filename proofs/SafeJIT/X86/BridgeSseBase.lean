@@ -17,7 +17,7 @@ theorem idx_xreg0 (b : BitVec 8) :
     Functions.modrm_xreg b (Functions.default_prefixes ()) = (b.extractLsb' 3 3).toNat := by
   simp [Functions.modrm_xreg, Functions.default_prefixes, Sail.BitVec.extractLsb,
     BitVec.toNatInt, BitVec.extractLsb]
-  erw [BitVec.toNat_append]; simp
+  simp [Int.shiftRight_eq_div_pow, Nat.shiftRight_eq_div_pow]; omega
 
 /-! `movd`/`movq` pick the operand size `if REX.W then 64 else 32`. Push the
 size arithmetic and tests into the branches, so the walk is left with the
@@ -63,6 +63,8 @@ lane for SIMD FP exception masking, which the walk then steps through). -/
   congr 1
   simp only [BitVec.updateSubrange, Functions.velem_nat, Sail.BitVec.extractLsb, Functions.zeros, updateSubrange'_eq,
     Sail.shiftr, BitVec.length, BitVec.zero]
+  simp only [Int.cast_ofNat_Int, Int.reduceSub, Int.reduceMul, Int.reduceToNat, Nat.reduceSub,
+    Nat.reduceAdd, Nat.sub_zero]
   bv_decide
 
 /-- The 16-byte alignment test of `check_memref_alignment`, as a bit-vector test. -/
@@ -71,6 +73,13 @@ lane for SIMD FP exception masking, which the walk then steps through). -/
   rw [Int.tmod_eq_emod_of_nonneg (by omega), eq_iff_iff, ← BitVec.toNat_inj]
   simp only [BitVec.extractLsb'_toNat, BitVec.toNat_ofNat]
   omega
+
+/-- `if true = true then a else b` in a width (a dependent position) can only be
+reduced by `dsimp`; `simp` does not rewrite the `Decidable` instance since Lean 4.36. -/
+theorem ite_true_eq_true_bool {α} (a b : α) :
+    @ite α (true = true) (instDecidableEqBool true true) a b = a := rfl
+theorem ite_false_eq_true_bool {α} (a b : α) :
+    @ite α (false = true) (instDecidableEqBool false true) a b = b := rfl
 
 /-- Close a register-file goal `f' .ZMM = (f .ZMM).set! r v` (or `.GPR`): strip
 the common `set!` and decide the written value.  (`congr 1` and `decide` are far

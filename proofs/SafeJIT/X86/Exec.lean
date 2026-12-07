@@ -157,7 +157,7 @@ theorem pexec_bind {X Y : Type} (m : SailM X) (f : X → SailM Y) :
     rcases call with (e | o) | n
     · rfl
     · show pexec orc σ (FreeM.impure (.inl (.ok o)) (fun v => k v >>= f)) = _
-      cases o <;> simp only [pexec] <;> (repeat' split) <;> simp_all [Option.bind]
+      cases o <;> simp only [pexec] <;> (repeat' split) <;> simp_all [Option.bind] <;> exact ih _ _ _
     · show pexec orc σ (FreeM.impure (.inr n) (fun v => k v >>= f)) = _
       by_cases hn : (show Nat from n) = 0
       · simp [pexec, hn]

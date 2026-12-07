@@ -408,7 +408,7 @@ theorem xo_ty_ltV {s s' : JS} {ls st : List (BitVec 64)} (h1 : s'.stype = s.styp
 theorem xtyV_unk {v : BitVec 64} : ⊢ xtyV (G := G) (HG := HG) AT_UNKNOWN v := by
   unfold xtyV; rw [if_neg (by decide)]
   isplit
-  · iempintro
+  · first | iempintro | (ipureintro; trivial)
   · ipureintro; intro h; exact absurd h (by decide)
 
 /-- The local types after the checks of the facts `fa`, which `lt` implies. -/

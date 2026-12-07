@@ -64,7 +64,7 @@ theorem gbuf_getI {p : Addr} {cap : Nat} {ps : List (BitVec 32)} (i : Nat) (h : 
   have hwi : w = ps[i] := by
     apply bytesOf4_inj
     rw [hw, intsBytes_split ps i h, List.append_assoc, List.drop_append_of_le_length (by omega),
-      List.drop_of_length_le (by rw [hA]; exact Nat.le_refl _), List.nil_append,
+      List.drop_of_length_le (by rw [hA] <;> exact Nat.le_refl _), List.nil_append,
       List.take_append_of_le_length (by simp), List.take_of_length_le (by simp)]
   subst hwi
   isplitr; · ipureintro; exact ⟨h1, h16⟩

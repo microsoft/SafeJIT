@@ -171,8 +171,8 @@ theorem wp_fillN {B : Addr} {C : List W} {f : Nat → BitVec 64} {Φ : Byte → 
         rfl
       · exact hv j (by omega) (by omega)
 
+set_option maxRecDepth 100000 in
 set_option maxHeartbeats 8000000 in
-
 spec_holds jit_enter_spec := by
   iintro %hc #HC #HΦ #HRo HV #Ho HJ Hen Hfa HL Hs HW K
   obtain ⟨hx0, hx3, hsp, hk, hnj, hdd, hx12, hal, hfr, hE, hN, hB⟩ := hc

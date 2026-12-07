@@ -146,12 +146,12 @@ theorem xj_tyOk_unk {s : JS} {ls st : List (BitVec 64)} (hT : ∀ k, s.stype.get
   · ipureintro; intro k _ h; rw [hS] at h; omega
   isplit
   · iintro !> %k %v %_
-    rw [hT]; unfold xtyV; simp only [show (0 = AT_ARRAY) = False by simp [AT_ARRAY], if_false]
-    isplit; · iempintro
+    rw [hT]; unfold xtyV; rw [if_neg (show ¬(0 = AT_ARRAY) by simp [AT_ARRAY])]
+    isplit; · first | iempintro | (ipureintro; trivial)
     ipureintro; intro h; exact absurd h (by simp [AT_BOOL])
   · iintro !> %k %v %_
-    rw [hL]; unfold xtyV; simp only [show (0 = AT_ARRAY) = False by simp [AT_ARRAY], if_false]
-    isplit; · iempintro
+    rw [hL]; unfold xtyV; rw [if_neg (show ¬(0 = AT_ARRAY) by simp [AT_ARRAY])]
+    isplit; · first | iempintro | (ipureintro; trivial)
     ipureintro; intro h; exact absurd h (by simp [AT_BOOL])
 
 theorem xj_fa_unk (i : JIn) (s : JS) :

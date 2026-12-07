@@ -88,6 +88,7 @@ theorem xo_ex_DUP2 (pc n : Nat) (i : JIn) (s : JS) :
   rw [e1]
   simp only [genDup2, jexec_bind, e2, e3, e4, xvexec_loadStack, xo_ex_setPending, xjexec_modifyS,
     Int.toNat_natCast, xoDupS]
+  try rfl
 
 theorem xo_ex_GET_GLOBAL (pc n : Nat) (i : JIn) (s : JS) (hv : s.virt = true) :
     (jexec (genInsn pc Sep.Op.GET_GLOBAL (n : Int)) i s).2 = { s with

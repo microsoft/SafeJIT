@@ -141,6 +141,28 @@ def matchEqProof? (e : Lean.Expr) : MetaM (Option (Lean.Expr × Lean.Expr)) := d
     s.restore
   return none
 
+/-- Unfold an application of a structurally recursive `n` (on a constructor)
+by one of its equation theorems: `(rhs, proof of e = rhs)`. -/
+def structEqProof? (n : Name) (e : Lean.Expr) : MetaM (Option (Lean.Expr × Lean.Expr)) := do
+  let some eqns ← getEqnsFor? n | return none
+  let args := e.getAppArgs
+  for eqn in eqns do
+    let s ← saveState
+    let c ← mkConstWithFreshMVarLevels eqn
+    let (ms, _, ty) ← forallMetaTelescopeReducing (← inferType c)
+    let some (_, l, r) := ty.eq? | s.restore; continue
+    let k := l.getAppNumArgs
+    if k > args.size then s.restore; continue
+    if ← withReducible (isDefEq l (mkAppN e.getAppFn args[:k])) then
+      if ← ms.allM (fun m => m.mvarId!.isAssigned) then
+        let mut pf ← instantiateMVars (mkAppN c ms)
+        let mut rhs ← instantiateMVars r
+        for x in args[k:] do
+          pf ← mkCongrFun pf x; rhs := mkApp rhs x
+        return some (rhs, pf)
+    s.restore
+  return none
+
 mutual
 /-- Normalise a program to a constructor (`pure`/`impure`), pushing `bind`s
 of a constructor; the point where it got stuck otherwise.  Also returns a
@@ -274,6 +296,12 @@ partial def hnfHead (e : Lean.Expr) (fuel : Nat := 100000) :
         p ← ptrans e (mkAppN fn args) p (← pcongr mk old px)
         if stop.isSome then return (mkAppN fn args, stop, p)
       let e2 := mkAppN fn args
+      -- unfold by an equation theorem: checking the definitional unfolding can
+      -- make the kernel evaluate the continuation (very slow since Lean 4.36)
+      if let some (rhs, pf) ← structEqProof? n e2 then
+        let (e'', s, p') ← hnfHead rhs (fuel - 1)
+        let pf ← mkExpectedTypeHint pf (← mkEq e2 rhs)
+        return (e'', s, ← ptrans e e'' (← ptrans e rhs p (some pf)) p')
       let e' ← withTransparency .all <| whnf e2
       if e' != e2 then
         let (e'', s, p') ← hnfHead e' (fuel - 1)
@@ -330,7 +358,9 @@ partial def resolve (f r : Lean.Expr) : MetaM (Lean.Expr × Lean.Expr) := do
         return (a[2]!, ← mkExpectedTypeHint (← mkEqRefl a[2]!) (← mkEq (mkApp cur r) a[2]!))
       if r1.isConst && r.isConst then
         let (v, p) ← go a[0]!
-        return (v, ← mkExpectedTypeHint p (← mkEq (mkApp cur r) v))
+        let hne ← mkDecideProof (mkNot (← mkEq r r1))
+        let h1 ← mkAppM ``MachCSL.BootRegs.set_other #[a[0]!, a[1]!, r, a[2]!, hne]
+        return (v, ← mkExpectedTypeHint (← mkEqTrans h1 p) (← mkEq (mkApp cur r) v))
       throwError "twalk: register not a constant{indentExpr r1}"
     if isApp cur ``setGpr && cur.getAppNumArgs == 3 then
       if let some h ← notGprProof r then
@@ -559,7 +589,7 @@ def kcheckProof (tag : String) (v : Lean.Expr) : MetaM Unit := do
     let ty ← mkForallFVars fvs ty
     let t0 ← IO.monoMsNow
     let nm := ((← getEnv).asyncPrefix?.getD `x) ++ Name.mkSimple s!"_twalk_kc_{← IO.monoNanosNow}"
-    match (← getEnv).addDeclCore 0 (.thmDecl { name := nm, levelParams := [], type := ty, value := v }) none with
+    match (← getEnv).addDeclCore 0 (← MonadRecDepth.getMaxRecDepth).toUSize (.thmDecl { name := nm, levelParams := [], type := ty, value := v }) none with
     | .ok _ => pure ()
     | .error e => traceLine s!"[kc {tag}] ERROR {(← (e.toMessageData {}).toString).take 500}"
     traceLine s!"[kc {tag}] {(← IO.monoMsNow) - t0}ms"
@@ -1091,12 +1121,12 @@ elab_rules : tactic | `(tactic| twalk_fold) => do
 
 macro_rules
   | `(tactic| twalk_norm) =>
-    `(tactic| simp only [twalk_simp, Int.toNat_natCast, bne_iff_ne, ne_eq, decide_eq_true_eq,
-        decide_not, Bool.not_eq_true', decide_eq_false_iff_not, Sail.BitVec.addInt,
+    `(tactic| simp only [twalk_simp, Int.toNat_natCast, bne_iff_ne, ne_eq, ↓decide_eq_true_eq,
+        ↓decide_not, ↓Bool.not_eq_true', ↓decide_eq_false_iff_not, Sail.BitVec.addInt,
         Sail.BitVec.extractLsb, Bool.false_and, Bool.and_false, Bool.true_and,
         Bool.and_true, Bool.or_false, Bool.false_or, Bool.or_true, Bool.true_or,
-        Bool.or_eq_true, Bool.and_eq_true, Bool.and_eq_false_iff, Bool.or_eq_false_iff,
-        Bool.not_eq_eq_eq_not, Bool.not_true,
+        ↓Bool.or_eq_true, ↓Bool.and_eq_true, ↓Bool.and_eq_false_iff, ↓Bool.or_eq_false_iff,
+        ↓Bool.not_eq_eq_eq_not, Bool.not_true,
         Bool.not_false, not_or, not_and, ite_true, ite_false, beq_self_eq_true,
         beq_iff_eq, Classical.not_not, Bool.false_eq_true, ↓reduceIte] at *)
 
@@ -1137,17 +1167,19 @@ open Lean Elab Tactic in
       let tA ← IO.monoMsNow
       let pf ← instantiateMVars (.mvar g)
       SafeJIT.Proc.TWalk.traceLine s!"[twalk kcheck {n}] inst {(← IO.monoMsNow) - tA}ms size {pf.approxDepth}"
-      let pf ← Meta.transform pf (pre := fun e => do
-        if e.getAppFn.isMVar then
-          let ty ← Meta.inferType e
-          return .done (mkApp2 (mkConst ``sorryAx [← Meta.getLevel ty]) ty (mkConst ``Bool.false))
-        return .continue)
+      let mut sorries : Std.HashMap MVarId Lean.Expr := {}
+      for m in (pf.collectMVars {}).result do
+        let ty ← instantiateMVars (← m.getType)
+        sorries := sorries.insert m (mkApp2 (mkConst ``sorryAx [← Meta.getLevel ty]) ty (mkConst ``Bool.false))
+      let pf := pf.replace fun e => match e with
+        | .mvar m => sorries[m]?
+        | _ => none
       let fvs := (← getLCtx).getFVars
       let v ← Meta.mkLambdaFVars fvs pf
       let ty ← Meta.mkForallFVars fvs gty
       let t0 ← IO.monoMsNow
       let nm := ((← Term.getDeclName?).getD `x) ++ Name.mkSimple s!"_twalk_kcheck_{n}"
-      match (← getEnv).addDeclCore 0 (.thmDecl { name := nm, levelParams := [], type := ty, value := v }) none with
+      match (← getEnv).addDeclCore 0 (← MonadRecDepth.getMaxRecDepth).toUSize (.thmDecl { name := nm, levelParams := [], type := ty, value := v }) none with
       | .ok _ => pure ()
       | .error e =>
         SafeJIT.Proc.TWalk.traceLine s!"[twalk kcheck {n}] ERROR {(← (e.toMessageData {}).toString).take 500}"

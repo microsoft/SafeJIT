@@ -333,6 +333,7 @@ theorem heapEnt_mEnt {M : MemF Kind} {L : List Addr} {p : Addr} {k : Kind} :
     iright; iexists sh, ns, vs; iframe; ipureintro; simp
   | _ => unfold mBody; iexact Hb
 
+set_option maxRecDepth 100000 in
 set_option maxHeartbeats 16000000 in
 
 spec_holds gc_spec := by

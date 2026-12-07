@@ -205,7 +205,7 @@ theorem xbi_patch {h : Addr} {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {N : Na
   rw [xbi_patchHere]
   iapply K $$ %f' %⟨hcfg', by simpa using hrip', by rw [hk' 4 (by simp)]; exact h4,
     ⟨by rw [hk' 3 (by simp)]; exact hR.r3, by rw [hk' 13 (by simp)]; exact hR.r13⟩⟩ [Cl Hs Hos Hpb Hlen Hcap Bc]
-  iapply Cl $$ %_ %(by rw [xbiPB_length]; exact Nat.le_refl _) Hs Hos
+  iapply Cl $$ %_ %(by rw [xbiPB_length]) Hs Hos
   iexists b, cap
   rw [xbiPB_length]
   isplitr

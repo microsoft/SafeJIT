@@ -16,9 +16,9 @@ macro "xgins_m_tac" : tactic => `(tactic| (
   rw [jexec_bind, jexec_read]
   dsimp only
   rw [if_neg h]
-  simp (disch := omega) only [Op.CONST, Op.POP, Op.DUP, Op.DUP2, Op.GET_LOCAL, Op.SET_LOCAL, Op.GET_GLOBAL,
-    Op.SET_GLOBAL, Op.JMP, Op.JMP_IF_FALSE, Op.JMP_IF_TRUE, Op.CALL, Op.RETURN, Op.NEW_ARRAY, Op.GET_ELEM,
-    Op.SET_ELEM, Op.GET_LENGTH, if_pos, if_neg]
+  -- `delta` (unlike `simp`) also unfolds the constants in the `Decidable` instances.
+  try delta Op.CONST Op.POP Op.DUP Op.DUP2 Op.GET_LOCAL Op.SET_LOCAL Op.GET_GLOBAL Op.SET_GLOBAL Op.JMP Op.JMP_IF_FALSE Op.JMP_IF_TRUE Op.CALL Op.RETURN Op.NEW_ARRAY Op.GET_ELEM Op.SET_ELEM Op.GET_LENGTH
+  simp (disch := omega) only [if_pos, if_neg]
   try rw [jexec_bind]
   try rfl))
 
@@ -63,7 +63,7 @@ theorem xgins_m_obj (op : Nat) (hop : 42 ≤ op ∧ op ≤ 44) (h : ¬(collectsF
     jexec (genInsn pc op d) i s = (0, (jexec (genObjOp pc d) i s).2) := by xgins_m_tac
 theorem xgins_m_unop (op : Nat) (hop : 27 ≤ op ∧ op ≤ 32) (h : ¬(collectsFeedback op ∧ fbAt i pc = 0)) :
     jexec (genInsn pc op d) i s = (0, (jexec (genUnop pc op d) i s).2) := by
-  have hb : isBinop op = false := by simp [isBinop, Op.ADD, Op.SNE]; omega
+  have hb : isBinop op = false := by simp [isBinop]; simp [Op.ADD, Op.SNE]; omega
   xgins_m_tac
   simp only [hb, Bool.false_eq_true, if_false, jexec_bind, jexec_pure]
 
@@ -71,7 +71,7 @@ theorem xgins_m_binop (op : Nat) (hop : 8 ≤ op ∧ op ≤ 26) (h : ¬(collects
     (hf : ¬(isCompare op ∧ pc + opSize op < i.fc.len ∧
       (i.fc.byte (pc + opSize op) = 34 ∨ i.fc.byte (pc + opSize op) = 35) ∧ i.tgts.getD (pc + opSize op) 0 = 0)) :
     jexec (genInsn pc op d) i s = (0, (jexec (genBinop pc op d none) i s).2) := by
-  have hb : isBinop op = true := by simp [isBinop, Op.ADD, Op.SNE]; omega
+  have hb : isBinop op = true := by simp [isBinop]; simp [Op.ADD, Op.SNE]; omega
   xgins_m_tac
 
 theorem xgins_m_fused (op : Nat) (hop : 8 ≤ op ∧ op ≤ 26) (h : ¬(collectsFeedback op ∧ fbAt i pc = 0))
@@ -80,7 +80,7 @@ theorem xgins_m_fused (op : Nat) (hop : 8 ≤ op ∧ op ≤ 26) (h : ¬(collects
     jexec (genInsn pc op d) i s = (opSize (i.fc.byte (pc + opSize op)),
       let s' := (jexec (genBinop pc op d (some (i.fc.byte (pc + opSize op), i.fc.u16 (pc + opSize op + 1)))) i s).2
       { s' with pcMap := s'.pcMap.set (pc + opSize op) (-1) }) := by
-  have hb : isBinop op = true := by simp [isBinop, Op.ADD, Op.SNE]; omega
+  have hb : isBinop op = true := by simp [isBinop]; simp [Op.ADD, Op.SNE]; omega
   xgins_m_tac
 
 end

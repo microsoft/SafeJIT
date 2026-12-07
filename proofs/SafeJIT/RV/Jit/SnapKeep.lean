@@ -189,7 +189,7 @@ theorem genInsn_specB (pc op d) (h : (isBinop op ∧ σ.b ≤ (d - 2).toNat) ∨
       op = Sep.Op.JMP_IF_TRUE) :
     ⦃fun _ s => ⌜SK σ s⌝⦄ (genInsn pc op d) ⦃⇓ _ _ s => ⌜SK σ s⌝⦄ := by
   rcases h with ⟨hb, hd⟩ | rfl | rfl
-  · simp only [isBinop, Sep.Op.ADD, Sep.Op.SNE, decide_eq_true_eq] at hb
+  · simp only [isBinop, decide_eq_true_eq] at hb; simp only [Sep.Op.ADD, Sep.Op.SNE] at hb
     mvcgen [genInsn] <;> all_goals (try simp_all +zetaDelta [SK, isBinop, Sep.Op.CONST, Sep.Op.POP,
       Sep.Op.DUP, Sep.Op.DUP2, Sep.Op.GET_LOCAL, Sep.Op.SET_LOCAL, Sep.Op.GET_GLOBAL, Sep.Op.SET_GLOBAL,
       Sep.Op.JMP, Sep.Op.JMP_IF_FALSE, Sep.Op.JMP_IF_TRUE, Sep.Op.CALL, Sep.Op.RETURN, Sep.Op.NEW_ARRAY,

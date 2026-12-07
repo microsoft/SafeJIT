@@ -51,6 +51,8 @@ theorem cycle_mul_r64 (f : Regs) (pc : BitVec 64) (orc : Orc) (h : Cfg f) (hpc :
     all_goals try simp only [BitVec.setWidth_eq, to_bits_truncate_umul, Sail.BitVec.extractLsb, Functions.RAX,
       Functions.RDX, Int.reduceSub, Int.reduceMul, Int.reduceAdd, Int.reduceToNat, Nat.reduceSub,
       Nat.reduceAdd]
+    all_goals try simp only [Int.cast_ofNat_Int, Int.reduceSub, Int.reduceMul, Int.reduceAdd, Int.reduceToNat,
+      Nat.reduceSub, Nat.reduceAdd]
     · simp only [vectorUpdate]; congr 2 <;> bv_decide
     · erw [is_nonzero64]; split <;> split <;> first | rfl | bv_decide
     · simp only [Functions.acc_ifetch, BitVec.addInt, List.cons.injEq, MemEv.read.injEq]

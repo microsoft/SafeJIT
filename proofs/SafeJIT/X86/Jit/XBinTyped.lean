@@ -22,7 +22,7 @@ theorem xb_bool_of_xor {v : BitVec 64} (h : (v ^^^ V_FALSE).toNat < 2) : xbBool 
 theorem xb_cf_one {g : Regs} (h : ¬ ccHolds g ((128#8 ||| BitVec.ofNat 8 CC_AE).extractLsb' 0 4)) :
     g .CF = 1#1 := by
   rw [show (128#8 ||| BitVec.ofNat 8 CC_AE).extractLsb' 0 4 = 3#4 by decide, ccHolds_ae] at h
-  revert h; generalize g .CF = c; bv_decide
+  revert h; generalize g .CF = c; revert c; decide
 
 section
 variable [G : EngineGS]

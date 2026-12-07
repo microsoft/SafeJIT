@@ -27,9 +27,9 @@ a small patch and a
 post-processing script, because we hit eleven bugs in Sail's Lean backend
 (for example, \code{return} inside \code{try}/\code{catch} handlers,
 unescaped Lean keywords used as identifiers, and record updates that do not
-parse) and two problems with Lean~4.32: its new \code{do} elaborator fails
-on some join points followed by loops, and some recursive Sail functions
-have no termination measure. The model also needs assumptions that the RISC-V one
+parse) and two problems in Lean: the \code{do} elaborator of Lean~4.32
+failed on some join points followed by loops (fixed in Lean~4.36), and some
+recursive Sail functions have no termination measure. The model also needs assumptions that the RISC-V one
 does not:
 \begin{itemize}
 \item \textbf{CPU profile.} The processor is pinned to x86-64-v1 (SSE2, no

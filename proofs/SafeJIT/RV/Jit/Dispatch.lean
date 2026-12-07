@@ -48,7 +48,6 @@ theorem vkF_bin (h1 : 8 ≤ op) (h2 : op ≤ 26) (hfb : fbAt i pc ≠ 0) :
   have e : opSize op = 1 := by unfold opSize opArgBytes; rw [if_neg (by omega), if_neg (by omega)]
   unfold vkF binFused; rw [e, if_neg (fun h' => hfb h'.2), if_neg (by vkop), if_neg (by vkop), if_neg (by vkop),
     if_neg (by vkop), if_pos (by vkop)]
-  rfl
 theorem vkF_un (h1 : 27 ≤ op) (h2 : op ≤ 32) (hfb : fbAt i pc ≠ 0) :
     vkF i sty pc op d = if strategy i pc = S_INT ∨ strategy i pc = S_BOOL ∨ strategy i pc = S_DOUBLE then d
       else -1 := by

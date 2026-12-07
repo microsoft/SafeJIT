@@ -48,7 +48,7 @@ local macro "bytes_roundtrip" : tactic => `(tactic| (
           simp (config := {decide := true}) only [Membership.mem, dite_true, dite_false, pure_bind])
   simp (config := {decide := true}) [Sail.BitVec.updateSubrange, Sail.BitVec.updateSubrange',
     Sail.BitVec.slice, id_pure_eq, vector_getElem_int]
-  bv_decide))
+  all_goals bv_decide))
 
 /-! Memory accesses go through bytes: `from_bytes_le (Sail.bitvec_to_vecbytes x) = x`. -/
 @[twalk_simp] theorem from_bytes_le_to_vecbytes_1 (x : BitVec 8) :

@@ -389,11 +389,12 @@ theorem eI_code (i : Nat) : (e.emitIns op pops pushes args).code.getD i 0 =
     if i < e.len then e.code.getD i 0 else if i = e.len then BitVec.ofNat 8 op
     else args.getD (i - e.len - 1) 0 := by
   simp only [emitIns_eq, getD_app, len]
-  split
-  · rfl
-  · split
+  by_cases h1 : i < e.code.length
+  · simp only [h1, if_true]
+  · simp only [h1, if_false]
+    by_cases h2 : i = e.code.length
     · subst_vars; simp
-    · rename_i h1 h2
+    · simp only [h2, if_false]
       obtain ⟨k, hk⟩ : ∃ k, i - e.code.length = k + 1 := ⟨i - e.code.length - 1, by omega⟩
       rw [hk]; simp only [List.getD_cons_succ]; congr 1
 

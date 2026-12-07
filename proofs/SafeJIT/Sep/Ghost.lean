@@ -24,16 +24,16 @@ abbrev MemF := fun V => ExtTreeMap Addr V compare
 
 /-- The resources of the proof. -/
 abbrev EngineS : BundledGFunctors
-  | 0 => ⟨InvMapF, by infer_instance⟩
-  | 1 => ⟨constOF CoPsetDisjL, by infer_instance⟩
-  | 2 => ⟨constOF (DisjointLeibnizSet PosSet), by infer_instance⟩
-  | 3 => ⟨Auth.AuthURF (constOF Credit), by infer_instance⟩
-  | 4 => ⟨constOF (HeapView Addr (Agree (DiscreteO Cell)) MemF), by infer_instance⟩
-  | 5 => ⟨GhostVarF OS, by infer_instance⟩
-  | 6 => ⟨constOF (HeapView Addr (Agree (DiscreteO Kind)) MemF), by infer_instance⟩
-  | 7 => ⟨constOF (HeapView Addr (Agree (DiscreteO (List Nat))) MemF), by infer_instance⟩
-  | 8 => ⟨constOF (HeapView Addr (Agree (DiscreteO Unit)) MemF), by infer_instance⟩
-  | _ => ⟨constOF Unit, by infer_instance⟩
+  | 0 => ⟨InvMapF⟩
+  | 1 => ⟨constOF CoPsetDisjL⟩
+  | 2 => ⟨constOF (DisjointLeibnizSet PosSet)⟩
+  | 3 => ⟨Auth.AuthURF (constOF Credit)⟩
+  | 4 => ⟨constOF (HeapView Addr (Agree (DiscreteO Cell)) MemF)⟩
+  | 5 => ⟨GhostVarF OS⟩
+  | 6 => ⟨constOF (HeapView Addr (Agree (DiscreteO Kind)) MemF)⟩
+  | 7 => ⟨constOF (HeapView Addr (Agree (DiscreteO (List Nat))) MemF)⟩
+  | 8 => ⟨constOF (HeapView Addr (Agree (DiscreteO Unit)) MemF)⟩
+  | _ => ⟨constOF Unit⟩
 
 instance : InvGpreS EngineS where
   toWsatGpreS := by

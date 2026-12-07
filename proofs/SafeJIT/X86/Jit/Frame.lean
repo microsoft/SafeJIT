@@ -208,8 +208,7 @@ theorem jexec_jumpToPcIf_fix (cc : Option Nat) (t : Nat) (i : JIn) (s : JS) (hj 
       buf := s.buf ++ xjBrOp cc ++ le32 0
       fix := s.fix ++ [(s.buf.length + (xjBrOp cc).length, t)] }) := by
   unfold xjHead at hj
-  simp only [jumpToPcIf, jexec_bind, jexec_get, jexec_read]
-  rw [if_neg hj]
+  simp only [jumpToPcIf, jexec_bind, jexec_get, jexec_read, hj, ↓reduceIte]
   simp [jexec_bind, jexec_branchFwd]; rfl
 
 /-- A jump straight to the head of `t`. -/
@@ -217,8 +216,7 @@ theorem jexec_jumpToPcIf_head (cc : Option Nat) (t : Nat) (i : JIn) (s : JS) (hj
     jexec (jumpToPcIf cc t) i s = jexec (patchTo (s.buf.length + (xjBrOp cc).length)
       (s.head.getD t (-1)).toNat) i { s with buf := s.buf ++ xjBrOp cc ++ le32 0 } := by
   unfold xjHead at hj
-  simp only [jumpToPcIf, jexec_bind, jexec_get, jexec_read]
-  rw [if_pos hj]
+  simp only [jumpToPcIf, jexec_bind, jexec_get, jexec_read, hj, and_self, ↓reduceIte]
   simp only [jexec_bind, jexec_branchFwd]
 
 /-- The fields of `s` after a jump to an entry. -/
@@ -263,7 +261,7 @@ theorem XPre.jfix {σ : XSnap} {s : JS} (cc : Option Nat) (t : Nat) (h : XPre σ
     ⦃fun _ s => ⌜XPre σ s⌝⦄ (deoptIf cc) ⦃⇓ _ _ s => ⌜XPre σ s⌝⦄ := by
   refine xj_triple_of fun i s h => ?_
   simp only [deoptIf, jexec_bind, jexec_get]
-  split
+  by_cases hg : s.guards.length = 64 <;> simp only [hg, ↓reduceIte]
   · exact xj_triple_jexec (xfail_spec σ) i s h
   · simp only [jexec_bind, jexec_branchFwd, jexec_modify']
     obtain ⟨hp, g1, g2, ⟨g3, g4⟩⟩ := h

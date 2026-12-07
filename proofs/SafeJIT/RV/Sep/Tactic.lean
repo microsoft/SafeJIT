@@ -27,6 +27,7 @@ with any contents, and `sl_unsave H` splits either back into points-tos `H_r`.
 import SafeJIT.RV.Sep.Text
 import SafeJIT.RV.Sep.Frame
 import SafeJIT.RV.Prog.Tactic
+import SafeJIT.Proc.RefreshInst
 
 namespace SafeJIT.Sep
 open SafeJIT.Proc SafeJIT.Image
@@ -345,6 +346,7 @@ elab_rules : tactic
 /-- Case split (as `hpc`, or the given name) on the condition of a branching pc. -/
 elab "sl_cases" h:(ppSpace colGt ident)? : tactic => withMainContext do
   let h := h.getD (mkIdent `hpc)
+  evalTactic (← `(tactic| refresh_inst))
   let pc ← slGoalPcExpr (← getMainGoal)
   unless pc.isAppOfArity ``ite 5 do throwError "sl_cases: pc is not an `if`"
   let c ← Term.exprToSyntax (pc.getArg! 1)

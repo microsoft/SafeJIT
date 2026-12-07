@@ -238,6 +238,7 @@ theorem arrV_of {v : BitVec 64} {kd : Kind} (ht : v >>> 48 = 0xFFFC#64) (hk : kd
   subst hk; unfold arrV; iintro #H; isplitr; · ipureintro; exact ht
   iexact H
 
+set_option maxHeartbeats 0 in
 spec_holds wp_guardArray := by
   rw [guardArray_eq] at hc ⊢
   iintro #Hc #Hv #Ht HW K

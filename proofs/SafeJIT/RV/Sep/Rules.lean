@@ -41,14 +41,14 @@ theorem wp_run {E : CoPset} {r : ARegs} {Φ : Byte → IP} :
     ⊢ WP (AExpr.run r) @ Stuckness.NotStuck; E {{ Φ }} := by
   iintro H
   iapply wp_lift_step rfl
-  iintro %σ %ns %obs %obs' %nt Hσ
+  iintro %σ %ns %obs %obs' Hσ
   imod H $$ %σ Hσ with ⟨%hred, H⟩
   imodintro
   isplitr
   · ipureintro
     obtain ⟨e', m', hs⟩ := hred
     exact ⟨[], e', m', [], rfl, rfl, hs⟩
-  iintro !> %e₂ %σ₂ %eₜ %hstep _
+  iintro !> %e₂ %σ₂ %eₜ %ob %obs1 %hobs %hstep _
   obtain ⟨-, rfl, hs⟩ := hstep
   imod H $$ %e₂ %σ₂ %hs with ⟨Hσ, Hwp⟩
   imodintro

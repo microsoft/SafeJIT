@@ -106,7 +106,7 @@ theorem xld_t2 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs} 
   rw [hLe]
   ihave HB := xg8_close_buf (by rw [vsarithPB_length]; exact hc1) (by rw [vsarithPB_length]; exact hc2) $$
     Hpb Hlen Hcap Bc
-  ihave HW := Cl $$ %_ %(by rw [vsarithPB_length]; exact Nat.le_refl _) Hs Hos HB
+  ihave HW := Cl $$ %_ %(by rw [vsarithPB_length]) Hs Hos HB
   ihave HW := (xgW_pop (e := e) (n := n - 5) (sp := sp - 40) 2 (by omega) (by bv_omega)) $$ [T1 T2 HW]
   · rw [show sp - 40 - BitVec.ofNat 64 (8 * 2) = sp - 56 by bv_omega, show n - 5 - 2 = n - 7 by omega]
     iframe HW
@@ -384,7 +384,7 @@ theorem xld_mid1 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
   rw [hLe]
   ihave HB := xg8_close_buf (by rw [vsarithPB_length]; exact hc1) (by rw [vsarithPB_length]; exact hc2) $$
     Hpb Hlen Hcap Bc
-  ihave HW := Cl $$ %_ %(by rw [vsarithPB_length]; exact Nat.le_refl _) Hs Hos HB
+  ihave HW := Cl $$ %_ %(by rw [vsarithPB_length]) Hs Hos HB
   ihave HW := (xgW_pop (e := e) (n := n - 5) (sp := sp - 40) 2 (by omega) (by bv_omega)) $$ [T1 T2 HW]
   · rw [show sp - 40 - BitVec.ofNat 64 (8 * 2) = sp - 56 by bv_omega, show n - 5 - 2 = n - 7 by omega]
     iframe HW

@@ -53,9 +53,8 @@ spec_holds bn_set_spec := by
     xstep Hc
     have hv : (gpr32 f 0).toNat ≤ 128 := by
       apply toNat_le128
-      simp (disch := decide) only [gpr32, gprAt, hgpr, e, vector_set!_getElem!_ne,
-        vector_set!_getElem!_self]
-      split <;> decide
+      simp (disch := decide) only [gpr32, gprAt, hgpr, e, vector_set!_getElem!_self]
+      bv_decide
     rw [ptsN_eq_bytes]
     xstep Hc with HN writes (bytesOf 4 (gpr32 f 0))
     wstore 4

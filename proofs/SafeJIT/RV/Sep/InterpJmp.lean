@@ -1007,6 +1007,7 @@ theorem osr_try {y g : Nat → BitVec 64} {pc t : Nat} {ls st : List (BitVec 64)
       · unfold rsFrX; iframe
       · rw [← hw] at *; sl_simp; rw [h10]; iexact Hje
 
+set_option maxRecDepth 100000 in
 set_option maxHeartbeats 16000000 in
 /-- `40004d54`: count a loop iteration of a function without JIT code, and compile it once
 the count reaches `opt.jit_threshold`; enter the new code or mark the function as not

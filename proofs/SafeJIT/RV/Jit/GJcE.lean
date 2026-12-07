@@ -256,6 +256,12 @@ theorem sh2 {n : Nat} (h : n < 2 ^ 31) :
     apply BitVec.eq_of_toNat_eq; simp [Nat.shiftLeft_eq]; omega
   rw [this]; simp; omega
 
+/-- Introduces `gP e Φ` without unfolding `e` (`dsimp only [e]` there makes the kernel check slow). -/
+theorem gP_intro' {e : GEnv} {Φ : Byte → IP} {pm : Perm} {p : Addr} {fi : FnInfo}
+    (h1 : e.pm = pm) (h2 : e.fp = p) (h3 : e.fi = fi) :
+    textCode ∗ □ rtRo pm ∗ □ Φ 1 ∗ □ (fnRo p fi ∗ roImg pm) ⊢ gP e Φ := by
+  subst h1 h2 h3; exact .rfl
+
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 64000000 in
 /-- `compile_pass` from `+0xa8` (the allocation of `ltype`) to the return (`xb` the registers
@@ -432,6 +438,12 @@ theorem gjc_tail {x xb y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm
   ihave Hlo := (slots_split (a := S - 768#64) (b := S - 144#64) 78 18 (by bv_omega)).2 $$ [Hlo Hx18]
   · iframe Hlo Hx18
   let e := jcEnv os pm fi fb lf S p lfp nfp hpm hS hfp hfb b3
+  -- `e`'s projections as equations: rewriting with these (not `dsimp only [e, jcEnv]`) keeps the
+  -- kernel from unfolding the separation-logic definitions before reducing the projections.
+  have ee : e.pm = pm ∧ e.fp = p ∧ e.fi = fi ∧ e.os = os ∧ e.fbp = fi.fbP ∧ e.j = S + 32#64 ∧
+      e.lfp = lfp ∧ e.nfp = nfp ∧ e.i.fb = fb ∧ e.i.lf = lf ∧ e.i.fc = fi.fc :=
+    ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+  obtain ⟨e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11⟩ := ee
   have hc : GC e v9 := ⟨hx0, hgp, by rw [r2']; exact hS, by rw [r10]; rfl⟩
   have hTL : TL e.i (initState e.i) := by simp [TL, initState, e, jcEnv, NPOOL]
   ihave HW : gW e 96 S (initState e.i) $$ [Hlo Hos HS He HA HJb HJF HJg HT HV HJf HJ0 HPc HL HJde Hfb]
@@ -440,7 +452,9 @@ theorem gjc_tail {x xb y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm
     iframe Hlo Hos HS He HA HJb HJF HJg HT HV HJf HJ0 HPc HL HJde Hfb
     ipureintro; exact hTL
   ihave #HP : gP e Φ $$ []
-  · unfold gP gRo; dsimp only [e, jcEnv]; iframe Hc HR HΦ Hfn HI
+  · iapply gP_intro' (pm := pm) (p := p) (fi := fi) rfl rfl rfl
+    isplit; iexact Hc; isplit; iexact HR; isplit; iexact HΦ
+    imodintro; isplit; iexact Hfn; iexact HI
   have W := w_forgetAll (e := e) (Φ := Φ) (n := 96) (y := v9) (f := f) (s := initState e.i) (by omega)
     (by omega) hc hTL
   unfold GSpec at W
@@ -479,18 +493,18 @@ theorem gjc_tail {x xb y f : Nat → BitVec 64} {os : OS} {Φ : Byte → IP} {pm
     (fun a b => ⟨rfl, rfl, rfl, rfl, rfl, rfl, a, b⟩)
   simp only [BitVec.reduceAdd] at Wf
   iapply Wf $$ HP O12 O13 [Hcl Hg Hjn Hk] HW Fs0 [HP1] [HP2] [HP3] Fs512 F560 Fs568 F584 F592 F600 F608 F616
-  · unfold jcD; dsimp only [e, jcEnv, jcIn]
+  · unfold jcD; simp only [e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11]
     isplitr; · iexact HC
     isplitr; · iexact Ho
     isplitl [Hcl]; · iexact Hcl
     isplitl [Hg]; · iexact Hg
     isplitl [Hjn]; · iexact Hjn
     iexact Hk
-  · dsimp only [e, jcEnv]; iexact HP1
-  · dsimp only [e, jcEnv]; iexact HP2
-  · dsimp only [e, jcEnv]; iexact HP3
+  · simp only [e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11]; iexact HP1
+  · simp only [e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11]; iexact HP2
+  · simp only [e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11]; iexact HP3
   unfold jcK
-  dsimp only [e, jcEnv, jcIn]
+  simp only [e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11]
   iintro %x' %f' %hx' Hok Ml HNF Hs Hk HW Hg Hjn
   iapply K $$ %x' %f' %hx' Hok Ml HNF [Hs] [Hk] HW Hg Hjn
   · iapply slots_mvk (by rw [hSx]; bv_omega) rfl $$ Hs

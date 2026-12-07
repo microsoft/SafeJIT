@@ -622,7 +622,6 @@ theorem pop_body2 {x v f : Nat → BitVec 64} {Φ : Byte → IP} {pm : Perm} {fa
     unfold emAtU
     simp only [Em.peep2]
     iframe
-    iapply ptsN_cong rfl (by simp) $$ H3
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 16000000 in

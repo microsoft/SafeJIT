@@ -15,8 +15,7 @@ path = "proofs/model/Lean_RV64D"
 name = "Lean_X86"
 path = "proofs/model-x86/Lean_X86"
 
-# lean-sail with the free-monad concurrency interface, vendored from xv6iris
-# (see proofs/vendor/lean-sail/README.md).
+# lean-sail, vendored (see proofs/vendor/lean-sail/README.md).
 [[require]]
 name = "Sail"
 path = "proofs/vendor/lean-sail"
@@ -25,25 +24,30 @@ path = "proofs/vendor/lean-sail"
 [[require]]
 name = "iris"
 git = "https://github.com/leanprover-community/iris-lean"
-rev = "728a17140939e49af9236f7cb0d037da9ec52435"
+rev = "75ee3f3d592baa81922247313addbab4c7f49912"
 subDir = "Iris"
 
 # Arch-neutral modules (SafeJIT.*, outside SafeJIT.RV and SafeJIT.X86).
 [[lean_lib]]
 name = "SafeJIT"
 leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }
+# Lean 4.36 compares instance arguments at `.implicit`; our proofs unfold constants in `if`
+# conditions, leaving instances that only agree at `.default`.
+moreLeanArgs = ["-Dbackward.isDefEq.respectTransparency=false"]
 
 # The RISC-V development: `lake build RV`.
 [[lean_lib]]
 name = "RV"
 roots = ["SafeJIT.RV"]
 leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }
+moreLeanArgs = ["-Dbackward.isDefEq.respectTransparency=false"]
 
 # The x86-64 development: `lake build X86`.
 [[lean_lib]]
 name = "X86"
 roots = ["SafeJIT.X86"]
 leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }
+moreLeanArgs = ["-Dbackward.isDefEq.respectTransparency=false"]
 
 # Run a static x86-64 ELF on the sail-x86 model: `lake exe x86sim ELF [ARGS...]`.
 [[lean_exe]]

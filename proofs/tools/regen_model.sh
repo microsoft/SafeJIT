@@ -139,6 +139,8 @@ rm -f "$OUT_DIR/Lean_RV64D/lake-manifest.json"
 #     non-final `(pure (f ...))` statements elaborates in time exponential in
 #     the run length (18 of them in `print_rvfi_exec` never finish).  Spelling
 #     them `discard <| pure (...)` is semantically identical and linear.
+#     Fixed in Lean 4.36; kept so regenerated sources match the checked-in
+#     model (can be dropped at the next model update).
 sed -i 's/(pure (print_/(discard <| pure (print_/g' "$OUT_DIR"/Lean_RV64D/LeanRV64D/*.lean
 #  2. CONSTANT-FOLD the xlen-dependent widths: the backend prints the Sail
 #     type `bits(if xlen == 32 then 34 else 64)` as `BitVec (if (64 = 32 : Bool)
@@ -148,7 +150,7 @@ sed -i -e 's/(if ( 64 = 32  : Bool) then 34 else 64)/64/g' \
        -e 's/(if ( 64 = 32  : Bool) then 9 else 16)/16/g' "$OUT_DIR"/Lean_RV64D/LeanRV64D/*.lean
 #  3. Sail's pretty printer wraps long structure literals after `field := `,
 #     which breaks Lean's layout rule (every field at or right of the first
-#     field's column; Lean 4.32: "expected '}'").  Rejoin a wrapped one-token
+#     field's column; Lean: "expected '}'").  Rejoin a wrapped one-token
 #     value, and move a struct opened at the end of a line (`}, { f := v`) to
 #     the column of its fields on the following line.
 python3 - "$OUT_DIR"/Lean_RV64D/LeanRV64D/*.lean <<'PY'

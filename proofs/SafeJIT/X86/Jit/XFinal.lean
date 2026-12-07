@@ -79,17 +79,17 @@ theorem xjexec_genStepG (gb : Nat → Nat → Int → JM Nat) (pc : Nat) (i : JI
         (⟨opSize (i.fc.byte pc) + (xjPostStubG gb pc i s).1, by simp only [opSize]; omega⟩,
          (jexec (clearPcMap (pc + 1) (opSize (i.fc.byte pc) + (xjPostStubG gb pc i s).1 - 1)) i
             (xjPostStubG gb pc i s).2).2) := by
-  rw [xjGenStepG, jexec_bind, jexec_read]
+  rw [xjGenStepG, jexec_bind, jexec_read_rfl]
   by_cases hd : i.fc.depthAt pc < 0
   · rw [if_pos hd]
-    dsimp only [jexec_bind, jexec_read, xjexec_setPcMap, jexec_pure]
+    dsimp only [jexec_bind, jexec_read_rfl, xjexec_setPcMap, jexec_pure]
     rw [xjexec_ite, if_pos hd]
     rfl
   · rw [if_neg hd]
-    dsimp only [jexec_bind, jexec_read, xjexec_setPcMap, jexec_pure]
+    dsimp only [jexec_bind, jexec_read_rfl, xjexec_setPcMap, jexec_pure]
     rw [xjexec_ite, if_neg hd]
     by_cases hp : i.fc.depthAt pc < (s.pb : Int) <;> by_cases ht : i.tgts.getD pc 0 ≠ 0 <;>
-      simp only [jexec_bind, jexec_read, jexec_get, xjexec_setPcMap, jexec_pure, xjexec_len,
+      simp only [jexec_bind, jexec_read_rfl, jexec_get_rfl, xjexec_setPcMap, jexec_pure, xjexec_len,
         jexec_modify', hp, ht, if_true, if_false, ne_eq, not_false_eq_true,
         jexec_forgetAll] <;>
       refine Prod.ext (Subtype.ext ?_) ?_ <;>

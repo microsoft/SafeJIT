@@ -225,7 +225,7 @@ theorem xwp_binGen [SafeJIT.Holds xwp_rtCall.Stmt] [SafeJIT.Holds rt_binop_spec.
       xjKD ε Φ q (jexec (genBinop pc op d none) ε.i s).2 ls st -∗ xtyOk s ls st -∗ xjRes ε Φ ls st -∗
       ▷ VC (G := G) (J := x86Jit) -∗ WP (AExpr.run f) @ Stuckness.NotStuck; ε.msk {{ Φ }} := by
   have hop' : 8 ≤ op ∧ op ≤ 26 := by
-    unfold isBinop at hop; simpa [Sep.Op.ADD, Sep.Op.SNE] using hop
+    unfold isBinop at hop; try delta Sep.Op.ADD Sep.Op.SNE at hop; simpa using hop
   rw [jexec_genBinop_gen hst] at hc ⊢
   generalize ht : (if isCompare op then AT_BOOL else AT_UNKNOWN) = t at hc ⊢
   obtain ⟨c1, c23⟩ := XCF.bind (xap_xbGenPre op d)
@@ -283,7 +283,8 @@ theorem xwp_binGen [SafeJIT.Holds xwp_rtCall.Stmt] [SafeJIT.Holds rt_binop_spec.
     by_cases hcmp : isCompare op = true
     · apply xb_isBool; apply hP
       unfold isCompare at hcmp
-      simp [Op.LT, Sep.Op.SNE] at hcmp
+      try delta Op.LT Sep.Op.SNE at hcmp
+      simp at hcmp
       simp only [BitVec.toNat_ofNat]; omega
     · rw [if_neg hcmp] at h; exact absurd h (by decide)
   ihave Hty := xb_ty_store (s' := (jexec (storeStack RAX (d - 2) t) ε.i s2).2) (k := (d - 2).toNat)
@@ -307,7 +308,7 @@ theorem xwp_binGenF [SafeJIT.Holds xwp_rtCall.Stmt] [SafeJIT.Holds rt_binop_spec
       xtyOk s ls st -∗ xjRes ε Φ ls st -∗
       ▷ VC (G := G) (J := x86Jit) -∗ WP (AExpr.run f) @ Stuckness.NotStuck; ε.msk {{ Φ }} := by
   have hop' : 8 ≤ op ∧ op ≤ 26 := by
-    unfold isBinop at hop; simpa [Sep.Op.ADD, Sep.Op.SNE] using hop
+    unfold isBinop at hop; try delta Sep.Op.ADD Sep.Op.SNE at hop; simpa using hop
   rw [jexec_genBinop_genF hst] at hc ⊢
   generalize hcc : (if b = Sep.Op.JMP_IF_TRUE then CC_NE else CC_E) = cc at hc ⊢
   have hcc16 : cc < 16 := by subst hcc; split <;> decide

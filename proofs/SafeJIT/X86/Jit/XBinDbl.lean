@@ -246,7 +246,6 @@ theorem jexec_genUnop_tonum {pc op : Nat} {d : Int} {i : JIn} {s : JS} (hst : st
   simp only [genUnop, genUnopDouble, jexec_bind, jexec_read, hst, xbUnTonum, stypeAt]
   simp only [S_DOUBLE, S_INT, S_BOOL]
   simp [jexec_bind]
-  split <;> simp [jexec_bind]
 
 section
 variable [G : EngineGS]

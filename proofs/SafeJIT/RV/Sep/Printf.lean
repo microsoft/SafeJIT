@@ -1,3 +1,4 @@
+import SafeJIT.Proc.RefreshInst
 import SafeJIT.RV.Sep.Intf.Printf
 import SafeJIT.RV.Sep.Intf.FmtE
 
@@ -3115,7 +3116,7 @@ theorem p_bf14 {fs t : List Byte} {i k : Nat} {g : Nat → BitVec 64} {W : BitVe
       have hPV : (parseDir t).precVA (args.drop k) =
           let p := (args.getD (k + if (pw t).1 then 1 else 0) 0).extractLsb' 0 32
           if p.slt 0 then 0xffffffff#32 else p := by
-        simp only [Dir.precVA, pd_prec, Dir.argW]; rw [← hw, hp]; dsimp only; rw [getD_drop', pd_wstar]
+        simp only [Dir.precVA, pd_prec, Dir.argW]; refresh_inst; rw [← hw, hp]; dsimp only; rw [getD_drop', pd_wstar]
       have hadr2 : y 25 + 2#64 = x 11 + BitVec.ofNat 64 (q + 2) := by rw [h25]; bv_omega
       have hals : (x 2 - 128 + 8 + 16).toNat % 4 = 0 := by bv_omega
       have h8' : y 8 + 8#64 = x 12 + BitVec.ofNat 64 (8 * (k + (parseDir t).valSlot)) := by
@@ -3369,7 +3370,7 @@ theorem p_bebc {fs t : List Byte} {i k : Nat} {g : Nat → BitVec 64}
     have hW : (parseDir t).widthA (args.drop k) =
         let w := (args.getD k 0).extractLsb' 0 32
         BitVec.signExtend 64 (if w.slt 0 then (if w = 0x80000000#32 then 0x7fffffff#32 else -w) else w) := by
-      simp only [Dir.widthA, pd_wstar, hws, Dir.argW, if_true]; rw [getD_drop', Nat.add_zero]
+      simp only [Dir.widthA, pd_wstar, hws, Dir.argW, if_true]; refresh_inst; rw [getD_drop', Nat.add_zero]
     rw [hW]
     ihave ⟨Hv, HAw⟩ := argsAt_get args k (x 12) hka $$ HA
     rw [← h18]

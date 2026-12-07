@@ -66,8 +66,8 @@
         "type": "git",
         "git": {
           "repositoryUrl": "https://github.com/leanprover/lean4",
-          "commitHash": "f3b06c705e6c85f5314019d5d3baab0fec5b580c",
-          "tag": "v4.32.2"
+          "commitHash": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+          "tag": "v4.36.0"
         }
       },
       "developmentDependency": true,
@@ -81,7 +81,7 @@
         "type": "git",
         "git": {
           "repositoryUrl": "https://github.com/leanprover-community/iris-lean",
-          "commitHash": "728a17140939e49af9236f7cb0d037da9ec52435"
+          "commitHash": "75ee3f3d592baa81922247313addbab4c7f49912"
         }
       },
       "developmentDependency": true,
@@ -94,8 +94,8 @@
         "type": "git",
         "git": {
           "repositoryUrl": "https://github.com/leanprover-community/batteries",
-          "commitHash": "023ce7d62a0531e22a5331e20b587817a80d49ff",
-          "tag": "v4.32.0"
+          "commitHash": "b4b25a3886a16daacaf6615c2eea7170a6e8f458",
+          "tag": "v4.36.0"
         }
       },
       "developmentDependency": true,
@@ -108,8 +108,8 @@
         "type": "git",
         "git": {
           "repositoryUrl": "https://github.com/leanprover-community/quote4",
-          "commitHash": "38d591e778f100aec9762bb582f9c7f55f50e9dc",
-          "tag": "v4.32.0"
+          "commitHash": "ff055a2fcc835935e0ae607339b455a5f5896b4b",
+          "tag": "v4.36.0"
         }
       },
       "developmentDependency": true,

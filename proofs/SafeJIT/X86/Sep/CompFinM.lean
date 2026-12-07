@@ -31,12 +31,12 @@ theorem xff_bytes_user {E : CoPset} {f : Regs} {Φ : Byte → IP} {a : Addr} {dq
   iintro Hb H
   rw [wp_unfold.to_eq]
   simp only [wp.pre, ToVal.toVal, xff_si_eq]
-  iintro %σ %ns %obs %obs' %nt Hσ
+  iintro %σ %ns %obs %obs' Hσ
   unfold memInterp
   icases Hσ with ⟨%h, Hauth, %hok, Hos⟩
   ihave %hh := bytesQ_lookup bs a $$ Hauth Hb
   have hu : UserAddr a := by simpa using hok.user _ _ (hh 0 hbs)
-  ispecialize H $$ %hu Hb %σ %ns %obs %obs' %nt
+  ispecialize H $$ %hu Hb %σ %ns %obs %obs'
   iapply H
   iexists h
   iframe Hauth Hos

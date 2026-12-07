@@ -142,7 +142,8 @@ theorem xjexec_map_get {α} (g : JS → α) (i : JIn) (s : JS) : jexec (g <$> ge
 
 theorem xjexec_virtKeep (pc op : Nat) (d : Int) (i : JIn) (s : JS) :
     (jexec (virtKeep pc op d) i s).2 = s := by
-  simp only [virtKeep, jexec_bind, jexec_read, stypeAt]
+  simp only [virtKeep, jexec_bind, stypeAt]
+  rw [jexec_read]
   repeat' split
   all_goals first | rfl | simp [jexec_bind, jexec_get, xjexec_map_get]
 

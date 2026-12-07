@@ -184,7 +184,7 @@ theorem xp_patch {ca : Addr} {C : List Byte} {h : Addr} {e : XGEnv} {Φ : Byte �
   rw [show (Jit.jexec (Jit.patchHere nz) e.i s).2 =
     { s with buf := xpPB s.buf nz (Jit.relTo nz s.buf.length) 4 } from rfl]
   iapply K $$ %f' %⟨hcfg', by simpa using hrip', hk'⟩ [Cl Hs Hos Hpb Hlen Hcap Bc]
-  iapply Cl $$ %_ %(by rw [xpPB_length]; exact Nat.le_refl _) Hs Hos
+  iapply Cl $$ %_ %(by rw [xpPB_length]) Hs Hos
   iexists b, cap
   rw [xpPB_length]
   isplitr

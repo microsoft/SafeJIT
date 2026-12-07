@@ -102,7 +102,8 @@ theorem xbg_ty {op : Nat} (hop : op < 256) :
     (0#32 - (BitVec.ofBool ((BitVec.ofNat 32 op - 19#32).usubOverflow 8#32)).setWidth 32) &&& 3#32 =
       BitVec.ofNat 32 (if Jit.isCompare op then Jit.AT_BOOL else Jit.AT_UNKNOWN) := by
   have h : (BitVec.ofNat 32 op - 19#32).usubOverflow 8#32 = Jit.isCompare op := by
-    simp only [BitVec.usubOverflow, Jit.isCompare, Jit.Op.LT, Sep.Op.SNE]
+    simp only [BitVec.usubOverflow, Jit.isCompare]
+    try delta Jit.Op.LT Sep.Op.SNE
     simp [BitVec.toNat_sub, Nat.mod_eq_of_lt (show op < 2^32 by omega)]
     by_cases h1 : 19 ≤ op ∧ op ≤ 26
     · simp only [h1.1, h1.2, decide_true, Bool.and_self, decide_eq_true_eq]; omega

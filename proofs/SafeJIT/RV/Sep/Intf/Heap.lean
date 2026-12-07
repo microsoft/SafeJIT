@@ -25,13 +25,13 @@ theorem wp_cell_user {E : CoPset} {r : ARegs} {Φ : Byte → IP} {a : Addr} {dq 
   iintro Hc H
   rw [wp_unfold.to_eq]
   simp only [wp.pre, ToVal.toVal, si_eq]
-  iintro %σ %ns %obs %obs' %nt Hσ
+  iintro %σ %ns %obs %obs' Hσ
   ihave Hσ := (show memInterp σ ⊢ memInterp σ from .rfl) $$ Hσ
   unfold memInterp
   icases Hσ with ⟨%h, Hauth, %hok, Hos, Hcl⟩
   ihave %hh := ghost_map_lookup $$ Hauth Hc
   have hu := hok.user _ _ hh
-  ispecialize H $$ %hu Hc %σ %ns %obs %obs' %nt
+  ispecialize H $$ %hu Hc %σ %ns %obs %obs'
   iapply H
   iexists h
   iframe Hauth Hos Hcl

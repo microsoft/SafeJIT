@@ -100,9 +100,10 @@ still applied where noted:
     (`X86Extras.lean`, which provides that instance) is imported only where
     one of its definitions is used (`regen_model_x86.sh` fixes both).
 
-Lean 4.32:
+Lean (found with 4.32):
 
-1. The new `do` elaborator fails with "Failed to assign join point RHS" when a
+1. *(Fixed in Lean 4.36: the inlined loops elaborate again; the moved loops
+   are harmless and kept.)* The new `do` elaborator fails with "Failed to assign join point RHS" when a
    join point (an `if`, or `(← if …)`) is followed by a loop (`while`/`for` with
    tuple loop variables) inside an `if` branch or `try`. Moving the loop into
    its own Sail function avoids it. `set_option backward.do.legacy true` does

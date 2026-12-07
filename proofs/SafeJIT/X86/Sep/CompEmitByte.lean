@@ -28,8 +28,6 @@ spec_holds emit_byte_em := by
   simp only []
   dsimp only [Em.emitByte]
   iframe
-  isplitl []
-  · ipureintro; exact hb
-  iapply ptsN_cong rfl (by split <;> simp_all) $$ H3
+  ipureintro; exact hb
 
 end SafeJIT.X86.Sep

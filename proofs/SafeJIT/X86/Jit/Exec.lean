@@ -16,8 +16,16 @@ def jexec {α} (m : JM α) (i : JIn) (s : JS) : α × JS := (m.run i).run s
 @[simp] theorem jexec_pure {α} (a : α) (i : JIn) (s : JS) : jexec (pure a : JM α) i s = (a, s) := rfl
 theorem jexec_bind {α β} (m : JM α) (k : α → JM β) (i : JIn) (s : JS) :
     jexec (m >>= k) i s = jexec (k (jexec m i s).1) i (jexec m i s).2 := rfl
-@[simp] theorem jexec_read (i : JIn) (s : JS) : jexec (read : JM JIn) i s = (i, s) := rfl
-@[simp] theorem jexec_get (i : JIn) (s : JS) : jexec (get : JM JS) i s = (s, s) := rfl
+/-- The `rfl` forms of `jexec_read` and `jexec_get`, for `dsimp`. -/
+theorem jexec_read_rfl (i : JIn) (s : JS) : jexec (read : JM JIn) i s = (i, s) := rfl
+theorem jexec_get_rfl (i : JIn) (s : JS) : jexec (get : JM JS) i s = (s, s) := rfl
+/-! `jexec_read` and `jexec_get` are deliberately not `rfl` lemmas: since Lean 4.36 `simp` does not
+rewrite instance arguments, so a `dsimp`-style rewrite would leave the `Decidable` instances of
+conditions on `(← read)`/`(← get)` stale, and `split`/`if_pos` would fail on them. -/
+@[simp] theorem jexec_read (i : JIn) (s : JS) : jexec (read : JM JIn) i s = (i, s) :=
+  (rfl : (i, s) = (i, s)).trans rfl
+@[simp] theorem jexec_get (i : JIn) (s : JS) : jexec (get : JM JS) i s = (s, s) :=
+  (rfl : (s, s) = (s, s)).trans rfl
 
 @[simp] theorem jexec_put8 (b : BitVec 8) (i : JIn) (s : JS) :
     jexec (put8 b) i s = ((), { s with buf := s.buf ++ [b] }) := rfl

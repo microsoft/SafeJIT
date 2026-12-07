@@ -82,13 +82,14 @@ theorem idx_rm (b : BitVec 8) :
       (Sail.BitVec.extractLsb (Functions.sail_mask 8 b) 2 0))).toNat = (b.extractLsb' 0 3).toNat := by
   simp [Sail.BitVec.extractLsb, Functions.sail_mask, Sail.BitVec.truncate, Sail.BitVec.length,
     BitVec.toNatInt, BitVec.extractLsb]
-  erw [BitVec.toNat_append]; simp
+  (try erw [BitVec.toNat_append]); (try simp [Nat.shiftRight_eq_div_pow, Int.shiftRight_eq_div_pow]); omega
 
 theorem idx_reg (b : BitVec 8) :
     (Functions.modrm_reg (Functions.sail_mask 8 b) (Functions.default_prefixes ())).gpr_idx = (b.extractLsb' 3 3).toNat := by
   simp [Functions.modrm_reg, Functions.default_prefixes, Sail.BitVec.extractLsb, Functions.sail_mask,
     Sail.BitVec.truncate, BitVec.toNatInt, BitVec.extractLsb]
-  erw [BitVec.toNat_append]; simp
+  (try erw [BitVec.toNat_append]); (try simp [Nat.shiftRight_eq_div_pow, Int.shiftRight_eq_div_pow])
+  show (_ : Nat) = _; omega
 
 set_option maxHeartbeats 0 in
 /-- `31 /r` with `mod = 11`: `xor r/m32, r32` (no prefixes).  Writes the
@@ -196,81 +197,97 @@ theorem cc_toNat (o : BitVec 8) (n : Nat) (ho : o.extractLsb' 4 4 = BitVec.ofNat
 theorem ccHolds_o (f : Regs) : ccHolds f 0#4 ↔ f .OF = 1#1 := by
   unfold ccHolds ccTable
   generalize f .ZF = zf, f .SF = sf, f .OF = o, f .PF = pf, f .CF = cf
+  revert zf sf o pf cf; dsimp only [RegisterType]; intro zf sf o pf cf
   unfold ccTab; bv_decide
 
 theorem ccHolds_no (f : Regs) : ccHolds f 1#4 ↔ f .OF = 0#1 := by
   unfold ccHolds ccTable
   generalize f .ZF = zf, f .SF = sf, f .OF = o, f .PF = pf, f .CF = cf
+  revert zf sf o pf cf; dsimp only [RegisterType]; intro zf sf o pf cf
   unfold ccTab; bv_decide
 
 theorem ccHolds_b (f : Regs) : ccHolds f 2#4 ↔ f .CF = 1#1 := by
   unfold ccHolds ccTable
   generalize f .ZF = zf, f .SF = sf, f .OF = o, f .PF = pf, f .CF = cf
+  revert zf sf o pf cf; dsimp only [RegisterType]; intro zf sf o pf cf
   unfold ccTab; bv_decide
 
 theorem ccHolds_ae (f : Regs) : ccHolds f 3#4 ↔ f .CF = 0#1 := by
   unfold ccHolds ccTable
   generalize f .ZF = zf, f .SF = sf, f .OF = o, f .PF = pf, f .CF = cf
+  revert zf sf o pf cf; dsimp only [RegisterType]; intro zf sf o pf cf
   unfold ccTab; bv_decide
 
 theorem ccHolds_e (f : Regs) : ccHolds f 4#4 ↔ f .ZF = 1#1 := by
   unfold ccHolds ccTable
   generalize f .ZF = zf, f .SF = sf, f .OF = o, f .PF = pf, f .CF = cf
+  revert zf sf o pf cf; dsimp only [RegisterType]; intro zf sf o pf cf
   unfold ccTab; bv_decide
 
 theorem ccHolds_ne (f : Regs) : ccHolds f 5#4 ↔ f .ZF = 0#1 := by
   unfold ccHolds ccTable
   generalize f .ZF = zf, f .SF = sf, f .OF = o, f .PF = pf, f .CF = cf
+  revert zf sf o pf cf; dsimp only [RegisterType]; intro zf sf o pf cf
   unfold ccTab; bv_decide
 
 theorem ccHolds_be (f : Regs) : ccHolds f 6#4 ↔ f .CF = 1#1 ∨ f .ZF = 1#1 := by
   unfold ccHolds ccTable
   generalize f .ZF = zf, f .SF = sf, f .OF = o, f .PF = pf, f .CF = cf
+  revert zf sf o pf cf; dsimp only [RegisterType]; intro zf sf o pf cf
   unfold ccTab; bv_decide
 
 theorem ccHolds_a (f : Regs) : ccHolds f 7#4 ↔ f .CF = 0#1 ∧ f .ZF = 0#1 := by
   unfold ccHolds ccTable
   generalize f .ZF = zf, f .SF = sf, f .OF = o, f .PF = pf, f .CF = cf
+  revert zf sf o pf cf; dsimp only [RegisterType]; intro zf sf o pf cf
   unfold ccTab; bv_decide
 
 theorem ccHolds_s (f : Regs) : ccHolds f 8#4 ↔ f .SF = 1#1 := by
   unfold ccHolds ccTable
   generalize f .ZF = zf, f .SF = sf, f .OF = o, f .PF = pf, f .CF = cf
+  revert zf sf o pf cf; dsimp only [RegisterType]; intro zf sf o pf cf
   unfold ccTab; bv_decide
 
 theorem ccHolds_ns (f : Regs) : ccHolds f 9#4 ↔ f .SF = 0#1 := by
   unfold ccHolds ccTable
   generalize f .ZF = zf, f .SF = sf, f .OF = o, f .PF = pf, f .CF = cf
+  revert zf sf o pf cf; dsimp only [RegisterType]; intro zf sf o pf cf
   unfold ccTab; bv_decide
 
 theorem ccHolds_p (f : Regs) : ccHolds f 10#4 ↔ f .PF = 1#1 := by
   unfold ccHolds ccTable
   generalize f .ZF = zf, f .SF = sf, f .OF = o, f .PF = pf, f .CF = cf
+  revert zf sf o pf cf; dsimp only [RegisterType]; intro zf sf o pf cf
   unfold ccTab; bv_decide
 
 theorem ccHolds_np (f : Regs) : ccHolds f 11#4 ↔ f .PF = 0#1 := by
   unfold ccHolds ccTable
   generalize f .ZF = zf, f .SF = sf, f .OF = o, f .PF = pf, f .CF = cf
+  revert zf sf o pf cf; dsimp only [RegisterType]; intro zf sf o pf cf
   unfold ccTab; bv_decide
 
 theorem ccHolds_l (f : Regs) : ccHolds f 12#4 ↔ f .SF ≠ f .OF := by
   unfold ccHolds ccTable
   generalize f .ZF = zf, f .SF = sf, f .OF = o, f .PF = pf, f .CF = cf
+  revert zf sf o pf cf; dsimp only [RegisterType]; intro zf sf o pf cf
   unfold ccTab; bv_decide
 
 theorem ccHolds_ge (f : Regs) : ccHolds f 13#4 ↔ f .SF = f .OF := by
   unfold ccHolds ccTable
   generalize f .ZF = zf, f .SF = sf, f .OF = o, f .PF = pf, f .CF = cf
+  revert zf sf o pf cf; dsimp only [RegisterType]; intro zf sf o pf cf
   unfold ccTab; bv_decide
 
 theorem ccHolds_le (f : Regs) : ccHolds f 14#4 ↔ f .ZF = 1#1 ∨ f .SF ≠ f .OF := by
   unfold ccHolds ccTable
   generalize f .ZF = zf, f .SF = sf, f .OF = o, f .PF = pf, f .CF = cf
+  revert zf sf o pf cf; dsimp only [RegisterType]; intro zf sf o pf cf
   unfold ccTab; bv_decide
 
 theorem ccHolds_g (f : Regs) : ccHolds f 15#4 ↔ f .ZF = 0#1 ∧ f .SF = f .OF := by
   unfold ccHolds ccTable
   generalize f .ZF = zf, f .SF = sf, f .OF = o, f .PF = pf, f .CF = cf
+  revert zf sf o pf cf; dsimp only [RegisterType]; intro zf sf o pf cf
   unfold ccTab; bv_decide
 
 set_option maxHeartbeats 0 in
@@ -405,7 +422,7 @@ theorem idx_op (rb : BitVec 1) (o : BitVec 8) (k : Nat) (hk : k % 8 = 0) (hk' : 
   simp [BitVec.extractLsb'_toNat] at this
   simp [Functions.to_bits, Functions.sail_mask, Sail.BitVec.truncate, BitVec.toNatInt,
     Sail.get_slice_int, BitVec.toNat_append]
-  congr 2; apply BitVec.eq_of_toNat_eq
-  simp [BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow] at this ⊢; omega
+  congr 1
+  simp [Nat.shiftRight_eq_div_pow] at this; omega
 
 end SafeJIT.X86

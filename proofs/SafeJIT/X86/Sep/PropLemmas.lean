@@ -78,7 +78,7 @@ theorem wp_cstr_len {E : CoPset} {f : Regs} {Φ : Byte → IP} {a : Addr} {dq : 
   iintro Hb H
   rw [wp_unfold.to_eq]
   simp only [wp.pre, ToVal.toVal, pl_si_eq]
-  iintro %σ %ns %obs %obs' %nt Hσ
+  iintro %σ %ns %obs %obs' Hσ
   unfold memInterp
   icases Hσ with ⟨%h, Hauth, %hok, Hos⟩
   ihave %hh := bytesQ_lookup (s ++ [0]) a $$ Hauth Hb
@@ -90,7 +90,7 @@ theorem wp_cstr_len {E : CoPset} {f : Regs} {Φ : Byte → IP} {a : Addr} {dq : 
     rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (a := s.length) (by omega),
       Nat.mod_eq_of_lt (by omega)] at hu
     omega
-  ispecialize H $$ %hl Hb %σ %ns %obs %obs' %nt
+  ispecialize H $$ %hl Hb %σ %ns %obs %obs'
   iapply H
   iexists h
   iframe Hauth Hos

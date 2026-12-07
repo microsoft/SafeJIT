@@ -180,7 +180,6 @@ theorem xvkF_bin (h1 : 8 ≤ op) (h2 : op ≤ 26) (hfb : fbAt i pc ≠ 0) :
       else if xbFused i pc op then 2 else d := by
   unfold xvkF xbFused; rw [if_neg (fun h' => hfb h'.2), if_neg (by xvkop), if_neg (by xvkop), if_neg (by xvkop),
     if_neg (by xvkop), if_pos (by xvkop)]
-  congr
 theorem xvkF_un (h1 : 27 ≤ op) (h2 : op ≤ 32) (hfb : fbAt i pc ≠ 0) :
     xvkF i sty pc op d = if strategy i pc = S_INT ∨ strategy i pc = S_BOOL ∨ strategy i pc = S_DOUBLE then d
       else -1 := by

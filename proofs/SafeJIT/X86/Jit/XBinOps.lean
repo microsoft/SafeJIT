@@ -19,7 +19,7 @@ open SafeJIT.Proc (Addr Mem Byte Perm OS)
 open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 
 theorem xb_opSize_bin {op : Nat} (hb : isBinop op) : opSize op = 1 := by
-  unfold isBinop at hb; simp only [Sep.Op.ADD, Sep.Op.SNE, decide_eq_true_eq] at hb
+  unfold isBinop at hb; simp only [decide_eq_true_eq] at hb; simp only [Sep.Op.ADD, Sep.Op.SNE] at hb
   unfold opSize opArgBytes; rw [if_neg (by omega), if_neg (by omega)]
 
 /-- The code offsets of bytecode pcs are within the code. -/

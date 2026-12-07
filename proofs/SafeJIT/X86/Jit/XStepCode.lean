@@ -422,7 +422,7 @@ theorem xj_step_pre (i : JIn) (m : Nat) :
 theorem xj_genStub_len (pc : Nat) (i : JIn) (S : JS) (hb : ∀ g ∈ S.guards, g + 4 ≤ S.buf.length) :
     S.buf.length ≤ (jexec (genStub pc) i S).2.buf.length := by
   by_cases hg : S.guards = []
-  · rw [xjexec_genStub_nil pc i S hg]; exact Nat.le_refl _
+  · rw [xjexec_genStub_nil pc i S hg]
   · rw [xjexec_genStub pc i S hg hb]; simp
 
 /-- The extensions within a reachable step, with the guards of its end in its code. -/

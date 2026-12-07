@@ -314,7 +314,6 @@ theorem xpp_body2 {Gr : Vector (BitVec 64) 16} {f : Regs} {sp s pc pd pt : Addr}
   · unfold emAtU
     simp only [Em.peep2]
     iframe
-    iapply ptsN_cong rfl (by simp) $$ H3
   iapply xpp_ret hpr' hcfg hrip
     (by rw [hgpr]; simp (disch := decide) only [vector_set!_getElem!_ne, h4'])
     (by intro i hi; rw [hgpr]; simp only [List.mem_cons, List.mem_nil_iff, _root_.or_false] at hi

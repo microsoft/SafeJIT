@@ -697,7 +697,7 @@ theorem wp_mat {k : Nat}
   have hlw : (if pk.getD k 0 = P_LOCAL then lLocW T1 ((pa.getD k 0).setWidth 32).toInt
       else lConstW T1 (pa.getD k 0)) = lsW ε.i.fc.nlocals (pendS pk pa k) T1 k := by
     rw [lsW]; dsimp only [pendS]
-    rw [if_neg (show ¬((k : Int) < (k : Int) ∨ true = false) by simp), hkn, if_neg hR]; rfl
+    rw [if_neg (show ¬((k : Int) < (k : Int) ∨ true = false) by simp), hkn, if_neg hR]
   rw [hlw] at hC ⊢
   obtain ⟨c1, c2⟩ := Seg.append.1 hC
   have W := wp_fetch (ε := ε) (Φ := Φ) (f := f) (s := pendS pk pa k) (rd := T1) (k := k) (by decide) (by decide)

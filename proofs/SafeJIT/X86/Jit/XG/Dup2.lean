@@ -48,6 +48,7 @@ theorem vsl_dup2_jexec (d : Nat) (hd : 2 ≤ d) (i : Jit.JIn) (s : Jit.JS) :
   have h7 : (((d + 1 : Nat) : Int) - 2).toNat = d + 1 - 2 := by omega
   simp only [Jit.genDup2, h4, h6, Int.toNat_natCast, h1, h7]
   simp only [Jit.setPending, Jit.jexec_bind, hm, Int.toNat_natCast, Int.ofNat_lt, vslD2St, vslD2Post]
+  try rfl
 
 theorem vsl_emitB_len (pfx w opc reg : Nat) (mem : Bool) (rm : Nat) (disp : Int) :
     (Jit.emitB pfx w opc reg mem rm disp).length ≤ 10 := by

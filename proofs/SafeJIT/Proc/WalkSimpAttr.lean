@@ -1,4 +1,5 @@
 import Lean
+import SafeJIT.Proc.BvRegs
 
 /-- Rewrites used by the `twalk` discharger to normalise Sail idioms before
 `bv_decide`/`bv_omega`. -/

@@ -492,6 +492,7 @@ theorem xgi_jexec (r k : Nat) (i : Jit.JIn) (s : Jit.JS) :
   · rw [if_neg h, if_pos (by simpa [Jit.AT_INT] using h)]
     simp only [Jit.MOVSXD, Jit.ALUI, Jit.ALU_CMP, Jit.T0, Jit.TAG_INT, Jit.jexec_bind, xgi_put32, xgiS,
       Jit.AT_INT, Jit.CC_NE]
+    try delta Jit.TAG_INT
     rw [if_neg (show ¬(-128 ≤ (65529 : Int) ∧ (65529 : Int) < 128) by decide)]
     simp only [Jit.jexec_bind, xgi_put32]
     rfl

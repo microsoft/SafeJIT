@@ -57,6 +57,7 @@ theorem xld_jexec (x k : Nat) (i : Jit.JIn) (s : Jit.JS) :
   · rw [if_pos h2, if_pos (by simpa [Jit.AT_DOUBLE] using h2)]
   rw [if_neg h2, if_neg (by simpa [Jit.AT_DOUBLE] using h2)]
   simp only [Jit.ALUI, Jit.ALU_CMP, Jit.TAG_INT]
+  try delta Jit.TAG_INT
   rw [if_neg (show ¬(-128 ≤ (65529 : Int) ∧ (65529 : Int) < 128) by decide)]
   simp only [Jit.jexec_bind, xld_put32]
   rw [Jit.jexec_branchFwdB]

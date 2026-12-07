@@ -42,7 +42,7 @@ theorem rm_leBytes_extract : ∀ (n : Nat) (g : Nat → Byte) (i : Nat), i < n �
     simp [BitVec.getLsbD_extractLsb', BitVec.getLsbD_cast, BitVec.getLsbD_append, hj,
       show 8 * (i + 1) + j < 8 * (n + 1) by omega, show 8 * i + j < 8 * n by omega,
       show ¬ 8 * (i + 1) + j < 8 by omega, show 8 * (i + 1) + j - 8 = 8 * i + j by omega]
-    rw [BitVec.getElem_append]
+    erw [BitVec.getElem_append]
     simp [show ¬ 8 * (i + 1) + j < 8 by omega, show 8 * (i + 1) + j - 8 = 8 * i + j by omega]
 
 theorem rm_sub_toNat (a : Addr) {j o : Nat} (hj : j < 2 ^ 64) (ho : o ≤ j) :

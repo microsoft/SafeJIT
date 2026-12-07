@@ -36,6 +36,7 @@ theorem xud_jx_slow (op : Nat) (d : Int) (i : Jit.JIn) (s : Jit.JS) (h : op = 30
     if_true, Jit.AT_INT, Jit.AT_DOUBLE]
   rw [if_neg ht]
   simp only [Jit.ALUI, Jit.ALU_CMP, Jit.T0, Jit.TAG_INT, Jit.CC_A, Jit.RAX]
+  try delta Jit.TAG_INT
   rw [if_neg (show ¬(-128 ≤ (65529 : Int) ∧ (65529 : Int) < 128) by decide)]
   simp only [Jit.jexec_bind, xud_put32, xudSlowS, Jit.RAX]
   rfl

@@ -634,6 +634,7 @@ theorem xea_body1 {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Reg
     (by rw [hk4 3 (by decide)]; exact q3) hl3
     (fun i hi h3' => by rw [hk4 i hi]; exact hfk i hi h3') hpm) $$ Hc HP HW U1 U2 S3 Hr Hk
 
+set_option maxHeartbeats 2000000 in
 theorem xea_jexec (i : Jit.JIn) (s : Jit.JS) :
     Jit.jexec Jit.elemAddr i s = Jit.jexec (Jit.emit 0 1 1 1 false 11 0) i
       { xeaT i (xeaS3 i s) with buf := (xeaT i (xeaS3 i s)).buf ++ [3#8] } := rfl

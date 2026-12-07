@@ -193,7 +193,7 @@ theorem xgr_tail {e : XGEnv} {Φ : Byte → IP} {E : CoPset} {n : Nat} {f : Regs
   rw [hLe]
   ihave HB := q5p_close_buf (by rw [xgrPB_length]; exact hc1) (by rw [xgrPB_length]; exact hc2) $$
     Hpb Hlen Hcap Bc
-  ihave HW := Cl $$ %_ %(by rw [xgrPB_length]; exact Nat.le_refl _) Hs Hos HB
+  ihave HW := Cl $$ %_ %(by rw [xgrPB_length]) Hs Hos HB
   unfold xgrF
   iapply (xgr_epi (by omega) hcfg3 (by simpa using hrip3) (by rw [hk3 4 (by decide)]; exact q4) hsp
     (by omega) (by rw [hk3 13 (by decide)]; exact q13) (by rw [hk3 14 (by decide)]; exact q14)

@@ -18,9 +18,9 @@ open Iris Iris.BI Iris.ProgramLogic Iris.Std Std
 private theorem vb_effect_bin {m : FnCode} {pc : Nat} (h1 : 8 ≤ m.byte pc) (h2 : m.byte pc ≤ 26) :
     m.effect pc = (2, 1) := by
   unfold FnCode.effect
-  simp only [Op.CONST, Op.POP, Op.DUP, Op.DUP2, Op.GET_LOCAL, Op.SET_LOCAL, Op.GET_GLOBAL, Op.SET_GLOBAL,
-    Op.ADD, Op.SNE, Op.JMP, Op.JMP_IF_FALSE, Op.JMP_IF_TRUE, Op.CALL, Op.RETURN, Op.NEW_ARRAY,
-    Op.GET_ELEM, Op.SET_ELEM]
+  delta Op.CONST Op.POP Op.DUP Op.DUP2 Op.GET_LOCAL Op.SET_LOCAL Op.GET_GLOBAL Op.SET_GLOBAL
+    Op.ADD Op.SNE Op.JMP Op.JMP_IF_FALSE Op.JMP_IF_TRUE Op.CALL Op.RETURN Op.NEW_ARRAY
+    Op.GET_ELEM Op.SET_ELEM
   repeat rw [if_neg (by omega)]
   rw [if_pos (by omega)]
 

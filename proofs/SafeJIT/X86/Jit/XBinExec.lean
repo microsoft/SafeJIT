@@ -13,7 +13,7 @@ theorem jexec_genInsn_binN {pc op : Nat} {d : Int} {i : JIn} {s : JS} (hb : isBi
     (hfb : fbAt i pc ≠ 0) (hn : ¬ xbFused i pc op) :
     jexec (genInsn pc op d) i s = (0, (jexec (genBinop pc op d none) i s).2) := by
   unfold xbFused at hn
-  unfold isBinop at hb; simp only [Sep.Op.ADD, Sep.Op.SNE, decide_eq_true_eq] at hb
+  unfold isBinop at hb; simp only [decide_eq_true_eq] at hb; simp only [Sep.Op.ADD, Sep.Op.SNE] at hb
   have h : op = 8 ∨ op = 9 ∨ op = 10 ∨ op = 11 ∨ op = 12 ∨ op = 13 ∨ op = 14 ∨ op = 15 ∨ op = 16 ∨
     op = 17 ∨ op = 18 ∨ op = 19 ∨ op = 20 ∨ op = 21 ∨ op = 22 ∨ op = 23 ∨ op = 24 ∨ op = 25 ∨
     op = 26 := by omega
@@ -29,7 +29,7 @@ theorem jexec_genInsn_binF {pc op : Nat} {d : Int} {i : JIn} {s : JS} (hb : isBi
           pcMap := (jexec (genBinop pc op d (some (i.fc.byte (pc + opSize op),
             i.fc.u16 (pc + opSize op + 1)))) i s).2.pcMap.set (pc + opSize op) (-1) }) := by
   unfold xbFused at hu
-  unfold isBinop at hb; simp only [Sep.Op.ADD, Sep.Op.SNE, decide_eq_true_eq] at hb
+  unfold isBinop at hb; simp only [decide_eq_true_eq] at hb; simp only [Sep.Op.ADD, Sep.Op.SNE] at hb
   have h : op = 8 ∨ op = 9 ∨ op = 10 ∨ op = 11 ∨ op = 12 ∨ op = 13 ∨ op = 14 ∨ op = 15 ∨ op = 16 ∨
     op = 17 ∨ op = 18 ∨ op = 19 ∨ op = 20 ∨ op = 21 ∨ op = 22 ∨ op = 23 ∨ op = 24 ∨ op = 25 ∨
     op = 26 := by omega

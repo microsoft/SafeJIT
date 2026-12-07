@@ -265,7 +265,9 @@ theorem xcf_put32 (t : Nat) (i : Jit.JIn) (s : Jit.JS) :
 theorem xcf_checkOne (l t : Nat) (i : Jit.JIn) (s : Jit.JS) :
     Jit.jexec (Jit.checkOne l t) i s =
       ((), let S := xcfC i t (xcfLd i l s); { S with ltype := S.ltype.set l t }) := by
-  simp only [Jit.checkOne, Jit.jexec_bind, Jit.T1, Jit.T0, Jit.R10, Jit.R11,
+  unfold Jit.checkOne
+  try delta Jit.AT_BOOL Jit.AT_ARRAY Jit.AT_DOUBLE
+  simp only [Jit.jexec_bind, Jit.T1, Jit.T0, Jit.R10, Jit.R11,
     Jit.AT_BOOL, Jit.AT_ARRAY, Jit.AT_DOUBLE, Jit.MOV, Jit.ALU, Jit.ALUI, Jit.ALU_CMP,
     Jit.ALU_XOR, Jit.CC_AE, Jit.CC_NE, Jit.SHIFTI, Jit.SH_SHL, Jit.SH_SHR,
     Jit.LOAD32, Jit.AR_TYPE, Jit.OBJ_ARRAY, xcfC]

@@ -19,7 +19,7 @@ theorem xeo_PE_emitB (pfx w opc reg rm : Nat) (mem : Bool) (disp : Int) :
   have hm : Jit.modOf (rm % 8) disp = Jit.modOf rm disp := by simp [Jit.modOf, Nat.mod_mod]
   cases mem <;>
     simp [xeoPE, xeoPX, xeoPA, xeoPO, xeoPM, xeoPRm, xeoPR, xeoPR2, Jit.emitB, Jit.memB, hm, Jit.RSP,
-      Nat.or_assoc]
+      Nat.or_assoc] <;> rfl
 
 variable [G : EngineGS]
 variable [SafeJIT.Holds SafeJIT.X86.Sep.xrealloc_spec.Stmt] {os : OS}

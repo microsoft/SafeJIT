@@ -533,6 +533,7 @@ theorem vc_jit {y g : Nat → BitVec 64} {ls : List (BitVec 64)} {n : Nat} {j : 
     have hj : j ≠ 0 := by rw [← h10]; intro e; apply hb; simp [e, h0]
     iapply jitOk_code hj $$ Hjo
 
+set_option maxRecDepth 100000 in
 set_option maxHeartbeats 16000000 in
 /-- `40004a08`: the call count reached `opt.jit_threshold`; compile the function if the JIT is
 on and it has no code yet, then enter its code or interpret it. -/

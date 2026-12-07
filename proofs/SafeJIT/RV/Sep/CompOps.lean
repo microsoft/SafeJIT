@@ -260,7 +260,6 @@ spec_holds emit_byte_em := by
   dsimp only [Em.emitByte]
   isplitr; · ipureintro; exact hb
   iframe
-  iapply ptsN_cong rfl (by simp [Em.emitByte]) $$ H3
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 16000000 in

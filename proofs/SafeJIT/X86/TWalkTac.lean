@@ -939,12 +939,12 @@ elab_rules : tactic | `(tactic| twalk_fold) => do
 
 macro_rules
   | `(tactic| twalk_norm) =>
-    `(tactic| simp only [twalk_simp, Int.toNat_natCast, bne_iff_ne, ne_eq, decide_eq_true_eq,
-        decide_not, Bool.not_eq_true', decide_eq_false_iff_not, Sail.BitVec.addInt,
+    `(tactic| simp only [twalk_simp, Int.toNat_natCast, bne_iff_ne, ne_eq, ↓decide_eq_true_eq,
+        ↓decide_not, ↓Bool.not_eq_true', ↓decide_eq_false_iff_not, Sail.BitVec.addInt,
         Sail.BitVec.extractLsb, BitVec.toNat_eq_nat, LeanX86.Functions.sail_mask,
         Sail.BitVec.truncate, Sail.BitVec.zeroExtend, Sail.BitVec.signExtend, Bool.false_and, Bool.and_false, Bool.true_and,
         Bool.and_true, Bool.or_false, Bool.false_or, Bool.or_true, Bool.true_or,
-        Bool.or_eq_true, Bool.and_eq_true, Bool.not_eq_eq_eq_not, Bool.not_true,
+        ↓Bool.or_eq_true, ↓Bool.and_eq_true, ↓Bool.not_eq_eq_eq_not, Bool.not_true,
         Bool.not_false, not_or, not_and, ite_true, ite_false, ite_self, beq_self_eq_true,
         beq_iff_eq, Classical.not_not, Bool.false_eq_true, ↓reduceIte] at *)
 

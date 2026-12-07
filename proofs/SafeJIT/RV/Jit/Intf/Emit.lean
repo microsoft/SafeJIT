@@ -35,7 +35,7 @@ def scr (x : Nat → BitVec 64) (base : Nat) (off : Int) : Nat → BitVec 64 :=
     scr x base off j = x j := by
   unfold scr; split
   · rfl
-  · simp only [updX, T6]; rw [if_neg (by omega)]
+  · try delta T6; simp only [updX]; rw [if_neg (by omega)]
 theorem exec_LDX {rd base : Nat} (h1 : rd < 32) (h2 : base < 32) (off : Int) (o1 : -2 ^ 63 ≤ off)
     (o2 : off < 2 ^ 63) (i : JIn) (s : JS) :
     exec (LDX rd base off) i s = ((), { s with buf := s.buf ++ ldxCode rd base off }) := by

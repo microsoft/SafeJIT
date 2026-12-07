@@ -1045,8 +1045,7 @@ def rvFork (fs : RvFuts) (t : RvFuts → TacticM Unit) : TacticM Unit := do
     let termSt := { (← getThe Term.State) with syntheticMVars := {}, pendingMVars := [] }
     let metaCtx ← readThe Meta.Context
     let metaSt ← getThe Meta.State
-    let coreCtx := { (← readThe Core.Context) with
-      options := Elab.async.set (← getOptions) false }
+    let coreCtx := (← readThe Core.Context).setOptions (Elab.async.set (← getOptions) false)
     let coreSt := { (← getThe Core.State) with
       messages := {}, traceState := {}, snapshotTasks := #[] }
     return fun (_ : Unit) => do
@@ -1099,7 +1098,7 @@ partial def rvJoin (fs : Array RvFut) : TacticM Unit := do
     modifyThe Core.State fun s => { s with messages := s.messages ++ msgs }
     let add (d : Declaration) : TacticM Unit := do
       if d.getNames.any (← getEnv).contains then return
-      match (← getEnv).addDeclCore 0 d none (doCheck := false) with
+      match (← getEnv).addDeclCore 0 (← MonadRecDepth.getMaxRecDepth).toUSize d none (doCheck := false) with
       | .ok env => setEnv env
       | .error ex => throwKernelException ex
     for d in decls.pop do add d

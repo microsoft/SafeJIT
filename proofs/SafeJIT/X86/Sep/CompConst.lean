@@ -87,7 +87,7 @@ theorem xgbuf_getW {p : Addr} {cap : Nat} {cs : List (BitVec 64)} (i : Nat) (h :
   have hwi : w = cs[i] := by
     apply xbytesOf8_inj
     rw [hw, wordsBytes_split cs i h, List.append_assoc, List.drop_append_of_le_length (by omega),
-      List.drop_of_length_le (by rw [hA]; exact Nat.le_refl _), List.nil_append, List.take_append_of_le_length (by simp),
+      List.drop_of_length_le (by rw [hA]), List.nil_append, List.take_append_of_le_length (by simp),
       List.take_of_length_le (by simp)]
   subst hwi
   isplitr; · ipureintro; exact ⟨h1, h16⟩

@@ -251,7 +251,7 @@ omit LY J in
 instance {γ : GName} {m : MemF Kind} :
     Persistent (PROP := IProp EngineS) (γ ↪●MAP{.discard} m) := by
   unfold ghost_map_auth
-  have : CMRA.CoreId (HeapView.Auth (K := Addr) (V := Agree (DiscreteO Kind)) (H := MemF) .discard
+  have : ORA.CoreId (HeapView.Auth (K := Addr) (V := Agree (DiscreteO Kind)) (H := MemF) .discard
       (Std.PartialMap.map (fun x => toAgree ⟨x⟩) m)) := by
     unfold HeapView.Auth; infer_instance
   infer_instance

@@ -59,7 +59,7 @@ def binFused (i : JIn) (pc op : Nat) : Prop :=
 theorem exec_BinN {pc op : Nat} {d : Int} {i : JIn} {s : JS} (hb : isBinop op) (hfb : fbAt i pc ≠ 0)
     (hn : ¬ binFused i pc op) : exec (genInsn pc op d) i s = (0, (exec (genBinop pc op d none) i s).2) := by
   unfold binFused at hn
-  unfold isBinop at hb; simp only [Sep.Op.ADD, Sep.Op.SNE, decide_eq_true_eq] at hb
+  unfold isBinop at hb; simp only [decide_eq_true_eq] at hb; simp only [Sep.Op.ADD, Sep.Op.SNE] at hb
   obtain ⟨hb1, hb2⟩ := hb
   have h : op = 8 ∨ op = 9 ∨ op = 10 ∨ op = 11 ∨ op = 12 ∨ op = 13 ∨ op = 14 ∨ op = 15 ∨ op = 16 ∨ op = 17 ∨ op = 18 ∨ op = 19 ∨ op = 20 ∨ op = 21 ∨ op = 22 ∨ op = 23 ∨ op = 24 ∨ op = 25 ∨ op = 26 := by omega
   rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> simp_all +decide [genInsn, exec_bind, exec_read, exec_map, opSize, opArgBytes]
@@ -68,7 +68,7 @@ theorem exec_BinF {pc op : Nat} {d : Int} {i : JIn} {s : JS} (hb : isBinop op) (
       (1 + opArgBytes (i.fc.byte (pc + 1)), { (exec (genBinop pc op d (some (i.fc.byte (pc + 1), i.fc.u16 (pc + 2)))) i s).2 with
         pcMap := (exec (genBinop pc op d (some (i.fc.byte (pc + 1), i.fc.u16 (pc + 2)))) i s).2.pcMap.set (pc + 1) (-1) }) := by
   unfold binFused at hu
-  unfold isBinop at hb; simp only [Sep.Op.ADD, Sep.Op.SNE, decide_eq_true_eq] at hb
+  unfold isBinop at hb; simp only [decide_eq_true_eq] at hb; simp only [Sep.Op.ADD, Sep.Op.SNE] at hb
   obtain ⟨hb1, hb2⟩ := hb
   have h : op = 8 ∨ op = 9 ∨ op = 10 ∨ op = 11 ∨ op = 12 ∨ op = 13 ∨ op = 14 ∨ op = 15 ∨ op = 16 ∨ op = 17 ∨ op = 18 ∨ op = 19 ∨ op = 20 ∨ op = 21 ∨ op = 22 ∨ op = 23 ∨ op = 24 ∨ op = 25 ∨ op = 26 := by omega
   rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> simp_all +decide [genInsn, exec_bind, exec_read, exec_map, opSize, opArgBytes]
